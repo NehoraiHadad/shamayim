@@ -1,0 +1,1264 @@
+{
+ "l0": {
+  "all": {
+   "plain blend (the app)": {
+    "n": 625572,
+    "mae": 4.216,
+    "bias": -1.132
+   },
+   "additive table": {
+    "n": 625572,
+    "mae": 4.204,
+    "bias": -0.07
+   },
+   "scale": {
+    "n": 625572,
+    "mae": 4.309,
+    "bias": -0.038
+   },
+   "scale, capped": {
+    "n": 625572,
+    "mae": 4.309,
+    "bias": -0.038
+   }
+  },
+  "season": {
+   "autumn": {
+    "plain blend (the app)": {
+     "n": 183368,
+     "mae": 3.925,
+     "bias": -1.134
+    },
+    "additive table": {
+     "n": 183368,
+     "mae": 3.915,
+     "bias": -0.041
+    },
+    "scale": {
+     "n": 183368,
+     "mae": 4.014,
+     "bias": -0.08
+    },
+    "scale, capped": {
+     "n": 183368,
+     "mae": 4.014,
+     "bias": -0.08
+    }
+   },
+   "winter": {
+    "plain blend (the app)": {
+     "n": 145957,
+     "mae": 4.568,
+     "bias": -1.181
+    },
+    "additive table": {
+     "n": 145957,
+     "mae": 4.56,
+     "bias": -0.114
+    },
+    "scale": {
+     "n": 145957,
+     "mae": 4.704,
+     "bias": 0.058
+    },
+    "scale, capped": {
+     "n": 145957,
+     "mae": 4.704,
+     "bias": 0.058
+    }
+   },
+   "spring": {
+    "plain blend (the app)": {
+     "n": 149198,
+     "mae": 4.34,
+     "bias": -1.028
+    },
+    "additive table": {
+     "n": 149198,
+     "mae": 4.338,
+     "bias": -0.045
+    },
+    "scale": {
+     "n": 149198,
+     "mae": 4.439,
+     "bias": -0.028
+    },
+    "scale, capped": {
+     "n": 149198,
+     "mae": 4.439,
+     "bias": -0.028
+    }
+   },
+   "summer": {
+    "plain blend (the app)": {
+     "n": 147049,
+     "mae": 4.106,
+     "bias": -1.185
+    },
+    "additive table": {
+     "n": 147049,
+     "mae": 4.074,
+     "bias": -0.09
+    },
+    "scale": {
+     "n": 147049,
+     "mae": 4.153,
+     "bias": -0.09
+    },
+    "scale, capped": {
+     "n": 147049,
+     "mae": 4.153,
+     "bias": -0.09
+    }
+   }
+  },
+  "region": {
+   "Golan and Hermon": {
+    "plain blend (the app)": {
+     "n": 27664,
+     "mae": 4.012,
+     "bias": -1.642
+    },
+    "additive table": {
+     "n": 27664,
+     "mae": 3.886,
+     "bias": -0.585
+    },
+    "scale": {
+     "n": 27664,
+     "mae": 3.813,
+     "bias": -0.408
+    },
+    "scale, capped": {
+     "n": 27664,
+     "mae": 3.813,
+     "bias": -0.408
+    }
+   },
+   "Jordan Valley": {
+    "plain blend (the app)": {
+     "n": 63427,
+     "mae": 3.791,
+     "bias": -0.702
+    },
+    "additive table": {
+     "n": 63427,
+     "mae": 3.712,
+     "bias": 0.363
+    },
+    "scale": {
+     "n": 63427,
+     "mae": 3.831,
+     "bias": 0.06
+    },
+    "scale, capped": {
+     "n": 63427,
+     "mae": 3.831,
+     "bias": 0.06
+    }
+   },
+   "Lowlands, valleys and inland": {
+    "plain blend (the app)": {
+     "n": 180363,
+     "mae": 3.695,
+     "bias": -0.326
+    },
+    "additive table": {
+     "n": 180363,
+     "mae": 3.78,
+     "bias": 0.745
+    },
+    "scale": {
+     "n": 180363,
+     "mae": 3.855,
+     "bias": 0.661
+    },
+    "scale, capped": {
+     "n": 180363,
+     "mae": 3.855,
+     "bias": 0.661
+    }
+   },
+   "Mountains (Jerusalem, Samaria, Galilee)": {
+    "plain blend (the app)": {
+     "n": 106066,
+     "mae": 5.792,
+     "bias": -3.624
+    },
+    "additive table": {
+     "n": 106066,
+     "mae": 5.428,
+     "bias": -2.588
+    },
+    "scale": {
+     "n": 106066,
+     "mae": 5.534,
+     "bias": -2.438
+    },
+    "scale, capped": {
+     "n": 106066,
+     "mae": 5.534,
+     "bias": -2.438
+    }
+   },
+   "Negev": {
+    "plain blend (the app)": {
+     "n": 101199,
+     "mae": 3.287,
+     "bias": 0.734
+    },
+    "additive table": {
+     "n": 101199,
+     "mae": 3.615,
+     "bias": 1.82
+    },
+    "scale": {
+     "n": 101199,
+     "mae": 3.804,
+     "bias": 2.028
+    },
+    "scale, capped": {
+     "n": 101199,
+     "mae": 3.804,
+     "bias": 2.028
+    }
+   },
+   "Arava and Eilat": {
+    "plain blend (the app)": {
+     "n": 27501,
+     "mae": 3.186,
+     "bias": 0.243
+    },
+    "additive table": {
+     "n": 27501,
+     "mae": 3.483,
+     "bias": 1.323
+    },
+    "scale": {
+     "n": 27501,
+     "mae": 3.623,
+     "bias": 1.55
+    },
+    "scale, capped": {
+     "n": 27501,
+     "mae": 3.623,
+     "bias": 1.55
+    }
+   },
+   "Coastal plain": {
+    "plain blend (the app)": {
+     "n": 91746,
+     "mae": 4.456,
+     "bias": -1.162
+    },
+    "additive table": {
+     "n": 91746,
+     "mae": 4.477,
+     "bias": -0.105
+    },
+    "scale": {
+     "n": 91746,
+     "mae": 4.586,
+     "bias": -0.025
+    },
+    "scale, capped": {
+     "n": 91746,
+     "mae": 4.586,
+     "bias": -0.025
+    }
+   },
+   "Dead Sea and Judean Desert": {
+    "plain blend (the app)": {
+     "n": 27606,
+     "mae": 6.391,
+     "bias": -5.401
+    },
+    "additive table": {
+     "n": 27606,
+     "mae": 5.686,
+     "bias": -4.406
+    },
+    "scale": {
+     "n": 27606,
+     "mae": 5.78,
+     "bias": -4.436
+    },
+    "scale, capped": {
+     "n": 27606,
+     "mae": 5.78,
+     "bias": -4.436
+    }
+   }
+  },
+  "measured >= 30 km/h": {
+   "plain blend (the app)": {
+    "n": 13660,
+    "mae": 15.291,
+    "bias": -15.174
+   },
+   "additive table": {
+    "n": 13660,
+    "mae": 14.614,
+    "bias": -14.472
+   },
+   "scale": {
+    "n": 13660,
+    "mae": 13.892,
+    "bias": -13.5
+   },
+   "scale, capped": {
+    "n": 13660,
+    "mae": 13.892,
+    "bias": -13.5
+   }
+  }
+ },
+ "l1": {
+  "all": {
+   "plain blend (the app)": {
+    "n": 625572,
+    "mae": 4.336,
+    "bias": -1.254
+   },
+   "additive table": {
+    "n": 625572,
+    "mae": 4.296,
+    "bias": -0.139
+   },
+   "scale": {
+    "n": 625572,
+    "mae": 4.407,
+    "bias": -0.111
+   },
+   "scale, capped": {
+    "n": 625572,
+    "mae": 4.407,
+    "bias": -0.111
+   }
+  },
+  "season": {
+   "autumn": {
+    "plain blend (the app)": {
+     "n": 183368,
+     "mae": 4.035,
+     "bias": -1.332
+    },
+    "additive table": {
+     "n": 183368,
+     "mae": 3.994,
+     "bias": -0.163
+    },
+    "scale": {
+     "n": 183368,
+     "mae": 4.098,
+     "bias": -0.212
+    },
+    "scale, capped": {
+     "n": 183368,
+     "mae": 4.098,
+     "bias": -0.212
+    }
+   },
+   "winter": {
+    "plain blend (the app)": {
+     "n": 145957,
+     "mae": 4.698,
+     "bias": -1.34
+    },
+    "additive table": {
+     "n": 145957,
+     "mae": 4.685,
+     "bias": -0.207
+    },
+    "scale": {
+     "n": 145957,
+     "mae": 4.842,
+     "bias": -0.025
+    },
+    "scale, capped": {
+     "n": 145957,
+     "mae": 4.842,
+     "bias": -0.025
+    }
+   },
+   "spring": {
+    "plain blend (the app)": {
+     "n": 149198,
+     "mae": 4.483,
+     "bias": -1.156
+    },
+    "additive table": {
+     "n": 149198,
+     "mae": 4.452,
+     "bias": -0.08
+    },
+    "scale": {
+     "n": 149198,
+     "mae": 4.552,
+     "bias": -0.075
+    },
+    "scale, capped": {
+     "n": 149198,
+     "mae": 4.552,
+     "bias": -0.075
+    }
+   },
+   "summer": {
+    "plain blend (the app)": {
+     "n": 147049,
+     "mae": 4.204,
+     "bias": -1.172
+    },
+    "additive table": {
+     "n": 147049,
+     "mae": 4.13,
+     "bias": -0.101
+    },
+    "scale": {
+     "n": 147049,
+     "mae": 4.214,
+     "bias": -0.108
+    },
+    "scale, capped": {
+     "n": 147049,
+     "mae": 4.214,
+     "bias": -0.108
+    }
+   }
+  },
+  "region": {
+   "Golan and Hermon": {
+    "plain blend (the app)": {
+     "n": 27664,
+     "mae": 4.227,
+     "bias": -1.886
+    },
+    "additive table": {
+     "n": 27664,
+     "mae": 4.032,
+     "bias": -0.778
+    },
+    "scale": {
+     "n": 27664,
+     "mae": 3.948,
+     "bias": -0.631
+    },
+    "scale, capped": {
+     "n": 27664,
+     "mae": 3.948,
+     "bias": -0.631
+    }
+   },
+   "Jordan Valley": {
+    "plain blend (the app)": {
+     "n": 63427,
+     "mae": 3.843,
+     "bias": -0.804
+    },
+    "additive table": {
+     "n": 63427,
+     "mae": 3.738,
+     "bias": 0.317
+    },
+    "scale": {
+     "n": 63427,
+     "mae": 3.856,
+     "bias": -0.01
+    },
+    "scale, capped": {
+     "n": 63427,
+     "mae": 3.856,
+     "bias": -0.01
+    }
+   },
+   "Lowlands, valleys and inland": {
+    "plain blend (the app)": {
+     "n": 180363,
+     "mae": 3.757,
+     "bias": -0.427
+    },
+    "additive table": {
+     "n": 180363,
+     "mae": 3.833,
+     "bias": 0.699
+    },
+    "scale": {
+     "n": 180363,
+     "mae": 3.903,
+     "bias": 0.598
+    },
+    "scale, capped": {
+     "n": 180363,
+     "mae": 3.903,
+     "bias": 0.598
+    }
+   },
+   "Mountains (Jerusalem, Samaria, Galilee)": {
+    "plain blend (the app)": {
+     "n": 106066,
+     "mae": 6.021,
+     "bias": -3.787
+    },
+    "additive table": {
+     "n": 106066,
+     "mae": 5.587,
+     "bias": -2.699
+    },
+    "scale": {
+     "n": 106066,
+     "mae": 5.712,
+     "bias": -2.565
+    },
+    "scale, capped": {
+     "n": 106066,
+     "mae": 5.712,
+     "bias": -2.565
+    }
+   },
+   "Negev": {
+    "plain blend (the app)": {
+     "n": 101199,
+     "mae": 3.423,
+     "bias": 0.646
+    },
+    "additive table": {
+     "n": 101199,
+     "mae": 3.724,
+     "bias": 1.787
+    },
+    "scale": {
+     "n": 101199,
+     "mae": 3.929,
+     "bias": 2.007
+    },
+    "scale, capped": {
+     "n": 101199,
+     "mae": 3.929,
+     "bias": 2.007
+    }
+   },
+   "Arava and Eilat": {
+    "plain blend (the app)": {
+     "n": 27501,
+     "mae": 3.292,
+     "bias": -0.066
+    },
+    "additive table": {
+     "n": 27501,
+     "mae": 3.525,
+     "bias": 1.066
+    },
+    "scale": {
+     "n": 27501,
+     "mae": 3.661,
+     "bias": 1.294
+    },
+    "scale, capped": {
+     "n": 27501,
+     "mae": 3.661,
+     "bias": 1.294
+    }
+   },
+   "Coastal plain": {
+    "plain blend (the app)": {
+     "n": 91746,
+     "mae": 4.559,
+     "bias": -1.266
+    },
+    "additive table": {
+     "n": 91746,
+     "mae": 4.593,
+     "bias": -0.155
+    },
+    "scale": {
+     "n": 91746,
+     "mae": 4.71,
+     "bias": -0.055
+    },
+    "scale, capped": {
+     "n": 91746,
+     "mae": 4.71,
+     "bias": -0.055
+    }
+   },
+   "Dead Sea and Judean Desert": {
+    "plain blend (the app)": {
+     "n": 27606,
+     "mae": 6.54,
+     "bias": -5.443
+    },
+    "additive table": {
+     "n": 27606,
+     "mae": 5.797,
+     "bias": -4.394
+    },
+    "scale": {
+     "n": 27606,
+     "mae": 5.906,
+     "bias": -4.385
+    },
+    "scale, capped": {
+     "n": 27606,
+     "mae": 5.906,
+     "bias": -4.385
+    }
+   }
+  },
+  "measured >= 30 km/h": {
+   "plain blend (the app)": {
+    "n": 13660,
+    "mae": 16.077,
+    "bias": -15.96
+   },
+   "additive table": {
+    "n": 13660,
+    "mae": 15.396,
+    "bias": -15.265
+   },
+   "scale": {
+    "n": 13660,
+    "mae": 14.663,
+    "bias": -14.322
+   },
+   "scale, capped": {
+    "n": 13660,
+    "mae": 14.663,
+    "bias": -14.322
+   }
+  }
+ },
+ "l2": {
+  "all": {
+   "plain blend (the app)": {
+    "n": 625572,
+    "mae": 4.402,
+    "bias": -1.377
+   },
+   "additive table": {
+    "n": 625572,
+    "mae": 4.356,
+    "bias": -0.171
+   },
+   "scale": {
+    "n": 625572,
+    "mae": 4.477,
+    "bias": -0.143
+   },
+   "scale, capped": {
+    "n": 625572,
+    "mae": 4.477,
+    "bias": -0.143
+   }
+  },
+  "season": {
+   "autumn": {
+    "plain blend (the app)": {
+     "n": 183368,
+     "mae": 4.083,
+     "bias": -1.418
+    },
+    "additive table": {
+     "n": 183368,
+     "mae": 4.039,
+     "bias": -0.183
+    },
+    "scale": {
+     "n": 183368,
+     "mae": 4.147,
+     "bias": -0.237
+    },
+    "scale, capped": {
+     "n": 183368,
+     "mae": 4.147,
+     "bias": -0.237
+    }
+   },
+   "winter": {
+    "plain blend (the app)": {
+     "n": 145957,
+     "mae": 4.77,
+     "bias": -1.446
+    },
+    "additive table": {
+     "n": 145957,
+     "mae": 4.754,
+     "bias": -0.226
+    },
+    "scale": {
+     "n": 145957,
+     "mae": 4.933,
+     "bias": -0.03
+    },
+    "scale, capped": {
+     "n": 145957,
+     "mae": 4.933,
+     "bias": -0.03
+    }
+   },
+   "spring": {
+    "plain blend (the app)": {
+     "n": 149198,
+     "mae": 4.576,
+     "bias": -1.364
+    },
+    "additive table": {
+     "n": 149198,
+     "mae": 4.53,
+     "bias": -0.157
+    },
+    "scale": {
+     "n": 149198,
+     "mae": 4.638,
+     "bias": -0.158
+    },
+    "scale, capped": {
+     "n": 149198,
+     "mae": 4.638,
+     "bias": -0.158
+    }
+   },
+   "summer": {
+    "plain blend (the app)": {
+     "n": 147049,
+     "mae": 4.259,
+     "bias": -1.272
+    },
+    "additive table": {
+     "n": 147049,
+     "mae": 4.178,
+     "bias": -0.117
+    },
+    "scale": {
+     "n": 147049,
+     "mae": 4.273,
+     "bias": -0.122
+    },
+    "scale, capped": {
+     "n": 147049,
+     "mae": 4.273,
+     "bias": -0.122
+    }
+   }
+  },
+  "region": {
+   "Golan and Hermon": {
+    "plain blend (the app)": {
+     "n": 27664,
+     "mae": 4.357,
+     "bias": -2.061
+    },
+    "additive table": {
+     "n": 27664,
+     "mae": 4.15,
+     "bias": -0.863
+    },
+    "scale": {
+     "n": 27664,
+     "mae": 4.084,
+     "bias": -0.706
+    },
+    "scale, capped": {
+     "n": 27664,
+     "mae": 4.084,
+     "bias": -0.706
+    }
+   },
+   "Jordan Valley": {
+    "plain blend (the app)": {
+     "n": 63427,
+     "mae": 3.836,
+     "bias": -0.896
+    },
+    "additive table": {
+     "n": 63427,
+     "mae": 3.738,
+     "bias": 0.317
+    },
+    "scale": {
+     "n": 63427,
+     "mae": 3.863,
+     "bias": -0.03
+    },
+    "scale, capped": {
+     "n": 63427,
+     "mae": 3.863,
+     "bias": -0.03
+    }
+   },
+   "Lowlands, valleys and inland": {
+    "plain blend (the app)": {
+     "n": 180363,
+     "mae": 3.801,
+     "bias": -0.549
+    },
+    "additive table": {
+     "n": 180363,
+     "mae": 3.883,
+     "bias": 0.668
+    },
+    "scale": {
+     "n": 180363,
+     "mae": 3.964,
+     "bias": 0.568
+    },
+    "scale, capped": {
+     "n": 180363,
+     "mae": 3.964,
+     "bias": 0.568
+    }
+   },
+   "Mountains (Jerusalem, Samaria, Galilee)": {
+    "plain blend (the app)": {
+     "n": 106066,
+     "mae": 6.127,
+     "bias": -3.952
+    },
+    "additive table": {
+     "n": 106066,
+     "mae": 5.66,
+     "bias": -2.775
+    },
+    "scale": {
+     "n": 106066,
+     "mae": 5.793,
+     "bias": -2.639
+    },
+    "scale, capped": {
+     "n": 106066,
+     "mae": 5.793,
+     "bias": -2.639
+    }
+   },
+   "Negev": {
+    "plain blend (the app)": {
+     "n": 101199,
+     "mae": 3.509,
+     "bias": 0.527
+    },
+    "additive table": {
+     "n": 101199,
+     "mae": 3.809,
+     "bias": 1.758
+    },
+    "scale": {
+     "n": 101199,
+     "mae": 4.024,
+     "bias": 1.986
+    },
+    "scale, capped": {
+     "n": 101199,
+     "mae": 4.024,
+     "bias": 1.986
+    }
+   },
+   "Arava and Eilat": {
+    "plain blend (the app)": {
+     "n": 27501,
+     "mae": 3.372,
+     "bias": -0.086
+    },
+    "additive table": {
+     "n": 27501,
+     "mae": 3.602,
+     "bias": 1.138
+    },
+    "scale": {
+     "n": 27501,
+     "mae": 3.752,
+     "bias": 1.366
+    },
+    "scale, capped": {
+     "n": 27501,
+     "mae": 3.752,
+     "bias": 1.366
+    }
+   },
+   "Coastal plain": {
+    "plain blend (the app)": {
+     "n": 91746,
+     "mae": 4.609,
+     "bias": -1.388
+    },
+    "additive table": {
+     "n": 91746,
+     "mae": 4.64,
+     "bias": -0.185
+    },
+    "scale": {
+     "n": 91746,
+     "mae": 4.768,
+     "bias": -0.078
+    },
+    "scale, capped": {
+     "n": 91746,
+     "mae": 4.768,
+     "bias": -0.078
+    }
+   },
+   "Dead Sea and Judean Desert": {
+    "plain blend (the app)": {
+     "n": 27606,
+     "mae": 6.663,
+     "bias": -5.556
+    },
+    "additive table": {
+     "n": 27606,
+     "mae": 5.868,
+     "bias": -4.416
+    },
+    "scale": {
+     "n": 27606,
+     "mae": 5.995,
+     "bias": -4.413
+    },
+    "scale, capped": {
+     "n": 27606,
+     "mae": 5.995,
+     "bias": -4.413
+    }
+   }
+  },
+  "measured >= 30 km/h": {
+   "plain blend (the app)": {
+    "n": 13660,
+    "mae": 16.553,
+    "bias": -16.443
+   },
+   "additive table": {
+    "n": 13660,
+    "mae": 15.795,
+    "bias": -15.66
+   },
+   "scale": {
+    "n": 13660,
+    "mae": 15.048,
+    "bias": -14.647
+   },
+   "scale, capped": {
+    "n": 13660,
+    "mae": 15.048,
+    "bias": -14.647
+   }
+  }
+ },
+ "shipped_additive_table": {
+  "l0": [
+   [
+    1.78,
+    1.75,
+    1.59,
+    1.6,
+    1.69,
+    1.59,
+    1.59,
+    1.42,
+    1.04,
+    0.89,
+    0.33,
+    0.05,
+    -0.18,
+    -0.34,
+    -0.26,
+    -0.11,
+    0.31,
+    0.93,
+    1.53,
+    1.73,
+    1.63,
+    1.72,
+    1.89,
+    1.83
+   ],
+   [
+    1.74,
+    1.7,
+    1.61,
+    1.64,
+    1.61,
+    1.53,
+    1.33,
+    1.12,
+    0.91,
+    0.62,
+    0.11,
+    -0.19,
+    -0.52,
+    -0.88,
+    -0.48,
+    -0.2,
+    0.17,
+    0.59,
+    1.15,
+    1.68,
+    1.7,
+    1.87,
+    1.96,
+    1.77
+   ],
+   [
+    2.34,
+    2.35,
+    2.15,
+    2.07,
+    1.96,
+    1.78,
+    1.51,
+    1.59,
+    1.16,
+    0.58,
+    -0.03,
+    -0.21,
+    -0.81,
+    -1.22,
+    -0.68,
+    -0.43,
+    -0.16,
+    0.39,
+    1.25,
+    1.94,
+    2.15,
+    2.31,
+    2.48,
+    2.36
+   ],
+   [
+    1.9,
+    1.86,
+    1.76,
+    1.74,
+    1.74,
+    1.65,
+    1.58,
+    1.25,
+    1.18,
+    1.07,
+    0.42,
+    0.13,
+    -0.31,
+    -0.76,
+    -0.3,
+    -0.05,
+    0.29,
+    0.71,
+    1.4,
+    1.78,
+    1.75,
+    1.77,
+    1.81,
+    1.85
+   ]
+  ],
+  "l1": [
+   [
+    1.88,
+    1.82,
+    1.71,
+    1.72,
+    1.71,
+    1.65,
+    1.69,
+    1.48,
+    1.08,
+    0.98,
+    0.52,
+    0.02,
+    -0.2,
+    -0.47,
+    -0.48,
+    -0.23,
+    0.33,
+    0.85,
+    1.62,
+    1.87,
+    1.81,
+    1.9,
+    2.02,
+    1.92
+   ],
+   [
+    2.1,
+    2.03,
+    1.9,
+    1.84,
+    1.69,
+    1.64,
+    1.44,
+    1.26,
+    1.15,
+    0.88,
+    0.31,
+    -0.3,
+    -0.65,
+    -1.0,
+    -1.05,
+    -0.53,
+    -0.01,
+    0.49,
+    1.32,
+    2.1,
+    2.2,
+    2.34,
+    2.34,
+    2.18
+   ],
+   [
+    2.61,
+    2.48,
+    2.16,
+    2.02,
+    1.86,
+    1.72,
+    1.45,
+    1.44,
+    1.06,
+    0.54,
+    -0.13,
+    -0.73,
+    -1.25,
+    -1.67,
+    -1.4,
+    -0.86,
+    -0.44,
+    0.15,
+    1.3,
+    2.18,
+    2.45,
+    2.66,
+    2.76,
+    2.74
+   ],
+   [
+    2.24,
+    2.14,
+    1.96,
+    1.92,
+    1.88,
+    1.81,
+    1.77,
+    1.41,
+    1.45,
+    1.39,
+    0.67,
+    0.01,
+    -0.46,
+    -0.92,
+    -0.93,
+    -0.49,
+    -0.03,
+    0.49,
+    1.44,
+    2.07,
+    2.19,
+    2.21,
+    2.18,
+    2.23
+   ]
+  ],
+  "l2": [
+   [
+    1.97,
+    1.97,
+    1.85,
+    1.86,
+    1.86,
+    1.78,
+    1.76,
+    1.51,
+    1.17,
+    1.09,
+    0.61,
+    0.08,
+    -0.13,
+    -0.39,
+    -0.46,
+    -0.2,
+    0.4,
+    0.96,
+    1.7,
+    1.95,
+    1.84,
+    1.94,
+    2.06,
+    1.97
+   ],
+   [
+    2.19,
+    2.16,
+    2.01,
+    1.94,
+    1.78,
+    1.74,
+    1.63,
+    1.48,
+    1.38,
+    1.2,
+    0.63,
+    0.01,
+    -0.36,
+    -0.79,
+    -0.86,
+    -0.42,
+    0.07,
+    0.56,
+    1.4,
+    2.13,
+    2.3,
+    2.41,
+    2.39,
+    2.24
+   ],
+   [
+    2.69,
+    2.59,
+    2.29,
+    2.15,
+    1.97,
+    1.8,
+    1.55,
+    1.63,
+    1.24,
+    0.69,
+    0.0,
+    -0.62,
+    -1.19,
+    -1.62,
+    -1.4,
+    -0.89,
+    -0.44,
+    0.17,
+    1.33,
+    2.23,
+    2.49,
+    2.72,
+    2.82,
+    2.8
+   ],
+   [
+    2.25,
+    2.17,
+    2.02,
+    1.96,
+    1.91,
+    1.86,
+    1.81,
+    1.5,
+    1.59,
+    1.52,
+    0.72,
+    0.02,
+    -0.42,
+    -0.89,
+    -0.9,
+    -0.4,
+    0.09,
+    0.61,
+    1.54,
+    2.14,
+    2.23,
+    2.26,
+    2.24,
+    2.28
+   ]
+  ]
+ }
+}
