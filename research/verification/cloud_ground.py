@@ -19,7 +19,7 @@ import json
 from datetime import date, timedelta
 from pathlib import Path
 from time import sleep
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
@@ -51,6 +51,10 @@ def get(url, tries=8):
                 sleep(wait)
                 continue
             raise
+        except (URLError, TimeoutError, ConnectionError) as e:
+            wait = 30 * 2 ** attempt
+            print(f"  network error ({e}); retrying in {wait} s")
+            sleep(wait)
     raise RuntimeError("kept refusing")
 
 
