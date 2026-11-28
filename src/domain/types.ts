@@ -42,7 +42,13 @@ export interface HourPoint {
   modelTemperature?: number
   /** The models' own humidity blend, uncorrected (the cloud field's partner of `modelTemperature`). */
   modelHumidity?: number
+  /** Blended chance of rain (%), as the models give it; window decisions (umbrella, rain text) read its maximum. */
   precipProb: number | null
+  /**
+   * The chance of rain in this hour (%) shown in the hourly strip: calibrated against IMS gauges in Israel
+   * (domain/correction/rain.ts), elsewhere the same as `precipProb`. Absent in older cached answers.
+   */
+  rainChance?: number | null
   precipitation: number
   weatherCode: number
   cloudCover: number

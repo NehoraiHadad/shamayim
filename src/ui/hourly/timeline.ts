@@ -49,7 +49,8 @@ export function buildTimeline(
     (h) => h.time >= startKey && h.time < to && hourOf(h.time) % stepHours === 0,
   )
   const slots: TimelineSlot[] = hours.map((h) => {
-    const prob = h.precipProb ?? 0
+    // The hour's own (calibrated) chance; older cached answers have only the blended value.
+    const prob = h.rainChance ?? h.precipProb ?? 0
     const isNow = h.time === nowKey
     const weather = isNow ? f.current : h
     return {

@@ -503,3 +503,19 @@ using numpy, pandas and scikit-learn 1.8.
 python research/verification/build_cloud_calibration.py \
   research/verification/data/cloud_sources/extended/ground-matched.csv
 ```
+
+## Scorecard and the hourly chance of rain
+
+`scorecard.py` replays what the app shows (temperature, humidity, wind, gusts, rain, the chance of rain) and scores it
+against IMS stations on a held-out year and on stations its corrections were not fitted on; `scorecard_cloud.py` does
+the same for cloud cover against the MSG mask. Results: `results/scorecard.md`, `results/scorecard_cloud.md`. The data
+they read is kept in a private repository (it is not redistributable here); its README says how each table is made.
+
+The hourly chance of rain was overconfident: hours shown at 50–60 % rained 30 % of the time at the gauges, 90–100 %
+rained 67 %. `rain_calibration.py` fits a monotone map from the shown number to the observed frequency, per season,
+on hours before 2025-11-01, and scores it on the year after at stations the fit did not see: Brier skill 0.16 → 0.37,
+better in every season and region (95 % interval of the Brier change, days resampled: −0.0088 … −0.0055). The app
+shows the calibrated number per hour in Israel (`src/domain/correction/rain.ts`, field `rainChance`). Window decisions
+(umbrella, "rain possible") keep the maximum of the uncalibrated hours: as a chance for the whole window it was already
+fair (daily skill 0.65), and the per-hour chances would understate it. Open-Meteo keeps the probability for the latest
+run only, so this is verified for today; later days use the same map unverified.
