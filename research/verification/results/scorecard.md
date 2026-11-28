@@ -22,11 +22,11 @@ Mean absolute error (°C), held-out period and stations; bias in brackets (posit
 
 | lead | n | ICON alone | ECMWF alone | plain blend | app | app without ICON-weight change | app without daily-max offset | app with shipped offset (in-sample) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| l0 (today) | 0 | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) |
-| l1 (tomorrow) | 0 | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) |
-| l2 (3+ days) | 0 | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) |
-| l4 (3+ days) | 0 | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) |
-| l6 (3+ days) | 0 | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) | nan (+nan) |
+| l0 (today) | 31,389 | 1.03 (-0.57) | 1.32 (-0.76) | 1.09 (-0.70) | 0.91 (+0.00) | 0.92 (-0.06) | 1.04 (-0.65) | 0.90 (+0.00) |
+| l1 (tomorrow) | 31,389 | 1.29 (-0.93) | 1.58 (-1.17) | 1.37 (-1.08) | 1.01 (-0.05) | 1.01 (-0.12) | 1.32 (-1.01) | 1.00 (-0.03) |
+| l2 (3+ days) | 31,389 | 1.33 (-0.91) | 1.63 (-1.20) | 1.41 (-1.08) | 1.06 (-0.06) | 1.06 (-0.14) | 1.36 (-1.00) | 1.06 (-0.03) |
+| l4 (3+ days) | 31,389 | 1.46 (-0.84) | 1.68 (-1.13) | 1.47 (-1.01) | 1.20 (-0.14) | 1.20 (-0.14) | 1.47 (-1.01) | 1.19 (-0.09) |
+| l6 (3+ days) | 31,227 | 1.97 (-0.69) | 2.04 (-1.47) | 1.85 (-1.26) | 1.51 (-0.14) | 1.51 (-0.14) | 1.85 (-1.26) | 1.50 (-0.09) |
 
 ### Temperature at l0 with the live station anomaly, k hours after the stations measured
 

@@ -2,8 +2,8 @@
  "info": {
   "split": "2025-11-01",
   "stations": 86,
-  "train_hours": 1311308,
-  "test_hours": 782540,
+  "train_hours": 1311310,
+  "test_hours": 782542,
   "first": "2024-01-01 00:00:00",
   "last": "2026-11-24 23:00:00"
  },
@@ -2448,207 +2448,2437 @@
   "l0": {
    "all": {
     "ICON alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.027,
+     "bias": -0.574
     },
     "ECMWF alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.322,
+     "bias": -0.763
     },
     "plain blend": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.09,
+     "bias": -0.704
     },
     "app": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 0.907,
+     "bias": 0.0
     },
     "app without ICON-weight change": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 0.922,
+     "bias": -0.057
     },
     "app without daily-max offset": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.045,
+     "bias": -0.647
     },
     "app with shipped offset (in-sample)": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 0.901,
+     "bias": 0.003
     }
    },
-   "season": {},
-   "region": {}
+   "season": {
+    "autumn": {
+     "ICON alone": {
+      "n": 9090,
+      "mae": 1.03,
+      "bias": -0.575
+     },
+     "ECMWF alone": {
+      "n": 9090,
+      "mae": 1.244,
+      "bias": -0.702
+     },
+     "plain blend": {
+      "n": 9090,
+      "mae": 1.07,
+      "bias": -0.683
+     },
+     "app": {
+      "n": 9090,
+      "mae": 0.899,
+      "bias": 0.01
+     },
+     "app without ICON-weight change": {
+      "n": 9090,
+      "mae": 0.901,
+      "bias": -0.036
+     },
+     "app without daily-max offset": {
+      "n": 9090,
+      "mae": 1.039,
+      "bias": -0.638
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9090,
+      "mae": 0.893,
+      "bias": 0.012
+     }
+    },
+    "winter": {
+     "ICON alone": {
+      "n": 7358,
+      "mae": 0.987,
+      "bias": -0.568
+     },
+     "ECMWF alone": {
+      "n": 7358,
+      "mae": 1.218,
+      "bias": -0.796
+     },
+     "plain blend": {
+      "n": 7358,
+      "mae": 1.037,
+      "bias": -0.72
+     },
+     "app": {
+      "n": 7358,
+      "mae": 0.838,
+      "bias": -0.007
+     },
+     "app without ICON-weight change": {
+      "n": 7358,
+      "mae": 0.845,
+      "bias": -0.072
+     },
+     "app without daily-max offset": {
+      "n": 7358,
+      "mae": 1.003,
+      "bias": -0.655
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7358,
+      "mae": 0.834,
+      "bias": -0.005
+     }
+    },
+    "spring": {
+     "ICON alone": {
+      "n": 7482,
+      "mae": 1.057,
+      "bias": -0.611
+     },
+     "ECMWF alone": {
+      "n": 7482,
+      "mae": 1.492,
+      "bias": -1.026
+     },
+     "plain blend": {
+      "n": 7482,
+      "mae": 1.191,
+      "bias": -0.842
+     },
+     "app": {
+      "n": 7482,
+      "mae": 0.934,
+      "bias": -0.088
+     },
+     "app without ICON-weight change": {
+      "n": 7482,
+      "mae": 0.968,
+      "bias": -0.194
+     },
+     "app without daily-max offset": {
+      "n": 7482,
+      "mae": 1.111,
+      "bias": -0.735
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7482,
+      "mae": 0.928,
+      "bias": -0.085
+     }
+    },
+    "summer": {
+     "ICON alone": {
+      "n": 7459,
+      "mae": 1.032,
+      "bias": -0.539
+     },
+     "ECMWF alone": {
+      "n": 7459,
+      "mae": 1.348,
+      "bias": -0.542
+     },
+     "plain blend": {
+      "n": 7459,
+      "mae": 1.065,
+      "bias": -0.577
+     },
+     "app": {
+      "n": 7459,
+      "mae": 0.957,
+      "bias": 0.085
+     },
+     "app without ICON-weight change": {
+      "n": 7459,
+      "mae": 0.976,
+      "bias": 0.071
+     },
+     "app without daily-max offset": {
+      "n": 7459,
+      "mae": 1.029,
+      "bias": -0.563
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7459,
+      "mae": 0.951,
+      "bias": 0.087
+     }
+    }
+   },
+   "region": {
+    "Golan and Hermon": {
+     "ICON alone": {
+      "n": 1119,
+      "mae": 0.66,
+      "bias": -0.275
+     },
+     "ECMWF alone": {
+      "n": 1119,
+      "mae": 1.041,
+      "bias": -0.489
+     },
+     "plain blend": {
+      "n": 1119,
+      "mae": 0.76,
+      "bias": -0.421
+     },
+     "app": {
+      "n": 1119,
+      "mae": 0.682,
+      "bias": 0.297
+     },
+     "app without ICON-weight change": {
+      "n": 1119,
+      "mae": 0.714,
+      "bias": 0.232
+     },
+     "app without daily-max offset": {
+      "n": 1119,
+      "mae": 0.697,
+      "bias": -0.356
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1119,
+      "mae": 0.678,
+      "bias": 0.294
+     }
+    },
+    "Jordan Valley": {
+     "ICON alone": {
+      "n": 3417,
+      "mae": 1.303,
+      "bias": -0.598
+     },
+     "ECMWF alone": {
+      "n": 3417,
+      "mae": 1.4,
+      "bias": -0.614
+     },
+     "plain blend": {
+      "n": 3417,
+      "mae": 1.302,
+      "bias": -0.685
+     },
+     "app": {
+      "n": 3417,
+      "mae": 1.178,
+      "bias": -0.009
+     },
+     "app without ICON-weight change": {
+      "n": 3417,
+      "mae": 1.168,
+      "bias": -0.038
+     },
+     "app without daily-max offset": {
+      "n": 3417,
+      "mae": 1.296,
+      "bias": -0.656
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 3417,
+      "mae": 1.171,
+      "bias": -0.006
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "ICON alone": {
+      "n": 9699,
+      "mae": 1.075,
+      "bias": -0.812
+     },
+     "ECMWF alone": {
+      "n": 9699,
+      "mae": 1.248,
+      "bias": -0.906
+     },
+     "plain blend": {
+      "n": 9699,
+      "mae": 1.102,
+      "bias": -0.908
+     },
+     "app": {
+      "n": 9699,
+      "mae": 0.846,
+      "bias": -0.224
+     },
+     "app without ICON-weight change": {
+      "n": 9699,
+      "mae": 0.855,
+      "bias": -0.263
+     },
+     "app without daily-max offset": {
+      "n": 9699,
+      "mae": 1.079,
+      "bias": -0.868
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9699,
+      "mae": 0.841,
+      "bias": -0.218
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "ICON alone": {
+      "n": 5309,
+      "mae": 0.907,
+      "bias": -0.376
+     },
+     "ECMWF alone": {
+      "n": 5309,
+      "mae": 1.106,
+      "bias": -0.482
+     },
+     "plain blend": {
+      "n": 5309,
+      "mae": 0.912,
+      "bias": -0.474
+     },
+     "app": {
+      "n": 5309,
+      "mae": 0.875,
+      "bias": 0.217
+     },
+     "app without ICON-weight change": {
+      "n": 5309,
+      "mae": 0.868,
+      "bias": 0.176
+     },
+     "app without daily-max offset": {
+      "n": 5309,
+      "mae": 0.893,
+      "bias": -0.433
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 5309,
+      "mae": 0.871,
+      "bias": 0.217
+     }
+    },
+    "Negev": {
+     "ICON alone": {
+      "n": 4197,
+      "mae": 0.694,
+      "bias": -0.47
+     },
+     "ECMWF alone": {
+      "n": 4197,
+      "mae": 1.024,
+      "bias": -0.687
+     },
+     "plain blend": {
+      "n": 4197,
+      "mae": 0.791,
+      "bias": -0.586
+     },
+     "app": {
+      "n": 4197,
+      "mae": 0.62,
+      "bias": 0.116
+     },
+     "app without ICON-weight change": {
+      "n": 4197,
+      "mae": 0.632,
+      "bias": 0.062
+     },
+     "app without daily-max offset": {
+      "n": 4197,
+      "mae": 0.733,
+      "bias": -0.532
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4197,
+      "mae": 0.618,
+      "bias": 0.118
+     }
+    },
+    "Arava and Eilat": {
+     "ICON alone": {
+      "n": 1519,
+      "mae": 0.852,
+      "bias": -0.428
+     },
+     "ECMWF alone": {
+      "n": 1519,
+      "mae": 1.555,
+      "bias": -1.446
+     },
+     "plain blend": {
+      "n": 1519,
+      "mae": 1.056,
+      "bias": -0.869
+     },
+     "app": {
+      "n": 1519,
+      "mae": 0.725,
+      "bias": -0.008
+     },
+     "app without ICON-weight change": {
+      "n": 1519,
+      "mae": 0.763,
+      "bias": -0.223
+     },
+     "app without daily-max offset": {
+      "n": 1519,
+      "mae": 0.931,
+      "bias": -0.655
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1519,
+      "mae": 0.724,
+      "bias": -0.005
+     }
+    },
+    "Coastal plain": {
+     "ICON alone": {
+      "n": 4986,
+      "mae": 1.284,
+      "bias": -0.699
+     },
+     "ECMWF alone": {
+      "n": 4986,
+      "mae": 1.776,
+      "bias": -0.594
+     },
+     "plain blend": {
+      "n": 4986,
+      "mae": 1.468,
+      "bias": -0.715
+     },
+     "app": {
+      "n": 4986,
+      "mae": 1.181,
+      "bias": -0.067
+     },
+     "app without ICON-weight change": {
+      "n": 4986,
+      "mae": 1.278,
+      "bias": -0.066
+     },
+     "app without daily-max offset": {
+      "n": 4986,
+      "mae": 1.371,
+      "bias": -0.715
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4986,
+      "mae": 1.171,
+      "bias": -0.065
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "ICON alone": {
+      "n": 1143,
+      "mae": 1.045,
+      "bias": 0.283
+     },
+     "ECMWF alone": {
+      "n": 1143,
+      "mae": 1.796,
+      "bias": -1.687
+     },
+     "plain blend": {
+      "n": 1143,
+      "mae": 1.0,
+      "bias": -0.555
+     },
+     "app": {
+      "n": 1143,
+      "mae": 1.073,
+      "bias": 0.513
+     },
+     "app without ICON-weight change": {
+      "n": 1143,
+      "mae": 0.926,
+      "bias": 0.101
+     },
+     "app without daily-max offset": {
+      "n": 1143,
+      "mae": 0.932,
+      "bias": -0.143
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1143,
+      "mae": 1.069,
+      "bias": 0.507
+     }
+    }
+   }
   },
   "l1": {
    "all": {
     "ICON alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.287,
+     "bias": -0.927
     },
     "ECMWF alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.584,
+     "bias": -1.167
     },
     "plain blend": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.369,
+     "bias": -1.079
     },
     "app": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.009,
+     "bias": -0.054
     },
     "app without ICON-weight change": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.014,
+     "bias": -0.122
     },
     "app without daily-max offset": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.317,
+     "bias": -1.012
     },
     "app with shipped offset (in-sample)": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.004,
+     "bias": -0.032
     }
    },
-   "season": {},
-   "region": {}
+   "season": {
+    "autumn": {
+     "ICON alone": {
+      "n": 9090,
+      "mae": 1.36,
+      "bias": -1.059
+     },
+     "ECMWF alone": {
+      "n": 9090,
+      "mae": 1.592,
+      "bias": -1.25
+     },
+     "plain blend": {
+      "n": 9090,
+      "mae": 1.427,
+      "bias": -1.194
+     },
+     "app": {
+      "n": 9090,
+      "mae": 1.01,
+      "bias": -0.178
+     },
+     "app without ICON-weight change": {
+      "n": 9090,
+      "mae": 1.005,
+      "bias": -0.236
+     },
+     "app without daily-max offset": {
+      "n": 9090,
+      "mae": 1.385,
+      "bias": -1.136
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9090,
+      "mae": 1.003,
+      "bias": -0.156
+     }
+    },
+    "winter": {
+     "ICON alone": {
+      "n": 7358,
+      "mae": 1.305,
+      "bias": -0.987
+     },
+     "ECMWF alone": {
+      "n": 7358,
+      "mae": 1.475,
+      "bias": -1.159
+     },
+     "plain blend": {
+      "n": 7358,
+      "mae": 1.359,
+      "bias": -1.119
+     },
+     "app": {
+      "n": 7358,
+      "mae": 0.962,
+      "bias": -0.107
+     },
+     "app without ICON-weight change": {
+      "n": 7358,
+      "mae": 0.963,
+      "bias": -0.162
+     },
+     "app without daily-max offset": {
+      "n": 7358,
+      "mae": 1.326,
+      "bias": -1.064
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7358,
+      "mae": 0.957,
+      "bias": -0.084
+     }
+    },
+    "spring": {
+     "ICON alone": {
+      "n": 7482,
+      "mae": 1.312,
+      "bias": -0.91
+     },
+     "ECMWF alone": {
+      "n": 7482,
+      "mae": 1.727,
+      "bias": -1.293
+     },
+     "plain blend": {
+      "n": 7482,
+      "mae": 1.447,
+      "bias": -1.131
+     },
+     "app": {
+      "n": 7482,
+      "mae": 1.063,
+      "bias": -0.072
+     },
+     "app without ICON-weight change": {
+      "n": 7482,
+      "mae": 1.084,
+      "bias": -0.173
+     },
+     "app without daily-max offset": {
+      "n": 7482,
+      "mae": 1.367,
+      "bias": -1.03
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7482,
+      "mae": 1.058,
+      "bias": -0.05
+     }
+    },
+    "summer": {
+     "ICON alone": {
+      "n": 7459,
+      "mae": 1.154,
+      "bias": -0.723
+     },
+     "ECMWF alone": {
+      "n": 7459,
+      "mae": 1.539,
+      "bias": -0.949
+     },
+     "plain blend": {
+      "n": 7459,
+      "mae": 1.232,
+      "bias": -0.849
+     },
+     "app": {
+      "n": 7459,
+      "mae": 1.001,
+      "bias": 0.168
+     },
+     "app without ICON-weight change": {
+      "n": 7459,
+      "mae": 1.005,
+      "bias": 0.109
+     },
+     "app without daily-max offset": {
+      "n": 7459,
+      "mae": 1.174,
+      "bias": -0.79
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7459,
+      "mae": 0.998,
+      "bias": 0.19
+     }
+    }
+   },
+   "region": {
+    "Golan and Hermon": {
+     "ICON alone": {
+      "n": 1119,
+      "mae": 0.873,
+      "bias": -0.566
+     },
+     "ECMWF alone": {
+      "n": 1119,
+      "mae": 1.264,
+      "bias": -0.908
+     },
+     "plain blend": {
+      "n": 1119,
+      "mae": 1.003,
+      "bias": -0.772
+     },
+     "app": {
+      "n": 1119,
+      "mae": 0.794,
+      "bias": 0.285
+     },
+     "app without ICON-weight change": {
+      "n": 1119,
+      "mae": 0.8,
+      "bias": 0.191
+     },
+     "app without daily-max offset": {
+      "n": 1119,
+      "mae": 0.928,
+      "bias": -0.679
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1119,
+      "mae": 0.796,
+      "bias": 0.301
+     }
+    },
+    "Jordan Valley": {
+     "ICON alone": {
+      "n": 3417,
+      "mae": 1.482,
+      "bias": -0.913
+     },
+     "ECMWF alone": {
+      "n": 3417,
+      "mae": 1.598,
+      "bias": -0.998
+     },
+     "plain blend": {
+      "n": 3417,
+      "mae": 1.499,
+      "bias": -1.031
+     },
+     "app": {
+      "n": 3417,
+      "mae": 1.236,
+      "bias": -0.029
+     },
+     "app without ICON-weight change": {
+      "n": 3417,
+      "mae": 1.224,
+      "bias": -0.073
+     },
+     "app without daily-max offset": {
+      "n": 3417,
+      "mae": 1.484,
+      "bias": -0.986
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 3417,
+      "mae": 1.229,
+      "bias": -0.006
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "ICON alone": {
+      "n": 9699,
+      "mae": 1.389,
+      "bias": -1.154
+     },
+     "ECMWF alone": {
+      "n": 9699,
+      "mae": 1.546,
+      "bias": -1.301
+     },
+     "plain blend": {
+      "n": 9699,
+      "mae": 1.427,
+      "bias": -1.271
+     },
+     "app": {
+      "n": 9699,
+      "mae": 0.99,
+      "bias": -0.266
+     },
+     "app without ICON-weight change": {
+      "n": 9699,
+      "mae": 0.981,
+      "bias": -0.316
+     },
+     "app without daily-max offset": {
+      "n": 9699,
+      "mae": 1.4,
+      "bias": -1.221
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9699,
+      "mae": 0.983,
+      "bias": -0.241
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "ICON alone": {
+      "n": 5309,
+      "mae": 1.143,
+      "bias": -0.722
+     },
+     "ECMWF alone": {
+      "n": 5309,
+      "mae": 1.297,
+      "bias": -0.86
+     },
+     "plain blend": {
+      "n": 5309,
+      "mae": 1.148,
+      "bias": -0.833
+     },
+     "app": {
+      "n": 5309,
+      "mae": 0.977,
+      "bias": 0.175
+     },
+     "app without ICON-weight change": {
+      "n": 5309,
+      "mae": 0.96,
+      "bias": 0.127
+     },
+     "app without daily-max offset": {
+      "n": 5309,
+      "mae": 1.132,
+      "bias": -0.785
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 5309,
+      "mae": 0.977,
+      "bias": 0.195
+     }
+    },
+    "Negev": {
+     "ICON alone": {
+      "n": 4197,
+      "mae": 1.065,
+      "bias": -0.915
+     },
+     "ECMWF alone": {
+      "n": 4197,
+      "mae": 1.333,
+      "bias": -1.08
+     },
+     "plain blend": {
+      "n": 4197,
+      "mae": 1.155,
+      "bias": -1.018
+     },
+     "app": {
+      "n": 4197,
+      "mae": 0.736,
+      "bias": -0.014
+     },
+     "app without ICON-weight change": {
+      "n": 4197,
+      "mae": 0.741,
+      "bias": -0.06
+     },
+     "app without daily-max offset": {
+      "n": 4197,
+      "mae": 1.104,
+      "bias": -0.972
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4197,
+      "mae": 0.735,
+      "bias": 0.008
+     }
+    },
+    "Arava and Eilat": {
+     "ICON alone": {
+      "n": 1519,
+      "mae": 1.091,
+      "bias": -0.878
+     },
+     "ECMWF alone": {
+      "n": 1519,
+      "mae": 1.987,
+      "bias": -1.91
+     },
+     "plain blend": {
+      "n": 1519,
+      "mae": 1.418,
+      "bias": -1.323
+     },
+     "app": {
+      "n": 1519,
+      "mae": 0.749,
+      "bias": -0.15
+     },
+     "app without ICON-weight change": {
+      "n": 1519,
+      "mae": 0.815,
+      "bias": -0.367
+     },
+     "app without daily-max offset": {
+      "n": 1519,
+      "mae": 1.243,
+      "bias": -1.106
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1519,
+      "mae": 0.746,
+      "bias": -0.126
+     }
+    },
+    "Coastal plain": {
+     "ICON alone": {
+      "n": 4986,
+      "mae": 1.517,
+      "bias": -1.007
+     },
+     "ECMWF alone": {
+      "n": 4986,
+      "mae": 1.974,
+      "bias": -1.032
+     },
+     "plain blend": {
+      "n": 4986,
+      "mae": 1.691,
+      "bias": -1.071
+     },
+     "app": {
+      "n": 4986,
+      "mae": 1.276,
+      "bias": -0.088
+     },
+     "app without ICON-weight change": {
+      "n": 4986,
+      "mae": 1.355,
+      "bias": -0.112
+     },
+     "app without daily-max offset": {
+      "n": 4986,
+      "mae": 1.599,
+      "bias": -1.047
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4986,
+      "mae": 1.264,
+      "bias": -0.067
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "ICON alone": {
+      "n": 1143,
+      "mae": 0.977,
+      "bias": -0.114
+     },
+     "ECMWF alone": {
+      "n": 1143,
+      "mae": 2.2,
+      "bias": -2.145
+     },
+     "plain blend": {
+      "n": 1143,
+      "mae": 1.202,
+      "bias": -0.98
+     },
+     "app": {
+      "n": 1143,
+      "mae": 1.037,
+      "bias": 0.412
+     },
+     "app without ICON-weight change": {
+      "n": 1143,
+      "mae": 0.914,
+      "bias": -0.014
+     },
+     "app without daily-max offset": {
+      "n": 1143,
+      "mae": 0.998,
+      "bias": -0.553
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1143,
+      "mae": 1.041,
+      "bias": 0.427
+     }
+    }
+   }
   },
   "l2": {
    "all": {
     "ICON alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.33,
+     "bias": -0.908
     },
     "ECMWF alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.632,
+     "bias": -1.196
     },
     "plain blend": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.407,
+     "bias": -1.084
     },
     "app": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.065,
+     "bias": -0.058
     },
     "app without ICON-weight change": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.065,
+     "bias": -0.138
     },
     "app without daily-max offset": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.356,
+     "bias": -1.004
     },
     "app with shipped offset (in-sample)": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.06,
+     "bias": -0.034
     }
    },
-   "season": {},
-   "region": {}
+   "season": {
+    "autumn": {
+     "ICON alone": {
+      "n": 9090,
+      "mae": 1.409,
+      "bias": -1.101
+     },
+     "ECMWF alone": {
+      "n": 9090,
+      "mae": 1.654,
+      "bias": -1.339
+     },
+     "plain blend": {
+      "n": 9090,
+      "mae": 1.484,
+      "bias": -1.253
+     },
+     "app": {
+      "n": 9090,
+      "mae": 1.05,
+      "bias": -0.239
+     },
+     "app without ICON-weight change": {
+      "n": 9090,
+      "mae": 1.048,
+      "bias": -0.307
+     },
+     "app without daily-max offset": {
+      "n": 9090,
+      "mae": 1.439,
+      "bias": -1.185
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9090,
+      "mae": 1.042,
+      "bias": -0.215
+     }
+    },
+    "winter": {
+     "ICON alone": {
+      "n": 7358,
+      "mae": 1.37,
+      "bias": -0.979
+     },
+     "ECMWF alone": {
+      "n": 7358,
+      "mae": 1.579,
+      "bias": -1.239
+     },
+     "plain blend": {
+      "n": 7358,
+      "mae": 1.435,
+      "bias": -1.15
+     },
+     "app": {
+      "n": 7358,
+      "mae": 1.037,
+      "bias": -0.13
+     },
+     "app without ICON-weight change": {
+      "n": 7358,
+      "mae": 1.039,
+      "bias": -0.204
+     },
+     "app without daily-max offset": {
+      "n": 7358,
+      "mae": 1.396,
+      "bias": -1.076
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7358,
+      "mae": 1.031,
+      "bias": -0.106
+     }
+    },
+    "spring": {
+     "ICON alone": {
+      "n": 7482,
+      "mae": 1.335,
+      "bias": -0.779
+     },
+     "ECMWF alone": {
+      "n": 7482,
+      "mae": 1.739,
+      "bias": -1.242
+     },
+     "plain blend": {
+      "n": 7482,
+      "mae": 1.436,
+      "bias": -1.045
+     },
+     "app": {
+      "n": 7482,
+      "mae": 1.146,
+      "bias": 0.025
+     },
+     "app without ICON-weight change": {
+      "n": 7482,
+      "mae": 1.141,
+      "bias": -0.099
+     },
+     "app without daily-max offset": {
+      "n": 7482,
+      "mae": 1.369,
+      "bias": -0.921
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7482,
+      "mae": 1.143,
+      "bias": 0.049
+     }
+    },
+    "summer": {
+     "ICON alone": {
+      "n": 7459,
+      "mae": 1.188,
+      "bias": -0.732
+     },
+     "ECMWF alone": {
+      "n": 7459,
+      "mae": 1.55,
+      "bias": -0.933
+     },
+     "plain blend": {
+      "n": 7459,
+      "mae": 1.255,
+      "bias": -0.851
+     },
+     "app": {
+      "n": 7459,
+      "mae": 1.029,
+      "bias": 0.15
+     },
+     "app without ICON-weight change": {
+      "n": 7459,
+      "mae": 1.034,
+      "bias": 0.095
+     },
+     "app without daily-max offset": {
+      "n": 7459,
+      "mae": 1.204,
+      "bias": -0.796
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7459,
+      "mae": 1.026,
+      "bias": 0.174
+     }
+    }
+   },
+   "region": {
+    "Golan and Hermon": {
+     "ICON alone": {
+      "n": 1119,
+      "mae": 0.953,
+      "bias": -0.548
+     },
+     "ECMWF alone": {
+      "n": 1119,
+      "mae": 1.272,
+      "bias": -0.914
+     },
+     "plain blend": {
+      "n": 1119,
+      "mae": 1.037,
+      "bias": -0.767
+     },
+     "app": {
+      "n": 1119,
+      "mae": 0.867,
+      "bias": 0.285
+     },
+     "app without ICON-weight change": {
+      "n": 1119,
+      "mae": 0.852,
+      "bias": 0.185
+     },
+     "app without daily-max offset": {
+      "n": 1119,
+      "mae": 0.98,
+      "bias": -0.666
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1119,
+      "mae": 0.87,
+      "bias": 0.304
+     }
+    },
+    "Jordan Valley": {
+     "ICON alone": {
+      "n": 3417,
+      "mae": 1.534,
+      "bias": -0.928
+     },
+     "ECMWF alone": {
+      "n": 3417,
+      "mae": 1.625,
+      "bias": -1.015
+     },
+     "plain blend": {
+      "n": 3417,
+      "mae": 1.531,
+      "bias": -1.049
+     },
+     "app": {
+      "n": 3417,
+      "mae": 1.282,
+      "bias": -0.059
+     },
+     "app without ICON-weight change": {
+      "n": 3417,
+      "mae": 1.259,
+      "bias": -0.104
+     },
+     "app without daily-max offset": {
+      "n": 3417,
+      "mae": 1.527,
+      "bias": -1.004
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 3417,
+      "mae": 1.274,
+      "bias": -0.034
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "ICON alone": {
+      "n": 9699,
+      "mae": 1.425,
+      "bias": -1.116
+     },
+     "ECMWF alone": {
+      "n": 9699,
+      "mae": 1.616,
+      "bias": -1.351
+     },
+     "plain blend": {
+      "n": 9699,
+      "mae": 1.467,
+      "bias": -1.273
+     },
+     "app": {
+      "n": 9699,
+      "mae": 1.051,
+      "bias": -0.26
+     },
+     "app without ICON-weight change": {
+      "n": 9699,
+      "mae": 1.039,
+      "bias": -0.33
+     },
+     "app without daily-max offset": {
+      "n": 9699,
+      "mae": 1.437,
+      "bias": -1.203
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9699,
+      "mae": 1.044,
+      "bias": -0.233
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "ICON alone": {
+      "n": 5309,
+      "mae": 1.195,
+      "bias": -0.679
+     },
+     "ECMWF alone": {
+      "n": 5309,
+      "mae": 1.345,
+      "bias": -0.861
+     },
+     "plain blend": {
+      "n": 5309,
+      "mae": 1.189,
+      "bias": -0.811
+     },
+     "app": {
+      "n": 5309,
+      "mae": 1.045,
+      "bias": 0.196
+     },
+     "app without ICON-weight change": {
+      "n": 5309,
+      "mae": 1.017,
+      "bias": 0.137
+     },
+     "app without daily-max offset": {
+      "n": 5309,
+      "mae": 1.177,
+      "bias": -0.753
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 5309,
+      "mae": 1.045,
+      "bias": 0.217
+     }
+    },
+    "Negev": {
+     "ICON alone": {
+      "n": 4197,
+      "mae": 1.122,
+      "bias": -0.9
+     },
+     "ECMWF alone": {
+      "n": 4197,
+      "mae": 1.373,
+      "bias": -1.08
+     },
+     "plain blend": {
+      "n": 4197,
+      "mae": 1.196,
+      "bias": -1.016
+     },
+     "app": {
+      "n": 4197,
+      "mae": 0.806,
+      "bias": -0.019
+     },
+     "app without ICON-weight change": {
+      "n": 4197,
+      "mae": 0.803,
+      "bias": -0.071
+     },
+     "app without daily-max offset": {
+      "n": 4197,
+      "mae": 1.152,
+      "bias": -0.965
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4197,
+      "mae": 0.804,
+      "bias": 0.005
+     }
+    },
+    "Arava and Eilat": {
+     "ICON alone": {
+      "n": 1519,
+      "mae": 1.139,
+      "bias": -0.914
+     },
+     "ECMWF alone": {
+      "n": 1519,
+      "mae": 2.012,
+      "bias": -1.924
+     },
+     "plain blend": {
+      "n": 1519,
+      "mae": 1.449,
+      "bias": -1.351
+     },
+     "app": {
+      "n": 1519,
+      "mae": 0.792,
+      "bias": -0.195
+     },
+     "app without ICON-weight change": {
+      "n": 1519,
+      "mae": 0.862,
+      "bias": -0.408
+     },
+     "app without daily-max offset": {
+      "n": 1519,
+      "mae": 1.282,
+      "bias": -1.138
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1519,
+      "mae": 0.787,
+      "bias": -0.168
+     }
+    },
+    "Coastal plain": {
+     "ICON alone": {
+      "n": 4986,
+      "mae": 1.538,
+      "bias": -0.989
+     },
+     "ECMWF alone": {
+      "n": 4986,
+      "mae": 2.031,
+      "bias": -1.098
+     },
+     "plain blend": {
+      "n": 4986,
+      "mae": 1.724,
+      "bias": -1.093
+     },
+     "app": {
+      "n": 4986,
+      "mae": 1.318,
+      "bias": -0.102
+     },
+     "app without ICON-weight change": {
+      "n": 4986,
+      "mae": 1.394,
+      "bias": -0.146
+     },
+     "app without daily-max offset": {
+      "n": 4986,
+      "mae": 1.625,
+      "bias": -1.049
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4986,
+      "mae": 1.306,
+      "bias": -0.079
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "ICON alone": {
+      "n": 1143,
+      "mae": 1.019,
+      "bias": -0.165
+     },
+     "ECMWF alone": {
+      "n": 1143,
+      "mae": 2.185,
+      "bias": -2.132
+     },
+     "plain blend": {
+      "n": 1143,
+      "mae": 1.228,
+      "bias": -1.004
+     },
+     "app": {
+      "n": 1143,
+      "mae": 1.035,
+      "bias": 0.362
+     },
+     "app without ICON-weight change": {
+      "n": 1143,
+      "mae": 0.928,
+      "bias": -0.051
+     },
+     "app without daily-max offset": {
+      "n": 1143,
+      "mae": 1.041,
+      "bias": -0.591
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1143,
+      "mae": 1.04,
+      "bias": 0.379
+     }
+    }
+   }
   },
   "l4": {
    "all": {
     "ICON alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.459,
+     "bias": -0.84
     },
     "ECMWF alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.678,
+     "bias": -1.129
     },
     "plain blend": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.471,
+     "bias": -1.008
     },
     "app": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.196,
+     "bias": -0.141
     },
     "app without ICON-weight change": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.196,
+     "bias": -0.141
     },
     "app without daily-max offset": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.471,
+     "bias": -1.008
     },
     "app with shipped offset (in-sample)": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31389,
+     "mae": 1.187,
+     "bias": -0.088
     }
    },
-   "season": {},
-   "region": {}
+   "season": {
+    "autumn": {
+     "ICON alone": {
+      "n": 9090,
+      "mae": 1.445,
+      "bias": -0.889
+     },
+     "ECMWF alone": {
+      "n": 9090,
+      "mae": 1.648,
+      "bias": -1.22
+     },
+     "plain blend": {
+      "n": 9090,
+      "mae": 1.474,
+      "bias": -1.09
+     },
+     "app": {
+      "n": 9090,
+      "mae": 1.14,
+      "bias": -0.223
+     },
+     "app without ICON-weight change": {
+      "n": 9090,
+      "mae": 1.14,
+      "bias": -0.223
+     },
+     "app without daily-max offset": {
+      "n": 9090,
+      "mae": 1.474,
+      "bias": -1.09
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9090,
+      "mae": 1.128,
+      "bias": -0.17
+     }
+    },
+    "winter": {
+     "ICON alone": {
+      "n": 7358,
+      "mae": 1.51,
+      "bias": -0.9
+     },
+     "ECMWF alone": {
+      "n": 7358,
+      "mae": 1.671,
+      "bias": -1.273
+     },
+     "plain blend": {
+      "n": 7358,
+      "mae": 1.54,
+      "bias": -1.127
+     },
+     "app": {
+      "n": 7358,
+      "mae": 1.192,
+      "bias": -0.261
+     },
+     "app without ICON-weight change": {
+      "n": 7358,
+      "mae": 1.192,
+      "bias": -0.261
+     },
+     "app without daily-max offset": {
+      "n": 7358,
+      "mae": 1.54,
+      "bias": -1.127
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7358,
+      "mae": 1.18,
+      "bias": -0.207
+     }
+    },
+    "spring": {
+     "ICON alone": {
+      "n": 7482,
+      "mae": 1.616,
+      "bias": -0.886
+     },
+     "ECMWF alone": {
+      "n": 7482,
+      "mae": 1.791,
+      "bias": -1.08
+     },
+     "plain blend": {
+      "n": 7482,
+      "mae": 1.552,
+      "bias": -0.986
+     },
+     "app": {
+      "n": 7482,
+      "mae": 1.335,
+      "bias": -0.119
+     },
+     "app without ICON-weight change": {
+      "n": 7482,
+      "mae": 1.335,
+      "bias": -0.119
+     },
+     "app without daily-max offset": {
+      "n": 7482,
+      "mae": 1.552,
+      "bias": -0.986
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7482,
+      "mae": 1.329,
+      "bias": -0.066
+     }
+    },
+    "summer": {
+     "ICON alone": {
+      "n": 7459,
+      "mae": 1.268,
+      "bias": -0.675
+     },
+     "ECMWF alone": {
+      "n": 7459,
+      "mae": 1.607,
+      "bias": -0.925
+     },
+     "plain blend": {
+      "n": 7459,
+      "mae": 1.316,
+      "bias": -0.813
+     },
+     "app": {
+      "n": 7459,
+      "mae": 1.129,
+      "bias": 0.054
+     },
+     "app without ICON-weight change": {
+      "n": 7459,
+      "mae": 1.129,
+      "bias": 0.054
+     },
+     "app without daily-max offset": {
+      "n": 7459,
+      "mae": 1.316,
+      "bias": -0.813
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7459,
+      "mae": 1.126,
+      "bias": 0.107
+     }
+    }
+   },
+   "region": {
+    "Golan and Hermon": {
+     "ICON alone": {
+      "n": 1119,
+      "mae": 1.153,
+      "bias": -0.417
+     },
+     "ECMWF alone": {
+      "n": 1119,
+      "mae": 1.25,
+      "bias": -0.671
+     },
+     "plain blend": {
+      "n": 1119,
+      "mae": 1.077,
+      "bias": -0.576
+     },
+     "app": {
+      "n": 1119,
+      "mae": 1.013,
+      "bias": 0.298
+     },
+     "app without ICON-weight change": {
+      "n": 1119,
+      "mae": 1.013,
+      "bias": 0.298
+     },
+     "app without daily-max offset": {
+      "n": 1119,
+      "mae": 1.077,
+      "bias": -0.576
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1119,
+      "mae": 1.021,
+      "bias": 0.344
+     }
+    },
+    "Jordan Valley": {
+     "ICON alone": {
+      "n": 3417,
+      "mae": 1.667,
+      "bias": -0.916
+     },
+     "ECMWF alone": {
+      "n": 3417,
+      "mae": 1.638,
+      "bias": -0.907
+     },
+     "plain blend": {
+      "n": 3417,
+      "mae": 1.583,
+      "bias": -0.971
+     },
+     "app": {
+      "n": 3417,
+      "mae": 1.34,
+      "bias": -0.104
+     },
+     "app without ICON-weight change": {
+      "n": 3417,
+      "mae": 1.34,
+      "bias": -0.104
+     },
+     "app without daily-max offset": {
+      "n": 3417,
+      "mae": 1.583,
+      "bias": -0.971
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 3417,
+      "mae": 1.33,
+      "bias": -0.051
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "ICON alone": {
+      "n": 9699,
+      "mae": 1.531,
+      "bias": -1.026
+     },
+     "ECMWF alone": {
+      "n": 9699,
+      "mae": 1.648,
+      "bias": -1.278
+     },
+     "plain blend": {
+      "n": 9699,
+      "mae": 1.508,
+      "bias": -1.186
+     },
+     "app": {
+      "n": 9699,
+      "mae": 1.156,
+      "bias": -0.322
+     },
+     "app without ICON-weight change": {
+      "n": 9699,
+      "mae": 1.156,
+      "bias": -0.322
+     },
+     "app without daily-max offset": {
+      "n": 9699,
+      "mae": 1.508,
+      "bias": -1.186
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9699,
+      "mae": 1.144,
+      "bias": -0.266
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "ICON alone": {
+      "n": 5309,
+      "mae": 1.376,
+      "bias": -0.594
+     },
+     "ECMWF alone": {
+      "n": 5309,
+      "mae": 1.43,
+      "bias": -0.756
+     },
+     "plain blend": {
+      "n": 5309,
+      "mae": 1.297,
+      "bias": -0.714
+     },
+     "app": {
+      "n": 5309,
+      "mae": 1.18,
+      "bias": 0.156
+     },
+     "app without ICON-weight change": {
+      "n": 5309,
+      "mae": 1.18,
+      "bias": 0.156
+     },
+     "app without daily-max offset": {
+      "n": 5309,
+      "mae": 1.297,
+      "bias": -0.714
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 5309,
+      "mae": 1.183,
+      "bias": 0.206
+     }
+    },
+    "Negev": {
+     "ICON alone": {
+      "n": 4197,
+      "mae": 1.281,
+      "bias": -0.815
+     },
+     "ECMWF alone": {
+      "n": 4197,
+      "mae": 1.438,
+      "bias": -1.053
+     },
+     "plain blend": {
+      "n": 4197,
+      "mae": 1.286,
+      "bias": -0.941
+     },
+     "app": {
+      "n": 4197,
+      "mae": 1.001,
+      "bias": -0.074
+     },
+     "app without ICON-weight change": {
+      "n": 4197,
+      "mae": 1.001,
+      "bias": -0.074
+     },
+     "app without daily-max offset": {
+      "n": 4197,
+      "mae": 1.286,
+      "bias": -0.941
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4197,
+      "mae": 0.998,
+      "bias": -0.021
+     }
+    },
+    "Arava and Eilat": {
+     "ICON alone": {
+      "n": 1519,
+      "mae": 1.255,
+      "bias": -0.906
+     },
+     "ECMWF alone": {
+      "n": 1519,
+      "mae": 2.064,
+      "bias": -1.94
+     },
+     "plain blend": {
+      "n": 1519,
+      "mae": 1.505,
+      "bias": -1.345
+     },
+     "app": {
+      "n": 1519,
+      "mae": 0.992,
+      "bias": -0.484
+     },
+     "app without ICON-weight change": {
+      "n": 1519,
+      "mae": 0.992,
+      "bias": -0.484
+     },
+     "app without daily-max offset": {
+      "n": 1519,
+      "mae": 1.505,
+      "bias": -1.345
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1519,
+      "mae": 0.973,
+      "bias": -0.425
+     }
+    },
+    "Coastal plain": {
+     "ICON alone": {
+      "n": 4986,
+      "mae": 1.589,
+      "bias": -0.901
+     },
+     "ECMWF alone": {
+      "n": 4986,
+      "mae": 2.079,
+      "bias": -1.076
+     },
+     "plain blend": {
+      "n": 4986,
+      "mae": 1.751,
+      "bias": -1.031
+     },
+     "app": {
+      "n": 4986,
+      "mae": 1.476,
+      "bias": -0.163
+     },
+     "app without ICON-weight change": {
+      "n": 4986,
+      "mae": 1.476,
+      "bias": -0.163
+     },
+     "app without daily-max offset": {
+      "n": 4986,
+      "mae": 1.751,
+      "bias": -1.031
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4986,
+      "mae": 1.458,
+      "bias": -0.111
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "ICON alone": {
+      "n": 1143,
+      "mae": 1.264,
+      "bias": -0.337
+     },
+     "ECMWF alone": {
+      "n": 1143,
+      "mae": 2.237,
+      "bias": -2.139
+     },
+     "plain blend": {
+      "n": 1143,
+      "mae": 1.41,
+      "bias": -1.096
+     },
+     "app": {
+      "n": 1143,
+      "mae": 1.117,
+      "bias": -0.229
+     },
+     "app without ICON-weight change": {
+      "n": 1143,
+      "mae": 1.117,
+      "bias": -0.229
+     },
+     "app without daily-max offset": {
+      "n": 1143,
+      "mae": 1.41,
+      "bias": -1.096
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1143,
+      "mae": 1.114,
+      "bias": -0.176
+     }
+    }
+   }
   },
   "l6": {
    "all": {
     "ICON alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31227,
+     "mae": 1.969,
+     "bias": -0.686
     },
     "ECMWF alone": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31227,
+     "mae": 2.042,
+     "bias": -1.465
     },
     "plain blend": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31227,
+     "mae": 1.853,
+     "bias": -1.257
     },
     "app": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31227,
+     "mae": 1.506,
+     "bias": -0.141
     },
     "app without ICON-weight change": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31227,
+     "mae": 1.506,
+     "bias": -0.141
     },
     "app without daily-max offset": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31227,
+     "mae": 1.853,
+     "bias": -1.257
     },
     "app with shipped offset (in-sample)": {
-     "n": 0,
-     "mae": NaN,
-     "bias": NaN
+     "n": 31227,
+     "mae": 1.499,
+     "bias": -0.087
     }
    },
-   "season": {},
-   "region": {}
+   "season": {
+    "autumn": {
+     "ICON alone": {
+      "n": 9090,
+      "mae": 1.854,
+      "bias": -0.799
+     },
+     "ECMWF alone": {
+      "n": 9090,
+      "mae": 2.12,
+      "bias": -1.698
+     },
+     "plain blend": {
+      "n": 9090,
+      "mae": 1.909,
+      "bias": -1.449
+     },
+     "app": {
+      "n": 9090,
+      "mae": 1.473,
+      "bias": -0.333
+     },
+     "app without ICON-weight change": {
+      "n": 9090,
+      "mae": 1.473,
+      "bias": -0.333
+     },
+     "app without daily-max offset": {
+      "n": 9090,
+      "mae": 1.909,
+      "bias": -1.449
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9090,
+      "mae": 1.462,
+      "bias": -0.279
+     }
+    },
+    "winter": {
+     "ICON alone": {
+      "n": 7358,
+      "mae": 1.98,
+      "bias": -0.422
+     },
+     "ECMWF alone": {
+      "n": 7358,
+      "mae": 1.859,
+      "bias": -1.343
+     },
+     "plain blend": {
+      "n": 7358,
+      "mae": 1.763,
+      "bias": -1.092
+     },
+     "app": {
+      "n": 7358,
+      "mae": 1.466,
+      "bias": 0.024
+     },
+     "app without ICON-weight change": {
+      "n": 7358,
+      "mae": 1.466,
+      "bias": 0.024
+     },
+     "app without daily-max offset": {
+      "n": 7358,
+      "mae": 1.763,
+      "bias": -1.092
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7358,
+      "mae": 1.464,
+      "bias": 0.078
+     }
+    },
+    "spring": {
+     "ICON alone": {
+      "n": 7320,
+      "mae": 2.607,
+      "bias": -1.251
+     },
+     "ECMWF alone": {
+      "n": 7320,
+      "mae": 2.338,
+      "bias": -1.555
+     },
+     "plain blend": {
+      "n": 7320,
+      "mae": 2.207,
+      "bias": -1.546
+     },
+     "app": {
+      "n": 7320,
+      "mae": 1.794,
+      "bias": -0.429
+     },
+     "app without ICON-weight change": {
+      "n": 7320,
+      "mae": 1.794,
+      "bias": -0.429
+     },
+     "app without daily-max offset": {
+      "n": 7320,
+      "mae": 2.207,
+      "bias": -1.546
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7320,
+      "mae": 1.78,
+      "bias": -0.376
+     }
+    },
+    "summer": {
+     "ICON alone": {
+      "n": 7459,
+      "mae": 1.471,
+      "bias": -0.254
+     },
+     "ECMWF alone": {
+      "n": 7459,
+      "mae": 1.836,
+      "bias": -1.213
+     },
+     "plain blend": {
+      "n": 7459,
+      "mae": 1.526,
+      "bias": -0.901
+     },
+     "app": {
+      "n": 7459,
+      "mae": 1.305,
+      "bias": 0.215
+     },
+     "app without ICON-weight change": {
+      "n": 7459,
+      "mae": 1.305,
+      "bias": 0.215
+     },
+     "app without daily-max offset": {
+      "n": 7459,
+      "mae": 1.526,
+      "bias": -0.901
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 7459,
+      "mae": 1.304,
+      "bias": 0.269
+     }
+    }
+   },
+   "region": {
+    "Golan and Hermon": {
+     "ICON alone": {
+      "n": 1115,
+      "mae": 1.864,
+      "bias": 0.567
+     },
+     "ECMWF alone": {
+      "n": 1115,
+      "mae": 1.599,
+      "bias": -0.831
+     },
+     "plain blend": {
+      "n": 1115,
+      "mae": 1.423,
+      "bias": -0.368
+     },
+     "app": {
+      "n": 1115,
+      "mae": 1.535,
+      "bias": 0.76
+     },
+     "app without ICON-weight change": {
+      "n": 1115,
+      "mae": 1.535,
+      "bias": 0.76
+     },
+     "app without daily-max offset": {
+      "n": 1115,
+      "mae": 1.423,
+      "bias": -0.368
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1115,
+      "mae": 1.549,
+      "bias": 0.802
+     }
+    },
+    "Jordan Valley": {
+     "ICON alone": {
+      "n": 3401,
+      "mae": 2.192,
+      "bias": -0.573
+     },
+     "ECMWF alone": {
+      "n": 3401,
+      "mae": 1.898,
+      "bias": -1.111
+     },
+     "plain blend": {
+      "n": 3401,
+      "mae": 1.87,
+      "bias": -0.989
+     },
+     "app": {
+      "n": 3401,
+      "mae": 1.626,
+      "bias": 0.132
+     },
+     "app without ICON-weight change": {
+      "n": 3401,
+      "mae": 1.626,
+      "bias": 0.132
+     },
+     "app without daily-max offset": {
+      "n": 3401,
+      "mae": 1.87,
+      "bias": -0.989
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 3401,
+      "mae": 1.622,
+      "bias": 0.181
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "ICON alone": {
+      "n": 9647,
+      "mae": 2.056,
+      "bias": -0.879
+     },
+     "ECMWF alone": {
+      "n": 9647,
+      "mae": 2.138,
+      "bias": -1.74
+     },
+     "plain blend": {
+      "n": 9647,
+      "mae": 1.931,
+      "bias": -1.507
+     },
+     "app": {
+      "n": 9647,
+      "mae": 1.47,
+      "bias": -0.396
+     },
+     "app without ICON-weight change": {
+      "n": 9647,
+      "mae": 1.47,
+      "bias": -0.396
+     },
+     "app without daily-max offset": {
+      "n": 9647,
+      "mae": 1.931,
+      "bias": -1.507
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 9647,
+      "mae": 1.458,
+      "bias": -0.337
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "ICON alone": {
+      "n": 5281,
+      "mae": 1.946,
+      "bias": -0.285
+     },
+     "ECMWF alone": {
+      "n": 5281,
+      "mae": 1.822,
+      "bias": -1.047
+     },
+     "plain blend": {
+      "n": 5281,
+      "mae": 1.651,
+      "bias": -0.847
+     },
+     "app": {
+      "n": 5281,
+      "mae": 1.523,
+      "bias": 0.274
+     },
+     "app without ICON-weight change": {
+      "n": 5281,
+      "mae": 1.523,
+      "bias": 0.274
+     },
+     "app without daily-max offset": {
+      "n": 5281,
+      "mae": 1.651,
+      "bias": -0.847
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 5281,
+      "mae": 1.528,
+      "bias": 0.323
+     }
+    },
+    "Negev": {
+     "ICON alone": {
+      "n": 4175,
+      "mae": 1.699,
+      "bias": -0.566
+     },
+     "ECMWF alone": {
+      "n": 4175,
+      "mae": 1.767,
+      "bias": -1.233
+     },
+     "plain blend": {
+      "n": 4175,
+      "mae": 1.6,
+      "bias": -1.049
+     },
+     "app": {
+      "n": 4175,
+      "mae": 1.327,
+      "bias": 0.068
+     },
+     "app without ICON-weight change": {
+      "n": 4175,
+      "mae": 1.327,
+      "bias": 0.068
+     },
+     "app without daily-max offset": {
+      "n": 4175,
+      "mae": 1.6,
+      "bias": -1.049
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4175,
+      "mae": 1.329,
+      "bias": 0.121
+     }
+    },
+    "Arava and Eilat": {
+     "ICON alone": {
+      "n": 1511,
+      "mae": 1.778,
+      "bias": -0.913
+     },
+     "ECMWF alone": {
+      "n": 1511,
+      "mae": 2.36,
+      "bias": -2.163
+     },
+     "plain blend": {
+      "n": 1511,
+      "mae": 1.99,
+      "bias": -1.739
+     },
+     "app": {
+      "n": 1511,
+      "mae": 1.329,
+      "bias": -0.629
+     },
+     "app without ICON-weight change": {
+      "n": 1511,
+      "mae": 1.329,
+      "bias": -0.629
+     },
+     "app without daily-max offset": {
+      "n": 1511,
+      "mae": 1.99,
+      "bias": -1.739
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1511,
+      "mae": 1.309,
+      "bias": -0.569
+     }
+    },
+    "Coastal plain": {
+     "ICON alone": {
+      "n": 4960,
+      "mae": 1.857,
+      "bias": -0.912
+     },
+     "ECMWF alone": {
+      "n": 4960,
+      "mae": 2.272,
+      "bias": -1.489
+     },
+     "plain blend": {
+      "n": 4960,
+      "mae": 2.047,
+      "bias": -1.383
+     },
+     "app": {
+      "n": 4960,
+      "mae": 1.637,
+      "bias": -0.266
+     },
+     "app without ICON-weight change": {
+      "n": 4960,
+      "mae": 1.637,
+      "bias": -0.266
+     },
+     "app without daily-max offset": {
+      "n": 4960,
+      "mae": 2.047,
+      "bias": -1.383
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 4960,
+      "mae": 1.618,
+      "bias": -0.213
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "ICON alone": {
+      "n": 1137,
+      "mae": 2.511,
+      "bias": -1.63
+     },
+     "ECMWF alone": {
+      "n": 1137,
+      "mae": 2.692,
+      "bias": -2.576
+     },
+     "plain blend": {
+      "n": 1137,
+      "mae": 2.408,
+      "bias": -2.284
+     },
+     "app": {
+      "n": 1137,
+      "mae": 1.685,
+      "bias": -1.172
+     },
+     "app without ICON-weight change": {
+      "n": 1137,
+      "mae": 1.685,
+      "bias": -1.172
+     },
+     "app without daily-max offset": {
+      "n": 1137,
+      "mae": 2.408,
+      "bias": -2.284
+     },
+     "app with shipped offset (in-sample)": {
+      "n": 1137,
+      "mae": 1.66,
+      "bias": -1.114
+     }
+    }
+   }
   }
  },
  "temperature_live": {
