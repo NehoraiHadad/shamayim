@@ -42,7 +42,7 @@ export const RAIN_DECK = 50
 /**
  * Current rain rate. A rain code with a near-zero rate still shows drizzle (0.2 mm/h), but only from a cloud that can
  * rain: a deck of low and mid cloud (`RAIN_DECK`), a shower or thunder code, or an unknown deck (the old behaviour).
- * Under a thin sky the rate is drawn as the model gave it, and a light-drizzle trace (under 0.3 mm/h) with a dry code
+ * Under a thin sky the rate is drawn as the model gave it, and a light-drizzle trace (under `LIGHT_DRIZZLE_MM_H`, 0.5 mm/h) with a dry code
  * is not drawn at all: neither the code nor the cloud says rain.
  */
 export function rainRate(i: Pick<AirInput, 'weatherCode' | 'precipitation' | 'snowfall' | 'temperature' | 'rainMmH' | 'thickCloud'>): number {

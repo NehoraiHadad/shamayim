@@ -25,7 +25,8 @@ describe('rainRate: drizzle is drawn from a cloud that can rain', () => {
 
   it('draws no light-drizzle trace with a dry code under a thin sky, and real rates as given', () => {
     expect(rainRate({ ...air, weatherCode: 2, thickCloud: 40, precipitation: 0.2 })).toBe(0)
-    expect(rainRate({ ...air, weatherCode: 2, thickCloud: 40, precipitation: 0.3 })).toBe(0.3)
+    expect(rainRate({ ...air, weatherCode: 2, thickCloud: 40, precipitation: 0.4 })).toBe(0)
+    expect(rainRate({ ...air, weatherCode: 2, thickCloud: 40, precipitation: 0.5 })).toBe(0.5)
     expect(rainRate({ ...air, weatherCode: 3, thickCloud: 70, precipitation: 0.1 })).toBe(0.1)
     expect(rainRate({ ...air, weatherCode: 2, precipitation: 0.1 })).toBe(0.1)
   })

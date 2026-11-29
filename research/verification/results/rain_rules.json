@@ -40,6 +40,16 @@
        "pod": 0.81,
        "freq_bias": 2.625,
        "ets": 0.269
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16222,
+       "false_alarms": 33556,
+       "misses": 4212,
+       "pod": 0.794,
+       "freq_bias": 2.436,
+       "ets": 0.283
       }
      },
      "season": {
@@ -73,6 +83,16 @@
         "pod": 0.824,
         "freq_bias": 1.942,
         "ets": 0.348
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 9934,
+        "false_alarms": 13061,
+        "misses": 2281,
+        "pod": 0.813,
+        "freq_bias": 1.883,
+        "ets": 0.352
        }
       },
       "spring": {
@@ -105,6 +125,16 @@
         "pod": 0.839,
         "freq_bias": 3.747,
         "ets": 0.192
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4293,
+        "false_alarms": 13633,
+        "misses": 888,
+        "pod": 0.829,
+        "freq_bias": 3.46,
+        "ets": 0.206
        }
       },
       "summer": {
@@ -137,6 +167,16 @@
         "pod": 0.103,
         "freq_bias": 17.379,
         "ets": 0.006
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 261,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 9.103,
+        "ets": 0.01
        }
       },
       "autumn": {
@@ -169,6 +209,16 @@
         "pod": 0.707,
         "freq_bias": 3.321,
         "ets": 0.185
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 1992,
+        "false_alarms": 6601,
+        "misses": 1017,
+        "pod": 0.662,
+        "freq_bias": 2.856,
+        "ets": 0.198
        }
       }
      },
@@ -203,6 +253,16 @@
         "pod": 0.754,
         "freq_bias": 4.353,
         "ets": 0.16
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 118,
+        "false_alarms": 559,
+        "misses": 49,
+        "pod": 0.707,
+        "freq_bias": 4.054,
+        "ets": 0.159
        }
       },
       "Coastal plain": {
@@ -235,6 +295,16 @@
         "pod": 0.799,
         "freq_bias": 2.841,
         "ets": 0.243
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2795,
+        "false_alarms": 6575,
+        "misses": 771,
+        "pod": 0.784,
+        "freq_bias": 2.628,
+        "ets": 0.256
        }
       },
       "Dead Sea and Judean Desert": {
@@ -267,6 +337,16 @@
         "pod": 0.746,
         "freq_bias": 3.468,
         "ets": 0.193
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 240,
+        "false_alarms": 823,
+        "misses": 87,
+        "pod": 0.734,
+        "freq_bias": 3.251,
+        "ets": 0.201
        }
       },
       "Golan and Hermon": {
@@ -299,6 +379,16 @@
         "pod": 0.865,
         "freq_bias": 2.577,
         "ets": 0.294
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 880,
+        "false_alarms": 1620,
+        "misses": 145,
+        "pod": 0.859,
+        "freq_bias": 2.439,
+        "ets": 0.308
        }
       },
       "Jordan Valley": {
@@ -331,6 +421,16 @@
         "pod": 0.814,
         "freq_bias": 3.117,
         "ets": 0.229
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1427,
+        "false_alarms": 3663,
+        "misses": 355,
+        "pod": 0.801,
+        "freq_bias": 2.856,
+        "ets": 0.245
        }
       },
       "Lowlands, valleys and inland": {
@@ -363,6 +463,16 @@
         "pod": 0.819,
         "freq_bias": 2.546,
         "ets": 0.277
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6419,
+        "false_alarms": 12418,
+        "misses": 1592,
+        "pod": 0.801,
+        "freq_bias": 2.351,
+        "ets": 0.292
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -395,6 +505,16 @@
         "pod": 0.808,
         "freq_bias": 2.286,
         "ets": 0.305
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3432,
+        "false_alarms": 5802,
+        "misses": 904,
+        "pod": 0.792,
+        "freq_bias": 2.13,
+        "ets": 0.318
        }
       },
       "Negev": {
@@ -427,6 +547,16 @@
         "pod": 0.755,
         "freq_bias": 2.57,
         "ets": 0.26
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 911,
+        "false_alarms": 2096,
+        "misses": 309,
+        "pod": 0.747,
+        "freq_bias": 2.465,
+        "ets": 0.267
        }
       }
      }
@@ -462,6 +592,16 @@
        "pod": 0.765,
        "freq_bias": 2.015,
        "ets": 0.319
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 19928,
+       "false_alarms": 29850,
+       "misses": 6689,
+       "pod": 0.749,
+       "freq_bias": 1.87,
+       "ets": 0.332
       }
      }
     }
@@ -498,6 +638,16 @@
        "pod": 0.865,
        "freq_bias": 3.517,
        "ets": 0.217
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17527,
+       "false_alarms": 51785,
+       "misses": 2907,
+       "pod": 0.858,
+       "freq_bias": 3.392,
+       "ets": 0.223
       }
      },
      "season": {
@@ -531,6 +681,16 @@
         "pod": 0.875,
         "freq_bias": 2.549,
         "ets": 0.28
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10617,
+        "false_alarms": 20108,
+        "misses": 1598,
+        "pod": 0.869,
+        "freq_bias": 2.515,
+        "ets": 0.281
        }
       },
       "spring": {
@@ -563,6 +723,16 @@
         "pod": 0.889,
         "freq_bias": 4.979,
         "ets": 0.151
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4572,
+        "false_alarms": 20224,
+        "misses": 609,
+        "pod": 0.882,
+        "freq_bias": 4.786,
+        "ets": 0.156
        }
       },
       "summer": {
@@ -595,6 +765,16 @@
         "pod": 0.241,
         "freq_bias": 40.897,
         "ets": 0.006
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 7,
+        "false_alarms": 960,
+        "misses": 22,
+        "pod": 0.241,
+        "freq_bias": 33.345,
+        "ets": 0.007
        }
       },
       "autumn": {
@@ -627,6 +807,16 @@
         "pod": 0.792,
         "freq_bias": 4.566,
         "ets": 0.155
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2331,
+        "false_alarms": 10493,
+        "misses": 678,
+        "pod": 0.775,
+        "freq_bias": 4.262,
+        "ets": 0.162
        }
       }
      },
@@ -661,6 +851,16 @@
         "pod": 0.82,
         "freq_bias": 6.683,
         "ets": 0.116
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 133,
+        "false_alarms": 951,
+        "misses": 34,
+        "pod": 0.796,
+        "freq_bias": 6.491,
+        "ets": 0.115
        }
       },
       "Coastal plain": {
@@ -693,6 +893,16 @@
         "pod": 0.851,
         "freq_bias": 3.731,
         "ets": 0.198
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3003,
+        "false_alarms": 9756,
+        "misses": 563,
+        "pod": 0.842,
+        "freq_bias": 3.578,
+        "ets": 0.204
        }
       },
       "Dead Sea and Judean Desert": {
@@ -725,6 +935,16 @@
         "pod": 0.789,
         "freq_bias": 4.535,
         "ets": 0.158
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 255,
+        "false_alarms": 1171,
+        "misses": 72,
+        "pod": 0.78,
+        "freq_bias": 4.361,
+        "ets": 0.162
        }
       },
       "Golan and Hermon": {
@@ -757,6 +977,16 @@
         "pod": 0.913,
         "freq_bias": 3.306,
         "ets": 0.242
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 933,
+        "false_alarms": 2375,
+        "misses": 92,
+        "pod": 0.91,
+        "freq_bias": 3.227,
+        "ets": 0.247
        }
       },
       "Jordan Valley": {
@@ -789,6 +1019,16 @@
         "pod": 0.871,
         "freq_bias": 4.054,
         "ets": 0.189
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1538,
+        "false_alarms": 5347,
+        "misses": 244,
+        "pod": 0.863,
+        "freq_bias": 3.864,
+        "ets": 0.197
        }
       },
       "Lowlands, valleys and inland": {
@@ -821,6 +1061,16 @@
         "pod": 0.87,
         "freq_bias": 3.406,
         "ets": 0.22
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6904,
+        "false_alarms": 19361,
+        "misses": 1107,
+        "pod": 0.862,
+        "freq_bias": 3.279,
+        "ets": 0.227
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -853,6 +1103,16 @@
         "pod": 0.87,
         "freq_bias": 3.086,
         "ets": 0.247
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3743,
+        "false_alarms": 9241,
+        "misses": 593,
+        "pod": 0.863,
+        "freq_bias": 2.994,
+        "ets": 0.252
        }
       },
       "Negev": {
@@ -885,6 +1145,16 @@
         "pod": 0.837,
         "freq_bias": 3.833,
         "ets": 0.2
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1018,
+        "false_alarms": 3583,
+        "misses": 202,
+        "pod": 0.834,
+        "freq_bias": 3.771,
+        "ets": 0.203
        }
       }
      }
@@ -920,6 +1190,16 @@
        "pod": 0.828,
        "freq_bias": 2.7,
        "ets": 0.264
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 21852,
+       "false_alarms": 47460,
+       "misses": 4765,
+       "pod": 0.821,
+       "freq_bias": 2.604,
+       "ets": 0.271
       }
      }
     }
@@ -940,6 +1220,24 @@
       "0.1 mm": 324,
       "0.2-1 mm": 446,
       ">= 1 mm": 233,
+      "added": 0
+     }
+    },
+    "app now: 50 % / 0.5 mm/h": {
+     "label": {
+      "hours": 15214,
+      "dry (< 0.1 mm)": 13522,
+      "0.1 mm": 470,
+      "0.2-1 mm": 789,
+      ">= 1 mm": 433,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 21887,
+      "dry (< 0.1 mm)": 20684,
+      "0.1 mm": 372,
+      "0.2-1 mm": 540,
+      ">= 1 mm": 291,
       "added": 0
      }
     }
@@ -965,6 +1263,16 @@
       "pod": 0.888,
       "freq_bias": 1.446,
       "ets": 0.503
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4054,
+      "false_alarms": 2320,
+      "misses": 578,
+      "pod": 0.875,
+      "freq_bias": 1.376,
+      "ets": 0.519
      }
     },
     ">= 1.0 mm": {
@@ -987,6 +1295,16 @@
       "pod": 0.942,
       "freq_bias": 1.91,
       "ets": 0.416
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3273,
+      "false_alarms": 3101,
+      "misses": 233,
+      "pod": 0.934,
+      "freq_bias": 1.818,
+      "ets": 0.435
      }
     },
     "removed": {
@@ -996,6 +1314,14 @@
       "0.1 mm": 28,
       "0.2-1 mm": 65,
       ">= 1 mm": 66,
+      "added": 0
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "hours": 1053,
+      "dry (< 0.1 mm)": 817,
+      "0.1 mm": 44,
+      "0.2-1 mm": 97,
+      ">= 1 mm": 95,
       "added": 0
      }
     }
@@ -1034,6 +1360,16 @@
        "pod": 0.845,
        "freq_bias": 3.056,
        "ets": 0.244
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17051,
+       "false_alarms": 42256,
+       "misses": 3383,
+       "pod": 0.834,
+       "freq_bias": 2.902,
+       "ets": 0.253
       }
      },
      "season": {
@@ -1067,6 +1403,16 @@
         "pod": 0.853,
         "freq_bias": 2.223,
         "ets": 0.316
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10327,
+        "false_alarms": 16260,
+        "misses": 1888,
+        "pod": 0.845,
+        "freq_bias": 2.177,
+        "ets": 0.319
        }
       },
       "spring": {
@@ -1099,6 +1445,16 @@
         "pod": 0.873,
         "freq_bias": 4.379,
         "ets": 0.171
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4479,
+        "false_alarms": 16948,
+        "misses": 702,
+        "pod": 0.865,
+        "freq_bias": 4.136,
+        "ets": 0.18
        }
       },
       "summer": {
@@ -1131,6 +1487,16 @@
         "pod": 0.103,
         "freq_bias": 20.759,
         "ets": 0.005
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 359,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 12.483,
+        "ets": 0.008
        }
       },
       "autumn": {
@@ -1163,6 +1529,16 @@
         "pod": 0.771,
         "freq_bias": 3.993,
         "ets": 0.172
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2242,
+        "false_alarms": 8689,
+        "misses": 767,
+        "pod": 0.745,
+        "freq_bias": 3.633,
+        "ets": 0.181
        }
       }
      },
@@ -1197,6 +1573,16 @@
         "pod": 0.778,
         "freq_bias": 5.257,
         "ets": 0.138
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 123,
+        "false_alarms": 712,
+        "misses": 44,
+        "pod": 0.737,
+        "freq_bias": 5.0,
+        "ets": 0.136
        }
       },
       "Coastal plain": {
@@ -1229,6 +1615,16 @@
         "pod": 0.836,
         "freq_bias": 3.386,
         "ets": 0.215
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2945,
+        "false_alarms": 8549,
+        "misses": 621,
+        "pod": 0.826,
+        "freq_bias": 3.223,
+        "ets": 0.222
        }
       },
       "Dead Sea and Judean Desert": {
@@ -1261,6 +1657,16 @@
         "pod": 0.78,
         "freq_bias": 3.893,
         "ets": 0.182
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 251,
+        "false_alarms": 959,
+        "misses": 76,
+        "pod": 0.768,
+        "freq_bias": 3.7,
+        "ets": 0.187
        }
       },
       "Golan and Hermon": {
@@ -1293,6 +1699,16 @@
         "pod": 0.892,
         "freq_bias": 2.982,
         "ets": 0.262
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 910,
+        "false_alarms": 2027,
+        "misses": 115,
+        "pod": 0.888,
+        "freq_bias": 2.865,
+        "ets": 0.272
        }
       },
       "Jordan Valley": {
@@ -1325,6 +1741,16 @@
         "pod": 0.849,
         "freq_bias": 3.493,
         "ets": 0.215
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1493,
+        "false_alarms": 4303,
+        "misses": 289,
+        "pod": 0.838,
+        "freq_bias": 3.253,
+        "ets": 0.228
        }
       },
       "Lowlands, valleys and inland": {
@@ -1357,6 +1783,16 @@
         "pod": 0.854,
         "freq_bias": 2.968,
         "ets": 0.25
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6746,
+        "false_alarms": 15771,
+        "misses": 1265,
+        "pod": 0.842,
+        "freq_bias": 2.811,
+        "ets": 0.26
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -1389,6 +1825,16 @@
         "pod": 0.842,
         "freq_bias": 2.591,
         "ets": 0.284
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3605,
+        "false_alarms": 7080,
+        "misses": 731,
+        "pod": 0.831,
+        "freq_bias": 2.464,
+        "ets": 0.294
        }
       },
       "Negev": {
@@ -1421,6 +1867,16 @@
         "pod": 0.807,
         "freq_bias": 3.225,
         "ets": 0.227
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 978,
+        "false_alarms": 2855,
+        "misses": 242,
+        "pod": 0.802,
+        "freq_bias": 3.142,
+        "ets": 0.231
        }
       }
      }
@@ -1456,6 +1912,16 @@
        "pod": 0.806,
        "freq_bias": 2.346,
        "ets": 0.295
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 21160,
+       "false_alarms": 38147,
+       "misses": 5457,
+       "pod": 0.795,
+       "freq_bias": 2.228,
+       "ets": 0.304
       }
      }
     }
@@ -1492,6 +1958,16 @@
        "pod": 0.874,
        "freq_bias": 3.669,
        "ets": 0.21
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17736,
+       "false_alarms": 55025,
+       "misses": 2698,
+       "pod": 0.868,
+       "freq_bias": 3.561,
+       "ets": 0.215
       }
      },
      "season": {
@@ -1525,6 +2001,16 @@
         "pod": 0.88,
         "freq_bias": 2.614,
         "ets": 0.274
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10693,
+        "false_alarms": 20881,
+        "misses": 1522,
+        "pod": 0.875,
+        "freq_bias": 2.585,
+        "ets": 0.275
        }
       },
       "spring": {
@@ -1557,6 +2043,16 @@
         "pod": 0.897,
         "freq_bias": 5.219,
         "ets": 0.145
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4621,
+        "false_alarms": 21563,
+        "misses": 560,
+        "pod": 0.892,
+        "freq_bias": 5.054,
+        "ets": 0.149
        }
       },
       "summer": {
@@ -1589,6 +2085,16 @@
         "pod": 0.241,
         "freq_bias": 42.793,
         "ets": 0.005
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 7,
+        "false_alarms": 1015,
+        "misses": 22,
+        "pod": 0.241,
+        "freq_bias": 35.241,
+        "ets": 0.007
        }
       },
       "autumn": {
@@ -1621,6 +2127,16 @@
         "pod": 0.816,
         "freq_bias": 4.903,
         "ets": 0.149
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2415,
+        "false_alarms": 11566,
+        "misses": 594,
+        "pod": 0.803,
+        "freq_bias": 4.646,
+        "ets": 0.155
        }
       }
      },
@@ -1655,6 +2171,16 @@
         "pod": 0.826,
         "freq_bias": 6.952,
         "ets": 0.112
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 134,
+        "false_alarms": 996,
+        "misses": 33,
+        "pod": 0.802,
+        "freq_bias": 6.766,
+        "ets": 0.111
        }
       },
       "Coastal plain": {
@@ -1687,6 +2213,16 @@
         "pod": 0.866,
         "freq_bias": 3.986,
         "ets": 0.188
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3071,
+        "false_alarms": 10710,
+        "misses": 495,
+        "pod": 0.861,
+        "freq_bias": 3.865,
+        "ets": 0.193
        }
       },
       "Dead Sea and Judean Desert": {
@@ -1719,6 +2255,16 @@
         "pod": 0.801,
         "freq_bias": 4.661,
         "ets": 0.156
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 259,
+        "false_alarms": 1212,
+        "misses": 68,
+        "pod": 0.792,
+        "freq_bias": 4.498,
+        "ets": 0.16
        }
       },
       "Golan and Hermon": {
@@ -1751,6 +2297,16 @@
         "pod": 0.918,
         "freq_bias": 3.421,
         "ets": 0.234
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 940,
+        "false_alarms": 2498,
+        "misses": 85,
+        "pod": 0.917,
+        "freq_bias": 3.354,
+        "ets": 0.239
        }
       },
       "Jordan Valley": {
@@ -1783,6 +2339,16 @@
         "pod": 0.875,
         "freq_bias": 4.17,
         "ets": 0.185
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1546,
+        "false_alarms": 5563,
+        "misses": 236,
+        "pod": 0.868,
+        "freq_bias": 3.989,
+        "ets": 0.191
        }
       },
       "Lowlands, valleys and inland": {
@@ -1815,6 +2381,16 @@
         "pod": 0.877,
         "freq_bias": 3.552,
         "ets": 0.213
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6975,
+        "false_alarms": 20594,
+        "misses": 1036,
+        "pod": 0.871,
+        "freq_bias": 3.441,
+        "ets": 0.218
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -1847,6 +2423,16 @@
         "pod": 0.877,
         "freq_bias": 3.17,
         "ets": 0.242
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3776,
+        "false_alarms": 9620,
+        "misses": 560,
+        "pod": 0.871,
+        "freq_bias": 3.089,
+        "ets": 0.247
        }
       },
       "Negev": {
@@ -1879,6 +2465,16 @@
         "pod": 0.85,
         "freq_bias": 4.039,
         "ets": 0.193
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1035,
+        "false_alarms": 3832,
+        "misses": 185,
+        "pod": 0.848,
+        "freq_bias": 3.989,
+        "ets": 0.195
        }
       }
      }
@@ -1914,6 +2510,16 @@
        "pod": 0.839,
        "freq_bias": 2.816,
        "ets": 0.257
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 22171,
+       "false_alarms": 50590,
+       "misses": 4446,
+       "pod": 0.833,
+       "freq_bias": 2.734,
+       "ets": 0.263
       }
      }
     }
@@ -1934,6 +2540,24 @@
       "0.1 mm": 229,
       "0.2-1 mm": 346,
       ">= 1 mm": 153,
+      "added": 0
+     }
+    },
+    "app now: 50 % / 0.5 mm/h": {
+     "label": {
+      "hours": 12805,
+      "dry (< 0.1 mm)": 11622,
+      "0.1 mm": 331,
+      "0.2-1 mm": 565,
+      ">= 1 mm": 287,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 18438,
+      "dry (< 0.1 mm)": 17554,
+      "0.1 mm": 262,
+      "0.2-1 mm": 422,
+      ">= 1 mm": 200,
       "added": 0
      }
     }
@@ -1959,6 +2583,16 @@
       "pod": 0.922,
       "freq_bias": 1.664,
       "ets": 0.452
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4232,
+      "false_alarms": 3245,
+      "misses": 400,
+      "pod": 0.914,
+      "freq_bias": 1.614,
+      "ets": 0.463
      }
     },
     ">= 1.0 mm": {
@@ -1981,6 +2615,16 @@
       "pod": 0.961,
       "freq_bias": 2.198,
       "ets": 0.36
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3352,
+      "false_alarms": 4125,
+      "misses": 154,
+      "pod": 0.956,
+      "freq_bias": 2.133,
+      "ets": 0.371
      }
     },
     "removed": {
@@ -1990,6 +2634,14 @@
       "0.1 mm": 17,
       "0.2-1 mm": 40,
       ">= 1 mm": 38,
+      "added": 0
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "hours": 832,
+      "dry (< 0.1 mm)": 691,
+      "0.1 mm": 26,
+      "0.2-1 mm": 58,
+      ">= 1 mm": 57,
       "added": 0
      }
     }
@@ -2028,6 +2680,16 @@
        "pod": 0.81,
        "freq_bias": 2.625,
        "ets": 0.269
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16224,
+       "false_alarms": 33601,
+       "misses": 4210,
+       "pod": 0.794,
+       "freq_bias": 2.438,
+       "ets": 0.283
       }
      },
      "season": {
@@ -2061,6 +2723,16 @@
         "pod": 0.824,
         "freq_bias": 1.942,
         "ets": 0.348
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 9936,
+        "false_alarms": 13074,
+        "misses": 2279,
+        "pod": 0.813,
+        "freq_bias": 1.884,
+        "ets": 0.352
        }
       },
       "spring": {
@@ -2093,6 +2765,16 @@
         "pod": 0.839,
         "freq_bias": 3.747,
         "ets": 0.192
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4293,
+        "false_alarms": 13644,
+        "misses": 888,
+        "pod": 0.829,
+        "freq_bias": 3.462,
+        "ets": 0.206
        }
       },
       "summer": {
@@ -2125,6 +2807,16 @@
         "pod": 0.103,
         "freq_bias": 17.379,
         "ets": 0.006
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 261,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 9.103,
+        "ets": 0.01
        }
       },
       "autumn": {
@@ -2157,6 +2849,16 @@
         "pod": 0.707,
         "freq_bias": 3.321,
         "ets": 0.185
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 1992,
+        "false_alarms": 6622,
+        "misses": 1017,
+        "pod": 0.662,
+        "freq_bias": 2.863,
+        "ets": 0.197
        }
       }
      },
@@ -2191,6 +2893,16 @@
         "pod": 0.754,
         "freq_bias": 4.353,
         "ets": 0.16
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 119,
+        "false_alarms": 562,
+        "misses": 48,
+        "pod": 0.713,
+        "freq_bias": 4.078,
+        "ets": 0.16
        }
       },
       "Coastal plain": {
@@ -2223,6 +2935,16 @@
         "pod": 0.799,
         "freq_bias": 2.841,
         "ets": 0.243
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2795,
+        "false_alarms": 6594,
+        "misses": 771,
+        "pod": 0.784,
+        "freq_bias": 2.633,
+        "ets": 0.256
        }
       },
       "Dead Sea and Judean Desert": {
@@ -2255,6 +2977,16 @@
         "pod": 0.746,
         "freq_bias": 3.468,
         "ets": 0.193
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 240,
+        "false_alarms": 824,
+        "misses": 87,
+        "pod": 0.734,
+        "freq_bias": 3.254,
+        "ets": 0.201
        }
       },
       "Golan and Hermon": {
@@ -2287,6 +3019,16 @@
         "pod": 0.865,
         "freq_bias": 2.577,
         "ets": 0.294
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 880,
+        "false_alarms": 1621,
+        "misses": 145,
+        "pod": 0.859,
+        "freq_bias": 2.44,
+        "ets": 0.308
        }
       },
       "Jordan Valley": {
@@ -2319,6 +3061,16 @@
         "pod": 0.814,
         "freq_bias": 3.117,
         "ets": 0.229
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1427,
+        "false_alarms": 3666,
+        "misses": 355,
+        "pod": 0.801,
+        "freq_bias": 2.858,
+        "ets": 0.245
        }
       },
       "Lowlands, valleys and inland": {
@@ -2351,6 +3103,16 @@
         "pod": 0.819,
         "freq_bias": 2.546,
         "ets": 0.277
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6419,
+        "false_alarms": 12430,
+        "misses": 1592,
+        "pod": 0.801,
+        "freq_bias": 2.353,
+        "ets": 0.292
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -2383,6 +3145,16 @@
         "pod": 0.808,
         "freq_bias": 2.286,
         "ets": 0.305
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3433,
+        "false_alarms": 5805,
+        "misses": 903,
+        "pod": 0.792,
+        "freq_bias": 2.131,
+        "ets": 0.318
        }
       },
       "Negev": {
@@ -2415,6 +3187,16 @@
         "pod": 0.755,
         "freq_bias": 2.57,
         "ets": 0.26
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 911,
+        "false_alarms": 2099,
+        "misses": 309,
+        "pod": 0.747,
+        "freq_bias": 2.467,
+        "ets": 0.266
        }
       }
      }
@@ -2450,6 +3232,16 @@
        "pod": 0.765,
        "freq_bias": 2.015,
        "ets": 0.319
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 19931,
+       "false_alarms": 29894,
+       "misses": 6686,
+       "pod": 0.749,
+       "freq_bias": 1.872,
+       "ets": 0.332
       }
      }
     }
@@ -2486,6 +3278,16 @@
        "pod": 0.865,
        "freq_bias": 3.517,
        "ets": 0.217
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17529,
+       "false_alarms": 51829,
+       "misses": 2905,
+       "pod": 0.858,
+       "freq_bias": 3.394,
+       "ets": 0.223
       }
      },
      "season": {
@@ -2519,6 +3321,16 @@
         "pod": 0.875,
         "freq_bias": 2.549,
         "ets": 0.28
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10619,
+        "false_alarms": 20121,
+        "misses": 1596,
+        "pod": 0.869,
+        "freq_bias": 2.517,
+        "ets": 0.281
        }
       },
       "spring": {
@@ -2551,6 +3363,16 @@
         "pod": 0.889,
         "freq_bias": 4.979,
         "ets": 0.151
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4572,
+        "false_alarms": 20234,
+        "misses": 609,
+        "pod": 0.882,
+        "freq_bias": 4.788,
+        "ets": 0.156
        }
       },
       "summer": {
@@ -2583,6 +3405,16 @@
         "pod": 0.241,
         "freq_bias": 40.897,
         "ets": 0.006
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 7,
+        "false_alarms": 960,
+        "misses": 22,
+        "pod": 0.241,
+        "freq_bias": 33.345,
+        "ets": 0.007
        }
       },
       "autumn": {
@@ -2615,6 +3447,16 @@
         "pod": 0.792,
         "freq_bias": 4.566,
         "ets": 0.155
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2331,
+        "false_alarms": 10514,
+        "misses": 678,
+        "pod": 0.775,
+        "freq_bias": 4.269,
+        "ets": 0.162
        }
       }
      },
@@ -2649,6 +3491,16 @@
         "pod": 0.82,
         "freq_bias": 6.683,
         "ets": 0.116
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 134,
+        "false_alarms": 954,
+        "misses": 33,
+        "pod": 0.802,
+        "freq_bias": 6.515,
+        "ets": 0.116
        }
       },
       "Coastal plain": {
@@ -2681,6 +3533,16 @@
         "pod": 0.851,
         "freq_bias": 3.731,
         "ets": 0.198
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3003,
+        "false_alarms": 9775,
+        "misses": 563,
+        "pod": 0.842,
+        "freq_bias": 3.583,
+        "ets": 0.204
        }
       },
       "Dead Sea and Judean Desert": {
@@ -2713,6 +3575,16 @@
         "pod": 0.789,
         "freq_bias": 4.535,
         "ets": 0.158
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 255,
+        "false_alarms": 1172,
+        "misses": 72,
+        "pod": 0.78,
+        "freq_bias": 4.364,
+        "ets": 0.162
        }
       },
       "Golan and Hermon": {
@@ -2745,6 +3617,16 @@
         "pod": 0.913,
         "freq_bias": 3.306,
         "ets": 0.242
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 933,
+        "false_alarms": 2376,
+        "misses": 92,
+        "pod": 0.91,
+        "freq_bias": 3.228,
+        "ets": 0.247
        }
       },
       "Jordan Valley": {
@@ -2777,6 +3659,16 @@
         "pod": 0.871,
         "freq_bias": 4.054,
         "ets": 0.189
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1538,
+        "false_alarms": 5350,
+        "misses": 244,
+        "pod": 0.863,
+        "freq_bias": 3.865,
+        "ets": 0.197
        }
       },
       "Lowlands, valleys and inland": {
@@ -2809,6 +3701,16 @@
         "pod": 0.87,
         "freq_bias": 3.406,
         "ets": 0.22
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6904,
+        "false_alarms": 19372,
+        "misses": 1107,
+        "pod": 0.862,
+        "freq_bias": 3.28,
+        "ets": 0.227
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -2841,6 +3743,16 @@
         "pod": 0.87,
         "freq_bias": 3.086,
         "ets": 0.247
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3744,
+        "false_alarms": 9244,
+        "misses": 592,
+        "pod": 0.863,
+        "freq_bias": 2.995,
+        "ets": 0.252
        }
       },
       "Negev": {
@@ -2873,6 +3785,16 @@
         "pod": 0.837,
         "freq_bias": 3.833,
         "ets": 0.2
+       },
+       "app now: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1018,
+        "false_alarms": 3586,
+        "misses": 202,
+        "pod": 0.834,
+        "freq_bias": 3.774,
+        "ets": 0.202
        }
       }
      }
@@ -2908,6 +3830,16 @@
        "pod": 0.828,
        "freq_bias": 2.7,
        "ets": 0.264
+      },
+      "app now: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 21855,
+       "false_alarms": 47503,
+       "misses": 4762,
+       "pod": 0.821,
+       "freq_bias": 2.606,
+       "ets": 0.271
       }
      }
     }
@@ -2928,6 +3860,24 @@
       "0.1 mm": 324,
       "0.2-1 mm": 446,
       ">= 1 mm": 233,
+      "added": 0
+     }
+    },
+    "app now: 50 % / 0.5 mm/h": {
+     "label": {
+      "hours": 15167,
+      "dry (< 0.1 mm)": 13478,
+      "0.1 mm": 469,
+      "0.2-1 mm": 788,
+      ">= 1 mm": 432,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 21841,
+      "dry (< 0.1 mm)": 20641,
+      "0.1 mm": 371,
+      "0.2-1 mm": 539,
+      ">= 1 mm": 290,
       "added": 0
      }
     }
@@ -2953,6 +3903,16 @@
       "pod": 0.888,
       "freq_bias": 1.446,
       "ets": 0.503
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4057,
+      "false_alarms": 2323,
+      "misses": 575,
+      "pod": 0.876,
+      "freq_bias": 1.377,
+      "ets": 0.519
      }
     },
     ">= 1.0 mm": {
@@ -2975,6 +3935,16 @@
       "pod": 0.942,
       "freq_bias": 1.91,
       "ets": 0.416
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3275,
+      "false_alarms": 3105,
+      "misses": 231,
+      "pod": 0.934,
+      "freq_bias": 1.82,
+      "ets": 0.435
      }
     },
     "removed": {
@@ -2984,6 +3954,14 @@
       "0.1 mm": 28,
       "0.2-1 mm": 65,
       ">= 1 mm": 66,
+      "added": 0
+     },
+     "app now: 50 % / 0.5 mm/h": {
+      "hours": 1047,
+      "dry (< 0.1 mm)": 814,
+      "0.1 mm": 44,
+      "0.2-1 mm": 96,
+      ">= 1 mm": 93,
       "added": 0
      }
     }

@@ -34,15 +34,18 @@ export function blendDirection(pair: ModelPair<number>, weight: number): number 
  * too small to be a passing shower's. Its wet code then says nothing about the place and gives way to the dry sky code
  * of its own cover.
  *
- * Both limits are physical bounds, not fitted ones (fitting waits for the scorecard's IMS gauge hours):
- * - 50 %: "more clear than cloudy". The 29 Nov 2026 case at Shadmot Mehola had drizzle codes at 9–42 % cover.
- * - 0.3 mm/h: the top of "light drizzle" in the usual intensity classes. Open-Meteo rounds to 0.1 mm, so a trace is
- *   0.1 or 0.2 mm/h; anything from 0.3 mm/h keeps its code whatever the cover.
+ * Both limits were scored against IMS gauges (research/verification/rain_rules_score.py, results/rain_rules.md):
+ * - 50 %: "more clear than cloudy". The 29 Nov 2026 case at Shadmot Mehola had drizzle codes at 9–42 % cover. The
+ *   grid search kept it: every station fold chose 50 %.
+ * - 0.5 mm/h: below it, ECMWF's Open-Meteo code is 51 (light drizzle). Open-Meteo rounds to 0.1 mm, so 0.1–0.4 mm/h
+ *   under a thin sky gives way; anything from 0.5 mm/h keeps its code whatever the cover. First set at 0.3 (the top of
+ *   "light drizzle" in the usual classes); 0.5 scored better on the held-out year at stations the choice did not see
+ *   (label ETS +0.014, 95 % +0.010 … +0.018, days resampled), at the cost of about 9 % more missed rain hours.
  * Showers and thunder (80+) keep their codes: convective rain falls from single clouds under a mostly clear sky.
  * Unknown cover or rate keeps the code (the old behaviour).
  */
 export const THIN_SKY_COVER = 50
-export const LIGHT_DRIZZLE_MM_H = 0.3
+export const LIGHT_DRIZZLE_MM_H = 0.5
 
 const isSteadyWet = (code: number) => code >= 51 && code < 80
 
