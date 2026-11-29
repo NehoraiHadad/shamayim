@@ -191,6 +191,186 @@ shows 0% at the same sampling scale.
 [Open-Meteo Single Runs](https://open-meteo.com/en/docs/single-runs-api) ·
 [Reproducible replay](verify_cloud_nowcast.py)
 
+### Observed cloud map by direction
+
+The app spreads one number over the sky: the cover of the middle 30 km of
+the newest Meteosat mask, held and blended with the model. This replay asks
+whether the mask itself, kept as a map by direction and distance and
+optionally moved by measured motion, places the cloud better 15–120 minutes
+later.
+
+At a reference time T the method may use only slots published by T. The
+newest slot is T−30 min (15 min lag plus the scan); T−15 min was also run.
+The targets are the masks at T, T+15, T+30, T+60, T+90 and T+120 min.
+Reference times are 08, 10, 12 and 14 Israel time (day) and 21 and 01
+(night), scored separately. The places are the seven of
+`verify_cloud_nowcast.py`, Shadmot Mehola included. Development dates are
+that script's development dates, 6, 14 and 22 November 2026, and seven
+winter days; holdout dates are its holdout dates, 10, 18 and 24 November,
+29 November 2026 and seven other winter days. The winter days, December
+2025 to March 2026, had 40–90% cover over the Israel box at 10:00 UTC
+(`pick-days`). Development has 1,344 place-time-lag cases on 16 dates and
+holdout 1,582 on 19 dates, each scored at six leads.
+
+The map is read from a 160 km box around the place on the 2,500 m
+Web-Mercator grid (about 2.1 km of ground over Israel), as the app's Worker
+would read it. Where a moved map needs cloud from outside the box, the
+uniform cover fills in. Predictors:
+
+* **uniform**: the middle 30 km cover of the newest slot, the same in every
+  direction. This is the app's number without the model; the Open-Meteo
+  archive could not be read for this replay (daily quota), so the model and
+  the model wind were not scored.
+* **still**: the newest mask as it is.
+* **mask**: moved by `motionBetween` (`src/domain/rainNowcast.ts`, overlap
+  of cloud pixels) between the slots 30 minutes apart.
+* **agree**: moved by the shift that makes the most pixels agree, cloud and
+  clear alike, between the same two slots; ×0.75 is the same motion at
+  three quarters of its speed.
+* **layers**: each layer (cloud-top height from `msg_fes:cth` below 2.5 km,
+  2.5–6 km, above 6 km) moved by its own agreement motion.
+* **IR**: moved by the cross-correlation of the cold part of two MTG
+  10.5 µm frames (`mtg_fd:ir105_hrfi`, 1.25 km grid) 30 minutes apart.
+* **blend**: the map weighted against the uniform cover by lead.
+
+Scores: the mean absolute error of the cover in 8 compass sectors × 3 rings
+(0–10, 10–30, 30–60 km); the error of the cover seen from the place, with
+each ring weighted by its solid angle for a cloud layer at 2 km (0–10 km
+83%, 10–30 km 13%, 30–60 km 3%); and pixel detection within 30 km. "Mixed
+skies" are cases where the newest map was neither all clear nor all cloudy
+within 60 km.
+
+Holdout, day, newest slot T−30, mixed skies (285 cases per lead), sector
+MAE in percentage points:
+
+| Lead from T | Uniform | Still | mask | agree | agree ×0.75 | layers | IR | IR ×0.75 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| +0 min | 24.0 | 16.8 | 16.2 | 15.7 | 15.7 | 17.6 | 15.2 | 15.2 |
+| +15 min | 25.6 | 20.4 | 19.5 | 18.4 | 18.2 | 20.3 | 18.5 | 18.1 |
+| +30 min | 26.8 | 22.7 | 22.0 | 20.3 | 20.7 | 23.4 | 21.1 | 20.5 |
+| +60 min | 28.2 | 25.6 | 25.1 | 23.6 | 23.5 | 26.1 | 24.7 | 24.3 |
+| +90 min | 28.9 | 26.4 | 26.3 | 25.7 | 25.3 | 27.2 | 26.8 | 26.1 |
+| +120 min | 29.5 | 27.7 | 27.7 | 26.6 | 26.6 | 28.3 | 28.5 | 27.7 |
+
+The same cases, error of the dome-weighted cover:
+
+| Lead from T | Uniform | Still | mask | agree | agree ×0.75 | layers | IR | IR ×0.75 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| +0 min | 17.6 | 17.5 | 17.0 | 15.3 | 15.5 | 15.6 | 13.5 | 14.1 |
+| +15 min | 20.2 | 20.5 | 19.2 | 16.5 | 16.9 | 17.1 | 16.6 | 16.5 |
+| +30 min | 23.0 | 22.6 | 21.6 | 18.1 | 19.3 | 22.0 | 19.6 | 18.7 |
+| +60 min | 24.1 | 24.3 | 23.3 | 20.8 | 20.5 | 23.4 | 22.7 | 22.3 |
+| +90 min | 25.4 | 25.5 | 25.1 | 24.0 | 22.9 | 24.4 | 25.5 | 24.3 |
+| +120 min | 26.3 | 26.3 | 26.6 | 23.5 | 23.9 | 25.8 | 26.7 | 25.5 |
+
+Within 30 km at +30 min, the uniform cover found 68% of the cloudy pixels
+with 29% false alarms; the still map 72% and 29%; agreement motion 77% and
+27%. Over all day cases, mixed or not (528–532 per lead), the sector MAE
+at +30 min is 16.2 uniform, 14.0 still, 12.8 agree and 12.8 IR ×0.75. With
+the newest slot at T−15 the order is the same and the map errors are 2–6
+points lower at +0 to +30 min (mixed skies, still map: 11.0 at +0 and 19.5
+at +30).
+
+Holdout, night, newest slot T−30, mixed skies (92 cases per lead), sector
+MAE / dome MAE in percentage points:
+
+| Lead from T | Uniform | Still | mask | agree | agree ×0.75 | layers | IR ×0.75 | Still, blended |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| +0 min | 21.6 / 14.4 | 15.6 / 14.6 | 15.7 / 14.9 | 15.2 / 15.0 | 14.8 / 14.2 | 17.6 / 17.0 | 15.0 / 13.3 | 15.6 / 14.6 |
+| +30 min | 23.3 / 18.8 | 20.1 / 19.7 | 20.0 / 19.9 | 18.8 / 18.1 | 20.2 / 21.4 | 20.9 / 17.5 | 20.5 / 20.4 | 20.1 / 19.7 |
+| +60 min | 23.9 / 19.7 | 21.0 / 20.4 | 21.3 / 21.5 | 21.8 / 21.5 | 21.3 / 19.6 | 23.3 / 20.2 | 22.7 / 18.8 | 20.9 / 20.3 |
+| +120 min | 23.3 / 19.7 | 21.6 / 19.7 | 22.5 / 21.2 | 22.9 / 20.8 | 22.5 / 20.2 | 23.3 / 20.1 | 24.2 / 21.1 | 21.3 / 19.7 |
+
+Fitted on development only:
+
+* The motion source and speed factor. By sector MAE over all leads (day,
+  mixed skies) IR ×0.75 (22.19), IR ×0.5 (22.19) and agreement ×0.5
+  (22.21) tied, ahead of agreement ×0.75 (22.44) and still (23.41).
+  `motionBetween` (23.19) and the 15-minute pairs (23.34–23.38) were barely
+  better than still. Per-layer motion was worse than still (24.79). At
+  night, still and the 15-minute pairs led (22.00–22.20); every moved map
+  was worse.
+* The map weight against the uniform cover, per lead (day, IR ×0.75):
+  1.00, 1.00, 1.00, 0.95, 0.90, 0.85 at +0 … +120 min. For the still map
+  by day: 1.00, 0.90, 0.90, 0.80, 0.75, 0.65; at night 0.95, 0.90, 0.95,
+  0.90, 0.80, 0.85. As a straight line on the age of the newest slot, the
+  moved map keeps full weight until 105 minutes and would reach zero at
+  360 minutes (0.82 at 150 minutes, the end of the data). The still map by
+  day: full weight until 30 minutes, 0.64 at 150 minutes; at night until
+  75 minutes, 0.74 at 150 minutes. On holdout the blend changed the sector
+  MAE by at most 0.4 points.
+
+Findings:
+
+* The map places cloud much better than one number. By day the sector
+  error falls by a third at +0 and, with motion, by about 3 points at
+  +120 min. The dome-weighted cover of the still map is no better than the
+  uniform cover, because the 0–10 km ring dominates it and that ring is
+  close to the middle 30 km.
+* `motionBetween` on the mask measures almost no motion: its median speed
+  is 0 km/h. The pixel overlap is largest when large, slowly changing decks
+  stay in place, so the cloud that moves does not decide the shift. This
+  agrees with the earlier experiment on the 30 km cover.
+* Motion that matches cloud and clear alike moves the map at a median
+  39 km/h; IR gives 44 km/h. By day on holdout, agreement motion beat the
+  still map at every lead, by 1–2 points of sector MAE and 3.5–4.5 points
+  of the dome cover at +15 to +60 min. IR beat it through +60 min and was
+  worse after that; at 0.75 of its speed it tied the still map at
+  +120 min. Agreement motion needs no extra product.
+* Per-layer motion from cloud-top height did not help. The layer masks
+  change between slots as tops cross the 2.5 and 6 km limits, and the
+  layer motions (median 66–89 km/h) are mostly noise.
+* At night motion did not help after +30 min. In low sun (sun under 14° at
+  the target, 137 holdout day cases over all leads) the moved maps were
+  worse than the still one: sector MAE 16.0 agreement ×0.75, 15.5 still,
+  18.0 uniform. Cold ground taken for cloud stays in place and pulls
+  against the shift.
+
+Recommended: keep the map by direction. By day, move it with the agreement
+motion of the mask at 0.75 of the measured speed; IR is not required. At
+night and in low sun, hold the map still. Against the uniform cover, give
+the moved map full weight until the newest slot is 105 minutes old, then
+fade linearly to reach zero at 360 minutes; the still map at night from 75
+minutes on the same kind of line. These fade toward the uniform cover,
+which is the only fallback this replay could score. The fade toward the
+models' own map (plan B2) still has to be fitted once the model archive can
+be read.
+
+For Shadmot Mehola on 29 November 2026, from the 14:30 UTC slot to the
+15:00 UTC mask, the IR motion was 35 km/h east and 6 km/h north, and the
+agreement motion 4 km/h east. In the 10–30 km ring:
+
+| Source | N | NE | E | SE | S | SW | W | NW | Sector MAE |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Mask 15:00 | 100 | 100 | 97 | 31 | 33 | 92 | 86 | 100 | |
+| Uniform | 32 | 32 | 32 | 32 | 32 | 32 | 32 | 32 | 47.8 |
+| Still | 100 | 59 | 38 | 29 | 0 | 29 | 29 | 87 | 33.6 |
+| Agreement motion | 100 | 66 | 26 | 23 | 0 | 40 | 37 | 86 | 32.6 |
+| IR motion | 92 | 91 | 15 | 0 | 33 | 99 | 94 | 92 | 19.4 |
+
+The band arrived from the west faster than the agreement motion measured.
+Over the 0–10 km ring IR moved it too far (61.0 against 35.5 still); in the
+30–60 km ring IR was best (8.0 against 15.4). From the 14:15 slot, 45
+minutes ahead, the dome-weighted cover was 14% uniform, 7% still and 56%
+with IR motion, against 63% seen; the IR map put the overhead cloud in the
+wrong sectors (0–10 km sector MAE 66.9 against 61.5 still).
+
+Caveats: the score is agreement with the same cloud mask, so errors of the
+mask itself (fog and low cloud missed at night, cold ground taken for cloud
+in low sun) are not measured. Adjacent places share weather and frames, and
+the dates are few: about 290 mixed-sky day cases per lead. The 2.1 km grid
+differs slightly from the Worker's 2.5 km nearest-pixel sampling. The model,
+the model wind as a motion source and the hand-over to the models' map were
+not scored.
+
+Run `python3 research/verification/verify_sky_map.py fetch` and then
+`score` from the repo root (about 3,900 frames, roughly 1–1.5 hours at two
+requests at a time; scoring about 10 minutes). `example` writes the
+Shadmot Mehola tables. Cases go to `data/sky_map/sky_map_cases.csv`, the
+tables to `data/sky_map/sky_map_summary.md`.
+
+[Reproducible replay](verify_sky_map.py) · [EUMETView](https://view.eumetsat.int/)
+
 ### Source of the low-cloud forecast at Shadmot Mehola
 
 The app requests `icon_seamless` and `ecmwf_ifs025` through Open-Meteo.
