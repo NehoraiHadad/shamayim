@@ -78,6 +78,8 @@ describe('mapForecast', () => {
     const hour = raw.hourly.time.indexOf('2026-11-17T05:00')
     raw.hourly.cloud_cover_icon_seamless[hour] = 10
     raw.hourly.weather_code_icon_seamless[hour] = 61
+    // Real rain (not a trace under a thin sky, blend.ts `supportedCode`): the cover does not re-code it.
+    raw.hourly.precipitation_icon_seamless[hour] = 1
     const forecast = mapForecast({ ...raw, hourly: {
       ...raw.hourly, cloud_cover_ecmwf_ifs025: raw.hourly.time.map(() => null),
     } })

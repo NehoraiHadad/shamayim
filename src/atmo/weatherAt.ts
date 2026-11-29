@@ -28,6 +28,9 @@ export function weatherAt(forecast: Forecast, at: LocalTime, atMs: number, timez
     snowfall: forced?.snowfall ?? source.snowfall,
     temperature: forced?.temperature ?? source.temperature,
     humidity: forced && 'humidity' in forced ? forced.humidity ?? null : source.humidity,
+    // The deck the rain falls from (world/airParts.ts `rainRate`). A forced code is a chosen sky: its drizzle shows.
+    thickCloud: forced && 'thickCloud' in forced ? forced.thickCloud
+      : forced?.weatherCode !== undefined ? null : source.thickCloud,
   })
   // A forced weather code is a chosen sky: the forecast's CAPE does not weigh it.
   const capeOf = (row?: { cape?: number | null }) => forced?.weatherCode === undefined ? row?.cape ?? null : null

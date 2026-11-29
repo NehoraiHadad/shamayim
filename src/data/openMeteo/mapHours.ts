@@ -1,4 +1,5 @@
-import { blendDirection, blendNumber, blendWeatherCode, CLOUD_ICON_WEIGHT, iconWeight, roundTemperature } from '../../domain/blend'
+import { blendDirection, blendNumber, blendWeatherCode, CLOUD_ICON_WEIGHT, iconWeight, roundTemperature, supportedCode,
+  type ModelPair } from '../../domain/blend'
 import { bracketAt } from '../../domain/bracket'
 import { skyCodeForCover } from '../../domain/conditions'
 import { applyCloudAdjustment, cloudAdjustment, cloudCalibrationWeight } from '../../domain/correction/cloud'
@@ -71,7 +72,10 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
     fill(i => blendNumber(column[i], typeof weight === 'number' ? weight : weight[i]))
   const temperatures = numeric(temp, offsets.map(temperatureIconWeight)), modelTemperatures = numeric(temp)
   const probabilities = numeric(precipProb), rain = numeric(precipitation)
-  const codes = fill(i => blendWeatherCode(weatherCode[i], precipProb[i], weights[i]))
+  // Each model's wet code is checked against its own cover and rate (blend.ts `supportedCode`).
+  const codes = fill(i => blendWeatherCode(weatherCode[i], precipProb[i], weights[i],
+    { cover: cloudCover[i], rate: precipitation[i] }))
+  const dayCeilings = codeCeilings(stamps, weatherCode, cloudCover, precipitation)
   const cloudWeight = calibrateClouds ? CLOUD_ICON_WEIGHT : weights
   const cover = numeric(cloudCover, cloudWeight)
   const low = numeric(cloudLow, cloudWeight), mid = numeric(cloudMid, cloudWeight), high = numeric(cloudHigh, cloudWeight)
@@ -130,7 +134,7 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
       freezingLevel: freezing[index],
     }]
   })
-  if (!calibrateClouds) return { hours, observedDirections, ecmwfCloud: undefined, adjustmentAtCurrent: undefined }
+  if (!calibrateClouds) return { hours, observedDirections, ecmwfCloud: undefined, adjustmentAtCurrent: undefined, dayCeilings }
   const { before, after, fraction } = bracketAt(stamps.map((time, index) => ({ time, index })), now)
   // The multi-model response gives one current reading (ICON). Sample the IFS cloud values around that time.
   const ecmwfAtCurrent = (column: Pair[]) => {
@@ -151,7 +155,22 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
     cover: (a?.cover ?? 0) * (1 - fraction) + (b?.cover ?? 0) * fraction,
     low: (a?.low ?? 0) * (1 - fraction) + (b?.low ?? 0) * fraction,
   } : undefined
-  return { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent }
+  return { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent, dayCeilings }
+}
+
+/** Per date, each model's most severe hourly code once checked by `supportedCode`; null where it has no code that day. */
+function codeCeilings(stamps: readonly LocalTime[], code: Pair[], cover: Pair[], rate: Pair[]) {
+  const ceilings = new Map<string, ModelPair<number>>()
+  const higher = (a: number | null, b: number | null) => a === null ? b : b === null ? a : Math.max(a, b)
+  stamps.forEach((stamp, i) => {
+    const date = stamp.slice(0, 10)
+    const day = ceilings.get(date) ?? { icon: null, ecmwf: null }
+    ceilings.set(date, {
+      icon: higher(day.icon, supportedCode(code[i].icon, cover[i].icon, rate[i].icon)),
+      ecmwf: higher(day.ecmwf, supportedCode(code[i].ecmwf, cover[i].ecmwf, rate[i].ecmwf)),
+    })
+  })
+  return ceilings
 }
 
 const vector = (speed: number | null, fromDeg: number | null): WindVector | null =>

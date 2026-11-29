@@ -4,9 +4,9 @@ import type { AirInput } from './airTypes'
 import { fieldWeather } from './fieldWeather'
 
 export function weatherEffects(phase: PhaseInput, cape: number | null, hourlySnow = false) {
-  const { weatherCode, precipitation, snowfall, temperature, humidity } = phase
+  const { weatherCode, precipitation, snowfall, temperature, humidity, thickCloud } = phase
   const fallingSnow = fallingSnowAmount(weatherCode, snowfall)
-  const rainMmH = hourlySnow ? 0 : rainRate({ weatherCode, precipitation, snowfall, temperature })
+  const rainMmH = hourlySnow ? 0 : rainRate({ weatherCode, precipitation, snowfall, temperature, thickCloud })
   return {
     rainMmH,
     fallingSnow,
@@ -17,4 +17,4 @@ export function weatherEffects(phase: PhaseInput, cape: number | null, hourlySno
   }
 }
 
-export type PhaseInput = Pick<AirInput, 'weatherCode' | 'precipitation' | 'snowfall' | 'temperature' | 'humidity'>
+export type PhaseInput = Pick<AirInput, 'weatherCode' | 'precipitation' | 'snowfall' | 'temperature' | 'humidity' | 'thickCloud'>

@@ -157,6 +157,21 @@ the 24 h, the scene takes the models' cover **by place**, not one number:
   applies only when the hour's cover supports cloud thick enough to rain. Thresholds come from the scorecard's rain
   data (IMS gauges). Rain is the scorecard's first item anyway.
 
+- **Built (29 Nov 2026, physical rules only; nothing fitted).**
+  - Code check: a model's steady wet code (51–79) under 50 % of its own cover and below 0.3 mm/h (the top of light
+    drizzle; Open-Meteo rounds to 0.1 mm, so the "under 0.1" of the first sketch never fires) gives way to its dry sky
+    code, hourly and in the day's code. Showers, thunder, unknowns and any rate from 0.3 mm/h keep their codes.
+  - Drawing: the 0.2 mm/h floor needs `thickCloud` ≥ 50, a shower/thunder code or an unknown deck; a dry code's trace
+    under a thin sky is not drawn.
+  - Radar veto: a frame no older than 20 min, RainViewer's coverage map clear within 20 km, no echo within 15 km, none
+    due within the hour (no echo within 60 km when the motion is unknown). Now goes dry, fading to the models by
+    +60 min; the card, strip and scene all read it. Drizzle under 80 %+ low cloud is left to the models (the beam can
+    pass over it).
+  - Not built: gauges (`/v1/live` carries temperature only) and the satellite "no cloud, no rain" test (waits for the
+    scene's observed map).
+  - Waits for the scorecard: the 50 %, 0.3 mm/h, 15 km and 60 min, fitted on IMS gauge hours (E3: false drizzle hours
+    before and after).
+
 ### E. Verification (before anything ships)
 
 All of it is replayable. The EUMETView archive keeps `clm` and `cth` since 2020 (15 min), MTG IR since 2024 (10 min),
