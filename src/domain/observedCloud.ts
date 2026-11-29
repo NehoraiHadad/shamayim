@@ -4,7 +4,8 @@ import { arrivalWeight, forecastObservation, readingWeight } from './forecastRef
 import { minutesBetweenLocal } from './minutes'
 import { smoothstep } from './smoothstep'
 import type { CloudSighting } from './cloudSightings'
-import type { Forecast, LocalTime } from './types'
+import { skyAt, type SkyCoversTotal, type SkyMap } from './observedSky'
+import type { Forecast, HourPoint, LocalTime } from './types'
 
 /** What the satellite saw around the place: the cloudy share of pixels (0–100) at a wall-clock time. */
 export interface CloudObservation {
@@ -20,6 +21,8 @@ export interface CloudObservation {
   daylight?: number
   /** The single cloud patches near the place, biggest-looking first (see `cloudSightings`). */
   sightings?: CloudSighting[]
+  /** The map round the place (`/v1/sky-now`), when the Worker gave it: then the covers are read by place (`observedSky`). */
+  map?: SkyMap
 }
 
 /** Satellite data runs ~20–35 minutes late, so allow full trust through 40 minutes. */
@@ -119,9 +122,49 @@ function modelCover(forecast: Forecast, at: LocalTime): number {
     readingWeight(minutesBetweenLocal(reading.time, at)))
 }
 
-/** Apply the correction to the weather card and hourly strip. The scene samples it at its own exact minute. */
+/** An hour's own layer covers (0–1) and total; without layers, its cover counted thick (as `layerCovers` does). */
+function hourCovers(hour: Pick<HourPoint, 'cloudCover' | 'cloudLow' | 'cloudMid' | 'cloudHigh'>, total = hour.cloudCover): SkyCoversTotal {
+  const t = clamp(total / 100, 0, 1)
+  if (hour.cloudLow == null || hour.cloudMid == null || hour.cloudHigh == null) {
+    const each = 1 - Math.sqrt(1 - t)
+    return { low: each, mid: each, high: 0, total: t }
+  }
+  return { low: hour.cloudLow / 100, mid: hour.cloudMid / 100, high: hour.cloudHigh / 100, total: t }
+}
+
+/**
+ * The card and the strip from the map (`obs.map`): now, and each hour while the map is trusted, the cover as seen from
+ * the place (`observedSky.ts`), the same the scene draws; the model's beyond. The weather code is re-coded for the cover.
+ */
+function withObservedMap(forecast: Forecast, obs: CloudObservation & { map: SkyMap }, now: LocalTime): Forecast {
+  const msOf = (at: LocalTime) => obs.map.slot + minutesBetweenLocal(obs.at, at) * 60_000
+  const nowHour = bracketAt(forecast.hours, now).before
+  const sky = skyAt(obs.map, msOf(now), hourCovers(nowHour ?? forecast.current, modelCover(forecast, now)))
+  const coverNow = sky ? clamp(100 * sky.dome.total, 0, 100) : forecast.current.cloudCover
+  let changed = coverNow !== forecast.current.cloudCover
+  const hours = forecast.hours.map((h) => {
+    const seen = skyAt(obs.map, msOf(h.time), hourCovers(h))
+    if (!seen) return h
+    const cover = clamp(100 * seen.dome.total, 0, 100)
+    if (cover === h.cloudCover) return h
+    changed = true
+    return { ...h, cloudCover: cover, weatherCode: skyCodeForCover(h.weatherCode, cover) }
+  })
+  return changed ? {
+    ...forecast,
+    hours,
+    current: coverNow === forecast.current.cloudCover ? forecast.current
+      : { ...forecast.current, cloudCover: coverNow, weatherCode: skyCodeForCover(forecast.current.weatherCode, coverNow) },
+  } : forecast
+}
+
+/**
+ * Apply the correction to the weather card and hourly strip. The scene samples it at its own exact minute. With a map
+ * (`obs.map`) the covers are read by place (`withObservedMap`); without one, the middle 30 km corrects the model.
+ */
 export function withObservedCloud(forecast: Forecast, obs: CloudObservation | null, now: LocalTime, nowMs?: number): Forecast {
   if (!obs) return forecast
+  if (obs.map) return withObservedMap(forecast, { ...obs, map: obs.map }, now)
   const modelCovers = new Map<LocalTime, number>()
   const modelCoverAt = (at: LocalTime) => {
     const cached = modelCovers.get(at)

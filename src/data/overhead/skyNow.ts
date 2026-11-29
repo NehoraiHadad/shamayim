@@ -1,9 +1,12 @@
+import type { SkyMap } from '../../domain/observedSky'
+import { skyNowUrl } from '../weatherApi'
 import { SAMPLE_KM, SAMPLE_PX, type MaskReading } from './cloudMask'
+import { sunAt } from './maskSlots'
 
 /**
  * The Worker's observed cloud map (`/v1/sky-now`, `worker/src/skyNow.ts`): a 160 km box around the place, 64 cells of
  * 2.5 km a side, for the newest Meteosat slot and the two before it, with cloud by layer and the measured motion.
- * Not used by the app yet: the replay (plan `docs/plans/sky-now.md`, E) decides what takes it, and how.
+ * `useObservedCloud` reads it when there is a Worker; the scene and the card take it through `domain/observedSky.ts`.
  */
 
 /** One character a cell, as the Worker sends it. */
@@ -120,4 +123,31 @@ export function parseSkyNow(json: unknown): SkyNowReading | null {
     slot, size, kmPerCell: data.kmPerCell, slots, motion: motionOf(data.motion),
     offsetKm: { east: isNumber(east) ? east : 0, north: isNumber(north) ? north : 0 },
   }
+}
+
+/** The newest slot of the answer as the domain's map (`domain/observedSky.ts`); null when no slot was read. */
+export function skyMapOf(reading: SkyNowReading, lat: number, lon: number): SkyMap | null {
+  const newest = reading.slots.find((s) => s.cells !== null)
+  if (!newest?.cells) return null
+  // The motion is measured up to the answer's newest slot; on an older one it does not stand.
+  const motion = reading.motion && newest.time === reading.slot ? { vx: reading.motion.vx, vy: reading.motion.vy } : null
+  return { slot: newest.time, size: reading.size, kmPerCell: reading.kmPerCell, offsetKm: reading.offsetKm,
+    cells: newest.cells, motion, sunAt: (ms) => sunAt(ms, lat, lon) }
+}
+
+/** The Worker's sky map round a place; null without a Worker, or when it cannot answer. */
+export async function fetchSkyNow(lat: number, lon: number, signal: AbortSignal): Promise<SkyNowReading | null> {
+  const url = skyNowUrl(new URLSearchParams({ latitude: String(lat), longitude: String(lon) }))
+  if (!url) return null
+  try {
+    const res = await fetch(url, { signal })
+    return res.ok ? parseSkyNow(await res.json()) : null
+  } catch {
+    return null
+  }
+}
+
+/** The answer's readings by slot time, for `observeCloud` (the 30 km cover and the 60 km mask of each slot). */
+export function readingsOf(reading: SkyNowReading): Map<number, MaskReading> {
+  return new Map(reading.slots.flatMap((s) => s.reading ? [[s.time, s.reading] as const] : []))
 }
