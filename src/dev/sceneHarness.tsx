@@ -141,8 +141,9 @@ export async function loadInput(place: Place, at: LocalTime, weather: string): P
     }),
   ])
   // One recorded forecast serves every place: its height is the place's own ground (the panorama's), as Open-Meteo's
-  // answer for the place would give it.
-  const base: Forecast = { ...mapForecast(raw), elevation: panorama.groundM, placeId: place.id, air: null, nowcast: null, normals: null, fetchedAt: 0,
+  // answer for the place would give it. The scene is drawn from the fixture's own clouds: the near-term cloud
+  // calibration (domain/correction/cloud) is a forecast change, tested with mapForecast, not a drawing one.
+  const base: Forecast = { ...mapForecast(raw, { calibrateClouds: false }), elevation: panorama.groundM, placeId: place.id, air: null, nowcast: null, normals: null, fetchedAt: 0,
     source: 'fixture', models: [] }
   const forecast = withVisibleSun(rollForward(base, at), terrain, place)
   return { place, forecast, now: at, selected: null, terrain, landmarks: withPlaceHomes(place, source.sceneMarks),
