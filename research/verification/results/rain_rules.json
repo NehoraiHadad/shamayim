@@ -1,0 +1,4301 @@
+{
+ "info": {
+  "split": "2025-11-01",
+  "stations": 86,
+  "train_hours": 1046381,
+  "test_hours": 762389,
+  "last": "2026-11-24 23:00:00"
+ },
+ "versions": {
+  "ICON wet from 0.3 mm/h": {
+   "label": {
+    ">= 0.2 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17444,
+       "false_alarms": 47548,
+       "misses": 2990,
+       "pod": 0.854,
+       "freq_bias": 3.181,
+       "ets": 0.237
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16542,
+       "false_alarms": 37091,
+       "misses": 3892,
+       "pod": 0.81,
+       "freq_bias": 2.625,
+       "ets": 0.269
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16542,
+       "false_alarms": 37091,
+       "misses": 3892,
+       "pod": 0.81,
+       "freq_bias": 2.625,
+       "ets": 0.269
+      }
+     },
+     "season": {
+      "winter": {
+       "before": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10438,
+        "false_alarms": 16236,
+        "misses": 1777,
+        "pod": 0.855,
+        "freq_bias": 2.184,
+        "ets": 0.323
+       },
+       "after: code rule only": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10066,
+        "false_alarms": 13656,
+        "misses": 2149,
+        "pod": 0.824,
+        "freq_bias": 1.942,
+        "ets": 0.348
+       },
+       "after: both rules": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10066,
+        "false_alarms": 13656,
+        "misses": 2149,
+        "pod": 0.824,
+        "freq_bias": 1.942,
+        "ets": 0.348
+       }
+      },
+      "spring": {
+       "before": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4554,
+        "false_alarms": 19158,
+        "misses": 627,
+        "pod": 0.879,
+        "freq_bias": 4.577,
+        "ets": 0.164
+       },
+       "after: code rule only": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4347,
+        "false_alarms": 15067,
+        "misses": 834,
+        "pod": 0.839,
+        "freq_bias": 3.747,
+        "ets": 0.192
+       },
+       "after: both rules": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4347,
+        "false_alarms": 15067,
+        "misses": 834,
+        "pod": 0.839,
+        "freq_bias": 3.747,
+        "ets": 0.192
+       }
+      },
+      "summer": {
+       "before": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 9,
+        "false_alarms": 1197,
+        "misses": 20,
+        "pod": 0.31,
+        "freq_bias": 41.586,
+        "ets": 0.007
+       },
+       "after: code rule only": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 501,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 17.379,
+        "ets": 0.006
+       },
+       "after: both rules": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 501,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 17.379,
+        "ets": 0.006
+       }
+      },
+      "autumn": {
+       "before": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2443,
+        "false_alarms": 10957,
+        "misses": 566,
+        "pod": 0.812,
+        "freq_bias": 4.453,
+        "ets": 0.164
+       },
+       "after: code rule only": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2126,
+        "false_alarms": 7867,
+        "misses": 883,
+        "pod": 0.707,
+        "freq_bias": 3.321,
+        "ets": 0.185
+       },
+       "after: both rules": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2126,
+        "false_alarms": 7867,
+        "misses": 883,
+        "pod": 0.707,
+        "freq_bias": 3.321,
+        "ets": 0.185
+       }
+      }
+     },
+     "region": {
+      "Arava and Eilat": {
+       "before": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 135,
+        "false_alarms": 722,
+        "misses": 32,
+        "pod": 0.808,
+        "freq_bias": 5.132,
+        "ets": 0.148
+       },
+       "after: code rule only": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 126,
+        "false_alarms": 601,
+        "misses": 41,
+        "pod": 0.754,
+        "freq_bias": 4.353,
+        "ets": 0.16
+       },
+       "after: both rules": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 126,
+        "false_alarms": 601,
+        "misses": 41,
+        "pod": 0.754,
+        "freq_bias": 4.353,
+        "ets": 0.16
+       }
+      },
+      "Coastal plain": {
+       "before": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3049,
+        "false_alarms": 9577,
+        "misses": 517,
+        "pod": 0.855,
+        "freq_bias": 3.541,
+        "ets": 0.211
+       },
+       "after: code rule only": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2848,
+        "false_alarms": 7284,
+        "misses": 718,
+        "pod": 0.799,
+        "freq_bias": 2.841,
+        "ets": 0.243
+       },
+       "after: both rules": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2848,
+        "false_alarms": 7284,
+        "misses": 718,
+        "pod": 0.799,
+        "freq_bias": 2.841,
+        "ets": 0.243
+       }
+      },
+      "Dead Sea and Judean Desert": {
+       "before": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 256,
+        "false_alarms": 1055,
+        "misses": 71,
+        "pod": 0.783,
+        "freq_bias": 4.009,
+        "ets": 0.177
+       },
+       "after: code rule only": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 244,
+        "false_alarms": 890,
+        "misses": 83,
+        "pod": 0.746,
+        "freq_bias": 3.468,
+        "ets": 0.193
+       },
+       "after: both rules": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 244,
+        "false_alarms": 890,
+        "misses": 83,
+        "pod": 0.746,
+        "freq_bias": 3.468,
+        "ets": 0.193
+       }
+      },
+      "Golan and Hermon": {
+       "before": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 897,
+        "false_alarms": 2144,
+        "misses": 128,
+        "pod": 0.875,
+        "freq_bias": 2.967,
+        "ets": 0.256
+       },
+       "after: code rule only": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 887,
+        "false_alarms": 1754,
+        "misses": 138,
+        "pod": 0.865,
+        "freq_bias": 2.577,
+        "ets": 0.294
+       },
+       "after: both rules": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 887,
+        "false_alarms": 1754,
+        "misses": 138,
+        "pod": 0.865,
+        "freq_bias": 2.577,
+        "ets": 0.294
+       }
+      },
+      "Jordan Valley": {
+       "before": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1523,
+        "false_alarms": 5176,
+        "misses": 259,
+        "pod": 0.855,
+        "freq_bias": 3.759,
+        "ets": 0.2
+       },
+       "after: code rule only": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1451,
+        "false_alarms": 4104,
+        "misses": 331,
+        "pod": 0.814,
+        "freq_bias": 3.117,
+        "ets": 0.229
+       },
+       "after: both rules": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1451,
+        "false_alarms": 4104,
+        "misses": 331,
+        "pod": 0.814,
+        "freq_bias": 3.117,
+        "ets": 0.229
+       }
+      },
+      "Lowlands, valleys and inland": {
+       "before": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6896,
+        "false_alarms": 18019,
+        "misses": 1115,
+        "pod": 0.861,
+        "freq_bias": 3.11,
+        "ets": 0.24
+       },
+       "after: code rule only": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6560,
+        "false_alarms": 13836,
+        "misses": 1451,
+        "pod": 0.819,
+        "freq_bias": 2.546,
+        "ets": 0.277
+       },
+       "after: both rules": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6560,
+        "false_alarms": 13836,
+        "misses": 1451,
+        "pod": 0.819,
+        "freq_bias": 2.546,
+        "ets": 0.277
+       }
+      },
+      "Mountains (Jerusalem, Samaria, Galilee)": {
+       "before": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3700,
+        "false_alarms": 8155,
+        "misses": 636,
+        "pod": 0.853,
+        "freq_bias": 2.734,
+        "ets": 0.273
+       },
+       "after: code rule only": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3505,
+        "false_alarms": 6408,
+        "misses": 831,
+        "pod": 0.808,
+        "freq_bias": 2.286,
+        "ets": 0.305
+       },
+       "after: both rules": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3505,
+        "false_alarms": 6408,
+        "misses": 831,
+        "pod": 0.808,
+        "freq_bias": 2.286,
+        "ets": 0.305
+       }
+      },
+      "Negev": {
+       "before": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 988,
+        "false_alarms": 2700,
+        "misses": 232,
+        "pod": 0.81,
+        "freq_bias": 3.023,
+        "ets": 0.243
+       },
+       "after: code rule only": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 921,
+        "false_alarms": 2214,
+        "misses": 299,
+        "pod": 0.755,
+        "freq_bias": 2.57,
+        "ets": 0.26
+       },
+       "after: both rules": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 921,
+        "false_alarms": 2214,
+        "misses": 299,
+        "pod": 0.755,
+        "freq_bias": 2.57,
+        "ets": 0.26
+       }
+      }
+     }
+    },
+    ">= 0.1 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 21620,
+       "false_alarms": 43372,
+       "misses": 4997,
+       "pod": 0.812,
+       "freq_bias": 2.442,
+       "ets": 0.286
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 20363,
+       "false_alarms": 33270,
+       "misses": 6254,
+       "pod": 0.765,
+       "freq_bias": 2.015,
+       "ets": 0.319
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 20363,
+       "false_alarms": 33270,
+       "misses": 6254,
+       "pod": 0.765,
+       "freq_bias": 2.015,
+       "ets": 0.319
+      }
+     }
+    }
+   },
+   "drawn": {
+    ">= 0.2 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 18358,
+       "false_alarms": 72841,
+       "misses": 2076,
+       "pod": 0.898,
+       "freq_bias": 4.463,
+       "ets": 0.175
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 18358,
+       "false_alarms": 72841,
+       "misses": 2076,
+       "pod": 0.898,
+       "freq_bias": 4.463,
+       "ets": 0.175
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17679,
+       "false_alarms": 54182,
+       "misses": 2755,
+       "pod": 0.865,
+       "freq_bias": 3.517,
+       "ets": 0.217
+      }
+     },
+     "season": {
+      "winter": {
+       "before": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10941,
+        "false_alarms": 24655,
+        "misses": 1274,
+        "pod": 0.896,
+        "freq_bias": 2.914,
+        "ets": 0.247
+       },
+       "after: code rule only": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10941,
+        "false_alarms": 24655,
+        "misses": 1274,
+        "pod": 0.896,
+        "freq_bias": 2.914,
+        "ets": 0.247
+       },
+       "after: both rules": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10684,
+        "false_alarms": 20457,
+        "misses": 1531,
+        "pod": 0.875,
+        "freq_bias": 2.549,
+        "ets": 0.28
+       }
+      },
+      "spring": {
+       "before": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4780,
+        "false_alarms": 28116,
+        "misses": 401,
+        "pod": 0.923,
+        "freq_bias": 6.349,
+        "ets": 0.119
+       },
+       "after: code rule only": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4780,
+        "false_alarms": 28116,
+        "misses": 401,
+        "pod": 0.923,
+        "freq_bias": 6.349,
+        "ets": 0.119
+       },
+       "after: both rules": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4605,
+        "false_alarms": 21190,
+        "misses": 576,
+        "pod": 0.889,
+        "freq_bias": 4.979,
+        "ets": 0.151
+       }
+      },
+      "summer": {
+       "before": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 13,
+        "false_alarms": 2959,
+        "misses": 16,
+        "pod": 0.448,
+        "freq_bias": 102.483,
+        "ets": 0.004
+       },
+       "after: code rule only": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 13,
+        "false_alarms": 2959,
+        "misses": 16,
+        "pod": 0.448,
+        "freq_bias": 102.483,
+        "ets": 0.004
+       },
+       "after: both rules": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 7,
+        "false_alarms": 1179,
+        "misses": 22,
+        "pod": 0.241,
+        "freq_bias": 40.897,
+        "ets": 0.006
+       }
+      },
+      "autumn": {
+       "before": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2624,
+        "false_alarms": 17111,
+        "misses": 385,
+        "pod": 0.872,
+        "freq_bias": 6.559,
+        "ets": 0.119
+       },
+       "after: code rule only": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2624,
+        "false_alarms": 17111,
+        "misses": 385,
+        "pod": 0.872,
+        "freq_bias": 6.559,
+        "ets": 0.119
+       },
+       "after: both rules": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2383,
+        "false_alarms": 11356,
+        "misses": 626,
+        "pod": 0.792,
+        "freq_bias": 4.566,
+        "ets": 0.155
+       }
+      }
+     },
+     "region": {
+      "Arava and Eilat": {
+       "before": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 145,
+        "false_alarms": 1288,
+        "misses": 22,
+        "pod": 0.868,
+        "freq_bias": 8.581,
+        "ets": 0.096
+       },
+       "after: code rule only": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 145,
+        "false_alarms": 1288,
+        "misses": 22,
+        "pod": 0.868,
+        "freq_bias": 8.581,
+        "ets": 0.096
+       },
+       "after: both rules": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 137,
+        "false_alarms": 979,
+        "misses": 30,
+        "pod": 0.82,
+        "freq_bias": 6.683,
+        "ets": 0.116
+       }
+      },
+      "Coastal plain": {
+       "before": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3205,
+        "false_alarms": 14560,
+        "misses": 361,
+        "pod": 0.899,
+        "freq_bias": 4.982,
+        "ets": 0.154
+       },
+       "after: code rule only": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3205,
+        "false_alarms": 14560,
+        "misses": 361,
+        "pod": 0.899,
+        "freq_bias": 4.982,
+        "ets": 0.154
+       },
+       "after: both rules": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3033,
+        "false_alarms": 10273,
+        "misses": 533,
+        "pod": 0.851,
+        "freq_bias": 3.731,
+        "ets": 0.198
+       }
+      },
+      "Dead Sea and Judean Desert": {
+       "before": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 274,
+        "false_alarms": 1564,
+        "misses": 53,
+        "pod": 0.838,
+        "freq_bias": 5.621,
+        "ets": 0.136
+       },
+       "after: code rule only": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 274,
+        "false_alarms": 1564,
+        "misses": 53,
+        "pod": 0.838,
+        "freq_bias": 5.621,
+        "ets": 0.136
+       },
+       "after: both rules": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 258,
+        "false_alarms": 1225,
+        "misses": 69,
+        "pod": 0.789,
+        "freq_bias": 4.535,
+        "ets": 0.158
+       }
+      },
+      "Golan and Hermon": {
+       "before": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 949,
+        "false_alarms": 3083,
+        "misses": 76,
+        "pod": 0.926,
+        "freq_bias": 3.934,
+        "ets": 0.202
+       },
+       "after: code rule only": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 949,
+        "false_alarms": 3083,
+        "misses": 76,
+        "pod": 0.926,
+        "freq_bias": 3.934,
+        "ets": 0.202
+       },
+       "after: both rules": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 936,
+        "false_alarms": 2453,
+        "misses": 89,
+        "pod": 0.913,
+        "freq_bias": 3.306,
+        "ets": 0.242
+       }
+      },
+      "Jordan Valley": {
+       "before": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1608,
+        "false_alarms": 7810,
+        "misses": 174,
+        "pod": 0.902,
+        "freq_bias": 5.285,
+        "ets": 0.147
+       },
+       "after: code rule only": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1608,
+        "false_alarms": 7810,
+        "misses": 174,
+        "pod": 0.902,
+        "freq_bias": 5.285,
+        "ets": 0.147
+       },
+       "after: both rules": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1553,
+        "false_alarms": 5671,
+        "misses": 229,
+        "pod": 0.871,
+        "freq_bias": 4.054,
+        "ets": 0.189
+       }
+      },
+      "Lowlands, valleys and inland": {
+       "before": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 7204,
+        "false_alarms": 27317,
+        "misses": 807,
+        "pod": 0.899,
+        "freq_bias": 4.309,
+        "ets": 0.177
+       },
+       "after: code rule only": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 7204,
+        "false_alarms": 27317,
+        "misses": 807,
+        "pod": 0.899,
+        "freq_bias": 4.309,
+        "ets": 0.177
+       },
+       "after: both rules": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6968,
+        "false_alarms": 20320,
+        "misses": 1043,
+        "pod": 0.87,
+        "freq_bias": 3.406,
+        "ets": 0.22
+       }
+      },
+      "Mountains (Jerusalem, Samaria, Galilee)": {
+       "before": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3901,
+        "false_alarms": 12575,
+        "misses": 435,
+        "pod": 0.9,
+        "freq_bias": 3.8,
+        "ets": 0.205
+       },
+       "after: code rule only": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3901,
+        "false_alarms": 12575,
+        "misses": 435,
+        "pod": 0.9,
+        "freq_bias": 3.8,
+        "ets": 0.205
+       },
+       "after: both rules": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3773,
+        "false_alarms": 9606,
+        "misses": 563,
+        "pod": 0.87,
+        "freq_bias": 3.086,
+        "ets": 0.247
+       }
+      },
+      "Negev": {
+       "before": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1072,
+        "false_alarms": 4644,
+        "misses": 148,
+        "pod": 0.879,
+        "freq_bias": 4.685,
+        "ets": 0.173
+       },
+       "after: code rule only": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1072,
+        "false_alarms": 4644,
+        "misses": 148,
+        "pod": 0.879,
+        "freq_bias": 4.685,
+        "ets": 0.173
+       },
+       "after: both rules": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1021,
+        "false_alarms": 3655,
+        "misses": 199,
+        "pod": 0.837,
+        "freq_bias": 3.833,
+        "ets": 0.2
+       }
+      }
+     }
+    },
+    ">= 0.1 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 23055,
+       "false_alarms": 68144,
+       "misses": 3562,
+       "pod": 0.866,
+       "freq_bias": 3.426,
+       "ets": 0.217
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 23055,
+       "false_alarms": 68144,
+       "misses": 3562,
+       "pod": 0.866,
+       "freq_bias": 3.426,
+       "ets": 0.217
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 22052,
+       "false_alarms": 49809,
+       "misses": 4565,
+       "pod": 0.828,
+       "freq_bias": 2.7,
+       "ets": 0.264
+      }
+     }
+    }
+   },
+   "removed": {
+    "after: both rules": {
+     "label": {
+      "hours": 11359,
+      "dry (< 0.1 mm)": 10102,
+      "0.1 mm": 355,
+      "0.2-1 mm": 586,
+      ">= 1 mm": 316,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 19338,
+      "dry (< 0.1 mm)": 18335,
+      "0.1 mm": 324,
+      "0.2-1 mm": 446,
+      ">= 1 mm": 233,
+      "added": 0
+     }
+    }
+   },
+   "day": {
+    ">= 0.2 mm": {
+     "before": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4246,
+      "false_alarms": 3181,
+      "misses": 386,
+      "pod": 0.917,
+      "freq_bias": 1.603,
+      "ets": 0.47
+     },
+     "after (merged)": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4115,
+      "false_alarms": 2582,
+      "misses": 517,
+      "pod": 0.888,
+      "freq_bias": 1.446,
+      "ets": 0.503
+     }
+    },
+    ">= 1.0 mm": {
+     "before": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3368,
+      "false_alarms": 4059,
+      "misses": 138,
+      "pod": 0.961,
+      "freq_bias": 2.118,
+      "ets": 0.378
+     },
+     "after (merged)": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3302,
+      "false_alarms": 3395,
+      "misses": 204,
+      "pod": 0.942,
+      "freq_bias": 1.91,
+      "ets": 0.416
+     }
+    },
+    "removed": {
+     "after (merged)": {
+      "hours": 730,
+      "dry (< 0.1 mm)": 571,
+      "0.1 mm": 28,
+      "0.2-1 mm": 65,
+      ">= 1 mm": 66,
+      "added": 0
+     }
+    }
+   }
+  },
+  "ICON wet from 0.1 mm/h": {
+   "label": {
+    ">= 0.2 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17903,
+       "false_alarms": 54209,
+       "misses": 2531,
+       "pod": 0.876,
+       "freq_bias": 3.529,
+       "ets": 0.22
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17270,
+       "false_alarms": 45184,
+       "misses": 3164,
+       "pod": 0.845,
+       "freq_bias": 3.056,
+       "ets": 0.244
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17270,
+       "false_alarms": 45184,
+       "misses": 3164,
+       "pod": 0.845,
+       "freq_bias": 3.056,
+       "ets": 0.244
+      }
+     },
+     "season": {
+      "winter": {
+       "before": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10700,
+        "false_alarms": 18913,
+        "misses": 1515,
+        "pod": 0.876,
+        "freq_bias": 2.424,
+        "ets": 0.298
+       },
+       "after: code rule only": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10423,
+        "false_alarms": 16726,
+        "misses": 1792,
+        "pod": 0.853,
+        "freq_bias": 2.223,
+        "ets": 0.316
+       },
+       "after: both rules": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10423,
+        "false_alarms": 16726,
+        "misses": 1792,
+        "pod": 0.853,
+        "freq_bias": 2.223,
+        "ets": 0.316
+       }
+      },
+      "spring": {
+       "before": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4672,
+        "false_alarms": 21676,
+        "misses": 509,
+        "pod": 0.902,
+        "freq_bias": 5.086,
+        "ets": 0.15
+       },
+       "after: code rule only": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4524,
+        "false_alarms": 18163,
+        "misses": 657,
+        "pod": 0.873,
+        "freq_bias": 4.379,
+        "ets": 0.171
+       },
+       "after: both rules": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4524,
+        "false_alarms": 18163,
+        "misses": 657,
+        "pod": 0.873,
+        "freq_bias": 4.379,
+        "ets": 0.171
+       }
+      },
+      "summer": {
+       "before": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 9,
+        "false_alarms": 1294,
+        "misses": 20,
+        "pod": 0.31,
+        "freq_bias": 44.931,
+        "ets": 0.007
+       },
+       "after: code rule only": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 599,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 20.759,
+        "ets": 0.005
+       },
+       "after: both rules": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 599,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 20.759,
+        "ets": 0.005
+       }
+      },
+      "autumn": {
+       "before": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2522,
+        "false_alarms": 12326,
+        "misses": 487,
+        "pod": 0.838,
+        "freq_bias": 4.935,
+        "ets": 0.153
+       },
+       "after: code rule only": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2320,
+        "false_alarms": 9696,
+        "misses": 689,
+        "pod": 0.771,
+        "freq_bias": 3.993,
+        "ets": 0.172
+       },
+       "after: both rules": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2320,
+        "false_alarms": 9696,
+        "misses": 689,
+        "pod": 0.771,
+        "freq_bias": 3.993,
+        "ets": 0.172
+       }
+      }
+     },
+     "region": {
+      "Arava and Eilat": {
+       "before": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 137,
+        "false_alarms": 863,
+        "misses": 30,
+        "pod": 0.82,
+        "freq_bias": 5.988,
+        "ets": 0.129
+       },
+       "after: code rule only": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 130,
+        "false_alarms": 748,
+        "misses": 37,
+        "pod": 0.778,
+        "freq_bias": 5.257,
+        "ets": 0.138
+       },
+       "after: both rules": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 130,
+        "false_alarms": 748,
+        "misses": 37,
+        "pod": 0.778,
+        "freq_bias": 5.257,
+        "ets": 0.138
+       }
+      },
+      "Coastal plain": {
+       "before": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3118,
+        "false_alarms": 10989,
+        "misses": 448,
+        "pod": 0.874,
+        "freq_bias": 3.956,
+        "ets": 0.192
+       },
+       "after: code rule only": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2981,
+        "false_alarms": 9094,
+        "misses": 585,
+        "pod": 0.836,
+        "freq_bias": 3.386,
+        "ets": 0.215
+       },
+       "after: both rules": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2981,
+        "false_alarms": 9094,
+        "misses": 585,
+        "pod": 0.836,
+        "freq_bias": 3.386,
+        "ets": 0.215
+       }
+      },
+      "Dead Sea and Judean Desert": {
+       "before": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 265,
+        "false_alarms": 1175,
+        "misses": 62,
+        "pod": 0.81,
+        "freq_bias": 4.404,
+        "ets": 0.168
+       },
+       "after: code rule only": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 255,
+        "false_alarms": 1018,
+        "misses": 72,
+        "pod": 0.78,
+        "freq_bias": 3.893,
+        "ets": 0.182
+       },
+       "after: both rules": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 255,
+        "false_alarms": 1018,
+        "misses": 72,
+        "pod": 0.78,
+        "freq_bias": 3.893,
+        "ets": 0.182
+       }
+      },
+      "Golan and Hermon": {
+       "before": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 922,
+        "false_alarms": 2488,
+        "misses": 103,
+        "pod": 0.9,
+        "freq_bias": 3.327,
+        "ets": 0.235
+       },
+       "after: code rule only": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 914,
+        "false_alarms": 2143,
+        "misses": 111,
+        "pod": 0.892,
+        "freq_bias": 2.982,
+        "ets": 0.262
+       },
+       "after: both rules": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 914,
+        "false_alarms": 2143,
+        "misses": 111,
+        "pod": 0.892,
+        "freq_bias": 2.982,
+        "ets": 0.262
+       }
+      },
+      "Jordan Valley": {
+       "before": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1567,
+        "false_alarms": 5708,
+        "misses": 215,
+        "pod": 0.879,
+        "freq_bias": 4.082,
+        "ets": 0.19
+       },
+       "after: code rule only": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1513,
+        "false_alarms": 4711,
+        "misses": 269,
+        "pod": 0.849,
+        "freq_bias": 3.493,
+        "ets": 0.215
+       },
+       "after: both rules": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1513,
+        "false_alarms": 4711,
+        "misses": 269,
+        "pod": 0.849,
+        "freq_bias": 3.493,
+        "ets": 0.215
+       }
+      },
+      "Lowlands, valleys and inland": {
+       "before": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 7069,
+        "false_alarms": 20455,
+        "misses": 942,
+        "pod": 0.882,
+        "freq_bias": 3.436,
+        "ets": 0.223
+       },
+       "after: code rule only": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6840,
+        "false_alarms": 16938,
+        "misses": 1171,
+        "pod": 0.854,
+        "freq_bias": 2.968,
+        "ets": 0.25
+       },
+       "after: both rules": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6840,
+        "false_alarms": 16938,
+        "misses": 1171,
+        "pod": 0.854,
+        "freq_bias": 2.968,
+        "ets": 0.25
+       }
+      },
+      "Mountains (Jerusalem, Samaria, Galilee)": {
+       "before": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3796,
+        "false_alarms": 9167,
+        "misses": 540,
+        "pod": 0.875,
+        "freq_bias": 2.99,
+        "ets": 0.257
+       },
+       "after: code rule only": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3652,
+        "false_alarms": 7583,
+        "misses": 684,
+        "pod": 0.842,
+        "freq_bias": 2.591,
+        "ets": 0.284
+       },
+       "after: both rules": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3652,
+        "false_alarms": 7583,
+        "misses": 684,
+        "pod": 0.842,
+        "freq_bias": 2.591,
+        "ets": 0.284
+       }
+      },
+      "Negev": {
+       "before": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1029,
+        "false_alarms": 3364,
+        "misses": 191,
+        "pod": 0.843,
+        "freq_bias": 3.601,
+        "ets": 0.215
+       },
+       "after: code rule only": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 985,
+        "false_alarms": 2949,
+        "misses": 235,
+        "pod": 0.807,
+        "freq_bias": 3.225,
+        "ets": 0.227
+       },
+       "after: both rules": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 985,
+        "false_alarms": 2949,
+        "misses": 235,
+        "pod": 0.807,
+        "freq_bias": 3.225,
+        "ets": 0.227
+       }
+      }
+     }
+    },
+    ">= 0.1 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 22343,
+       "false_alarms": 49769,
+       "misses": 4274,
+       "pod": 0.839,
+       "freq_bias": 2.709,
+       "ets": 0.268
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 21459,
+       "false_alarms": 40995,
+       "misses": 5158,
+       "pod": 0.806,
+       "freq_bias": 2.346,
+       "ets": 0.295
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 21459,
+       "false_alarms": 40995,
+       "misses": 5158,
+       "pod": 0.806,
+       "freq_bias": 2.346,
+       "ets": 0.295
+      }
+     }
+    }
+   },
+   "drawn": {
+    ">= 0.2 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 18358,
+       "false_alarms": 72841,
+       "misses": 2076,
+       "pod": 0.898,
+       "freq_bias": 4.463,
+       "ets": 0.175
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 18358,
+       "false_alarms": 72841,
+       "misses": 2076,
+       "pod": 0.898,
+       "freq_bias": 4.463,
+       "ets": 0.175
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17859,
+       "false_alarms": 57104,
+       "misses": 2575,
+       "pod": 0.874,
+       "freq_bias": 3.669,
+       "ets": 0.21
+      }
+     },
+     "season": {
+      "winter": {
+       "before": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10941,
+        "false_alarms": 24655,
+        "misses": 1274,
+        "pod": 0.896,
+        "freq_bias": 2.914,
+        "ets": 0.247
+       },
+       "after: code rule only": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10941,
+        "false_alarms": 24655,
+        "misses": 1274,
+        "pod": 0.896,
+        "freq_bias": 2.914,
+        "ets": 0.247
+       },
+       "after: both rules": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10749,
+        "false_alarms": 21181,
+        "misses": 1466,
+        "pod": 0.88,
+        "freq_bias": 2.614,
+        "ets": 0.274
+       }
+      },
+      "spring": {
+       "before": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4780,
+        "false_alarms": 28116,
+        "misses": 401,
+        "pod": 0.923,
+        "freq_bias": 6.349,
+        "ets": 0.119
+       },
+       "after: code rule only": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4780,
+        "false_alarms": 28116,
+        "misses": 401,
+        "pod": 0.923,
+        "freq_bias": 6.349,
+        "ets": 0.119
+       },
+       "after: both rules": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4649,
+        "false_alarms": 22389,
+        "misses": 532,
+        "pod": 0.897,
+        "freq_bias": 5.219,
+        "ets": 0.145
+       }
+      },
+      "summer": {
+       "before": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 13,
+        "false_alarms": 2959,
+        "misses": 16,
+        "pod": 0.448,
+        "freq_bias": 102.483,
+        "ets": 0.004
+       },
+       "after: code rule only": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 13,
+        "false_alarms": 2959,
+        "misses": 16,
+        "pod": 0.448,
+        "freq_bias": 102.483,
+        "ets": 0.004
+       },
+       "after: both rules": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 7,
+        "false_alarms": 1234,
+        "misses": 22,
+        "pod": 0.241,
+        "freq_bias": 42.793,
+        "ets": 0.005
+       }
+      },
+      "autumn": {
+       "before": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2624,
+        "false_alarms": 17111,
+        "misses": 385,
+        "pod": 0.872,
+        "freq_bias": 6.559,
+        "ets": 0.119
+       },
+       "after: code rule only": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2624,
+        "false_alarms": 17111,
+        "misses": 385,
+        "pod": 0.872,
+        "freq_bias": 6.559,
+        "ets": 0.119
+       },
+       "after: both rules": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2454,
+        "false_alarms": 12300,
+        "misses": 555,
+        "pod": 0.816,
+        "freq_bias": 4.903,
+        "ets": 0.149
+       }
+      }
+     },
+     "region": {
+      "Arava and Eilat": {
+       "before": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 145,
+        "false_alarms": 1288,
+        "misses": 22,
+        "pod": 0.868,
+        "freq_bias": 8.581,
+        "ets": 0.096
+       },
+       "after: code rule only": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 145,
+        "false_alarms": 1288,
+        "misses": 22,
+        "pod": 0.868,
+        "freq_bias": 8.581,
+        "ets": 0.096
+       },
+       "after: both rules": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 138,
+        "false_alarms": 1023,
+        "misses": 29,
+        "pod": 0.826,
+        "freq_bias": 6.952,
+        "ets": 0.112
+       }
+      },
+      "Coastal plain": {
+       "before": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3205,
+        "false_alarms": 14560,
+        "misses": 361,
+        "pod": 0.899,
+        "freq_bias": 4.982,
+        "ets": 0.154
+       },
+       "after: code rule only": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3205,
+        "false_alarms": 14560,
+        "misses": 361,
+        "pod": 0.899,
+        "freq_bias": 4.982,
+        "ets": 0.154
+       },
+       "after: both rules": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3089,
+        "false_alarms": 11124,
+        "misses": 477,
+        "pod": 0.866,
+        "freq_bias": 3.986,
+        "ets": 0.188
+       }
+      },
+      "Dead Sea and Judean Desert": {
+       "before": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 274,
+        "false_alarms": 1564,
+        "misses": 53,
+        "pod": 0.838,
+        "freq_bias": 5.621,
+        "ets": 0.136
+       },
+       "after: code rule only": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 274,
+        "false_alarms": 1564,
+        "misses": 53,
+        "pod": 0.838,
+        "freq_bias": 5.621,
+        "ets": 0.136
+       },
+       "after: both rules": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 262,
+        "false_alarms": 1262,
+        "misses": 65,
+        "pod": 0.801,
+        "freq_bias": 4.661,
+        "ets": 0.156
+       }
+      },
+      "Golan and Hermon": {
+       "before": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 949,
+        "false_alarms": 3083,
+        "misses": 76,
+        "pod": 0.926,
+        "freq_bias": 3.934,
+        "ets": 0.202
+       },
+       "after: code rule only": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 949,
+        "false_alarms": 3083,
+        "misses": 76,
+        "pod": 0.926,
+        "freq_bias": 3.934,
+        "ets": 0.202
+       },
+       "after: both rules": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 941,
+        "false_alarms": 2566,
+        "misses": 84,
+        "pod": 0.918,
+        "freq_bias": 3.421,
+        "ets": 0.234
+       }
+      },
+      "Jordan Valley": {
+       "before": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1608,
+        "false_alarms": 7810,
+        "misses": 174,
+        "pod": 0.902,
+        "freq_bias": 5.285,
+        "ets": 0.147
+       },
+       "after: code rule only": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1608,
+        "false_alarms": 7810,
+        "misses": 174,
+        "pod": 0.902,
+        "freq_bias": 5.285,
+        "ets": 0.147
+       },
+       "after: both rules": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1560,
+        "false_alarms": 5871,
+        "misses": 222,
+        "pod": 0.875,
+        "freq_bias": 4.17,
+        "ets": 0.185
+       }
+      },
+      "Lowlands, valleys and inland": {
+       "before": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 7204,
+        "false_alarms": 27317,
+        "misses": 807,
+        "pod": 0.899,
+        "freq_bias": 4.309,
+        "ets": 0.177
+       },
+       "after: code rule only": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 7204,
+        "false_alarms": 27317,
+        "misses": 807,
+        "pod": 0.899,
+        "freq_bias": 4.309,
+        "ets": 0.177
+       },
+       "after: both rules": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 7028,
+        "false_alarms": 21425,
+        "misses": 983,
+        "pod": 0.877,
+        "freq_bias": 3.552,
+        "ets": 0.213
+       }
+      },
+      "Mountains (Jerusalem, Samaria, Galilee)": {
+       "before": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3901,
+        "false_alarms": 12575,
+        "misses": 435,
+        "pod": 0.9,
+        "freq_bias": 3.8,
+        "ets": 0.205
+       },
+       "after: code rule only": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3901,
+        "false_alarms": 12575,
+        "misses": 435,
+        "pod": 0.9,
+        "freq_bias": 3.8,
+        "ets": 0.205
+       },
+       "after: both rules": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3804,
+        "false_alarms": 9942,
+        "misses": 532,
+        "pod": 0.877,
+        "freq_bias": 3.17,
+        "ets": 0.242
+       }
+      },
+      "Negev": {
+       "before": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1072,
+        "false_alarms": 4644,
+        "misses": 148,
+        "pod": 0.879,
+        "freq_bias": 4.685,
+        "ets": 0.173
+       },
+       "after: code rule only": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1072,
+        "false_alarms": 4644,
+        "misses": 148,
+        "pod": 0.879,
+        "freq_bias": 4.685,
+        "ets": 0.173
+       },
+       "after: both rules": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1037,
+        "false_alarms": 3891,
+        "misses": 183,
+        "pod": 0.85,
+        "freq_bias": 4.039,
+        "ets": 0.193
+       }
+      }
+     }
+    },
+    ">= 0.1 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 23055,
+       "false_alarms": 68144,
+       "misses": 3562,
+       "pod": 0.866,
+       "freq_bias": 3.426,
+       "ets": 0.217
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 23055,
+       "false_alarms": 68144,
+       "misses": 3562,
+       "pod": 0.866,
+       "freq_bias": 3.426,
+       "ets": 0.217
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 22327,
+       "false_alarms": 52636,
+       "misses": 4290,
+       "pod": 0.839,
+       "freq_bias": 2.816,
+       "ets": 0.257
+      }
+     }
+    }
+   },
+   "removed": {
+    "after: both rules": {
+     "label": {
+      "hours": 9658,
+      "dry (< 0.1 mm)": 8774,
+      "0.1 mm": 251,
+      "0.2-1 mm": 425,
+      ">= 1 mm": 208,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 16236,
+      "dry (< 0.1 mm)": 15508,
+      "0.1 mm": 229,
+      "0.2-1 mm": 346,
+      ">= 1 mm": 153,
+      "added": 0
+     }
+    }
+   },
+   "day": {
+    ">= 0.2 mm": {
+     "before": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4347,
+      "false_alarms": 3962,
+      "misses": 285,
+      "pod": 0.938,
+      "freq_bias": 1.794,
+      "ets": 0.424
+     },
+     "after (merged)": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4269,
+      "false_alarms": 3438,
+      "misses": 363,
+      "pod": 0.922,
+      "freq_bias": 1.664,
+      "ets": 0.452
+     }
+    },
+    ">= 1.0 mm": {
+     "before": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3409,
+      "false_alarms": 4900,
+      "misses": 97,
+      "pod": 0.972,
+      "freq_bias": 2.37,
+      "ets": 0.332
+     },
+     "after (merged)": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3371,
+      "false_alarms": 4336,
+      "misses": 135,
+      "pod": 0.961,
+      "freq_bias": 2.198,
+      "ets": 0.36
+     }
+    },
+    "removed": {
+     "after (merged)": {
+      "hours": 602,
+      "dry (< 0.1 mm)": 507,
+      "0.1 mm": 17,
+      "0.2-1 mm": 40,
+      ">= 1 mm": 38,
+      "added": 0
+     }
+    }
+   }
+  },
+  "ICON wet from 0.3 mm/h, all showers": {
+   "label": {
+    ">= 0.2 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17444,
+       "false_alarms": 47548,
+       "misses": 2990,
+       "pod": 0.854,
+       "freq_bias": 3.181,
+       "ets": 0.237
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16542,
+       "false_alarms": 37091,
+       "misses": 3892,
+       "pod": 0.81,
+       "freq_bias": 2.625,
+       "ets": 0.269
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16542,
+       "false_alarms": 37091,
+       "misses": 3892,
+       "pod": 0.81,
+       "freq_bias": 2.625,
+       "ets": 0.269
+      }
+     },
+     "season": {
+      "winter": {
+       "before": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10438,
+        "false_alarms": 16236,
+        "misses": 1777,
+        "pod": 0.855,
+        "freq_bias": 2.184,
+        "ets": 0.323
+       },
+       "after: code rule only": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10066,
+        "false_alarms": 13656,
+        "misses": 2149,
+        "pod": 0.824,
+        "freq_bias": 1.942,
+        "ets": 0.348
+       },
+       "after: both rules": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10066,
+        "false_alarms": 13656,
+        "misses": 2149,
+        "pod": 0.824,
+        "freq_bias": 1.942,
+        "ets": 0.348
+       }
+      },
+      "spring": {
+       "before": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4554,
+        "false_alarms": 19158,
+        "misses": 627,
+        "pod": 0.879,
+        "freq_bias": 4.577,
+        "ets": 0.164
+       },
+       "after: code rule only": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4347,
+        "false_alarms": 15067,
+        "misses": 834,
+        "pod": 0.839,
+        "freq_bias": 3.747,
+        "ets": 0.192
+       },
+       "after: both rules": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4347,
+        "false_alarms": 15067,
+        "misses": 834,
+        "pod": 0.839,
+        "freq_bias": 3.747,
+        "ets": 0.192
+       }
+      },
+      "summer": {
+       "before": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 9,
+        "false_alarms": 1197,
+        "misses": 20,
+        "pod": 0.31,
+        "freq_bias": 41.586,
+        "ets": 0.007
+       },
+       "after: code rule only": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 501,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 17.379,
+        "ets": 0.006
+       },
+       "after: both rules": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 501,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 17.379,
+        "ets": 0.006
+       }
+      },
+      "autumn": {
+       "before": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2443,
+        "false_alarms": 10957,
+        "misses": 566,
+        "pod": 0.812,
+        "freq_bias": 4.453,
+        "ets": 0.164
+       },
+       "after: code rule only": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2126,
+        "false_alarms": 7867,
+        "misses": 883,
+        "pod": 0.707,
+        "freq_bias": 3.321,
+        "ets": 0.185
+       },
+       "after: both rules": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2126,
+        "false_alarms": 7867,
+        "misses": 883,
+        "pod": 0.707,
+        "freq_bias": 3.321,
+        "ets": 0.185
+       }
+      }
+     },
+     "region": {
+      "Arava and Eilat": {
+       "before": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 135,
+        "false_alarms": 722,
+        "misses": 32,
+        "pod": 0.808,
+        "freq_bias": 5.132,
+        "ets": 0.148
+       },
+       "after: code rule only": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 126,
+        "false_alarms": 601,
+        "misses": 41,
+        "pod": 0.754,
+        "freq_bias": 4.353,
+        "ets": 0.16
+       },
+       "after: both rules": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 126,
+        "false_alarms": 601,
+        "misses": 41,
+        "pod": 0.754,
+        "freq_bias": 4.353,
+        "ets": 0.16
+       }
+      },
+      "Coastal plain": {
+       "before": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3049,
+        "false_alarms": 9577,
+        "misses": 517,
+        "pod": 0.855,
+        "freq_bias": 3.541,
+        "ets": 0.211
+       },
+       "after: code rule only": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2848,
+        "false_alarms": 7284,
+        "misses": 718,
+        "pod": 0.799,
+        "freq_bias": 2.841,
+        "ets": 0.243
+       },
+       "after: both rules": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2848,
+        "false_alarms": 7284,
+        "misses": 718,
+        "pod": 0.799,
+        "freq_bias": 2.841,
+        "ets": 0.243
+       }
+      },
+      "Dead Sea and Judean Desert": {
+       "before": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 256,
+        "false_alarms": 1055,
+        "misses": 71,
+        "pod": 0.783,
+        "freq_bias": 4.009,
+        "ets": 0.177
+       },
+       "after: code rule only": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 244,
+        "false_alarms": 890,
+        "misses": 83,
+        "pod": 0.746,
+        "freq_bias": 3.468,
+        "ets": 0.193
+       },
+       "after: both rules": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 244,
+        "false_alarms": 890,
+        "misses": 83,
+        "pod": 0.746,
+        "freq_bias": 3.468,
+        "ets": 0.193
+       }
+      },
+      "Golan and Hermon": {
+       "before": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 897,
+        "false_alarms": 2144,
+        "misses": 128,
+        "pod": 0.875,
+        "freq_bias": 2.967,
+        "ets": 0.256
+       },
+       "after: code rule only": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 887,
+        "false_alarms": 1754,
+        "misses": 138,
+        "pod": 0.865,
+        "freq_bias": 2.577,
+        "ets": 0.294
+       },
+       "after: both rules": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 887,
+        "false_alarms": 1754,
+        "misses": 138,
+        "pod": 0.865,
+        "freq_bias": 2.577,
+        "ets": 0.294
+       }
+      },
+      "Jordan Valley": {
+       "before": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1523,
+        "false_alarms": 5176,
+        "misses": 259,
+        "pod": 0.855,
+        "freq_bias": 3.759,
+        "ets": 0.2
+       },
+       "after: code rule only": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1451,
+        "false_alarms": 4104,
+        "misses": 331,
+        "pod": 0.814,
+        "freq_bias": 3.117,
+        "ets": 0.229
+       },
+       "after: both rules": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1451,
+        "false_alarms": 4104,
+        "misses": 331,
+        "pod": 0.814,
+        "freq_bias": 3.117,
+        "ets": 0.229
+       }
+      },
+      "Lowlands, valleys and inland": {
+       "before": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6896,
+        "false_alarms": 18019,
+        "misses": 1115,
+        "pod": 0.861,
+        "freq_bias": 3.11,
+        "ets": 0.24
+       },
+       "after: code rule only": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6560,
+        "false_alarms": 13836,
+        "misses": 1451,
+        "pod": 0.819,
+        "freq_bias": 2.546,
+        "ets": 0.277
+       },
+       "after: both rules": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6560,
+        "false_alarms": 13836,
+        "misses": 1451,
+        "pod": 0.819,
+        "freq_bias": 2.546,
+        "ets": 0.277
+       }
+      },
+      "Mountains (Jerusalem, Samaria, Galilee)": {
+       "before": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3700,
+        "false_alarms": 8155,
+        "misses": 636,
+        "pod": 0.853,
+        "freq_bias": 2.734,
+        "ets": 0.273
+       },
+       "after: code rule only": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3505,
+        "false_alarms": 6408,
+        "misses": 831,
+        "pod": 0.808,
+        "freq_bias": 2.286,
+        "ets": 0.305
+       },
+       "after: both rules": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3505,
+        "false_alarms": 6408,
+        "misses": 831,
+        "pod": 0.808,
+        "freq_bias": 2.286,
+        "ets": 0.305
+       }
+      },
+      "Negev": {
+       "before": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 988,
+        "false_alarms": 2700,
+        "misses": 232,
+        "pod": 0.81,
+        "freq_bias": 3.023,
+        "ets": 0.243
+       },
+       "after: code rule only": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 921,
+        "false_alarms": 2214,
+        "misses": 299,
+        "pod": 0.755,
+        "freq_bias": 2.57,
+        "ets": 0.26
+       },
+       "after: both rules": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 921,
+        "false_alarms": 2214,
+        "misses": 299,
+        "pod": 0.755,
+        "freq_bias": 2.57,
+        "ets": 0.26
+       }
+      }
+     }
+    },
+    ">= 0.1 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 21620,
+       "false_alarms": 43372,
+       "misses": 4997,
+       "pod": 0.812,
+       "freq_bias": 2.442,
+       "ets": 0.286
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 20363,
+       "false_alarms": 33270,
+       "misses": 6254,
+       "pod": 0.765,
+       "freq_bias": 2.015,
+       "ets": 0.319
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 20363,
+       "false_alarms": 33270,
+       "misses": 6254,
+       "pod": 0.765,
+       "freq_bias": 2.015,
+       "ets": 0.319
+      }
+     }
+    }
+   },
+   "drawn": {
+    ">= 0.2 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 18358,
+       "false_alarms": 72841,
+       "misses": 2076,
+       "pod": 0.898,
+       "freq_bias": 4.463,
+       "ets": 0.175
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 18358,
+       "false_alarms": 72841,
+       "misses": 2076,
+       "pod": 0.898,
+       "freq_bias": 4.463,
+       "ets": 0.175
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17679,
+       "false_alarms": 54182,
+       "misses": 2755,
+       "pod": 0.865,
+       "freq_bias": 3.517,
+       "ets": 0.217
+      }
+     },
+     "season": {
+      "winter": {
+       "before": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10941,
+        "false_alarms": 24655,
+        "misses": 1274,
+        "pod": 0.896,
+        "freq_bias": 2.914,
+        "ets": 0.247
+       },
+       "after: code rule only": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10941,
+        "false_alarms": 24655,
+        "misses": 1274,
+        "pod": 0.896,
+        "freq_bias": 2.914,
+        "ets": 0.247
+       },
+       "after: both rules": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10684,
+        "false_alarms": 20457,
+        "misses": 1531,
+        "pod": 0.875,
+        "freq_bias": 2.549,
+        "ets": 0.28
+       }
+      },
+      "spring": {
+       "before": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4780,
+        "false_alarms": 28116,
+        "misses": 401,
+        "pod": 0.923,
+        "freq_bias": 6.349,
+        "ets": 0.119
+       },
+       "after: code rule only": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4780,
+        "false_alarms": 28116,
+        "misses": 401,
+        "pod": 0.923,
+        "freq_bias": 6.349,
+        "ets": 0.119
+       },
+       "after: both rules": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4605,
+        "false_alarms": 21190,
+        "misses": 576,
+        "pod": 0.889,
+        "freq_bias": 4.979,
+        "ets": 0.151
+       }
+      },
+      "summer": {
+       "before": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 13,
+        "false_alarms": 2959,
+        "misses": 16,
+        "pod": 0.448,
+        "freq_bias": 102.483,
+        "ets": 0.004
+       },
+       "after: code rule only": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 13,
+        "false_alarms": 2959,
+        "misses": 16,
+        "pod": 0.448,
+        "freq_bias": 102.483,
+        "ets": 0.004
+       },
+       "after: both rules": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 7,
+        "false_alarms": 1179,
+        "misses": 22,
+        "pod": 0.241,
+        "freq_bias": 40.897,
+        "ets": 0.006
+       }
+      },
+      "autumn": {
+       "before": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2624,
+        "false_alarms": 17111,
+        "misses": 385,
+        "pod": 0.872,
+        "freq_bias": 6.559,
+        "ets": 0.119
+       },
+       "after: code rule only": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2624,
+        "false_alarms": 17111,
+        "misses": 385,
+        "pod": 0.872,
+        "freq_bias": 6.559,
+        "ets": 0.119
+       },
+       "after: both rules": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2383,
+        "false_alarms": 11356,
+        "misses": 626,
+        "pod": 0.792,
+        "freq_bias": 4.566,
+        "ets": 0.155
+       }
+      }
+     },
+     "region": {
+      "Arava and Eilat": {
+       "before": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 145,
+        "false_alarms": 1288,
+        "misses": 22,
+        "pod": 0.868,
+        "freq_bias": 8.581,
+        "ets": 0.096
+       },
+       "after: code rule only": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 145,
+        "false_alarms": 1288,
+        "misses": 22,
+        "pod": 0.868,
+        "freq_bias": 8.581,
+        "ets": 0.096
+       },
+       "after: both rules": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 137,
+        "false_alarms": 979,
+        "misses": 30,
+        "pod": 0.82,
+        "freq_bias": 6.683,
+        "ets": 0.116
+       }
+      },
+      "Coastal plain": {
+       "before": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3205,
+        "false_alarms": 14560,
+        "misses": 361,
+        "pod": 0.899,
+        "freq_bias": 4.982,
+        "ets": 0.154
+       },
+       "after: code rule only": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3205,
+        "false_alarms": 14560,
+        "misses": 361,
+        "pod": 0.899,
+        "freq_bias": 4.982,
+        "ets": 0.154
+       },
+       "after: both rules": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 3033,
+        "false_alarms": 10273,
+        "misses": 533,
+        "pod": 0.851,
+        "freq_bias": 3.731,
+        "ets": 0.198
+       }
+      },
+      "Dead Sea and Judean Desert": {
+       "before": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 274,
+        "false_alarms": 1564,
+        "misses": 53,
+        "pod": 0.838,
+        "freq_bias": 5.621,
+        "ets": 0.136
+       },
+       "after: code rule only": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 274,
+        "false_alarms": 1564,
+        "misses": 53,
+        "pod": 0.838,
+        "freq_bias": 5.621,
+        "ets": 0.136
+       },
+       "after: both rules": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 258,
+        "false_alarms": 1225,
+        "misses": 69,
+        "pod": 0.789,
+        "freq_bias": 4.535,
+        "ets": 0.158
+       }
+      },
+      "Golan and Hermon": {
+       "before": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 949,
+        "false_alarms": 3083,
+        "misses": 76,
+        "pod": 0.926,
+        "freq_bias": 3.934,
+        "ets": 0.202
+       },
+       "after: code rule only": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 949,
+        "false_alarms": 3083,
+        "misses": 76,
+        "pod": 0.926,
+        "freq_bias": 3.934,
+        "ets": 0.202
+       },
+       "after: both rules": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 936,
+        "false_alarms": 2453,
+        "misses": 89,
+        "pod": 0.913,
+        "freq_bias": 3.306,
+        "ets": 0.242
+       }
+      },
+      "Jordan Valley": {
+       "before": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1608,
+        "false_alarms": 7810,
+        "misses": 174,
+        "pod": 0.902,
+        "freq_bias": 5.285,
+        "ets": 0.147
+       },
+       "after: code rule only": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1608,
+        "false_alarms": 7810,
+        "misses": 174,
+        "pod": 0.902,
+        "freq_bias": 5.285,
+        "ets": 0.147
+       },
+       "after: both rules": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1553,
+        "false_alarms": 5671,
+        "misses": 229,
+        "pod": 0.871,
+        "freq_bias": 4.054,
+        "ets": 0.189
+       }
+      },
+      "Lowlands, valleys and inland": {
+       "before": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 7204,
+        "false_alarms": 27317,
+        "misses": 807,
+        "pod": 0.899,
+        "freq_bias": 4.309,
+        "ets": 0.177
+       },
+       "after: code rule only": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 7204,
+        "false_alarms": 27317,
+        "misses": 807,
+        "pod": 0.899,
+        "freq_bias": 4.309,
+        "ets": 0.177
+       },
+       "after: both rules": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6968,
+        "false_alarms": 20320,
+        "misses": 1043,
+        "pod": 0.87,
+        "freq_bias": 3.406,
+        "ets": 0.22
+       }
+      },
+      "Mountains (Jerusalem, Samaria, Galilee)": {
+       "before": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3901,
+        "false_alarms": 12575,
+        "misses": 435,
+        "pod": 0.9,
+        "freq_bias": 3.8,
+        "ets": 0.205
+       },
+       "after: code rule only": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3901,
+        "false_alarms": 12575,
+        "misses": 435,
+        "pod": 0.9,
+        "freq_bias": 3.8,
+        "ets": 0.205
+       },
+       "after: both rules": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3773,
+        "false_alarms": 9606,
+        "misses": 563,
+        "pod": 0.87,
+        "freq_bias": 3.086,
+        "ets": 0.247
+       }
+      },
+      "Negev": {
+       "before": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1072,
+        "false_alarms": 4644,
+        "misses": 148,
+        "pod": 0.879,
+        "freq_bias": 4.685,
+        "ets": 0.173
+       },
+       "after: code rule only": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1072,
+        "false_alarms": 4644,
+        "misses": 148,
+        "pod": 0.879,
+        "freq_bias": 4.685,
+        "ets": 0.173
+       },
+       "after: both rules": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 1021,
+        "false_alarms": 3655,
+        "misses": 199,
+        "pod": 0.837,
+        "freq_bias": 3.833,
+        "ets": 0.2
+       }
+      }
+     }
+    },
+    ">= 0.1 mm": {
+     "all": {
+      "before": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 23055,
+       "false_alarms": 68144,
+       "misses": 3562,
+       "pod": 0.866,
+       "freq_bias": 3.426,
+       "ets": 0.217
+      },
+      "after: code rule only": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 23055,
+       "false_alarms": 68144,
+       "misses": 3562,
+       "pod": 0.866,
+       "freq_bias": 3.426,
+       "ets": 0.217
+      },
+      "after: both rules": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 22052,
+       "false_alarms": 49809,
+       "misses": 4565,
+       "pod": 0.828,
+       "freq_bias": 2.7,
+       "ets": 0.264
+      }
+     }
+    }
+   },
+   "removed": {
+    "after: both rules": {
+     "label": {
+      "hours": 11359,
+      "dry (< 0.1 mm)": 10102,
+      "0.1 mm": 355,
+      "0.2-1 mm": 586,
+      ">= 1 mm": 316,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 19338,
+      "dry (< 0.1 mm)": 18335,
+      "0.1 mm": 324,
+      "0.2-1 mm": 446,
+      ">= 1 mm": 233,
+      "added": 0
+     }
+    }
+   },
+   "day": {
+    ">= 0.2 mm": {
+     "before": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4246,
+      "false_alarms": 3181,
+      "misses": 386,
+      "pod": 0.917,
+      "freq_bias": 1.603,
+      "ets": 0.47
+     },
+     "after (merged)": {
+      "n": 31647,
+      "observed": 4632,
+      "hits": 4115,
+      "false_alarms": 2582,
+      "misses": 517,
+      "pod": 0.888,
+      "freq_bias": 1.446,
+      "ets": 0.503
+     }
+    },
+    ">= 1.0 mm": {
+     "before": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3368,
+      "false_alarms": 4059,
+      "misses": 138,
+      "pod": 0.961,
+      "freq_bias": 2.118,
+      "ets": 0.378
+     },
+     "after (merged)": {
+      "n": 31647,
+      "observed": 3506,
+      "hits": 3302,
+      "false_alarms": 3395,
+      "misses": 204,
+      "pod": 0.942,
+      "freq_bias": 1.91,
+      "ets": 0.416
+     }
+    },
+    "removed": {
+     "after (merged)": {
+      "hours": 730,
+      "dry (< 0.1 mm)": 571,
+      "0.1 mm": 28,
+      "0.2-1 mm": 65,
+      ">= 1 mm": 66,
+      "added": 0
+     }
+    }
+   }
+  }
+ },
+ "tuning_by_version": {
+  "ICON wet from 0.3 mm/h": {
+   "picks": [
+    "50 % / 0.5 mm/h",
+    "50 % / 0.5 mm/h",
+    "50 % / 0.5 mm/h",
+    "50 % / 0.6 mm/h",
+    "50 % / 0.5 mm/h"
+   ],
+   "held_out": {
+    "merged": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16542,
+      "false_alarms": 37091,
+      "misses": 3892,
+      "pod": 0.81,
+      "freq_bias": 2.625,
+      "ets": 0.269
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17679,
+      "false_alarms": 54182,
+      "misses": 2755,
+      "pod": 0.865,
+      "freq_bias": 3.517,
+      "ets": 0.217
+     }
+    },
+    "chosen per fold": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16208,
+      "false_alarms": 33438,
+      "misses": 4226,
+      "pod": 0.793,
+      "freq_bias": 2.43,
+      "ets": 0.283
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17519,
+      "false_alarms": 51700,
+      "misses": 2915,
+      "pod": 0.857,
+      "freq_bias": 3.387,
+      "ets": 0.223
+     }
+    },
+    "rules off": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17444,
+      "false_alarms": 47548,
+      "misses": 2990,
+      "pod": 0.854,
+      "freq_bias": 3.181,
+      "ets": 0.237
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 18358,
+      "false_alarms": 72841,
+      "misses": 2076,
+      "pod": 0.898,
+      "freq_bias": 4.463,
+      "ets": 0.175
+     }
+    }
+   },
+   "ets_chosen_minus_merged_95ci": {
+    "label": [
+     0.0096,
+     0.0182
+    ],
+    "drawn": [
+     0.0043,
+     0.008
+    ]
+   }
+  },
+  "ICON wet from 0.1 mm/h": {
+   "picks": [
+    "90 % / 0.5 mm/h",
+    "90 % / 0.4 mm/h",
+    "90 % / 0.5 mm/h",
+    "90 % / 0.4 mm/h",
+    "90 % / 0.5 mm/h"
+   ],
+   "held_out": {
+    "merged": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17270,
+      "false_alarms": 45184,
+      "misses": 3164,
+      "pod": 0.845,
+      "freq_bias": 3.056,
+      "ets": 0.244
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17859,
+      "false_alarms": 57104,
+      "misses": 2575,
+      "pod": 0.874,
+      "freq_bias": 3.669,
+      "ets": 0.21
+     }
+    },
+    "chosen per fold": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 14812,
+      "false_alarms": 27548,
+      "misses": 5622,
+      "pod": 0.725,
+      "freq_bias": 2.073,
+      "ets": 0.292
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 14984,
+      "false_alarms": 30264,
+      "misses": 5450,
+      "pod": 0.733,
+      "freq_bias": 2.214,
+      "ets": 0.278
+     }
+    },
+    "rules off": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17903,
+      "false_alarms": 54209,
+      "misses": 2531,
+      "pod": 0.876,
+      "freq_bias": 3.529,
+      "ets": 0.22
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 18358,
+      "false_alarms": 72841,
+      "misses": 2076,
+      "pod": 0.898,
+      "freq_bias": 4.463,
+      "ets": 0.175
+     }
+    }
+   },
+   "ets_chosen_minus_merged_95ci": {
+    "label": [
+     0.0356,
+     0.0598
+    ],
+    "drawn": [
+     0.0533,
+     0.0824
+    ]
+   }
+  },
+  "ICON wet from 0.3 mm/h, all showers": {
+   "picks": [
+    "50 % / 0.5 mm/h",
+    "50 % / 0.5 mm/h",
+    "50 % / 0.5 mm/h",
+    "40 % / 0.6 mm/h",
+    "50 % / 0.5 mm/h"
+   ],
+   "held_out": {
+    "merged": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16542,
+      "false_alarms": 37091,
+      "misses": 3892,
+      "pod": 0.81,
+      "freq_bias": 2.625,
+      "ets": 0.269
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17679,
+      "false_alarms": 54182,
+      "misses": 2755,
+      "pod": 0.865,
+      "freq_bias": 3.517,
+      "ets": 0.217
+     }
+    },
+    "chosen per fold": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16271,
+      "false_alarms": 33980,
+      "misses": 4163,
+      "pod": 0.796,
+      "freq_bias": 2.459,
+      "ets": 0.281
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17609,
+      "false_alarms": 53220,
+      "misses": 2825,
+      "pod": 0.862,
+      "freq_bias": 3.466,
+      "ets": 0.219
+     }
+    },
+    "rules off": {
+     "label": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17444,
+      "false_alarms": 47548,
+      "misses": 2990,
+      "pod": 0.854,
+      "freq_bias": 3.181,
+      "ets": 0.237
+     },
+     "drawn": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 18358,
+      "false_alarms": 72841,
+      "misses": 2076,
+      "pod": 0.898,
+      "freq_bias": 4.463,
+      "ets": 0.175
+     }
+    }
+   },
+   "ets_chosen_minus_merged_95ci": {
+    "label": [
+     0.0081,
+     0.0157
+    ],
+    "drawn": [
+     0.0008,
+     0.0038
+    ]
+   }
+  }
+ },
+ "check": {
+  "rows": 4000,
+  "disagreements": {
+   "label before": 0,
+   "label after": 0,
+   "drawn before": 0,
+   "drawn after": 0
+  }
+ },
+ "tuning": {
+  "picks": [
+   "50 % / 0.5 mm/h",
+   "50 % / 0.5 mm/h",
+   "50 % / 0.5 mm/h",
+   "50 % / 0.6 mm/h",
+   "50 % / 0.5 mm/h"
+  ],
+  "train": {
+   "20 % / 0.2 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9244,
+     "false_alarms": 25569,
+     "misses": 3317,
+     "pod": 0.736,
+     "freq_bias": 2.772,
+     "ets": 0.234
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10427,
+     "false_alarms": 47559,
+     "misses": 2134,
+     "pod": 0.83,
+     "freq_bias": 4.616,
+     "ets": 0.164
+    }
+   },
+   "20 % / 0.3 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9079,
+     "false_alarms": 23362,
+     "misses": 3482,
+     "pod": 0.723,
+     "freq_bias": 2.583,
+     "ets": 0.245
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10411,
+     "false_alarms": 47152,
+     "misses": 2150,
+     "pod": 0.829,
+     "freq_bias": 4.583,
+     "ets": 0.165
+    }
+   },
+   "20 % / 0.4 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8971,
+     "false_alarms": 22306,
+     "misses": 3590,
+     "pod": 0.714,
+     "freq_bias": 2.49,
+     "ets": 0.249
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10402,
+     "false_alarms": 46960,
+     "misses": 2159,
+     "pod": 0.828,
+     "freq_bias": 4.567,
+     "ets": 0.165
+    }
+   },
+   "20 % / 0.5 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8901,
+     "false_alarms": 21790,
+     "misses": 3660,
+     "pod": 0.709,
+     "freq_bias": 2.443,
+     "ets": 0.251
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10400,
+     "false_alarms": 46899,
+     "misses": 2161,
+     "pod": 0.828,
+     "freq_bias": 4.562,
+     "ets": 0.165
+    }
+   },
+   "20 % / 0.6 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8863,
+     "false_alarms": 21493,
+     "misses": 3698,
+     "pod": 0.706,
+     "freq_bias": 2.417,
+     "ets": 0.252
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10400,
+     "false_alarms": 46867,
+     "misses": 2161,
+     "pod": 0.828,
+     "freq_bias": 4.559,
+     "ets": 0.165
+    }
+   },
+   "30 % / 0.2 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8991,
+     "false_alarms": 23918,
+     "misses": 3570,
+     "pod": 0.716,
+     "freq_bias": 2.62,
+     "ets": 0.238
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10240,
+     "false_alarms": 42561,
+     "misses": 2321,
+     "pod": 0.815,
+     "freq_bias": 4.204,
+     "ets": 0.176
+    }
+   },
+   "30 % / 0.3 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8697,
+     "false_alarms": 20705,
+     "misses": 3864,
+     "pod": 0.692,
+     "freq_bias": 2.341,
+     "ets": 0.254
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10189,
+     "false_alarms": 41388,
+     "misses": 2372,
+     "pod": 0.811,
+     "freq_bias": 4.106,
+     "ets": 0.179
+    }
+   },
+   "30 % / 0.4 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8456,
+     "false_alarms": 19184,
+     "misses": 4105,
+     "pod": 0.673,
+     "freq_bias": 2.2,
+     "ets": 0.259
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10152,
+     "false_alarms": 40862,
+     "misses": 2409,
+     "pod": 0.808,
+     "freq_bias": 4.061,
+     "ets": 0.181
+    }
+   },
+   "30 % / 0.5 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8328,
+     "false_alarms": 18379,
+     "misses": 4233,
+     "pod": 0.663,
+     "freq_bias": 2.126,
+     "ets": 0.262
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10136,
+     "false_alarms": 40635,
+     "misses": 2425,
+     "pod": 0.807,
+     "freq_bias": 4.042,
+     "ets": 0.181
+    }
+   },
+   "30 % / 0.6 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8235,
+     "false_alarms": 17907,
+     "misses": 4326,
+     "pod": 0.656,
+     "freq_bias": 2.081,
+     "ets": 0.263
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10118,
+     "false_alarms": 40532,
+     "misses": 2443,
+     "pod": 0.806,
+     "freq_bias": 4.032,
+     "ets": 0.181
+    }
+   },
+   "40 % / 0.2 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8774,
+     "false_alarms": 22535,
+     "misses": 3787,
+     "pod": 0.699,
+     "freq_bias": 2.493,
+     "ets": 0.242
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9895,
+     "false_alarms": 36158,
+     "misses": 2666,
+     "pod": 0.788,
+     "freq_bias": 3.666,
+     "ets": 0.194
+    }
+   },
+   "40 % / 0.3 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8287,
+     "false_alarms": 18536,
+     "misses": 4274,
+     "pod": 0.66,
+     "freq_bias": 2.135,
+     "ets": 0.259
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9752,
+     "false_alarms": 33790,
+     "misses": 2809,
+     "pod": 0.776,
+     "freq_bias": 3.466,
+     "ets": 0.201
+    }
+   },
+   "40 % / 0.4 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7963,
+     "false_alarms": 16555,
+     "misses": 4598,
+     "pod": 0.634,
+     "freq_bias": 1.952,
+     "ets": 0.266
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9665,
+     "false_alarms": 32723,
+     "misses": 2896,
+     "pod": 0.769,
+     "freq_bias": 3.375,
+     "ets": 0.204
+    }
+   },
+   "40 % / 0.5 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7756,
+     "false_alarms": 15491,
+     "misses": 4805,
+     "pod": 0.617,
+     "freq_bias": 1.851,
+     "ets": 0.269
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9600,
+     "false_alarms": 32203,
+     "misses": 2961,
+     "pod": 0.764,
+     "freq_bias": 3.328,
+     "ets": 0.206
+    }
+   },
+   "40 % / 0.6 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7613,
+     "false_alarms": 14849,
+     "misses": 4948,
+     "pod": 0.606,
+     "freq_bias": 1.788,
+     "ets": 0.271
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9549,
+     "false_alarms": 31919,
+     "misses": 3012,
+     "pod": 0.76,
+     "freq_bias": 3.301,
+     "ets": 0.206
+    }
+   },
+   "50 % / 0.2 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8570,
+     "false_alarms": 21572,
+     "misses": 3991,
+     "pod": 0.682,
+     "freq_bias": 2.4,
+     "ets": 0.243
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9452,
+     "false_alarms": 30195,
+     "misses": 3109,
+     "pod": 0.752,
+     "freq_bias": 3.156,
+     "ets": 0.212
+    }
+   },
+   "50 % / 0.3 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7925,
+     "false_alarms": 16942,
+     "misses": 4636,
+     "pod": 0.631,
+     "freq_bias": 1.98,
+     "ets": 0.261
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9110,
+     "false_alarms": 26589,
+     "misses": 3451,
+     "pod": 0.725,
+     "freq_bias": 2.842,
+     "ets": 0.224
+    }
+   },
+   "50 % / 0.4 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7503,
+     "false_alarms": 14597,
+     "misses": 5058,
+     "pod": 0.597,
+     "freq_bias": 1.759,
+     "ets": 0.269
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8887,
+     "false_alarms": 24884,
+     "misses": 3674,
+     "pod": 0.708,
+     "freq_bias": 2.689,
+     "ets": 0.229
+    }
+   },
+   "50 % / 0.5 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7189,
+     "false_alarms": 13267,
+     "misses": 5372,
+     "pod": 0.572,
+     "freq_bias": 1.629,
+     "ets": 0.271
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8728,
+     "false_alarms": 23997,
+     "misses": 3833,
+     "pod": 0.695,
+     "freq_bias": 2.605,
+     "ets": 0.23
+    }
+   },
+   "50 % / 0.6 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6966,
+     "false_alarms": 12495,
+     "misses": 5595,
+     "pod": 0.555,
+     "freq_bias": 1.549,
+     "ets": 0.271
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8623,
+     "false_alarms": 23443,
+     "misses": 3938,
+     "pod": 0.686,
+     "freq_bias": 2.553,
+     "ets": 0.231
+    }
+   },
+   "60 % / 0.2 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8409,
+     "false_alarms": 20961,
+     "misses": 4152,
+     "pod": 0.669,
+     "freq_bias": 2.338,
+     "ets": 0.243
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9018,
+     "false_alarms": 25904,
+     "misses": 3543,
+     "pod": 0.718,
+     "freq_bias": 2.78,
+     "ets": 0.226
+    }
+   },
+   "60 % / 0.3 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7632,
+     "false_alarms": 15947,
+     "misses": 4929,
+     "pod": 0.608,
+     "freq_bias": 1.877,
+     "ets": 0.26
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8448,
+     "false_alarms": 21259,
+     "misses": 4113,
+     "pod": 0.673,
+     "freq_bias": 2.365,
+     "ets": 0.242
+    }
+   },
+   "60 % / 0.4 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7107,
+     "false_alarms": 13373,
+     "misses": 5454,
+     "pod": 0.566,
+     "freq_bias": 1.63,
+     "ets": 0.267
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8069,
+     "false_alarms": 19008,
+     "misses": 4492,
+     "pod": 0.642,
+     "freq_bias": 2.156,
+     "ets": 0.248
+    }
+   },
+   "60 % / 0.5 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6710,
+     "false_alarms": 11840,
+     "misses": 5851,
+     "pod": 0.534,
+     "freq_bias": 1.477,
+     "ets": 0.268
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7809,
+     "false_alarms": 17780,
+     "misses": 4752,
+     "pod": 0.622,
+     "freq_bias": 2.037,
+     "ets": 0.25
+    }
+   },
+   "60 % / 0.6 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6427,
+     "false_alarms": 10948,
+     "misses": 6134,
+     "pod": 0.512,
+     "freq_bias": 1.383,
+     "ets": 0.267
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7611,
+     "false_alarms": 17019,
+     "misses": 4950,
+     "pod": 0.606,
+     "freq_bias": 1.961,
+     "ets": 0.25
+    }
+   },
+   "70 % / 0.2 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8291,
+     "false_alarms": 20518,
+     "misses": 4270,
+     "pod": 0.66,
+     "freq_bias": 2.294,
+     "ets": 0.243
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8634,
+     "false_alarms": 23331,
+     "misses": 3927,
+     "pod": 0.687,
+     "freq_bias": 2.545,
+     "ets": 0.232
+    }
+   },
+   "70 % / 0.3 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7426,
+     "false_alarms": 15234,
+     "misses": 5135,
+     "pod": 0.591,
+     "freq_bias": 1.804,
+     "ets": 0.26
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7856,
+     "false_alarms": 18089,
+     "misses": 4705,
+     "pod": 0.625,
+     "freq_bias": 2.066,
+     "ets": 0.249
+    }
+   },
+   "70 % / 0.4 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6822,
+     "false_alarms": 12432,
+     "misses": 5739,
+     "pod": 0.543,
+     "freq_bias": 1.533,
+     "ets": 0.266
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7339,
+     "false_alarms": 15394,
+     "misses": 5222,
+     "pod": 0.584,
+     "freq_bias": 1.81,
+     "ets": 0.255
+    }
+   },
+   "70 % / 0.5 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6363,
+     "false_alarms": 10725,
+     "misses": 6198,
+     "pod": 0.507,
+     "freq_bias": 1.36,
+     "ets": 0.267
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6960,
+     "false_alarms": 13822,
+     "misses": 5601,
+     "pod": 0.554,
+     "freq_bias": 1.654,
+     "ets": 0.257
+    }
+   },
+   "70 % / 0.6 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6044,
+     "false_alarms": 9745,
+     "misses": 6517,
+     "pod": 0.481,
+     "freq_bias": 1.257,
+     "ets": 0.265
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6677,
+     "false_alarms": 12897,
+     "misses": 5884,
+     "pod": 0.532,
+     "freq_bias": 1.558,
+     "ets": 0.255
+    }
+   },
+   "80 % / 0.2 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8214,
+     "false_alarms": 20277,
+     "misses": 4347,
+     "pod": 0.654,
+     "freq_bias": 2.268,
+     "ets": 0.242
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8345,
+     "false_alarms": 21777,
+     "misses": 4216,
+     "pod": 0.664,
+     "freq_bias": 2.398,
+     "ets": 0.235
+    }
+   },
+   "80 % / 0.3 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7283,
+     "false_alarms": 14843,
+     "misses": 5278,
+     "pod": 0.58,
+     "freq_bias": 1.761,
+     "ets": 0.259
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7445,
+     "false_alarms": 16159,
+     "misses": 5116,
+     "pod": 0.593,
+     "freq_bias": 1.879,
+     "ets": 0.252
+    }
+   },
+   "80 % / 0.4 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6582,
+     "false_alarms": 11711,
+     "misses": 5979,
+     "pod": 0.524,
+     "freq_bias": 1.456,
+     "ets": 0.265
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6791,
+     "false_alarms": 13048,
+     "misses": 5770,
+     "pod": 0.541,
+     "freq_bias": 1.579,
+     "ets": 0.258
+    }
+   },
+   "80 % / 0.5 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6051,
+     "false_alarms": 9804,
+     "misses": 6510,
+     "pod": 0.482,
+     "freq_bias": 1.262,
+     "ets": 0.264
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6286,
+     "false_alarms": 11166,
+     "misses": 6275,
+     "pod": 0.5,
+     "freq_bias": 1.389,
+     "ets": 0.258
+    }
+   },
+   "80 % / 0.6 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 5674,
+     "false_alarms": 8646,
+     "misses": 6887,
+     "pod": 0.452,
+     "freq_bias": 1.14,
+     "ets": 0.262
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 5927,
+     "false_alarms": 10048,
+     "misses": 6634,
+     "pod": 0.472,
+     "freq_bias": 1.272,
+     "ets": 0.256
+    }
+   },
+   "90 % / 0.2 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8168,
+     "false_alarms": 20097,
+     "misses": 4393,
+     "pod": 0.65,
+     "freq_bias": 2.25,
+     "ets": 0.242
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 8234,
+     "false_alarms": 20926,
+     "misses": 4327,
+     "pod": 0.656,
+     "freq_bias": 2.321,
+     "ets": 0.238
+    }
+   },
+   "90 % / 0.3 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7206,
+     "false_alarms": 14553,
+     "misses": 5355,
+     "pod": 0.574,
+     "freq_bias": 1.732,
+     "ets": 0.259
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 7261,
+     "false_alarms": 15109,
+     "misses": 5300,
+     "pod": 0.578,
+     "freq_bias": 1.781,
+     "ets": 0.255
+    }
+   },
+   "90 % / 0.4 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6384,
+     "false_alarms": 11086,
+     "misses": 6177,
+     "pod": 0.508,
+     "freq_bias": 1.391,
+     "ets": 0.263
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 6445,
+     "false_alarms": 11589,
+     "misses": 6116,
+     "pod": 0.513,
+     "freq_bias": 1.436,
+     "ets": 0.26
+    }
+   },
+   "90 % / 0.5 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 5748,
+     "false_alarms": 8879,
+     "misses": 6813,
+     "pod": 0.458,
+     "freq_bias": 1.164,
+     "ets": 0.262
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 5815,
+     "false_alarms": 9363,
+     "misses": 6746,
+     "pod": 0.463,
+     "freq_bias": 1.208,
+     "ets": 0.259
+    }
+   },
+   "90 % / 0.6 mm/h": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 5253,
+     "false_alarms": 7512,
+     "misses": 7308,
+     "pod": 0.418,
+     "freq_bias": 1.016,
+     "ets": 0.256
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 5321,
+     "false_alarms": 7979,
+     "misses": 7240,
+     "pod": 0.424,
+     "freq_bias": 1.059,
+     "ets": 0.253
+    }
+   },
+   "rules off": {
+    "label": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 9540,
+     "false_alarms": 29539,
+     "misses": 3021,
+     "pod": 0.759,
+     "freq_bias": 3.111,
+     "ets": 0.218
+    },
+    "drawn": {
+     "n": 1046381,
+     "observed": 12561,
+     "hits": 10497,
+     "false_alarms": 50644,
+     "misses": 2064,
+     "pod": 0.836,
+     "freq_bias": 4.868,
+     "ets": 0.156
+    }
+   }
+  },
+  "held_out": {
+   "merged": {
+    "label": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 16542,
+     "false_alarms": 37091,
+     "misses": 3892,
+     "pod": 0.81,
+     "freq_bias": 2.625,
+     "ets": 0.269
+    },
+    "drawn": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 17679,
+     "false_alarms": 54182,
+     "misses": 2755,
+     "pod": 0.865,
+     "freq_bias": 3.517,
+     "ets": 0.217
+    }
+   },
+   "chosen per fold": {
+    "label": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 16208,
+     "false_alarms": 33438,
+     "misses": 4226,
+     "pod": 0.793,
+     "freq_bias": 2.43,
+     "ets": 0.283
+    },
+    "drawn": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 17519,
+     "false_alarms": 51700,
+     "misses": 2915,
+     "pod": 0.857,
+     "freq_bias": 3.387,
+     "ets": 0.223
+    }
+   },
+   "rules off": {
+    "label": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 17444,
+     "false_alarms": 47548,
+     "misses": 2990,
+     "pod": 0.854,
+     "freq_bias": 3.181,
+     "ets": 0.237
+    },
+    "drawn": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 18358,
+     "false_alarms": 72841,
+     "misses": 2076,
+     "pod": 0.898,
+     "freq_bias": 4.463,
+     "ets": 0.175
+    }
+   }
+  },
+  "ets_chosen_minus_merged_95ci": {
+   "label": [
+    0.0096,
+    0.0182
+   ],
+   "drawn": [
+    0.0043,
+    0.008
+   ]
+  },
+  "ets_merged_minus_off_95ci": {
+   "label": [
+    0.0253,
+    0.0386
+   ],
+   "drawn": [
+    0.0343,
+    0.0477
+   ]
+  }
+ },
+ "deck_check": {
+  "trace hours": 10360,
+  "real deck": 4754,
+  "stand-in deck": 5139,
+  "stand-in deck, real thin": 1089,
+  "real deck, stand-in thin": 704
+ },
+ "log": {
+  "2026-11": {
+   "issue_days": 7,
+   "rain": {
+    "today": {
+     "n": 7358,
+     "hits": 4,
+     "false_alarms": 105,
+     "misses": 16,
+     "frequency_bias": 5.45
+    },
+    "tomorrow": {
+     "n": 14013,
+     "hits": 19,
+     "false_alarms": 244,
+     "misses": 49,
+     "frequency_bias": 3.87
+    },
+    "day after": {
+     "n": 11709,
+     "hits": 11,
+     "false_alarms": 136,
+     "misses": 41,
+     "frequency_bias": 2.83
+    }
+   }
+  }
+ }
+}
