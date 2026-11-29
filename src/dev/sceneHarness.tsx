@@ -34,6 +34,7 @@ import { withVisibleSun } from '../world/visibleSun'
 import { makeWorldBuilder } from '../world/world'
 import { UNKNOWN_EYE_Y } from '../world/terrain'
 import { harnessPlace, fixturePanorama } from './sceneFixture'
+import { skyFixture } from './skyFixture'
 import { WearCanvas } from '../scene/react/WearCanvas'
 import { isDarkPaper, sheetLight } from '../theme/sheetLight'
 import type { ThemeId } from '../theme/skyThemes'
@@ -128,7 +129,7 @@ export async function loadInput(place: Place, at: LocalTime, weather: string): P
   if (!panorama) throw new Error(`no panorama fixture for ${place.id}`)
   const mask = await loadWaterMask()
   const terrain = terrainFromPanorama(panorama, { water: mask ? waterAround(place, mask) : undefined })
-  const [source, city, far, bounds, cover, village, raw] = await Promise.all([
+  const [source, city, far, bounds, cover, village, raw, observedCloud] = await Promise.all([
     loadLandmarkSource(place, signal, { israel: loadIsrael }),
     loadCity(place, signal),
     loadFar(),
@@ -139,6 +140,8 @@ export async function loadInput(place: Place, at: LocalTime, weather: string): P
       if (!res.ok) throw new Error(`forecast ${res.status}`)
       return res.json() as Promise<unknown>
     }),
+    // `sky=<name>`: a recorded /v1/sky-now answer as the satellite's observation (`skyFixture.ts`).
+    skyFixture(new URLSearchParams(location.search).get('sky'), place),
   ])
   // One recorded forecast serves every place: its height is the place's own ground (the panorama's), as Open-Meteo's
   // answer for the place would give it. The scene is drawn from the fixture's own clouds: the near-term cloud
@@ -148,7 +151,7 @@ export async function loadInput(place: Place, at: LocalTime, weather: string): P
   const forecast = withVisibleSun(rollForward(base, at), terrain, place)
   return { place, forecast, now: at, selected: null, terrain, landmarks: withPlaceHomes(place, source.sceneMarks),
     seatCandidates: source.seatCandidates, cropAreas: source.cropAreas, city, far, forced: WEATHER[weather] ?? null,
-    forcedLayers: LAYERS[weather] ?? null, waterMask: mask, bounds, cover, village }
+    forcedLayers: LAYERS[weather] ?? null, waterMask: mask, bounds, cover, village, observedCloud }
 }
 
 /** The land's moment (`land=`): its status for the world, and the clock the model is built with. */

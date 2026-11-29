@@ -1,3 +1,4 @@
+import { LIGHT_DRIZZLE_MM_H } from '../domain/blend'
 import { lateral, SCENE_CAMERA, type Camera } from '../domain/camera'
 import { smoothstep } from '../domain/smoothstep'
 import { mixOklab } from '../theme/oklab'
@@ -32,11 +33,24 @@ export function streaks(kmh: number, u: number): Particles {
   }
 }
 
-/** Current rain rate; a rain code with a near-zero rate still shows drizzle. */
-export function rainRate(i: Pick<AirInput, 'weatherCode' | 'precipitation' | 'snowfall' | 'temperature' | 'rainMmH'>): number {
+/**
+ * Low and mid cloud (`thickCloud`, %) from which this much of the sky is a deck that can rain. Half: the same "more
+ * cloudy than clear" bound as the code check (domain/blend.ts `THIN_SKY_COVER`), not a fitted value.
+ */
+export const RAIN_DECK = 50
+
+/**
+ * Current rain rate. A rain code with a near-zero rate still shows drizzle (0.2 mm/h), but only from a cloud that can
+ * rain: a deck of low and mid cloud (`RAIN_DECK`), a shower or thunder code, or an unknown deck (the old behaviour).
+ * Under a thin sky the rate is drawn as the model gave it, and a light-drizzle trace (under 0.3 mm/h) with a dry code
+ * is not drawn at all: neither the code nor the cloud says rain.
+ */
+export function rainRate(i: Pick<AirInput, 'weatherCode' | 'precipitation' | 'snowfall' | 'temperature' | 'rainMmH' | 'thickCloud'>): number {
   if (i.rainMmH !== undefined) return i.rainMmH
   if (isSnowCode(i.weatherCode) || (i.snowfall > 0 && i.temperature <= SNOW_TEMP)) return 0
-  return RAIN_CODES(i.weatherCode) && i.precipitation < 0.1 ? 0.2 : i.precipitation
+  const deck = i.weatherCode >= 80 || i.thickCloud == null || i.thickCloud >= RAIN_DECK
+  if (RAIN_CODES(i.weatherCode)) return i.precipitation < 0.1 && deck ? 0.2 : i.precipitation
+  return !deck && i.precipitation < LIGHT_DRIZZLE_MM_H ? 0 : i.precipitation
 }
 
 export function rain(r: number, kmh: number, u: number, showerWeight: number): AirState['rain'] {

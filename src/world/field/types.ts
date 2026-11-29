@@ -1,6 +1,7 @@
 import type { HourPoint, LocalTime } from '../../domain/types'
 import type { Covers } from '../clouds'
 import type { FieldWeather } from '../../atmo/fieldWeather'
+import type { FieldCoverMap, LayerCoverAt } from './coverGrid'
 
 /** Independent air frames in the field. */
 export type Lattice = 'low' | 'tower' | 'mid' | 'high'
@@ -38,6 +39,11 @@ export interface FieldLayer {
   dayMotion?: (minute: number, midnight: number) => Pick<FieldLayer, 'd' | 'vel'>
   d: [eastKm: number, northKm: number]
   vel: [eastKmPerMin: number, northKmPerMin: number]
+  /**
+   * The observed cover by place (`coverAt(x, y)`, km east and north of the place), where the satellite's map gave it:
+   * the cells, the expected density and the far strips read it instead of the one `cover`. Absent: as before.
+   */
+  coverAt?: LayerCoverAt
 }
 
 /** A cloud disc with east/north coordinates, radius and heights in km. */
@@ -88,4 +94,6 @@ export interface FieldInput {
   /** Solar altitude in degrees. */
   sunAltitude: number
   wind10: { speedKmh: number; fromDeg: number }
+  /** The observed covers by place (`domain/observedSky.ts`); `covers` is then their value as seen from the place. */
+  coverAt?: FieldCoverMap
 }

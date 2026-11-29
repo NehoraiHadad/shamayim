@@ -8,7 +8,7 @@ import { datePart } from '../domain/time'
 import { skyLight } from '../theme/skyLight'
 import { airOf, coinOf } from './air'
 import { moonBody, sunBody } from './bodies'
-import { cloudMotion } from './cloudField'
+import { cloudMotion, fieldCoverOf } from './cloudField'
 import { cloudLayers } from './clouds'
 import { partKey } from './keys'
 import type { LifeInput } from './life'
@@ -79,7 +79,7 @@ export function makeWorldBuilder() {
     const cloudField = m.fieldOf(forecast.hours, place.id, forecast.elevation)(at, covers, fieldWeather, sun.altitude,
       { speedKmh: wind.ms * 3.6, fromDeg: wind.fromDeg },
       raining.level ? { level: raining.level, rate: cloudRate, midWeight: raining.midWeight } : undefined,
-      cloudMotion(forecast, at, nowMs, forced), shown.seenClouds)
+      cloudMotion(forecast, at, nowMs, forced), shown.seenClouds, input.forcedLayers ? undefined : fieldCoverOf(shown.observedSky))
     const grid = status === 'ready' ? m.terrainGrid(terrain, forecast.elevation) : undefined
     const eyeM = grid?.eyeM ?? terrain.eyeM ?? forecast.elevation + 2
     const groundAboveEyeKm = (eastKm: number, northKm: number) =>

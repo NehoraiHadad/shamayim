@@ -63,7 +63,7 @@ export function launch({ gpu = false } = {}) {
   return chromium.launch({ executablePath, args })
 }
 
-export function sceneUrl(base, { place, at, weather = '', phase = '0', land = '', wear = '', hide = '', style = '',
+export function sceneUrl(base, { place, at, weather = '', phase = '0', land = '', wear = '', hide = '', style = '', sky = '',
   paint = process.env.SCENE_PAINT }) {
   const q = new URLSearchParams({ place, at, phase: String(phase) })
   if (wear) q.set('wear', wear)
@@ -71,6 +71,8 @@ export function sceneUrl(base, { place, at, weather = '', phase = '0', land = ''
   if (land) q.set('land', land)
   if (hide) q.set('hide', hide)
   if (style) q.set('style', style)
+  // sky: a recorded /v1/sky-now answer as the observation (src/test/fixtures/sky-now-<sky>.json, src/dev/skyFixture.ts).
+  if (sky) q.set('sky', sky)
   // paint (or SCENE_PAINT) = main: the layers painted on the main thread (the fallback where a browser has no paint worker).
   if (paint === 'main') q.set('paint', 'main')
   return `${base}/scene.html?${q}`

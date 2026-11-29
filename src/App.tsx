@@ -16,6 +16,7 @@ import { useTerrain } from './data/terrain/terrain'
 import { conditionOf } from './domain/conditions'
 import { rollForward, sameLocalHour } from './domain/now'
 import { withObservedCloud } from './domain/observedCloud'
+import { withObservedRain } from './domain/observedRain'
 import { entryHeadline, rainIsNear } from './domain/rainVerdict'
 import { composeSummary } from './text/compose'
 import { sceneFacts } from './text/sceneFacts'
@@ -82,8 +83,12 @@ export default function App() {
   // Each day also learns when the sun is really seen to rise and set over the land around (horizon panorama).
   const timeline = useMemo(() => raw ? withVisibleSun(rollForward(raw, now), terrain, place) : null, [raw, now, terrain, place])
   const hasCurrent = timeline !== null && sameLocalHour(timeline.current.time, now)
-  const forecast = useMemo(() => timeline && hasCurrent ? withObservedCloud(timeline, observedCloud, now, arrivalMs) : timeline,
-    [timeline, hasCurrent, observedCloud, now, arrivalMs])
+  // A fresh, covering radar picture with no rain near and none coming makes "now" dry, fading by an hour ahead; the
+  // card, the strip and the scene all read it. Cloud is left to the satellite correction.
+  const wetness = useMemo(() => timeline && hasCurrent ? withObservedRain(timeline, outlook, now, arrivalMs) : timeline,
+    [timeline, hasCurrent, outlook, now, arrivalMs])
+  const forecast = useMemo(() => wetness && hasCurrent ? withObservedCloud(wetness, observedCloud, now, arrivalMs) : wetness,
+    [wetness, hasCurrent, observedCloud, now, arrivalMs])
   const today = forecast?.days.find((d) => d.date === now.slice(0, 10))
   const forced = forcedTheme()
   const themeId = forced ?? (forecast ? pickTheme(forecast, today, now) : 'night')
@@ -98,11 +103,11 @@ export default function App() {
   const selectedSlot = hourly.find((s) => s.type === 'hour' && s.time.slice(0, 13) === selected?.slice(0, 13))
   const sceneHasForecast = hasCurrent || Boolean(selectedSlot)
   const weather = useMemo(() => {
-    if (!timeline || !sceneHasForecast) return null
+    if (!wetness || !sceneHasForecast) return null
     const forced = forcedWeather()
     const options = { arrivalMs, observedCloud }
-    return airInput(timeline, now, place, selected, forced, options)
-  }, [timeline, sceneHasForecast, now, place, selected, arrivalMs, observedCloud])
+    return airInput(wetness, now, place, selected, forced, options)
+  }, [wetness, sceneHasForecast, now, place, selected, arrivalMs, observedCloud])
   const readout = selectedSlot?.type === 'hour' && weather
     ? describeHour({ ...selectedSlot, kind: conditionOf(weather.weatherCode, weather.cloudCover) }, selected ?? undefined)
     : null
@@ -110,10 +115,10 @@ export default function App() {
   const shown = useMemo(() => weather ? { ...weather, cloudsSeen } : null, [weather, cloudsSeen])
   const air = useMemo(() => (shown ? mapAir(shown) : null), [shown])
   // The scene's world state (`src/world/`): one state, built from the data, drives the sky and the land.
-  const worldInput = useMemo(() => (timeline && sceneHasForecast ? { place, forecast: timeline, now, selected, arrivalMs, observedCloud, terrain,
+  const worldInput = useMemo(() => (wetness && sceneHasForecast ? { place, forecast: wetness, now, selected, arrivalMs, observedCloud, terrain,
     landmarks: marks, seatCandidates: landmarks.seatCandidates, cropAreas: landmarks.cropAreas, city, seenClouds, forced: forcedWeather(),
     land } : null),
-    [place, timeline, sceneHasForecast, now, selected, arrivalMs, observedCloud, terrain, marks, landmarks.seatCandidates, landmarks.cropAreas, city, seenClouds,
+    [place, wetness, sceneHasForecast, now, selected, arrivalMs, observedCloud, terrain, marks, landmarks.seatCandidates, landmarks.cropAreas, city, seenClouds,
       land])
   const light = useMemo(() => shown ? skyLight({ altitude: shown.sunElevation, rising: shown.localHour < 12,
     cloudCover: shown.cloudCover, wet: Math.min(1, shown.rainMmH / 0.8), pm10: shown.opticalPm10,

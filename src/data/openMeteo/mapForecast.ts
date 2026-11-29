@@ -27,11 +27,11 @@ export function mapForecast(input: unknown, { calibrateClouds = true } = {}): Ma
 
   // Israel: +2 h in winter, +3 h in summer. Absent (an older cached copy), assume standard time.
   const utcOffsetSeconds = numOrNull(raw.utc_offset_seconds) ?? 7200
-  const { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent } =
+  const { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent, dayCeilings } =
     mapHours(raw, today, time, utcOffsetSeconds, calibrateClouds)
   const current = mapCurrent(raw, observedDirections, ecmwfCloud, adjustmentAtCurrent)
   return {
-    elevation, current, hours, days: mapDays(raw, today), nowcast: mapNowcast(raw),
+    elevation, current, hours, days: mapDays(raw, today, dayCeilings), nowcast: mapNowcast(raw),
     utcOffsetSeconds,
   }
 }

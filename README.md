@@ -48,6 +48,7 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 | `GET /v1/elevation` | `api.open-meteo.com/v1/elevation` (no longer called by the app since the horizon panorama; kept for older clients) | 30 days | any age |
 | `GET /v1/live` | IMS stations (hourly cron, KV), see below | 5 min | 3 h |
 | `GET /v1/comets` | COBS visual observations, NASA/JPL Horizons (daily cron, KV) | 5 min | up to 30 h from collection and subject to observation expiry |
+| `GET /v1/sky-now` | EUMETView WMS, Meteosat cloud mask and cloud-top height (on demand, one image per product and 15-min slot), see below | 5 min (slot images: 6 h) | the newest slot that can be read |
 
 - Only the query parameters the app sends are forwarded (per-route allowlist, coordinates checked and rounded to 4 decimals, at most 50 elevation points); anything else is a 400, unknown paths 404, non-GET 405.
 - `X-Fetched-At` (epoch ms) says when the data left Open-Meteo; the app uses it as `fetchedAt`, so a shared copy is not shown as "updated now". `X-Cache` is `HIT`, `MISS` or `STALE`.
@@ -61,7 +62,7 @@ Production builds use it through `.env.production` (`VITE_WEATHER_API_BASE=/`: t
 ```bash
 cd worker
 npm install
-npm test           # allowlist, cache key, cache/stale/coalescing, CORS, wrangler.toml
+npm test           # allowlist, cache key, cache/stale/coalescing, CORS, wrangler.toml, PNG decoding, sky map
 ```
 
 ### Deploy
@@ -113,6 +114,22 @@ including the rain probability the app shows. Nothing in production reads it: af
 `research/verification/fetch_forecast_log.sh` copies it out to check whether the IMS forecasts beat the corrected blend
 (and deserve a place in it) and whether the rain probability is calibrated. Entries are gzipped (~160 kB, 4 a day) and
 expire after 13 months: a full year of seasons is about 250 MB of the free plan's 1 GB.
+
+**Observed sky map (`GET /v1/sky-now`, `worker/src/skyNow.ts`).** Phase 1 of the [sky-now plan](docs/plans/sky-now.md);
+the app does not use it yet. `/v1/sky-now?latitude=…&longitude=…` answers the satellite's cloud around a place: a box of
+64×64 cells, 2.5 km of ground apart (160 km), for the newest Meteosat slot that can be read and the two slots 15 and
+30 minutes before it, each as one character a cell (`.` clear, `l`/`m`/`h` low, mid and high cloud by its top: under
+2.5 km, 2.5–6 km, above; `c` cloud of unknown top, `?` no data; `null` for a slot that could not be read), plus the
+cloud's measured motion (km/h east and north, the cells it rests on, how far the two 15-minute pairs disagree; null
+with too little cloud). About 12.7 kB of JSON, 1 kB gzipped.
+- Per slot the Worker fetches one image of the whole area (EPSG:3857 `3650000,3320000,4110000,4050000`, 2500 m a
+  pixel, as `research/verification/verify_cloud_nowcast.py`) per product, `msg_fes:clm` and `msg_fes:cth`, decodes it
+  once (`worker/src/png.ts`; the cloud-top colours map to metres through a table sampled from the layer's legend,
+  `worker/src/cthRamp.ts`) and keeps the grid in memory and the Cache API for 6 h. Requests only cut their box from it,
+  so EUMETView's traffic does not grow with users. A slot not out yet is asked again after 2 minutes.
+- A place whose box would leave the area gets 400. If EUMETView fails, the answer is the newest slot the Worker has
+  (`X-Cache: STALE`); with none in the last hour, 502.
+- The middle 12×12 cells are the pixels the satellite correction's 30 km cover was verified on.
 
 **Bright comets (`GET /v1/comets`).** The daily Worker job (the 12:40 UTC run of the 6-hourly cron) filters and aggregates visual total-magnitude
 observations from the [COBS Comet Observation Database](https://cobs.si/) and its observers worldwide. The aggregate

@@ -3,6 +3,7 @@ import { outlookNow, type RadarOutlook } from '../../domain/outlookNow'
 import { rainOutlook, type EchoGrid } from '../../domain/rainNowcast'
 import { forcedRain } from '../../ui/devParams'
 import { radarBand } from './radarBand'
+import { readCoverage } from './radarCoverage'
 import { parseRadarIndex, RAINVIEWER_INDEX, type RadarIndex } from './sources'
 
 interface Site { lat: number; lon: number }
@@ -42,13 +43,15 @@ export async function readOutlook(site: Site, signal: AbortSignal): Promise<Rada
   const newest = index.frames.at(-1)
   if (!newest) return null
   const older = [...index.frames].reverse().find((f) => newest.time - f.time >= APART_MIN * 60_000) ?? null
-  const [a, b] = await Promise.all([
+  const [a, b, covered] = await Promise.all([
     older ? echoGrid(index, older.path, site, signal) : null,
     echoGrid(index, newest.path, site, signal),
+    // Unknown coverage only withholds the dry verdict on "now" (domain/observedRain.ts); the outlook stands.
+    readCoverage(index.host, site, signal).catch(() => null),
   ])
   if (!b) return null
   const apart = older ? (newest.time - older.time) / 60_000 : APART_MIN
-  return { ...rainOutlook(a, b, apart), at: newest.time, grid: b }
+  return { ...rainOutlook(a, b, apart), at: newest.time, grid: b, ...(covered === null ? {} : { covered }) }
 }
 
 /**

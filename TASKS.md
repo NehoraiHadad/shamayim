@@ -3,6 +3,62 @@
 Status legend: [x] done · [~] in progress · [ ] todo. Keep this file current so a new chat can resume.
 Plan: `docs/PLAN.md`. Brief: `docs/PLANNING_BRIEF.md`. Codex briefs: `docs/briefs/`.
 
+## The sky now: clouds where they really are (plan `docs/plans/sky-now.md`)
+
+Owner, 29 Nov 2026: the scene should show the sky as it is. That means where the clouds are and how high, catching up
+the satellite's lag, and rain only where it rains. The trigger was Shadmot Mehola, 16:30: clear south, a band to the
+north, and the app drew a uniform 56 % with "drizzle".
+- [x] Plan, with what exists and what each change touches
+- [~] Data in the Worker: one Israel-wide image per slot, cloud-top height per layer, IR night test, motion, `/v1/sky-now`
+  - [x] `GET /v1/sky-now` (`worker/src/skyNow.ts`): one `clm` and one `cth` image of the whole area per 15-min slot,
+        decoded once by a small PNG decoder (`png.ts`, checked against Pillow on recorded images), kept in memory and the
+        Cache API; a 64×64 box of 2.5 km cells (160 km) per place for the newest slot and the two before it; layer by
+        cloud top (`cthRamp.ts`, from the legend); motion by cross-correlation (`skyMotion.ts`), measured, not applied
+  - [x] Client: `skyNowUrl`, `src/data/overhead/skyNow.ts` parses the answer into the app's `MaskReading` (middle 30 km
+        cover, 60 km mask) and per-layer grids. The app still reads its own mask
+  - [ ] IR night low-cloud test (3.9 − 10.8 µm)
+  - [x] Motion by the replay's method: the shift that makes cloud and clear agree best, oldest slot to newest
+        (`agreementMotion`); measured speed, the app takes 0.75 of it by day and holds the map still at night and in low sun
+  - [x] Client switch to `/v1/sky-now`: `useObservedCloud` asks the Worker when a newer slot may be out, reads the old
+        observation (30 km cover, slots before, sightings) from its slots and carries the map on `CloudObservation.map`;
+        without a Worker, or when it fails, the app reads the masks itself as before
+  - Found 29 Nov (slots 14:00–15:15 UTC): the motion of the 4–5 km mask came out at 1–8 km/h, while MTG IR had shown
+    ~30 km/h east; the big low and mid decks hold still between slots and outweigh the cloud that moves. For the
+    replay. A slot's cloud-top image can come out before or after its mask
+- [x] Replay on the EUMETView archive (`research/verification/verify_sky_map.py`, README "Observed cloud map by
+      direction"; 35 dates, development/holdout by date). The map beats one number spread over the sky at every lead
+      to 120 min (day, sectors at +30: 20.3 vs 26.8 pp). Motion: the agreement shift ×0.75 by day; still at night and
+      in low sun. Trust: moved map whole to 105 min, gone by 360. Not scored: the models' map and wind (Open-Meteo
+      quota refused)
+- [~] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour (plan §D, "Built")
+  - [x] A model's steady wet code needs its own cloud: under 50 % of its own cover and under 0.3 mm/h it gives way to
+        its dry sky code, hourly and in the day's code (`blend.ts` `supportedCode`, `cappedDayCode`). 29 Nov fixture:
+        no daytime hour is 51 any more
+  - [x] Scene: the 0.2 mm/h drizzle floor only under a deck (`thickCloud` ≥ 50), a shower/thunder code or an unknown
+        deck; a dry code's trace under a thin sky is not drawn (`airParts.ts` `rainRate`)
+  - [x] Radar veto for now (`domain/observedRain.ts` `withObservedRain`, App): fresh (≤ 20 min), covering (RainViewer
+        coverage map, `radarCoverage.ts`), no echo within 15 km, none due in the hour: now dry, fading to the models
+        by +60 min; card, strip and scene
+  - [ ] Gauges: `/v1/live` carries temperature only; station rain would need the Worker to read it
+  - [ ] Thresholds fitted on IMS gauge hours (scorecard): false-drizzle hours before and after (E3)
+- [ ] The models' map for the day ahead: a ring of points around the place, hand-over from the observed map
+- [x] Scene (branch `scene-sky-now`): `domain/observedSky.ts` turns the map into cover grids per layer at the minute shown
+      (2-cell blur, 'c' split by the model's layers, '?' and beyond the box the model; moved ×0.75 by day, still under a
+      14° sun; trust 105/30/75 → 360 min; night cap on big departures). `FieldInput.coverAt` → per-lattice Q, g and
+      intensity grids, read by `visitDay`, the expected density and the far strips; towers and the shower at the place
+      gated off where the map is clear; keys in the field cache and the midnight hand-over. Without a map: unchanged.
+      The scalar covers are the dome-weighted ones (solid angle at 1.5/4/9 km, total at 2 km), set once in `airInput`, so
+      light, sky colour, stars, mist, water, optics and life follow. Scrub: a future minute gets the map moved and
+      faded; minutes before the slot the model. Stills `sky-now-shadmot-mehola-2026-11-29-1630-{real,drawn}` (`?sky=`)
+- [x] Card and labels: with a map, now (card, hero, first strip slot) and each hour while the map is trusted read the
+      dome-weighted total, re-coded by `skyCodeForCover`; the model after. Without a map, `withObservedCloud` as before
+- Left: the 3 sightings and `seenCells` stay (a single blurred 2.5 km cell is under 15 % cover and the lattice may not
+  place it); the low-sun anchor is used only for the sightings, not the map; the map's 2-cell blur can carry a patch
+  just north of the place over it (29 Nov: a small cumulus 2 km south from a 'c' pixel 1 km north); the scene views
+  55°–305°, so the 29 Nov band in the north is out of view (it weighs in the covers and the light); the fade goes to the
+  uniform model cover, not yet the models' map (B2); motion is one vector for all layers; the arrival ease mixes the
+  scalar covers only, the grids switch to the new map at once
+
 ## Style switch and vote (branch `claude/style-vote`, temporary)
 
 Owner, 23 Nov 2026: people try the two scene styles (`real`, `drawn`), say which they prefer and write to the owner

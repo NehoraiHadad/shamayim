@@ -47,6 +47,15 @@ export function imsUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATH
   return root === null ? null : `${root}/v1/ims?${query}`
 }
 
+/**
+ * The observed cloud map around a place (`data/overhead/skyNow.ts`) exists only through the Worker: it reads one
+ * Meteosat image per slot for everyone and cuts each place's box from it.
+ */
+export function skyNowUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
+  const root = rootOf(base)
+  return root === null ? null : `${root}/v1/sky-now?${query}`
+}
+
 /** Where a style vote goes; only the Worker keeps them. */
 export function styleVoteUrl(base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)

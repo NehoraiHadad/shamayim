@@ -10,6 +10,7 @@ import { liveFor, refreshLive, type LiveRun } from './live'
 import { plain } from './plain'
 import { cacheKey, proxy } from './proxy'
 import { routeFor } from './routes'
+import { SKY_NOW_PATH, skyNow } from './skyNow'
 import { castVote, TOTALS_PATH, VOTE_PATH, voteTotals } from './styleVote'
 import { canonicalQuery } from './validate'
 import { overVoteLimit, overVotesOfAll, type VoteLimits } from './voteLimit'
@@ -90,6 +91,22 @@ async function ims(url: URL, env: Env): Promise<Response> {
 }
 
 const UPSTREAM_TIMEOUT_MS = 10_000
+/** EUMETView answers in about a second; a slot that takes longer is left for the next request. */
+const SATELLITE_TIMEOUT_MS = 6_000
+
+/** `/v1/sky-now?latitude=…&longitude=…`: the observed cloud map around a place (see skyNow.ts). */
+async function sky(url: URL, ctx: ExecutionContext, cache: Cache): Promise<Response> {
+  const place = placeOf(url)
+  if (!place) return plain(400, 'latitude and longitude are required')
+  return skyNow(place.lat, place.lon, {
+    cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
+    fetch: (input, init) => fetch(input, init),
+    now: Date.now,
+    waitUntil: (promise) => ctx.waitUntil(promise),
+    timeoutMs: SATELLITE_TIMEOUT_MS,
+    origin: url.origin,
+  })
+}
 
 function withHeaders(res: Response, extra: Record<string, string>): Response {
   const out = new Response(res.body, res)
@@ -119,6 +136,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   if (url.pathname === TOTALS_PATH) return withHeaders(await voteTotals(env.LIVE, Date.now()), cors)
   if (url.pathname === '/v1/live') return withHeaders(await live(url, env), cors)
   if (url.pathname === '/v1/ims') return withHeaders(await ims(url, env), cors)
+  if (url.pathname === SKY_NOW_PATH) return withHeaders(await sky(url, ctx, cache), cors)
   if (url.pathname === COMETS_PATH) {
     return withHeaders(url.search ? plain(400, 'Comet feed takes no query parameters') : await cometsResponse(env.LIVE, Date.now()), cors)
   }

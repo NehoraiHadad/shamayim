@@ -11,8 +11,11 @@ export type Emit = (i: number, j: number, east: number, north: number, r: number
 export function visitDay(field: CloudField, lattice: Lattice, x: number, y: number, radiusKm: number,
   dtMin: number, emit: Emit, motion?: Pick<CloudField['layers'][number], 'd' | 'vel'>, retainEmpty = false) {
   const layer = field.layers.find(candidate => candidate.lattice === lattice)
-  if (!layer || layer.Q === 0) return
-  const { form, Q, g } = layer
+  // With the observed map, each site's occupancy is read where it stands; the bounds take the largest anywhere.
+  const local = layer?.coverAt
+  if (!layer || (local ? local.qMax : layer.Q) === 0) return
+  const { form, g } = layer
+  const Q = local ? local.qMax : layer.Q
   const { d: [dx, dy], vel } = motion ?? (dtMin && layer.motionAt ? layer.motionAt(field.t + dtMin) : layer)
   const axis = lattice === 'high' ? (Math.atan2(vel[0], vel[1]) * 180 / Math.PI + 360) % 360 : undefined
   const { pitch, amplitude: clumpAmplitude } = LATTICES[lattice]
@@ -65,10 +68,10 @@ export function visitDay(field: CloudField, lattice: Lattice, x: number, y: numb
           const sc = w > 0 ? Math.sin(2 * Math.PI * (t / (60 + 6 * (period - 20)) + phase)) : 0
           // For fixed weather, the maximum one-minute share change is 6 × 0.075 × 2 sin(π/20) ≈ 0.141.
           const rank = baseRank + 0.075 * ((1 - w) * cu + w * sc)
-          const share = shareOf(rank, Q, shareWidth)
+          const share = shareOf(rank, local ? local.Q.at(east, north) : Q, shareWidth)
           if (share <= 0 && !retainEmpty) continue
           const genus = genusOf(lattice, form, data[p + 7], storm)
-          const r = data[p + 2] * g
+          const r = data[p + 2] * (local ? local.g.at(east, north) : g)
           const { baseKm, vKm, kappa } = dimensions(genus, layer.lowBaseKm ?? layer.baseKm, form, data[p + 4], 2 * r)
           if (emit(i, j, east, north, r * Math.sqrt(share), baseKm, vKm, kappa * vKm * share,
             share, data[p + 9], genus, rank, axis) === false) return
