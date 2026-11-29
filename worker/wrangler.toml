@@ -26,8 +26,8 @@ run_worker_first = ["/v1/*"]
 
 [vars]
 # Browser origins allowed to call the Worker (comma-separated); "https://*.host" allows one subdomain level
-# (Pages preview builds). Add any new production origin of the app here.
-ALLOWED_ORIGINS = "https://shamayim.nehoraihadad.com,https://sky.nehoraihadad.com,https://shamayim.pages.dev,https://*.shamayim.pages.dev,http://localhost:5173"
+# (for preview builds, should they return). Add any new production origin of the app here.
+ALLOWED_ORIGINS = "https://shamayim.nehoraihadad.com,https://sky.nehoraihadad.com,http://localhost:5173"
 
 [observability]
 enabled = true

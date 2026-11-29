@@ -1466,7 +1466,8 @@ The branches' own notes on these steps (what was written down and not chased):
 - [x] README deploy section, CI comment, CI `wrangler deploy --dry-run` after the build; `/` gets no-cache in _headers
 - [x] Local: build, dry-run (1453 assets), wrangler dev (/, deep path, /v1/live JSON, immutable assets, no-cache sw.js),
       app calls /v1/* same-origin; SW did not register under wrangler dev (recheck on workers.dev)
-- [ ] Deploy the branch Worker alongside Pages (owner OK); check workers.dev (incl. SW) and shamayim-api
-- [ ] Move sky.nehoraihadad.com, then shamayim.nehoraihadad.com (owner OK each); add them to `routes`
+- [x] Deployed the branch Worker (owner OK); workers.dev and shamayim-api serve app + API, SW activates, crons 2/2 without error
+- [x] Moved sky, then shamayim (Pages domain removed, CNAME deleted, `routes` in wrangler.toml); both call /v1/* same-origin.
+      Old installed copies keep calling shamayim-api until their SW updates (seen: new SW waits, takes over on reload)
 - [ ] Merge only after both domains moved (a Pages build of `/` base has no API); Workers Builds from repo root
-- [ ] A week later: Pages builds off; ask before deleting; then drop pages.dev from ALLOWED_ORIGINS
+- [x] Pages project deleted on the owner's word (no week of rollback); pages.dev dropped from ALLOWED_ORIGINS

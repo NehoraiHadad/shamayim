@@ -53,7 +53,7 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 - `X-Fetched-At` (epoch ms) says when the data left Open-Meteo; the app uses it as `fetchedAt`, so a shared copy is not shown as "updated now". `X-Cache` is `HIT`, `MISS` or `STALE`.
 - Upstream refusals with no cached copy are passed through unchanged (status + `{"error":true,"reason":…}`), so the app can still tell a daily/hourly limit from a busy minute.
 - Concurrent misses for the same key within one Worker isolate share one upstream request.
-- CORS: browser origins must be in the `ALLOWED_ORIGINS` variable (`worker/wrangler.toml`); others get 403. The app's own domains stay listed even though its calls are now same-origin, because a browser sends `Origin` on a same-origin POST (the style vote, which needs it). The `pages.dev` entries serve the old Pages project until it is deleted.
+- CORS: browser origins must be in the `ALLOWED_ORIGINS` variable (`worker/wrangler.toml`); others get 403. The app's own domains stay listed even though its calls are now same-origin, because a browser sends `Origin` on a same-origin POST (the style vote, which needs it).
 - Served on the app's own domains and at `https://shamayim-api.nehoraihadad.com` (custom domains, so the Cache API works; on `*.workers.dev` it would not, and only a per-isolate memory cache would remain). Installed copies of the app from before 2026-11-29 still call `shamayim-api`.
 
 Production builds use it through `.env.production` (`VITE_WEATHER_API_BASE=/`: the app's own origin), which Vite reads only for `vite build`. Unset (dev, tests), the app calls Open-Meteo directly. Geocoding and Overpass/Nominatim are always called directly.
@@ -136,7 +136,7 @@ App and API now deploy together, so the order matters only for installed copies 
 Worker must keep accepting what they send.
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" -H "Origin: https://shamayim.pages.dev" \
+curl -s -o /dev/null -w "%{http_code}\n" -H "Origin: https://shamayim.nehoraihadad.com" \
   "https://shamayim-api.nehoraihadad.com/v1/forecast?latitude=32.348&longitude=35.535&hourly=cloud_cover_high"
 # 200 = the Worker knows the name; 400 = not deployed yet (do not merge the app change)
 ```

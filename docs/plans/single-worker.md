@@ -1,6 +1,7 @@
 # Plan: one Cloudflare Worker for the app and its API
 
-Status 2026-11-29: planned, not started. Meant for a local session with full Cloudflare access (`wrangler login` with
+Status 2026-11-29: done. Both app domains are on the Worker, the Pages project is deleted (the owner chose not to keep it a
+week), and Workers Builds deploys `main` from the repository root (README, Deploy). The original plan follows.
 Workers, Pages, DNS and Workers Builds rights). The cloud sessions only have a KV-read token.
 
 ## Why
