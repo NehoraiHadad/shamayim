@@ -43,8 +43,12 @@ north, and the app drew a uniform 56 % with "drizzle".
   - [x] Scored on IMS gauge hours, today, held-out year (`rain_rules_score.py`, `results/rain_rules.md`): label false
         alarms 47,548 → 37,091, misses 2,990 → 3,892 (ETS 0.237 → 0.269); drawn 72,841 → 54,182, misses 2,076 →
         2,755. Grid kept 50 %, moved 0.3 → 0.5 mm/h (held-out ETS +0.014, 95 % +0.010 … +0.018; misses +9 %)
-  - [ ] Score the deck rule exactly and later leads: archive `weather_code` and the low/mid layers (`om_fetch.mjs`),
-        and log cover and code in the Worker's forecast log (`forecastLog.ts`); the radar veto has no archive
+  - [x] The Worker's forecast log keeps each model's `weather_code`, `cloud_cover`, low and mid cloud from 29 Nov 2026
+        (`forecastLog.ts` `OM_HOURLY`, ten variables: still one Open-Meteo call a point). Live once main deploys
+  - [ ] When a month of it is logged: pass code and covers through `scorecard_log_app.ts` and score the rain label and
+        drawn rain at today, tomorrow and the day after in `scorecard_log.py`
+  - [ ] The archive for past years: `weather_code` and the low/mid layers in an `om_fetch.mjs` pass (quota allowing);
+        the radar veto has no archive
 - [~] The models' map for the day ahead (B2, branch `sky-ahead`): built behind `ASK_SKY_AHEAD = false` (`request.ts`)
   - [x] Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`): snapped to a 0.2° grid point,
         one multi-location `/v1/forecast` call for it and 8 directions × 15/40 km (17 points), hourly total/low/mid/high
