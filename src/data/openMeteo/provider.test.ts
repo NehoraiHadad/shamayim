@@ -57,6 +57,12 @@ describe('openMeteoIcon provider', () => {
     expect(urls.some((u) => u.startsWith('https://w.test/v1/normals?'))).toBe(true)
   })
 
+  it('reports a refusal from the same-origin Worker as an HTTP error', async () => {
+    vi.stubEnv('VITE_WEATHER_API_BASE', '/')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":true,"reason":"busy"}', { status: 429 })))
+    await expect(openMeteoIcon.getForecast(SHADMOT_MEHOLA)).rejects.toThrow(/^HTTP 429 for .+: busy$/)
+  })
+
   it('starts forecast, air, normals, the live anomaly and the IMS forecasts in parallel and retains forecast on their failure', async () => {
     vi.stubEnv('VITE_WEATHER_API_BASE', 'https://w.test')
     let release: () => void = () => {}

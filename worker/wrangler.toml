@@ -10,6 +10,15 @@ workers_dev = true
 # *.workers.dev (there the Worker still coalesces and keeps a per-isolate memory cache).
 routes = [{ pattern = "shamayim-api.nehoraihadad.com", custom_domain = true }]
 
+# The app (the Vite build in ../dist, run `npm run build` at the repository root first) is served from this Worker.
+# Files are served without running the Worker; other paths get index.html. Only the API paths run the Worker first.
+# public/_headers sets the caching and security headers of the files.
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/v1/*"]
+
 [vars]
 # Browser origins allowed to call the Worker (comma-separated); "https://*.host" allows one subdomain level
 # (Pages preview builds). Add any new production origin of the app here.
@@ -21,10 +30,11 @@ enabled = true
 # Live correction (src/live.ts): once an hour, 25 minutes past (IMS readings arrive ~20 min late), read the IMS
 # station network and store each station's current forecast anomaly for `/v1/live`.
 # Forecast log (src/forecastLog.ts): every 6 hours, keep the IMS and Open-Meteo forecasts for later verification.
-# Comets (src/comets.ts): refresh observed brightness and ephemerides once a day for `/v1/comets`.
-# The last two expressions must match FORECAST_LOG_CRON and COMETS_CRON in the Worker source.
+# Comets (src/comets.ts): the 12:40 UTC run of the 6-hourly cron also refreshes `/v1/comets` once a day. The free plan
+# allows 5 cron triggers per account and the account's other Workers use 3, so this Worker keeps to 2.
+# The second expression must match FORECAST_LOG_CRON in the Worker source.
 [triggers]
-crons = ["25 * * * *", "40 */6 * * *", "15 10 * * *"]
+crons = ["25 * * * *", "40 */6 * * *"]
 
 # Temporary (src/voteLimit.ts): the style vote's requests from one address, and the votes of everyone, per location.
 [[ratelimits]]

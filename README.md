@@ -53,15 +53,38 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 - `X-Fetched-At` (epoch ms) says when the data left Open-Meteo; the app uses it as `fetchedAt`, so a shared copy is not shown as "updated now". `X-Cache` is `HIT`, `MISS` or `STALE`.
 - Upstream refusals with no cached copy are passed through unchanged (status + `{"error":true,"reason":…}`), so the app can still tell a daily/hourly limit from a busy minute.
 - Concurrent misses for the same key within one Worker isolate share one upstream request.
-- CORS: only origins in the `ALLOWED_ORIGINS` variable (`worker/wrangler.toml`; `https://*.shamayim.pages.dev` covers Pages preview builds); other browser origins get 403.
-- Served at `https://shamayim-api.nehoraihadad.com` (custom domain, so the Cache API works; on `*.workers.dev` it would not, and only a per-isolate memory cache would remain).
+- CORS: browser origins must be in the `ALLOWED_ORIGINS` variable (`worker/wrangler.toml`); others get 403. The app's own domains stay listed even though its calls are now same-origin, because a browser sends `Origin` on a same-origin POST (the style vote, which needs it). The `pages.dev` entries serve the old Pages project until it is deleted.
+- Served on the app's own domains and at `https://shamayim-api.nehoraihadad.com` (custom domains, so the Cache API works; on `*.workers.dev` it would not, and only a per-isolate memory cache would remain). Installed copies of the app from before 2026-11-29 still call `shamayim-api`.
 
-Production builds use it through `.env.production` (`VITE_WEATHER_API_BASE=https://shamayim-api.nehoraihadad.com`), which Vite reads only for `vite build`. Unset (dev, tests), the app calls Open-Meteo directly. Geocoding and Overpass/Nominatim are always called directly.
+Production builds use it through `.env.production` (`VITE_WEATHER_API_BASE=/`: the app's own origin), which Vite reads only for `vite build`. Unset (dev, tests), the app calls Open-Meteo directly. Geocoding and Overpass/Nominatim are always called directly.
 
 ```bash
 cd worker
 npm install
-npm test           # allowlist, cache key, cache/stale/coalescing, CORS
+npm test           # allowlist, cache key, cache/stale/coalescing, CORS, wrangler.toml
+```
+
+### Deploy
+
+One Cloudflare Worker, `shamayim-weather`, serves both the app and its API ([plan](docs/plans/single-worker.md)):
+the Vite build (`dist/`) as [static assets](https://developers.cloudflare.com/workers/static-assets/) (`[assets]` in
+`worker/wrangler.toml`), with `index.html` for any other path (single-page app), and `/v1/*` through the Worker
+code. `public/_headers` sets the files' caching and security headers.
+
+- Domains: `sky.nehoraihadad.com`, `shamayim.nehoraihadad.com` and `shamayim-api.nehoraihadad.com`.
+- Merging to `main` deploys app and API together through Workers Builds (dashboard → Workers & Pages →
+  shamayim-weather → Settings → Build), from the repository root:
+  - build command `npm ci && npm run build && npm --prefix worker ci`;
+  - deploy command `cd worker && npx wrangler deploy`.
+- CI runs `npx wrangler deploy --dry-run` after the build, so a broken assets config fails before merge.
+- Cron triggers: the free plan allows 5 per account and the account's other Workers use 3, so this Worker has 2 (the
+  hourly live run and the 6-hourly log, whose 12:40 UTC run also refreshes the comets).
+- By hand, with `npx wrangler login` once on the machine (the account is chosen there; nothing secret is in the repo):
+
+```bash
+npm ci && npm run build
+cd worker && npm ci && npx wrangler deploy --dry-run   # validates the config and counts the assets
+npx wrangler dev                                       # the app and the API on http://localhost:8787
 npx wrangler deploy
 ```
 
@@ -91,7 +114,7 @@ including the rain probability the app shows. Nothing in production reads it: af
 (and deserve a place in it) and whether the rain probability is calibrated. Entries are gzipped (~160 kB, 4 a day) and
 expire after 13 months: a full year of seasons is about 250 MB of the free plan's 1 GB.
 
-**Bright comets (`GET /v1/comets`).** The 10:15 UTC daily Worker job filters and aggregates visual total-magnitude
+**Bright comets (`GET /v1/comets`).** The daily Worker job (the 12:40 UTC run of the 6-hourly cron) filters and aggregates visual total-magnitude
 observations from the [COBS Comet Observation Database](https://cobs.si/) and its observers worldwide. The aggregate
 is distributed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) for noncommercial use.
 It requires agreement between two distinct observers, with estimates at most 48 and 96 hours old, and uses the
@@ -105,11 +128,12 @@ observations, ephemeris or forecast cannot support naked-eye viewing, the line i
 refuses any name it does not list, so a production app that sends it before the Worker knows it gets 400 for every
 forecast (this took the forecast down on 2026-11-18). Always:
 
-1. Add the name to the Worker's allowlist (`worker/src/routes.ts`) and its test; merge to `main`. The Worker accepts
-   any subset of its list, so the app already in production keeps working.
-2. Deploy the Worker: `cd worker && npm ci && npm test && npx wrangler deploy` (needs `npx wrangler login` once on the
-   machine; the account is chosen there, nothing secret is in the repo).
-3. Check the deployed Worker answers the new query (example below), then merge the app change. Pages builds `main`.
+1. Add the name to the Worker's allowlist (`worker/src/routes.ts`) and its test; merge to `main`, which deploys it.
+   The Worker accepts any subset of its list, so the app already in production keeps working.
+2. Check the deployed Worker answers the new query (example below), then merge the app change.
+
+App and API now deploy together, so the order matters only for installed copies that still run the old app: the
+Worker must keep accepting what they send.
 
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" -H "Origin: https://shamayim.pages.dev" \

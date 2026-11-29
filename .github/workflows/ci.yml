@@ -1,7 +1,8 @@
 name: CI
 
 # main and PRs as before, plus the agents' work branches (claude/**), so tests and stills run here, not on the laptop.
-# Cloudflare Pages deploys main only (preview deployments are off), so a branch push builds nothing there.
+# The Cloudflare Worker shamayim-weather (worker/) serves the app and its API; Workers Builds deploys main only, so a
+# branch push deploys nothing. The check job's dry run validates the Worker's config with the built app as its assets.
 on:
   push:
     branches: [main, 'claude/**']
@@ -42,6 +43,9 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: npm --prefix worker ci
+      - run: npx wrangler deploy --dry-run
+        working-directory: worker
 
   worker:
     runs-on: ubuntu-latest

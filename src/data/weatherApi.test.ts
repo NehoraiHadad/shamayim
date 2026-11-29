@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SHADMOT_MEHOLA } from '../config/place'
 import { airUrl, forecastUrl } from './openMeteo/request'
-import { fetchedAtOf, normalsUrl, weatherUrl } from './weatherApi'
+import { fetchedAtOf, imsUrl, liveUrl, normalsUrl, styleVoteUrl, weatherUrl } from './weatherApi'
 
 const q = new URLSearchParams({ latitude: '1', longitude: '2' })
 
@@ -23,6 +23,16 @@ describe('weatherUrl', () => {
   it('calls the Worker when a base is set, with or without a trailing slash', () => {
     expect(weatherUrl('forecast', q, 'https://w.test')).toBe('https://w.test/v1/forecast?latitude=1&longitude=2')
     expect(weatherUrl('elevation', q, 'https://w.test/')).toBe('https://w.test/v1/elevation?latitude=1&longitude=2')
+  })
+
+  it('calls the same origin when the base is "/", the Worker that serves the app', () => {
+    expect(weatherUrl('forecast', q, '/')).toBe('/v1/forecast?latitude=1&longitude=2')
+    expect(normalsUrl(q, ' / ')).toBe('/v1/normals?latitude=1&longitude=2')
+    expect(liveUrl(q, '/')).toBe('/v1/live?latitude=1&longitude=2')
+    expect(imsUrl(q, '/')).toBe('/v1/ims?latitude=1&longitude=2')
+    expect(styleVoteUrl('/')).toBe('/v1/style-vote')
+    vi.stubEnv('VITE_WEATHER_API_BASE', '/')
+    expect(forecastUrl(SHADMOT_MEHOLA)).toMatch(/^\/v1\/forecast\?latitude=/)
   })
 
   it('follows VITE_WEATHER_API_BASE in the request builders', () => {

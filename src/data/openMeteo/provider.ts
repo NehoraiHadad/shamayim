@@ -21,11 +21,14 @@ interface Fetched {
   fetchedAt: number
 }
 
+/** The host a request went to; a same-origin `/v1/...` URL resolves against the page. */
+const hostOf = (url: string) => new URL(url, globalThis.location?.href ?? 'http://localhost').host
+
 async function getJson(url: string, signal?: AbortSignal): Promise<Fetched> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
   const res = await fetch(url, { signal: combined })
-  if (!res.ok) throw new HttpError(res.status, new URL(url).host, await reasonOf(res))
+  if (!res.ok) throw new HttpError(res.status, hostOf(url), await reasonOf(res))
   return { body: await res.json(), fetchedAt: fetchedAtOf(res.headers) }
 }
 
