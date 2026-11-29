@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { decodePng } from '../src/png'
 import { AREA_HEIGHT, AREA_WIDTH, BOX_CELLS, boxAt, cutBox, maskGrid, offsetKm, topGrid, topMetres } from '../src/sky'
-import { pairMotion, skyMotion } from '../src/skyMotion'
+import { agreementMotion, skyMotion } from '../src/skyMotion'
 import { fixture } from './fixtures'
 
 const SHADMOT = { lat: 32.348, lon: 35.53 }
@@ -114,15 +114,14 @@ describe('motion', () => {
       const x = k % n, y = Math.floor(k / n)
       return (x - 20 - ox) ** 2 + ((y - 30 - oy) ** 2) / 4 < 64 ? 'l' : '.'
     }).join('')
-    const pair = pairMotion(blob(0, 0), blob(3, -2), 15)!
-    expect(pair.dx * 15).toBeCloseTo(3, 0)
-    expect(pair.dy * 15).toBeCloseTo(-2, 0)
-    const motion = skyMotion([blob(6, -4), blob(3, -2), blob(0, 0)])!
-    // 3 cells east and 2 north in 15 min at 2.5 km a cell: 30 km/h east, 20 km/h north.
-    expect(motion.vx).toBeCloseTo(30, -1)
-    expect(motion.vy).toBeCloseTo(20, -1)
-    expect(motion.pairs).toBe(2)
-    expect(motion.agreeKmh).toBeLessThan(5)
+    const pair = agreementMotion(blob(0, 0), blob(3, -2), 15)!
+    expect(pair.dx * 15).toBe(3)
+    expect(pair.dy * 15).toBe(-2)
+    // 6 cells east and 4 north in 30 min at 2.5 km a cell: 30 km/h east, 20 km/h north.
+    expect(skyMotion([blob(6, -4), blob(3, -2), blob(0, 0)])).toMatchObject({ vx: 30, vy: 20, minutes: 30 })
+    // Without the slot in between, the one pair there is.
+    expect(skyMotion([blob(3, -2), null, null])).toBeNull()
+    expect(skyMotion([blob(3, -2), blob(0, 0), null])).toMatchObject({ vx: 30, vy: 20, minutes: 15 })
   })
 
   it('gives no motion with too little cloud, or a missing slot in between', () => {
@@ -135,9 +134,9 @@ describe('motion', () => {
 
   /**
    * That afternoon MTG IR (1 km, 10 min) showed cloud moving east at about 30 km/h, and the models' wind at cloud
-   * height was 37–41 km/h from 250–270°. The 4–5 km binary mask, 15 minutes apart, mostly holds still: the big low
-   * and mid decks barely change between slots and outweigh the high cloud that did move east. The replay decides
-   * what this measure is worth; here it only has to be measured, and slow.
+   * height was 37–41 km/h from 250–270°. The 4–5 km binary mask mostly holds still: the big decks barely change. The
+   * agreement shift finds one cell east in 30 minutes (5 km/h), as the replay found for this case (4 km/h); over its 35
+   * dates it still beat the still map by day (research/verification/README.md, "Observed cloud map by direction").
    */
   it('measures the 29 Nov 2026 cloud at Shadmot Mehola, mostly holding still', async () => {
     const box = boxAt(SHADMOT.lat, SHADMOT.lon)!
@@ -145,7 +144,7 @@ describe('motion', () => {
       const { mask, tops } = await slot(t)
       return cutBox(box, mask, tops)
     }))
-    expect(skyMotion(boxes)).toEqual({ vx: 2.6, vy: -0.5, cells: 1352, pairs: 2, agreeKmh: 1.5 })
+    expect(skyMotion(boxes)).toEqual({ vx: 5, vy: 0, cells: 1352, minutes: 30 })
   })
 
   /**

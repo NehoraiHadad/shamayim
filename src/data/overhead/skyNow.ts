@@ -15,10 +15,8 @@ export interface SkyMotion {
   vy: number
   /** Cloudy cells it rests on. */
   cells: number
-  /** 15-minute pairs it comes from (1 or 2). */
-  pairs: number
-  /** How far apart the two pairs' vectors are, km/h; null with one pair. */
-  agreeKmh: number | null
+  /** Minutes between the two slots compared (30, or 15 when the one in between is missing). */
+  minutes: number
 }
 
 /** Cloud by layer of one slot's box (row-major, north row first). `unknown`: cloud whose top was not read. */
@@ -92,8 +90,8 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.is
 
 function motionOf(raw: unknown): SkyMotion | null {
   const m = raw as Partial<Record<keyof SkyMotion, unknown>> | null
-  if (!m || !isNumber(m.vx) || !isNumber(m.vy) || !isNumber(m.cells) || !isNumber(m.pairs)) return null
-  return { vx: m.vx, vy: m.vy, cells: m.cells, pairs: m.pairs, agreeKmh: isNumber(m.agreeKmh) ? m.agreeKmh : null }
+  if (!m || !isNumber(m.vx) || !isNumber(m.vy) || !isNumber(m.cells) || !isNumber(m.minutes)) return null
+  return { vx: m.vx, vy: m.vy, cells: m.cells, minutes: m.minutes }
 }
 
 /** Parses `/v1/sky-now`'s answer; null for any other shape. */

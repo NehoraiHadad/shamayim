@@ -30,10 +30,10 @@ describe('parseSkyNow', () => {
       { time: '2026-11-29T14:30:00Z', cells: newest },
       { time: '2026-11-29T14:15:00Z', cells: box('.'), tops: false },
       { time: '2026-11-29T14:00:00Z', cells: null },
-    ], { vx: 2.6, vy: -0.5, cells: 1352, pairs: 2, agreeKmh: 1.5 }))!
+    ], { vx: 5, vy: 0, cells: 1352, minutes: 30 }))!
     expect(got.slot).toBe(Date.parse('2026-11-29T14:30:00Z'))
     expect(got.offsetKm).toEqual({ east: -0.9, north: 0.28 })
-    expect(got.motion).toEqual({ vx: 2.6, vy: -0.5, cells: 1352, pairs: 2, agreeKmh: 1.5 })
+    expect(got.motion).toEqual({ vx: 5, vy: 0, cells: 1352, minutes: 30 })
     const [now, before, oldest] = got.slots
     expect(now.reading!.cover).toBe(50)
     expect(now.reading!.mask).toHaveLength(SAMPLE_PX * SAMPLE_PX)

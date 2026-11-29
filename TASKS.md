@@ -17,11 +17,17 @@ north, and the app drew a uniform 56 % with "drizzle".
   - [x] Client: `skyNowUrl`, `src/data/overhead/skyNow.ts` parses the answer into the app's `MaskReading` (middle 30 km
         cover, 60 km mask) and per-layer grids. The app still reads its own mask
   - [ ] IR night low-cloud test (3.9 − 10.8 µm)
-  - [ ] Waiting for the replay: whether and how the motion is used, then the client switch to `/v1/sky-now`
+  - [x] Motion by the replay's method: the shift that makes cloud and clear agree best, oldest slot to newest
+        (`agreementMotion`); measured speed, the app takes 0.75 of it by day and holds the map still at night and in low sun
+  - [ ] Client switch to `/v1/sky-now` (with the scene work)
   - Found 29 Nov (slots 14:00–15:15 UTC): the motion of the 4–5 km mask came out at 1–8 km/h, while MTG IR had shown
     ~30 km/h east; the big low and mid decks hold still between slots and outweigh the cloud that moves. For the
     replay. A slot's cloud-top image can come out before or after its mask
-- [ ] Replay on the EUMETView archive: placement by sector against model, today's method and a still map (decides what ships)
+- [x] Replay on the EUMETView archive (`research/verification/verify_sky_map.py`, README "Observed cloud map by
+      direction"; 35 dates, development/holdout by date). The map beats one number spread over the sky at every lead
+      to 120 min (day, sectors at +30: 20.3 vs 26.8 pp). Motion: the agreement shift ×0.75 by day; still at night and
+      in low sun. Trust: moved map whole to 105 min, gone by 360. Not scored: the models' map and wind (Open-Meteo
+      quota refused)
 - [ ] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour
 - [ ] The models' map for the day ahead: a ring of points around the place, hand-over from the observed map
 - [ ] Scene: `coverAt` in the field, dome-weighted covers for light/stars/mist, scrub, the 29 Nov still

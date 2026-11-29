@@ -91,7 +91,7 @@ describe('skyNow', () => {
     expect(body.slots[0].cells).toMatch(/l/)
     expect(body.slots[0].cells).toMatch(/m/)
     expect(body.slots[0].cells).toMatch(/h/)
-    expect(body.motion).toEqual({ vx: 2.6, vy: -0.5, cells: 1352, pairs: 2, agreeKmh: 1.5 })
+    expect(body.motion).toEqual({ vx: 5, vy: 0, cells: 1352, minutes: 30 })
     expect(Math.abs(body.offsetKm.east)).toBeLessThan(1.1)
     // 14:45 was not out yet (an XML exception); then each product of each slot once.
     expect(t.asked().sort()).toEqual(['clm 14:00', 'clm 14:15', 'clm 14:30', 'clm 14:45', 'cth 14:00', 'cth 14:15', 'cth 14:30'])
@@ -129,7 +129,7 @@ describe('skyNow', () => {
     const body = await (await t.call()).json() as SkyNow
     expect(body.slot).toBe('2026-11-29T14:15:00Z')
     expect(body.slots[2].cells).toBeNull() // 13:45 was not recorded
-    expect(body.motion?.pairs).toBe(1)
+    expect(body.motion?.minutes).toBe(15)
   })
 
   it('falls back to the slot before when EUMETView fails, and marks the answer stale', async () => {
@@ -154,7 +154,8 @@ describe('skyNow', () => {
     expect(body.slots.map((s) => s.tops)).toEqual([false, false, false])
     expect(body.slots[0].cells).toMatch(/^[.c]+$/)
     expect(body.slots[1].cells).toBeNull()
-    expect(body.motion).toBeNull()
+    // The slot in between is unknown: the motion spans the 30 minutes from the oldest to the newest.
+    expect(body.motion?.minutes).toBe(30)
   })
 
   it('shares one request among concurrent callers', async () => {
