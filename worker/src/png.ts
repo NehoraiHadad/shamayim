@@ -30,7 +30,7 @@ const paeth = (a: number, b: number, c: number) => {
   return pa <= pb && pa <= pc ? a : pb <= pc ? b : c
 }
 
-/** Undoes the row filters in place; returns the raw rows without their filter bytes. */
+/** Undoes the row filters; returns the raw rows without their filter bytes. One loop per filter type, for speed. */
 function unfilter(data: Uint8Array, height: number, stride: number, bpp: number): Uint8Array {
   if (data.length < height * (stride + 1)) throw new PngError('PNG image data is short')
   const out = new Uint8Array(height * stride)
@@ -39,19 +39,34 @@ function unfilter(data: Uint8Array, height: number, stride: number, bpp: number)
     const src = y * (stride + 1) + 1
     const row = y * stride
     const up = row - stride
-    for (let i = 0; i < stride; i++) {
-      const x = data[src + i]
-      const a = i >= bpp ? out[row + i - bpp] : 0
-      const b = y > 0 ? out[up + i] : 0
-      const c = y > 0 && i >= bpp ? out[up + i - bpp] : 0
-      switch (type) {
-        case 0: out[row + i] = x; break
-        case 1: out[row + i] = x + a; break
-        case 2: out[row + i] = x + b; break
-        case 3: out[row + i] = x + ((a + b) >> 1); break
-        case 4: out[row + i] = x + paeth(a, b, c); break
-        default: throw new PngError(`PNG row filter ${type} is unknown`)
-      }
+    const first = y === 0
+    switch (type) {
+      case 0:
+        out.set(data.subarray(src, src + stride), row)
+        break
+      case 1:
+        for (let i = 0; i < stride; i++) out[row + i] = data[src + i] + (i >= bpp ? out[row + i - bpp] : 0)
+        break
+      case 2:
+        if (first) out.set(data.subarray(src, src + stride), row)
+        else for (let i = 0; i < stride; i++) out[row + i] = data[src + i] + out[up + i]
+        break
+      case 3:
+        for (let i = 0; i < stride; i++) {
+          const a = i >= bpp ? out[row + i - bpp] : 0
+          out[row + i] = data[src + i] + ((a + (first ? 0 : out[up + i])) >> 1)
+        }
+        break
+      case 4:
+        for (let i = 0; i < stride; i++) {
+          const a = i >= bpp ? out[row + i - bpp] : 0
+          const b = first ? 0 : out[up + i]
+          const c = first || i < bpp ? 0 : out[up + i - bpp]
+          out[row + i] = data[src + i] + paeth(a, b, c)
+        }
+        break
+      default:
+        throw new PngError(`PNG row filter ${type} is unknown`)
     }
   }
   return out
@@ -93,6 +108,8 @@ export async function decodePng(bytes: Uint8Array): Promise<Decoded> {
   const stride = Math.ceil((width * channels * depth) / 8)
   const raw = unfilter(await inflate(joined), height, stride, Math.max(1, (channels * depth) / 8))
 
+  // RGBA at 8 bits is already what is wanted.
+  if (colour === 6 && depth === 8) return { width, height, rgba: raw }
   const rgba = new Uint8Array(width * height * 4)
   const sample = (row: number, x: number) => {
     if (depth === 8) return raw[row + x]
