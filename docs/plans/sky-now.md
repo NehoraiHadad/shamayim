@@ -134,6 +134,26 @@ the 24 h, the scene takes the models' cover **by place**, not one number:
 - **Calibrating the models' map:** before trust has faded, measure how far the models' map is off from the satellite
   (a band forecast too far south, say). Carry that shift or bias on, decaying with lead. Keep it only if the replay
   shows it beats the plain models' map.
+- **Built (29 Nov 2026, branch `sky-ahead`), behind `ASK_SKY_AHEAD = false` in `request.ts`:**
+  - Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`). The place is snapped to a 0.1°
+    grid point, so nearby users share one answer. One multi-location call asks for that point and 8 directions at 10,
+    25 and 50 km (25 points), hourly total, low, mid and high cover of both models, 2 days, in the app's time zone.
+    The answer is compact: the hours, and per model and layer a row a point. The models are blended in the app, where
+    the cloud weights live. Cached like the forecast (Cache API and memory, coalesced), fresh 1 h, stale-if-error 12 h,
+    served only in the satellite area. Cost: 25 Open-Meteo calls a refresh, at most 600 a day per grid cell in use.
+  - `domain/modelsMap.ts`: **spatial differences only.** `cover(x, y) = clamp(appCover + w · (ring(x, y) −
+    ring(place)))` with w = 1: the two models blended as for cloud (0.4/0.6), hours linear, points bilinear in radius
+    and bearing round the grid point, the 50 km ring held beyond it. The place keeps the app's corrected cover (fit,
+    IMS blend and the rest); the ring only moves cloud to where the models put it.
+  - Hand-over: `skyAt` takes the models' map on the observed map's nodes and blends node by node,
+    `w · observed + (1 − w) · models' map`, the night cap measured against it. Once the observed map has faded, or with
+    no observation, the models' map stands alone for every hour it covers: `airInput` (scene, scrub) and
+    `withObservedCloud` (card, strip) plug it in at the same seam, so the dome-weighted covers and the field follow.
+  - Dev: `?skyAhead=1` in a dev build asks for it; `scene.html?ahead=band-north|flat` feeds a synthetic ring.
+  - Waits: the replay `research/verification/verify_models_map.py` (models' map vs the uniform model cover against
+    the mask, sector × ring and dome MAE, leads 1–24 h, holdout by date) needs Open-Meteo's previous-runs archive,
+    refused for the quota on 29 Nov. The flag goes on only if the models' map wins there, with w from it; the Worker
+    must be deployed first. The calibration above is not built.
 
 ### C. Text, card and labels
 
@@ -201,7 +221,8 @@ and the radar for recent hours.
 2. **Replay:** step E1 and E3 on the archive, written up in `research/verification/README.md`. Decision point: what
    ships, with which constants.
 3. **Rain now and the drizzle fix** (D), with E3's numbers.
-4. **The models' map** (B2): ring of points through the Worker, hand-over from the observed map.
+4. **The models' map** (B2): ring of points through the Worker, hand-over from the observed map. *Built 29 Nov 2026
+   behind `ASK_SKY_AHEAD = false`*; waits for its replay (`verify_models_map.py`), then the flag.
 5. **Scene:** `coverAt` in the field, dome-weighted covers for the scalar consumers, cache keys, scrub, the 29 Nov
    still. *Done 29 Nov 2026* (`domain/observedSky.ts`, `world/field/coverGrid.ts`; what is left is in `TASKS.md`).
 6. **Card and labels** (C). *Done 29 Nov 2026*: now and the trusted hours read the dome-weighted total.
