@@ -1,0 +1,117 @@
+{
+ "l0": {
+  "all": {
+   "chosen_on_2026": 0.2,
+   "test_mae_chosen": 17.43,
+   "test_mae_app_0.4": 16.83,
+   "test_n": 12152,
+   "test_best_possible": 0.4
+  },
+  "day": {
+   "chosen_on_2026": 0.3,
+   "test_mae_chosen": 18.12,
+   "test_mae_app_0.4": 17.8,
+   "test_n": 9723,
+   "test_best_possible": 0.5
+  },
+  "night": {
+   "chosen_on_2026": 0.0,
+   "test_mae_chosen": 12.52,
+   "test_mae_app_0.4": 12.98,
+   "test_n": 2429,
+   "test_best_possible": 0.1
+  }
+ },
+ "l1": {
+  "all": {
+   "chosen_on_2026": 0.1,
+   "test_mae_chosen": 18.35,
+   "test_mae_app_0.4": 17.71,
+   "test_n": 12152,
+   "test_best_possible": 0.3
+  },
+  "day": {
+   "chosen_on_2026": 0.2,
+   "test_mae_chosen": 19.05,
+   "test_mae_app_0.4": 18.55,
+   "test_n": 9723,
+   "test_best_possible": 0.4
+  },
+  "night": {
+   "chosen_on_2026": 0.0,
+   "test_mae_chosen": 12.88,
+   "test_mae_app_0.4": 14.36,
+   "test_n": 2429,
+   "test_best_possible": 0.0
+  }
+ },
+ "l2": {
+  "all": {
+   "chosen_on_2026": 0.1,
+   "test_mae_chosen": 18.77,
+   "test_mae_app_0.4": 18.02,
+   "test_n": 12117,
+   "test_best_possible": 0.4
+  },
+  "day": {
+   "chosen_on_2026": 0.2,
+   "test_mae_chosen": 19.46,
+   "test_mae_app_0.4": 18.86,
+   "test_n": 9695,
+   "test_best_possible": 0.4
+  },
+  "night": {
+   "chosen_on_2026": 0.0,
+   "test_mae_chosen": 13.15,
+   "test_mae_app_0.4": 14.64,
+   "test_n": 2422,
+   "test_best_possible": 0.0
+  }
+ },
+ "l4": {
+  "all": {
+   "chosen_on_2026": 0.2,
+   "test_mae_chosen": 19.69,
+   "test_mae_app_0.4": 19.55,
+   "test_n": 12082,
+   "test_best_possible": 0.3
+  },
+  "day": {
+   "chosen_on_2026": 0.3,
+   "test_mae_chosen": 20.55,
+   "test_mae_app_0.4": 20.4,
+   "test_n": 9667,
+   "test_best_possible": 0.4
+  },
+  "night": {
+   "chosen_on_2026": 0.0,
+   "test_mae_chosen": 14.04,
+   "test_mae_app_0.4": 16.14,
+   "test_n": 2415,
+   "test_best_possible": 0.0
+  }
+ },
+ "l6": {
+  "all": {
+   "chosen_on_2026": 0.2,
+   "test_mae_chosen": 22.25,
+   "test_mae_app_0.4": 22.38,
+   "test_n": 12047,
+   "test_best_possible": 0.3
+  },
+  "day": {
+   "chosen_on_2026": 0.3,
+   "test_mae_chosen": 23.25,
+   "test_mae_app_0.4": 23.21,
+   "test_n": 9639,
+   "test_best_possible": 0.4
+  },
+  "night": {
+   "chosen_on_2026": 0.0,
+   "test_mae_chosen": 16.22,
+   "test_mae_app_0.4": 19.05,
+   "test_n": 2408,
+   "test_best_possible": 0.0
+  }
+ }
+}

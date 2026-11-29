@@ -2,6 +2,7 @@ import { blendDirection, blendNumber, blendWeatherCode, CLOUD_ICON_WEIGHT, iconW
 import { bracketAt } from '../../domain/bracket'
 import { skyCodeForCover } from '../../domain/conditions'
 import { applyCloudAdjustment, cloudAdjustment, cloudCalibrationWeight } from '../../domain/correction/cloud'
+import { hourlyRainChance } from '../../domain/correction/rain'
 import { hourlyTemperatureAdd, temperatureIconWeight } from '../../domain/correction/temperature'
 import { correctGust, correctHumidity, humidityIconWeight } from '../../domain/correction/windHumidity'
 import { minutesBetweenLocal } from '../../domain/minutes'
@@ -107,6 +108,9 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
       temperature: roundTemperature(blendedTemp + hourlyTemperatureAdd(stamp, now, utcOffsetSeconds)),
       modelTemperature: roundTemperature(modelTemperatures[index] ?? blendedTemp),
       precipProb: probabilities[index],
+      // Calibrated against IMS gauges, so only inside Israel (the same region as the cloud calibration).
+      rainChance: probabilities[index] === null ? null
+        : calibrateClouds ? hourlyRainChance(probabilities[index], stamp) : probabilities[index],
       precipitation: rain[index] ?? 0,
       weatherCode: skyCodeForCover(code, cloud),
       cloudCover: cloud,

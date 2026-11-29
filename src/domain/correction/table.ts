@@ -45,6 +45,11 @@ function wallMinutes(stamp: string): number {
   return Date.UTC(y, m - 1, d, hh, mm) / 60000
 }
 
+/** Season-centre weights for a local "YYYY-MM-DDTHH:MM" (winter, spring, summer, autumn), as the tables read them. */
+export function seasonWeightsAt(stamp: string): [number, number, number, number] {
+  return seasonWeights(dayOfYear(stamp))
+}
+
 function dayOfYear(stamp: string): number {
   const [y, m, d] = stamp.slice(0, 10).split('-').map(Number)
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 864e5) + 1

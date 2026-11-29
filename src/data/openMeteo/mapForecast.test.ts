@@ -37,6 +37,17 @@ describe('mapForecast', () => {
     expect(f.days[1].sunrise).toBe('2026-11-17T06:08')
     expect(f.hours).toHaveLength(192)
   })
+  it('shows the gauge-calibrated hourly chance of rain in Israel and keeps the blended chance for window decisions', () => {
+    const series = (value: number) => live.hourly.time.map(() => value)
+    const raw = { ...live, hourly: { ...live.hourly,
+      precipitation_probability_icon_seamless: series(90), precipitation_probability_ecmwf_ifs025: series(90) } }
+    const inIsrael = mapForecast(raw).hours[30]
+    expect(inIsrael.precipProb).toBe(90)
+    expect(inIsrael.rainChance).toBeLessThan(90)
+    const elsewhere = mapForecast(raw, { calibrateClouds: false }).hours[30]
+    expect(elsewhere.rainChance).toBe(90)
+  })
+
   it('rejects mismatched columns', () => {
     const broken = structuredClone(live) as { daily: { temperature_2m_max_icon_seamless: number[] } }
     broken.daily.temperature_2m_max_icon_seamless.pop()
