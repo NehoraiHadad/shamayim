@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SHADMOT_MEHOLA } from '../config/place'
 import { airUrl, forecastUrl } from './openMeteo/request'
-import { fetchedAtOf, imsUrl, liveUrl, normalsUrl, styleVoteUrl, weatherUrl } from './weatherApi'
+import { fetchedAtOf, imsUrl, liveUrl, normalsUrl, skyNowUrl, styleVoteUrl, weatherUrl } from './weatherApi'
 
 const q = new URLSearchParams({ latitude: '1', longitude: '2' })
 
@@ -30,6 +30,8 @@ describe('weatherUrl', () => {
     expect(normalsUrl(q, ' / ')).toBe('/v1/normals?latitude=1&longitude=2')
     expect(liveUrl(q, '/')).toBe('/v1/live?latitude=1&longitude=2')
     expect(imsUrl(q, '/')).toBe('/v1/ims?latitude=1&longitude=2')
+    expect(skyNowUrl(q, '/')).toBe('/v1/sky-now?latitude=1&longitude=2')
+    expect(skyNowUrl(q, '')).toBeNull()
     expect(styleVoteUrl('/')).toBe('/v1/style-vote')
     vi.stubEnv('VITE_WEATHER_API_BASE', '/')
     expect(forecastUrl(SHADMOT_MEHOLA)).toMatch(/^\/v1\/forecast\?latitude=/)
