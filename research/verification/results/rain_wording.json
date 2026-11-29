@@ -1,0 +1,885 @@
+{
+ "split": "2025-11-01",
+ "windows": {
+  "training": 87025,
+  "test": 63697
+ },
+ "rained_pct": {
+  "training": 5.8,
+  "test": 11.4
+ },
+ "candidates": {
+  "raw chance, 30 / 55 (the text today)": {
+   "training": {
+    "nothing": {
+     "windows": 80960,
+     "rained_pct": 1.7,
+     "mean_chance": 1.7
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 3158,
+     "rained_pct": 43.5,
+     "mean_chance": 40.5
+    },
+    "צפוי גשם": {
+     "windows": 2907,
+     "rained_pct": 78.8,
+     "mean_chance": 78.4
+    },
+    "any phrase": {
+     "hits": 3665,
+     "false_alarms": 2400,
+     "misses": 1400,
+     "ets": 0.466
+    },
+    "meaning_error": 0.0
+   },
+   "test": {
+    "nothing": {
+     "windows": 54011,
+     "rained_pct": 1.9,
+     "mean_chance": 2.6
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 3943,
+     "rained_pct": 35.3,
+     "mean_chance": 40.7
+    },
+    "צפוי גשם": {
+     "windows": 5743,
+     "rained_pct": 83.7,
+     "mean_chance": 83.1
+    },
+    "any phrase": {
+     "hits": 6196,
+     "false_alarms": 3490,
+     "misses": 1040,
+     "ets": 0.529
+    },
+    "meaning_error": 0.0
+   }
+  },
+  "calibrated chance, 30 / 55": {
+   "training": {
+    "nothing": {
+     "windows": 83706,
+     "rained_pct": 2.9,
+     "mean_chance": 1.4
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 2283,
+     "rained_pct": 70.7,
+     "mean_chance": 40.5
+    },
+    "צפוי גשם": {
+     "windows": 1036,
+     "rained_pct": 96.3,
+     "mean_chance": 69.4
+    },
+    "any phrase": {
+     "hits": 2613,
+     "false_alarms": 706,
+     "misses": 2452,
+     "ets": 0.434
+    },
+    "meaning_error": 15.7
+   },
+   "test": {
+    "nothing": {
+     "windows": 57363,
+     "rained_pct": 3.6,
+     "mean_chance": 2.3
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 3655,
+     "rained_pct": 71.7,
+     "mean_chance": 41.5
+    },
+    "צפוי גשם": {
+     "windows": 2679,
+     "rained_pct": 95.3,
+     "mean_chance": 70.2
+    },
+    "any phrase": {
+     "hits": 5174,
+     "false_alarms": 1160,
+     "misses": 2062,
+     "ets": 0.58
+    },
+    "meaning_error": 16.7
+   }
+  },
+  "raw chance, 35 / 45 (chosen)": {
+   "training": {
+    "nothing": {
+     "windows": 81792,
+     "rained_pct": 2.0,
+     "mean_chance": 2.0
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 1453,
+     "rained_pct": 44.8,
+     "mean_chance": 39.5
+    },
+    "צפוי גשם": {
+     "windows": 3780,
+     "rained_pct": 72.9,
+     "mean_chance": 71.8
+    },
+    "any phrase": {
+     "hits": 3407,
+     "false_alarms": 1826,
+     "misses": 1658,
+     "ets": 0.471
+    },
+    "meaning_error": 0.0
+   },
+   "test": {
+    "nothing": {
+     "windows": 55061,
+     "rained_pct": 2.3,
+     "mean_chance": 3.2
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 1769,
+     "rained_pct": 33.7,
+     "mean_chance": 39.7
+    },
+    "צפוי גשם": {
+     "windows": 6867,
+     "rained_pct": 78.2,
+     "mean_chance": 77.7
+    },
+    "any phrase": {
+     "hits": 5964,
+     "false_alarms": 2672,
+     "misses": 1272,
+     "ets": 0.558
+    },
+    "meaning_error": 0.0
+   }
+  },
+  "calibrated chance, 15 / 25 (chosen)": {
+   "training": {
+    "nothing": {
+     "windows": 81448,
+     "rained_pct": 1.8,
+     "mean_chance": 0.8
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 1646,
+     "rained_pct": 39.3,
+     "mean_chance": 19.5
+    },
+    "צפוי גשם": {
+     "windows": 3931,
+     "rained_pct": 74.9,
+     "mean_chance": 46.1
+    },
+    "any phrase": {
+     "hits": 3591,
+     "false_alarms": 1986,
+     "misses": 1474,
+     "ets": 0.486
+    },
+    "meaning_error": 0.0
+   },
+   "test": {
+    "nothing": {
+     "windows": 54479,
+     "rained_pct": 2.0,
+     "mean_chance": 1.3
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 2197,
+     "rained_pct": 30.2,
+     "mean_chance": 19.5
+    },
+    "צפוי גשם": {
+     "windows": 7021,
+     "rained_pct": 78.2,
+     "mean_chance": 51.1
+    },
+    "any phrase": {
+     "hits": 6151,
+     "false_alarms": 3067,
+     "misses": 1085,
+     "ets": 0.551
+    },
+    "meaning_error": 0.0
+   }
+  }
+ },
+ "by_season_test": {
+  "winter": {
+   "raw chance, 30 / 55 (the text today)": {
+    "nothing": {
+     "windows": 10678,
+     "rained_pct": 5.0,
+     "mean_chance": 4.5
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 1443,
+     "rained_pct": 45.4,
+     "mean_chance": 40.5
+    },
+    "צפוי גשם": {
+     "windows": 2617,
+     "rained_pct": 90.9,
+     "mean_chance": 85.1
+    },
+    "any phrase": {
+     "hits": 3034,
+     "false_alarms": 1026,
+     "misses": 536,
+     "ets": 0.568
+    }
+   },
+   "calibrated chance, 30 / 55": {
+    "nothing": {
+     "windows": 11561,
+     "rained_pct": 7.7,
+     "mean_chance": 4.9
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 1648,
+     "rained_pct": 72.6,
+     "mean_chance": 42.4
+    },
+    "צפוי גשם": {
+     "windows": 1529,
+     "rained_pct": 96.9,
+     "mean_chance": 71.4
+    },
+    "any phrase": {
+     "hits": 2678,
+     "false_alarms": 499,
+     "misses": 892,
+     "ets": 0.578
+    }
+   },
+   "raw chance, 35 / 45 (chosen)": {
+    "nothing": {
+     "windows": 11105,
+     "rained_pct": 6.1,
+     "mean_chance": 5.6
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 598,
+     "rained_pct": 45.8,
+     "mean_chance": 39.7
+    },
+    "צפוי גשם": {
+     "windows": 3035,
+     "rained_pct": 86.2,
+     "mean_chance": 80.3
+    },
+    "any phrase": {
+     "hits": 2891,
+     "false_alarms": 742,
+     "misses": 679,
+     "ets": 0.586
+    }
+   },
+   "calibrated chance, 15 / 25 (chosen)": {
+    "nothing": {
+     "windows": 10400,
+     "rained_pct": 4.6,
+     "mean_chance": 3.0
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 863,
+     "rained_pct": 31.4,
+     "mean_chance": 19.1
+    },
+    "צפוי גשם": {
+     "windows": 3475,
+     "rained_pct": 81.3,
+     "mean_chance": 53.9
+    },
+    "any phrase": {
+     "hits": 3095,
+     "false_alarms": 1243,
+     "misses": 475,
+     "ets": 0.543
+    }
+   }
+  },
+  "spring": {
+   "raw chance, 30 / 55 (the text today)": {
+    "nothing": {
+     "windows": 11602,
+     "rained_pct": 2.1,
+     "mean_chance": 3.5
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 1413,
+     "rained_pct": 29.2,
+     "mean_chance": 41.4
+    },
+    "צפוי גשם": {
+     "windows": 2033,
+     "rained_pct": 77.6,
+     "mean_chance": 81.1
+    },
+    "any phrase": {
+     "hits": 1990,
+     "false_alarms": 1456,
+     "misses": 241,
+     "ets": 0.466
+    }
+   },
+   "calibrated chance, 30 / 55": {
+    "nothing": {
+     "windows": 13054,
+     "rained_pct": 4.9,
+     "mean_chance": 3.1
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 1054,
+     "rained_pct": 69.0,
+     "mean_chance": 38.9
+    },
+    "צפוי גשם": {
+     "windows": 940,
+     "rained_pct": 92.3,
+     "mean_chance": 69.6
+    },
+    "any phrase": {
+     "hits": 1595,
+     "false_alarms": 399,
+     "misses": 636,
+     "ets": 0.557
+    }
+   },
+   "raw chance, 35 / 45 (chosen)": {
+    "nothing": {
+     "windows": 11913,
+     "rained_pct": 2.4,
+     "mean_chance": 4.3
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 646,
+     "rained_pct": 26.0,
+     "mean_chance": 39.6
+    },
+    "צפוי גשם": {
+     "windows": 2489,
+     "rained_pct": 71.6,
+     "mean_chance": 75.4
+    },
+    "any phrase": {
+     "hits": 1949,
+     "false_alarms": 1186,
+     "misses": 282,
+     "ets": 0.503
+    }
+   },
+   "calibrated chance, 15 / 25 (chosen)": {
+    "nothing": {
+     "windows": 12089,
+     "rained_pct": 2.6,
+     "mean_chance": 1.6
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 710,
+     "rained_pct": 30.4,
+     "mean_chance": 20.4
+    },
+    "צפוי גשם": {
+     "windows": 2249,
+     "rained_pct": 75.8,
+     "mean_chance": 50.4
+    },
+    "any phrase": {
+     "hits": 1920,
+     "false_alarms": 1039,
+     "misses": 311,
+     "ets": 0.523
+    }
+   }
+  },
+  "summer": {
+   "raw chance, 30 / 55 (the text today)": {
+    "nothing": {
+     "windows": 14924,
+     "rained_pct": 0.1,
+     "mean_chance": 0.9
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 117,
+     "rained_pct": 3.4,
+     "mean_chance": 37.0
+    },
+    "צפוי גשם": {
+     "windows": 6,
+     "rained_pct": 66.7,
+     "mean_chance": 62.5
+    },
+    "any phrase": {
+     "hits": 8,
+     "false_alarms": 115,
+     "misses": 19,
+     "ets": 0.055
+    }
+   },
+   "calibrated chance, 30 / 55": {
+    "nothing": {
+     "windows": 15047,
+     "rained_pct": 0.2,
+     "mean_chance": 0.2
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 0,
+     "rained_pct": null,
+     "mean_chance": null
+    },
+    "צפוי גשם": {
+     "windows": 0,
+     "rained_pct": null,
+     "mean_chance": null
+    },
+    "any phrase": {
+     "hits": 0,
+     "false_alarms": 0,
+     "misses": 27,
+     "ets": 0.0
+    }
+   },
+   "raw chance, 35 / 45 (chosen)": {
+    "nothing": {
+     "windows": 14978,
+     "rained_pct": 0.1,
+     "mean_chance": 1.0
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 49,
+     "rained_pct": 2.0,
+     "mean_chance": 38.4
+    },
+    "צפוי גשם": {
+     "windows": 20,
+     "rained_pct": 30.0,
+     "mean_chance": 53.8
+    },
+    "any phrase": {
+     "hits": 7,
+     "false_alarms": 62,
+     "misses": 20,
+     "ets": 0.077
+    }
+   },
+   "calibrated chance, 15 / 25 (chosen)": {
+    "nothing": {
+     "windows": 15038,
+     "rained_pct": 0.2,
+     "mean_chance": 0.2
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 9,
+     "rained_pct": 44.4,
+     "mean_chance": 16.4
+    },
+    "צפוי גשם": {
+     "windows": 0,
+     "rained_pct": null,
+     "mean_chance": null
+    },
+    "any phrase": {
+     "hits": 4,
+     "false_alarms": 5,
+     "misses": 23,
+     "ets": 0.125
+    }
+   }
+  },
+  "autumn": {
+   "raw chance, 30 / 55 (the text today)": {
+    "nothing": {
+     "windows": 16807,
+     "rained_pct": 1.5,
+     "mean_chance": 2.2
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 970,
+     "rained_pct": 32.9,
+     "mean_chance": 40.3
+    },
+    "צפוי גשם": {
+     "windows": 1087,
+     "rained_pct": 77.7,
+     "mean_chance": 82.1
+    },
+    "any phrase": {
+     "hits": 1164,
+     "false_alarms": 893,
+     "misses": 244,
+     "ets": 0.471
+    }
+   },
+   "calibrated chance, 30 / 55": {
+    "nothing": {
+     "windows": 17701,
+     "rained_pct": 2.9,
+     "mean_chance": 2.0
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 953,
+     "rained_pct": 73.0,
+     "mean_chance": 42.9
+    },
+    "צפוי גשם": {
+     "windows": 210,
+     "rained_pct": 97.6,
+     "mean_chance": 64.1
+    },
+    "any phrase": {
+     "hits": 901,
+     "false_alarms": 262,
+     "misses": 507,
+     "ets": 0.514
+    }
+   },
+   "raw chance, 35 / 45 (chosen)": {
+    "nothing": {
+     "windows": 17065,
+     "rained_pct": 1.7,
+     "mean_chance": 2.7
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 476,
+     "rained_pct": 32.4,
+     "mean_chance": 39.8
+    },
+    "צפוי גשם": {
+     "windows": 1323,
+     "rained_pct": 72.8,
+     "mean_chance": 76.4
+    },
+    "any phrase": {
+     "hits": 1117,
+     "false_alarms": 682,
+     "misses": 291,
+     "ets": 0.502
+    }
+   },
+   "calibrated chance, 15 / 25 (chosen)": {
+    "nothing": {
+     "windows": 16952,
+     "rained_pct": 1.6,
+     "mean_chance": 1.1
+    },
+    "ייתכן גשם מקומי": {
+     "windows": 615,
+     "rained_pct": 28.0,
+     "mean_chance": 18.9
+    },
+    "צפוי גשם": {
+     "windows": 1297,
+     "rained_pct": 74.0,
+     "mean_chance": 44.8
+    },
+    "any phrase": {
+     "hits": 1132,
+     "false_alarms": 780,
+     "misses": 276,
+     "ets": 0.484
+    }
+   }
+  }
+ },
+ "significant": {
+  "training": {
+   "raw >= 60 % and forecast >= 5 mm": {
+    "said": 540,
+    "came_true_pct": 40.4,
+    "hits": 218,
+    "false_alarms": 322,
+    "misses": 290,
+    "caught_pct": 42.9
+   },
+   "raw >= 60 % and forecast >= 7 mm": {
+    "said": 301,
+    "came_true_pct": 48.5,
+    "hits": 146,
+    "false_alarms": 155,
+    "misses": 362,
+    "caught_pct": 28.7
+   },
+   "raw >= 60 % and forecast >= 10 mm": {
+    "said": 135,
+    "came_true_pct": 67.4,
+    "hits": 91,
+    "false_alarms": 44,
+    "misses": 417,
+    "caught_pct": 17.9
+   },
+   "raw >= 70 % and forecast >= 5 mm": {
+    "said": 525,
+    "came_true_pct": 40.0,
+    "hits": 210,
+    "false_alarms": 315,
+    "misses": 298,
+    "caught_pct": 41.3
+   },
+   "raw >= 70 % and forecast >= 7 mm": {
+    "said": 297,
+    "came_true_pct": 48.5,
+    "hits": 144,
+    "false_alarms": 153,
+    "misses": 364,
+    "caught_pct": 28.3
+   },
+   "raw >= 70 % and forecast >= 10 mm": {
+    "said": 134,
+    "came_true_pct": 67.9,
+    "hits": 91,
+    "false_alarms": 43,
+    "misses": 417,
+    "caught_pct": 17.9
+   },
+   "raw >= 80 % and forecast >= 5 mm": {
+    "said": 492,
+    "came_true_pct": 40.0,
+    "hits": 197,
+    "false_alarms": 295,
+    "misses": 311,
+    "caught_pct": 38.8
+   },
+   "raw >= 80 % and forecast >= 7 mm": {
+    "said": 290,
+    "came_true_pct": 47.9,
+    "hits": 139,
+    "false_alarms": 151,
+    "misses": 369,
+    "caught_pct": 27.4
+   },
+   "raw >= 80 % and forecast >= 10 mm": {
+    "said": 130,
+    "came_true_pct": 67.7,
+    "hits": 88,
+    "false_alarms": 42,
+    "misses": 420,
+    "caught_pct": 17.3
+   },
+   "chance >= 60 % and forecast >= 5 mm": {
+    "said": 386,
+    "came_true_pct": 40.9,
+    "hits": 158,
+    "false_alarms": 228,
+    "misses": 350,
+    "caught_pct": 31.1
+   },
+   "chance >= 60 % and forecast >= 7 mm": {
+    "said": 251,
+    "came_true_pct": 48.6,
+    "hits": 122,
+    "false_alarms": 129,
+    "misses": 386,
+    "caught_pct": 24.0
+   },
+   "chance >= 60 % and forecast >= 10 mm": {
+    "said": 117,
+    "came_true_pct": 69.2,
+    "hits": 81,
+    "false_alarms": 36,
+    "misses": 427,
+    "caught_pct": 15.9
+   },
+   "chance >= 70 % and forecast >= 5 mm": {
+    "said": 287,
+    "came_true_pct": 39.7,
+    "hits": 114,
+    "false_alarms": 173,
+    "misses": 394,
+    "caught_pct": 22.4
+   },
+   "chance >= 70 % and forecast >= 7 mm": {
+    "said": 202,
+    "came_true_pct": 47.5,
+    "hits": 96,
+    "false_alarms": 106,
+    "misses": 412,
+    "caught_pct": 18.9
+   },
+   "chance >= 70 % and forecast >= 10 mm": {
+    "said": 97,
+    "came_true_pct": 66.0,
+    "hits": 64,
+    "false_alarms": 33,
+    "misses": 444,
+    "caught_pct": 12.6
+   },
+   "chance >= 80 % and forecast >= 5 mm": {
+    "said": 181,
+    "came_true_pct": 38.1,
+    "hits": 69,
+    "false_alarms": 112,
+    "misses": 439,
+    "caught_pct": 13.6
+   },
+   "chance >= 80 % and forecast >= 7 mm": {
+    "said": 132,
+    "came_true_pct": 45.5,
+    "hits": 60,
+    "false_alarms": 72,
+    "misses": 448,
+    "caught_pct": 11.8
+   },
+   "chance >= 80 % and forecast >= 10 mm": {
+    "said": 64,
+    "came_true_pct": 59.4,
+    "hits": 38,
+    "false_alarms": 26,
+    "misses": 470,
+    "caught_pct": 7.5
+   }
+  },
+  "test": {
+   "raw >= 60 % and forecast >= 5 mm": {
+    "said": 1887,
+    "came_true_pct": 40.4,
+    "hits": 762,
+    "false_alarms": 1125,
+    "misses": 400,
+    "caught_pct": 65.6
+   },
+   "raw >= 60 % and forecast >= 7 mm": {
+    "said": 1294,
+    "came_true_pct": 46.7,
+    "hits": 604,
+    "false_alarms": 690,
+    "misses": 558,
+    "caught_pct": 52.0
+   },
+   "raw >= 60 % and forecast >= 10 mm": {
+    "said": 784,
+    "came_true_pct": 55.7,
+    "hits": 437,
+    "false_alarms": 347,
+    "misses": 725,
+    "caught_pct": 37.6
+   },
+   "raw >= 70 % and forecast >= 5 mm": {
+    "said": 1842,
+    "came_true_pct": 41.2,
+    "hits": 759,
+    "false_alarms": 1083,
+    "misses": 403,
+    "caught_pct": 65.3
+   },
+   "raw >= 70 % and forecast >= 7 mm": {
+    "said": 1278,
+    "came_true_pct": 47.3,
+    "hits": 604,
+    "false_alarms": 674,
+    "misses": 558,
+    "caught_pct": 52.0
+   },
+   "raw >= 70 % and forecast >= 10 mm": {
+    "said": 780,
+    "came_true_pct": 56.0,
+    "hits": 437,
+    "false_alarms": 343,
+    "misses": 725,
+    "caught_pct": 37.6
+   },
+   "raw >= 80 % and forecast >= 5 mm": {
+    "said": 1742,
+    "came_true_pct": 43.3,
+    "hits": 754,
+    "false_alarms": 988,
+    "misses": 408,
+    "caught_pct": 64.9
+   },
+   "raw >= 80 % and forecast >= 7 mm": {
+    "said": 1242,
+    "came_true_pct": 48.5,
+    "hits": 602,
+    "false_alarms": 640,
+    "misses": 560,
+    "caught_pct": 51.8
+   },
+   "raw >= 80 % and forecast >= 10 mm": {
+    "said": 776,
+    "came_true_pct": 56.2,
+    "hits": 436,
+    "false_alarms": 340,
+    "misses": 726,
+    "caught_pct": 37.5
+   },
+   "chance >= 60 % and forecast >= 5 mm": {
+    "said": 1375,
+    "came_true_pct": 47.7,
+    "hits": 656,
+    "false_alarms": 719,
+    "misses": 506,
+    "caught_pct": 56.5
+   },
+   "chance >= 60 % and forecast >= 7 mm": {
+    "said": 1074,
+    "came_true_pct": 51.7,
+    "hits": 555,
+    "false_alarms": 519,
+    "misses": 607,
+    "caught_pct": 47.8
+   },
+   "chance >= 60 % and forecast >= 10 mm": {
+    "said": 734,
+    "came_true_pct": 57.2,
+    "hits": 420,
+    "false_alarms": 314,
+    "misses": 742,
+    "caught_pct": 36.1
+   },
+   "chance >= 70 % and forecast >= 5 mm": {
+    "said": 1000,
+    "came_true_pct": 54.0,
+    "hits": 540,
+    "false_alarms": 460,
+    "misses": 622,
+    "caught_pct": 46.5
+   },
+   "chance >= 70 % and forecast >= 7 mm": {
+    "said": 836,
+    "came_true_pct": 56.5,
+    "hits": 472,
+    "false_alarms": 364,
+    "misses": 690,
+    "caught_pct": 40.6
+   },
+   "chance >= 70 % and forecast >= 10 mm": {
+    "said": 618,
+    "came_true_pct": 60.4,
+    "hits": 373,
+    "false_alarms": 245,
+    "misses": 789,
+    "caught_pct": 32.1
+   },
+   "chance >= 80 % and forecast >= 5 mm": {
+    "said": 506,
+    "came_true_pct": 55.9,
+    "hits": 283,
+    "false_alarms": 223,
+    "misses": 879,
+    "caught_pct": 24.4
+   },
+   "chance >= 80 % and forecast >= 7 mm": {
+    "said": 453,
+    "came_true_pct": 56.5,
+    "hits": 256,
+    "false_alarms": 197,
+    "misses": 906,
+    "caught_pct": 22.0
+   },
+   "chance >= 80 % and forecast >= 10 mm": {
+    "said": 362,
+    "came_true_pct": 58.6,
+    "hits": 212,
+    "false_alarms": 150,
+    "misses": 950,
+    "caught_pct": 18.2
+   }
+  }
+ }
+}
