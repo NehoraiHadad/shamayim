@@ -16,11 +16,14 @@ describe('wrangler.toml', () => {
     }
   })
 
-  it('keeps the custom domains top-level, above the first table (TOML would file them under it)', () => {
+  it('keeps the custom domains of the app and the API top-level, above the first table (TOML would file them under it)', () => {
     const routes = config.search(/^routes = /m)
     expect(routes).toBeGreaterThan(0)
     expect(routes).toBeLessThan(config.search(/^\[/m))
-    expect(valueOf('routes')).toContain('"shamayim-api.nehoraihadad.com"')
+    const block = config.slice(routes, config.indexOf('\n]', routes))
+    for (const host of ['shamayim.nehoraihadad.com', 'sky.nehoraihadad.com', 'shamayim-api.nehoraihadad.com']) {
+      expect(block).toContain(`{ pattern = "${host}", custom_domain = true }`)
+    }
   })
 
   it('serves the Vite build as a single-page app', () => {

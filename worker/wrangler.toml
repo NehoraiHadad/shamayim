@@ -6,9 +6,14 @@ main = "src/index.ts"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
-# Custom domain on a zone in this Cloudflare account: the Cache API only works on a custom domain or route, not on
+# Custom domains on a zone in this Cloudflare account (the app's domains, and shamayim-api for installed copies from
+# before 2026-11-29): the Cache API only works on a custom domain or route, not on
 # *.workers.dev (there the Worker still coalesces and keeps a per-isolate memory cache).
-routes = [{ pattern = "shamayim-api.nehoraihadad.com", custom_domain = true }]
+routes = [
+  { pattern = "shamayim.nehoraihadad.com", custom_domain = true },
+  { pattern = "sky.nehoraihadad.com", custom_domain = true },
+  { pattern = "shamayim-api.nehoraihadad.com", custom_domain = true },
+]
 
 # The app (the Vite build in ../dist, run `npm run build` at the repository root first) is served from this Worker.
 # Files are served without running the Worker; other paths get index.html. Only the API paths run the Worker first.
