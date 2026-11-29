@@ -1,12 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../test/sceneWorld'
+import { loadPlaces, placeBuilders, stubPublicFetch, worldInput, type LoadedPlace } from '../test/sceneWorld'
 import { BELOW_SEA_PLACES, SCENE_PLACES } from '../test/scenePlaces'
 import { addMinutes } from '../domain/time'
 import { sceneModel } from '../scene/model'
 import { landTopOf } from '../scene/model/life'
 import { rayStrengths } from '../scene/model/rays'
 import { skyGeom } from '../scene/model/sky'
-import { buildWorld } from './world'
 import { DISC_PX, EDGE_SOFT } from './livingLight'
 
 /*
@@ -15,6 +14,8 @@ import { DISC_PX, EDGE_SOFT } from './livingLight'
  * disc sinks behind the drawn land as the light goes, at every place.
  */
 
+// One builder per place, as the app's (sharedBuild.test.ts: the same worlds as a fresh build).
+const buildWorld = placeBuilders()
 const BOX = { width: 375, skyHeight: 428, landTop: 300, landHeight: 128, dpr: 1 }
 let places: Map<string, LoadedPlace>
 beforeAll(async () => {

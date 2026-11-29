@@ -40,8 +40,24 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
       - run: npm run build
+
+  # The unit suite in three shards side by side (vitest --shard splits the files; every file runs in exactly one shard).
+  test:
+    name: test (${{ matrix.shard }}/3)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --shard=${{ matrix.shard }}/3
 
   worker:
     runs-on: ubuntu-latest
@@ -71,7 +87,6 @@ jobs:
       - run: npm ci
       - id: browser
         run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
-      - run: npm run test:land-light
       - name: Built app still
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: |
@@ -90,6 +105,25 @@ jobs:
           name: stills-${{ github.sha }}
           path: ci-stills/
           retention-days: 14
+
+  # The land, building and sky-base light checks (`npm run test:land-light`) in a browser, beside the stills (they took
+  # most of that job's time), one job per check.
+  land-light:
+    name: land-light (${{ matrix.check }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [landLighting, buildingLight, skyBase]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node --experimental-strip-types e2e/${{ matrix.check }}.mjs
 
   # Both styles against a base commit, byte for byte in one browser (only when a run asks for it). Red on a difference.
   identity:
@@ -130,9 +164,18 @@ jobs:
           retention-days: 14
 
   # The scene's perf budgets, on a quiet machine; reported, never blocking (shared runners are noisy).
+  # One job per hand, side by side: the real one (style '') and the drawn one, which must not cost more than the real
+  # one (until the styles' vote decides).
+  # Not on a push to a work branch (claude/**): there it held every run's end; it runs on main, on pull requests and by hand.
   perf:
+    name: perf (${{ matrix.style || 'real' }})
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        style: ['', 'drawn']
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -142,14 +185,12 @@ jobs:
       - run: npm ci
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - name: Perf
-        run: npm run test:perf 2>&1 | tee perf.log
-      # The drawn hand must not cost more than the real one (until the styles' vote decides).
-      - name: Perf, drawn hand
-        if: always()
-        run: npm run test:perf -- --style=drawn 2>&1 | tee perf-drawn.log
+        env:
+          STYLE: ${{ matrix.style }}
+        run: npm run test:perf -- ${STYLE:+--style=$STYLE} 2>&1 | tee perf${STYLE:+-$STYLE}.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: perf-${{ github.sha }}
+          name: perf-${{ matrix.style || 'real' }}-${{ github.sha }}
           path: perf*.log
           retention-days: 14

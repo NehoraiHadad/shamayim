@@ -1,15 +1,18 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
+import { loadPlaces, placeBuilders, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import type { AirInput } from '../../atmo/airTypes'
 import { addMinutes } from '../../domain/time'
 import { SCENE_PLACES } from '../../test/scenePlaces'
 import type { LocalTime } from '../../domain/types'
-import { buildWorld, makeWorldBuilder } from '../../world/world'
+import { makeWorldBuilder } from '../../world/world'
 import { trackAt } from './anim'
 import { sceneModel } from './index'
 import { inFrontOf } from './life'
 import { skyGeom } from './sky'
 import type { LayerDesc, LayerOf, SceneBox } from './types'
+
+// One builder per place, as the app's (sharedBuild.test.ts: the same worlds as a fresh build).
+const buildWorld = placeBuilders()
 
 const BOX: SceneBox = { width: 375, skyHeight: 428, landTop: 300, landHeight: 128, dpr: 1 }
 const CLEAR: Partial<AirInput> = { cloudCover: 0, thickCloud: 0, precipitation: 0, weatherCode: 0 }

@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { LocalTime } from '../../domain/types'
-import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
+import { loadPlaces, placeBuilders, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import { SCENE_PLACES } from '../../test/scenePlaces'
 import { apparentAltitude } from '../../world/skyProjection'
 import type { WorldInput, WorldState } from '../../world/types'
-import { buildWorld } from '../../world/world'
 import { paintBodies, paintStars } from '../paint/shared/sky/bodies'
 import { paintFlash } from '../paint/shared/sky/flash'
 import { HAND, type Ctx2D, type PaintEnv } from '../paint/shared/base/hand'
@@ -15,6 +14,9 @@ import { bodyLayers, MOON_MAGNIFICATION, moonDisc, sunDisc } from './bodies'
 import { brightLimbAngle } from '../../world/moonShape'
 import { skyGeom } from './sky'
 import type { LayerDesc, LayerOf, SceneBox, SceneModel } from './types'
+
+// One builder per place, as the app's (sharedBuild.test.ts: the same worlds as a fresh build).
+const buildWorld = placeBuilders()
 
 /**
  * Stage C6 (docs/design/CANVAS-SCENE-PLAN.md §4): the sky, structurally. One world state: the discs where the world

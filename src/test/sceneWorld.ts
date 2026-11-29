@@ -21,7 +21,8 @@ import { loadLandCover, type LandCover } from '../data/land/landData'
 import { rollForward } from '../domain/now'
 import type { Forecast, LocalTime } from '../domain/types'
 import { withVisibleSun } from '../world/visibleSun'
-import type { WorldInput } from '../world/types'
+import type { WorldInput, WorldState } from '../world/types'
+import { makeWorldBuilder } from '../world/world'
 import layersFixture from './fixtures/forecast-layers-2026-11-17.json'
 import { SCENE_PLACES } from './scenePlaces'
 
@@ -67,10 +68,53 @@ function fixtureFor(now: LocalTime): unknown {
   return real ? JSON.parse(fs.readFileSync(path.join(dir, real), 'utf8')) : layersFixture
 }
 
+/** A value frozen through: a shared fixture no test or world may change. */
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value)
+    for (const v of Object.values(value)) deepFreeze(v)
+  }
+  return value
+}
+
+/**
+ * The place's forecast for a day with its visible sunrise and sunset (the sun over the place's own ridge), before it is
+ * rolled to `now`: the same for every `now` of the day (`rollForward` changes the current hour only, `withVisibleSun` the
+ * days only), so it is made once per place and day (the ridge search is ~40 ms) and frozen, as it is shared.
+ */
+const baseForecasts = new WeakMap<LoadedPlace, Map<string, Forecast>>()
+function baseForecast(loaded: LoadedPlace, now: LocalTime): Forecast {
+  let byDay = baseForecasts.get(loaded)
+  if (!byDay) baseForecasts.set(loaded, byDay = new Map())
+  const day = now.slice(0, 10)
+  let base = byDay.get(day)
+  if (!base) {
+    const { place, terrain } = loaded
+    const mapped: Forecast = { ...mapForecast(fixtureFor(now)), placeId: place.id, air: null, nowcast: null, normals: null,
+      fetchedAt: 0, source: 'fixture', models: [] }
+    byDay.set(day, base = deepFreeze(withVisibleSun(mapped, terrain, place)))
+  }
+  return base
+}
+
 export function worldInput(loaded: LoadedPlace, now: LocalTime, selected: LocalTime | null = null): WorldInput {
   const { place, terrain, landmarks, seatCandidates, cropAreas, city, far, waterMask, bounds, cover } = loaded
-  const base: Forecast = { ...mapForecast(fixtureFor(now)), placeId: place.id, air: null, nowcast: null, normals: null,
-    fetchedAt: 0, source: 'fixture', models: [] }
-  return { place, forecast: withVisibleSun(rollForward(base, now), terrain, place), now, selected, terrain, landmarks,
+  return { place, forecast: rollForward(baseForecast(loaded, now), now), now, selected, terrain, landmarks,
     seatCandidates, cropAreas, city, far, waterMask, bounds, cover }
+}
+
+/**
+ * A world builder per place, as the app holds one per scene: tests that only read worlds share the place's static parts
+ * (terrain, place, land) instead of rebuilding them for every hour and weather. `sharedBuild.test.ts` proves the worlds
+ * it builds are the fresh `buildWorld`'s.
+ */
+export function placeBuilders(): (input: WorldInput) => WorldState {
+  const builders = new Map<string, (input: WorldInput) => WorldState>()
+  return (input) => {
+    // The land known or not (loading, offline) apart, so a suite that alternates them keeps each one's parts.
+    const key = `${input.place.id}:${input.terrain.status ?? 'ready'}`
+    let build = builders.get(key)
+    if (!build) builders.set(key, build = makeWorldBuilder())
+    return build(input)
+  }
 }
