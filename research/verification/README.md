@@ -519,3 +519,23 @@ shows the calibrated number per hour in Israel (`src/domain/correction/rain.ts`,
 (umbrella, "rain possible") keep the maximum of the uncalibrated hours: as a chance for the whole window it was already
 fair (daily skill 0.65), and the per-hour chances would understate it. Open-Meteo keeps the probability for the latest
 run only, so this is verified for today; later days use the same map unverified.
+
+## The monthly scorecard on the forecast log
+
+`scorecard.py` rebuilds past forecasts from Open-Meteo's archive, which keeps no history of the chance of rain and only
+some leads of the other variables. `scorecard_log.py` scores what the app actually showed: the forecasts the Worker logs
+every 6 hours (`worker/src/forecastLog.ts`), at today, tomorrow and the day after, against IMS stations within 3 km of a
+logged point (about 34 stations). The app's numbers are computed by the app's own code (`scorecard_log_app.ts`), so the
+replay cannot drift from it. Each month is compared with the held-out scorecard at the same lead and season, and a
+variable whose error grew by more than 15 % is flagged. The IMS city forecasts and INCA are scored at the same hours, as
+candidates for the blend.
+
+It runs monthly in the private data repository (`.github/workflows/monthly-scorecard.yml` there): it copies the log out
+of Workers KV, keeps it for good, fetches the month's IMS hours, scores and commits the results, and fails the run when
+there is an alarm. By hand:
+
+    research/verification/fetch_forecast_log.sh                       # needs wrangler login
+    python3 research/verification/scorecard_log.py --list-stations      # then ims_fetch.py / ims_hourly.py --stations ...
+    python3 research/verification/scorecard_log.py --month 2026-12 --obs research/verification/data/processed/ims_hourly
+
+`forecast_log_local.ts` writes one entry the way the Worker does, into a local file, for testing.
