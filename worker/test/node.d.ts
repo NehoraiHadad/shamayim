@@ -1,0 +1,10 @@
+/** The one Node API the tests use, to read recorded fixtures; the Worker's own types do not include Node's. */
+declare module 'node:fs' {
+  export function readFileSync(path: URL | string): Uint8Array
+  export function writeFileSync(path: URL | string, data: string): void
+}
+
+/** Vitest runs the tests as ES modules under Node, where `import.meta.url` is the test file's URL. */
+interface ImportMeta {
+  readonly url: string
+}
