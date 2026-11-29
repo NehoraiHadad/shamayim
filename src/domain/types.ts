@@ -51,6 +51,11 @@ export interface HourPoint {
    */
   rainChance?: number | null
   precipitation: number
+  /**
+   * The IMS forecasts' share in this hour's temperature, humidity and wind (domain/correction/imsBlend.ts), 0–1 each;
+   * absent where nothing was blended (outside Israel, beyond the day after, far from every IMS point, older answers).
+   */
+  imsShare?: { temperature: number; humidity: number; wind: number }
   weatherCode: number
   cloudCover: number
   /** Low and mid cloud together, 0–100; null when not known. */
@@ -141,6 +146,8 @@ export interface Forecast {
   previous?: { forecast: Forecast; receivedAt: number }
   source: string
   models: string[]
+  /** The IMS city forecasts and INCA were blended into some hours (the footer then credits them). */
+  imsBlend?: boolean
 }
 
 /** mm in the 15 minutes ending at time (local wall clock). */

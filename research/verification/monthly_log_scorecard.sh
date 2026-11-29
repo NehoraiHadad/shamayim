@@ -28,4 +28,7 @@ for m in "${months[@]}"; do
   echo "$out"
   grep -q "alarms: \[" <<<"$out" && alarm=3
 done
+# The IMS blend's weights, re-estimated on the whole log (chosen on the first half of the issue days, scored on the
+# second): the shipped ones (src/domain/correction/imsBlend.ts IMS_SHARE) move only when this agrees for a month.
+python3 ims_blend_weight.py "$data/forecast_log" > "$data/scorecard_log/ims_weights.txt" || true
 exit $alarm

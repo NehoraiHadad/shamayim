@@ -1,7 +1,9 @@
 import type { Place } from '../../config/place'
 import type { Forecast } from '../../domain/types'
 import { HttpError } from '../fetchFailure'
+import { applyImsBlend } from '../../domain/correction/imsBlend'
 import { applyLive } from '../../domain/correction/live'
+import { fetchIms } from '../imsForecast'
 import { fetchLive } from '../live'
 import { fetchNormals, normalsFor } from '../normals'
 import { isInIsrael } from '../region/israelRegion'
@@ -52,19 +54,24 @@ async function getJsonRetry(url: string, signal?: AbortSignal): Promise<Fetched>
 export const openMeteoIcon: WeatherProvider = {
   id: 'open-meteo-icon',
   async getForecast(place: Place, signal?: AbortSignal): Promise<Forecast> {
-    const [forecastRes, airRes, normalsRes, liveRes] = await Promise.allSettled([
+    const inIsrael = isInIsrael(place.lat, place.lon)
+    const [forecastRes, airRes, normalsRes, liveRes, imsRes] = await Promise.allSettled([
       getJsonRetry(forecastUrl(place), signal),
       getJson(airUrl(place), signal),
       fetchNormals(place, signal),
       fetchLive(place, signal),
+      inIsrael ? fetchIms(place, signal) : Promise.resolve(null),
     ])
     if (forecastRes.status === 'rejected') throw forecastRes.reason
-    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, {
-      calibrateClouds: isInIsrael(place.lat, place.lon),
-    })
+    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael })
     // The IMS stations' current anomaly around the place, on "now" and the next hours (domain/correction/live).
     const live = liveRes.status === 'fulfilled' ? liveRes.value : null
-    const mapped = { ...base, ...applyLive(base.current, base.hours, live, utcOffsetSeconds) }
+    const corrected = { ...base, ...applyLive(base.current, base.hours, live, utcOffsetSeconds) }
+    // Then the IMS city forecasts and INCA near the place, today to the day after (domain/correction/imsBlend).
+    const ims = applyImsBlend(corrected.hours, corrected.days, imsRes.status === 'fulfilled' ? imsRes.value : null, {
+      now: base.current.time, utcOffsetSeconds, elevation: Number.isFinite(base.elevation) ? base.elevation : null,
+    })
+    const mapped = { ...corrected, hours: ims.hours, days: ims.days }
     let air = null
     if (airRes.status === 'fulfilled') {
       try {
@@ -82,6 +89,7 @@ export const openMeteoIcon: WeatherProvider = {
       fetchedAt: forecastRes.value.fetchedAt,
       source: 'Open-Meteo · DWD ICON + ECMWF',
       models: ['icon_seamless', 'ecmwf_ifs025'],
+      ...(ims.used ? { imsBlend: true } : {}),
     }
   },
 }

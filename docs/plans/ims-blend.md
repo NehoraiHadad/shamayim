@@ -1,6 +1,10 @@
 # Plan: blend the IMS forecasts into the app
 
-Status 2026-11-29: decided; step 1 (offline measurements) done. The owner asked for it ("do what you think is right"). Work on branch
+Status 2026-11-29: built (steps 1–4 below), on branch `claude/brave-ritchie-pdqqq2`, not yet merged or deployed. The
+Worker needs a deploy for `/v1/ims`; until then the app finds no endpoint and shows its own blend. On the log, with the
+shipped shares at stations within 3 km of an IMS point ("+ IMS" in the scorecard): temperature today 1.15 → 1.09 °C,
+the day after 1.42 → 1.32; humidity 6.19 → 5.92 %; wind 4.36 → 3.79 km/h. In-sample (one week), so a first sign only.
+Open: the city file's times are read as Israel civil time (with summer time); check that in the first summer week. The owner asked for it ("do what you think is right"). Work on branch
 `claude/brave-ritchie-pdqqq2` (shamayim and shamayim-data). No PR without the owner asking.
 
 ## Why
@@ -110,9 +114,9 @@ let the monthly scorecard move them.
    - the distance and height tapers;
    - INCA against the city forecast where both exist;
    - blend before or after the live anomaly.
-2. Worker endpoint and its tests.
-3. App fetch, blend and credit, with their tests.
-4. Scorecard variant and weight report.
+2. Done. Worker endpoint and its tests (`worker/src/imsForecast.ts`).
+3. Done. App fetch, blend and credit, with their tests (`src/data/imsForecast.ts`, `src/domain/correction/imsBlend.ts`).
+4. Done. Scorecard variant (`scorecard_log_ims.ts`) and weight report (`ims_weights.txt` from the monthly run).
 5. Commit and push. Tell the owner, in Hebrew, what changes for users. PR only if asked.
 
 ## State of things elsewhere (2026-11-29)

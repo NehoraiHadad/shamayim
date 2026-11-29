@@ -530,7 +530,8 @@ replay cannot drift from it. Each month is compared with the held-out scorecard 
 variable whose error grew by more than 15 % is flagged. The IMS city forecasts and INCA are scored at the same hours, as
 candidates for the blend.
 
-It runs monthly in the private data repository (`.github/workflows/monthly-scorecard.yml` there): it copies the log out
+It runs monthly in a scheduled Claude Code session (`monthly_log_scorecard.sh`; the workflow in the private data
+repository, `.github/workflows/monthly-scorecard.yml`, is manual only, since its Actions minutes need billing): it copies the log out
 of Workers KV, keeps it for good, fetches the month's IMS hours, scores and commits the results, and fails the run when
 there is an alarm. By hand:
 
@@ -539,3 +540,16 @@ there is an alarm. By hand:
     python3 research/verification/scorecard_log.py --month 2026-12 --obs research/verification/data/processed/ims_hourly
 
 `forecast_log_local.ts` writes one entry the way the Worker does, into a local file, for testing.
+
+### The IMS blend
+
+Since the log showed the IMS forecasts beating the app near their points, the app blends them in
+(`src/domain/correction/imsBlend.ts`, plan in `docs/plans/ims-blend.md`). The scorecard has a column "+ IMS": the app's
+numbers with the blend as shipped (`scorecard_log_ims.ts`). The measurements behind its choices:
+
+- `ims_blend_weight.py`: the best share per variable, source and lead (chosen on the first half of the issue days,
+  scored on the second). The monthly run writes it to `scorecard_log/ims_weights.txt` in the data repository.
+- `ims_blend_choices.py` → `results/ims_blend_choices.md`: the distance and height tapers, INCA with the city forecast,
+  and the order with the live correction.
+- `ims_point_heights.py` writes `worker/src/imsHeights.ts`, the IMS points' ground heights for the height cut. Run it
+  again if the IMS adds forecast points.

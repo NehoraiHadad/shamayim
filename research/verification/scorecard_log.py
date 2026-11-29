@@ -166,6 +166,75 @@ def app_values(df):
     return df
 
 
+IMS_NEAR_KM = 12  # worker/src/imsForecast.ts NEAR_KM
+
+
+def ims_points(entry, near_of):
+    """The IMS points of one entry as the Worker's /v1/ims gives them (UTC epoch ms steps, wind km/h), for each logged
+    point in near_of (point id -> (lat, lon)): {point id: [ImsPoint within IMS_NEAR_KM, nearest first]}."""
+    pts = []
+    for src, part in (("city", entry.get("cities")), ("inca", entry.get("inca"))):
+        for p in (part or {}).get("points", []):
+            labels = [s[0] for s in p["steps"]]
+            if src == "inca":
+                t = pd.to_datetime([x.replace(" UTC", "") for x in labels], format="%d/%m/%Y %H:%M", errors="coerce")
+                t = t.tz_localize("UTC")
+            else:
+                t = pd.to_datetime(labels, errors="coerce").tz_localize(TZ, ambiguous="NaT", nonexistent="NaT")
+            steps = []
+            for ti, s in zip(t, p["steps"]):
+                if pd.isna(ti):
+                    continue
+                wind = s[3] if src == "city" or s[3] is None else round(s[3] * KMH, 1)
+                steps.append([int(ti.value // 1_000_000), s[1], s[2], wind])
+            pts.append((src, p["id"], p["lat"], p["lon"], steps))
+    out = {}
+    for pid, (lat, lon) in near_of.items():
+        near = []
+        for src, qid, qlat, qlon, steps in pts:
+            d = float(km(lat, lon, qlat, qlon))
+            if d <= IMS_NEAR_KM and steps:
+                near.append({"source": src, "km": round(d, 2), "height": IMS_HEIGHT.get(qid), "steps": steps})
+        out[pid] = sorted(near, key=lambda q: q["km"])
+    return out
+
+
+IMS_HEIGHT: dict = {}
+
+
+def ims_heights(entry):
+    """Ground height of the entry's IMS points, from the same terrain tiles as worker/src/imsHeights.ts."""
+    new = [{"id": p["id"], "lat": p["lat"], "lon": p["lon"]} for part in ("cities", "inca")
+           for p in (entry.get(part) or {}).get("points", []) if p["id"] not in IMS_HEIGHT]
+    if new:
+        z = elevations(pd.DataFrame(new))
+        IMS_HEIGHT.update({r.id: round(float(r.z)) for r in z.itertuples()})
+
+
+def ims_blend_values(df, near):
+    """The app's temperature, humidity and wind with the IMS blend as shipped (scorecard_log_ims.ts).
+    near: {(issued, point id): [ImsPoint]}."""
+    groups = []
+    for (issued, pid), g in df.groupby(["issued", "point"]):
+        pts = near.get((issued, pid)) or []
+        if not pts:
+            continue
+        num = lambda v: None if pd.isna(v) else float(v)  # noqa: E731
+        groups.append({"now": g.now.iat[0], "off": int(g.off.iat[0]), "elevation": IMS_HEIGHT.get(pid), "points": pts,
+                       "hours": [[int(i), r.local, num(r.app_t), num(r.app_rh), num(r.app_ws)] for i, r in zip(g.index, g.itertuples())]})
+    for k in ("ims_t", "ims_rh", "ims_ws"):
+        df[k] = df[{"ims_t": "app_t", "ims_rh": "app_rh", "ims_ws": "app_ws"}[k]]
+    if not groups:
+        return df
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(groups, f)
+    out = json.loads(subprocess.check_output([str(ROOT / "node_modules" / ".bin" / "tsx"), str(HERE / "scorecard_log_ims.ts"),
+                                              f.name], cwd=ROOT))
+    v = pd.DataFrame(out, columns=["row", "ims_t", "ims_rh", "ims_ws"]).set_index("row").astype(float)
+    df.loc[v.index, ["ims_t", "ims_rh", "ims_ws"]] = v.to_numpy()
+    return df
+
+
 def cont(f, o):
     m = ~np.isnan(f) & ~np.isnan(o)
     if not m.any():
@@ -224,6 +293,7 @@ def score_month(df, ims, ref, alarm):
             o = d[col].to_numpy(float) * scale
             short = {"temperature": "t", "humidity": "rh", "wind": "ws", "gust": "gust"}[var]
             s = {"app": cont(d[f"app_{short}"].to_numpy(float), o),
+                 **({"app + IMS blend": cont(d[f"ims_{short}"].to_numpy(float), o)} if f"ims_{short}" in d else {}),
                  "ICON alone": cont(d[f"{short}_icon"].to_numpy(float), o),
                  "ECMWF alone": cont(d[f"{short}_ecmwf"].to_numpy(float), o)}
             r = reference(ref, key, day, season)
@@ -266,12 +336,14 @@ def markdown(month, res):
     else:
         L += ["## Alarms", ""] + ([f"- {a}" for a in res["alarms"]] or ["None: no error grew past the alarm threshold."]) + [""]
     L += ["## What the app showed", "", "Mean absolute error (bias); wind and gusts in km/h. Reference: the same lead and "
-          "season in the held-out scorecard.", "", "| lead | variable | n | app | ICON alone | ECMWF alone | reference |",
-          "|---|---|---:|---:|---:|---:|---:|"]
+          "season in the held-out scorecard. \"+ IMS\": the app with the IMS blend as shipped "
+          "(src/domain/correction/imsBlend.ts); these stations stand within 3 km of an IMS point, where its share is full.",
+          "", "| lead | variable | n | app | + IMS | ICON alone | ECMWF alone | reference |",
+          "|---|---|---:|---:|---:|---:|---:|---:|"]
     for lead, vs in res["app"].items():
         for var, s in vs.items():
             r = s["held-out reference (scorecard.json)"]
-            L.append(f"| {lead} | {var} | {s['app']['n']:,} | {fmt(s['app'])} | {fmt(s['ICON alone'])} | "
+            L.append(f"| {lead} | {var} | {s['app']['n']:,} | {fmt(s['app'])} | {fmt(s.get('app + IMS blend'))} | {fmt(s['ICON alone'])} | "
                      f"{fmt(s['ECMWF alone'])} | {'–' if r is None else r} |")
     L += ["", "## Chance of rain in the hour (> 0.1 mm)", "", "| lead | shown | n | rained | Brier | skill |",
           "|---|---|---:|---:|---:|---:|"]
@@ -322,12 +394,15 @@ def main():
             ids |= {sid for sid, _ in match(pts, st, args.km).values()}
         print(" ".join(str(i) for i in sorted(ids)))
         return
-    model, ims = [], []
+    model, ims, near = [], [], {}
     for e in read_log(files):
         pts = {p["id"]: (p["lat"], p["lon"]) for part in ("cities", "inca") for p in (e.get(part) or {}).get("points", [])}
         m = match(pts, st, args.km)
         model += model_rows(e, m)
         ims += ims_rows(e, m)
+        ims_heights(e)
+        issued = pd.Timestamp(e["at"]).tz_convert("UTC")
+        near.update({(issued, pid): v for pid, v in ims_points(e, {pid: pts[pid] for pid in m}).items()})
     # Two logged points (a city and an INCA station) can share a station: score each issue, hour and station once.
     df = pd.DataFrame(model).drop_duplicates(["issued", "time", "station_id"])
     print(f"{len(files)} entries, {len(df):,} forecast hours at {df.station_id.nunique()} stations")
@@ -338,7 +413,7 @@ def main():
     df = df.merge(obs, on=["time", "station_id"], how="inner")
     if df.empty:
         raise SystemExit("no logged hour has an IMS observation yet: fetch the month's station data first")
-    df = app_values(df)
+    df = ims_blend_values(app_values(df).reset_index(drop=True), near)
     lt = df.time.dt.tz_convert(TZ)
     df["month"] = lt.dt.strftime("%Y-%m")
     df["season"] = lt.dt.month.map(SEASON_OF_MONTH)
