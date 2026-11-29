@@ -5,6 +5,7 @@
 import { checkOrigin, corsHeaders, parseOrigins, preflight } from './cors'
 import { COMETS_CRON, COMETS_PATH, cometsResponse, refreshComets } from './comets'
 import { writeForecastLog } from './forecastLog'
+import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
 import { liveFor, refreshLive, type LiveRun } from './live'
 import { plain } from './plain'
 import { cacheKey, proxy } from './proxy'
@@ -41,17 +42,50 @@ export function clearLiveMemo(): void {
 
 /** `/v1/live?latitude=…&longitude=…`: the network's current forecast anomaly around a place (see live.ts). */
 async function live(url: URL, env: Env): Promise<Response> {
+  const place = placeOf(url)
+  if (!place) return plain(400, 'latitude and longitude are required')
+  const now = Date.now()
+  const answer = liveFor(await liveRun(env, now), place.lat, place.lon, now)
+  return new Response(JSON.stringify(answer), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
+  })
+}
+
+/** The latest IMS forecast run, kept per isolate like the live run. */
+let imsMemo: { run: ImsRun | null; readAt: number } | null = null
+
+async function imsRun(env: Env, now: number): Promise<ImsRun | null> {
+  if (!env.LIVE) return null
+  if (imsMemo && now - imsMemo.readAt < LIVE_MEMO_MS) return imsMemo.run
+  const raw = await env.LIVE.get(IMS_KEY)
+  imsMemo = { run: raw ? (JSON.parse(raw) as ImsRun) : null, readAt: now }
+  return imsMemo.run
+}
+
+export function clearImsMemo(): void {
+  imsMemo = null
+}
+
+/** Latitude and longitude from the query, or null when either is missing or out of range. */
+function placeOf(url: URL): { lat: number; lon: number } | null {
   const latText = url.searchParams.get('latitude')
   const lonText = url.searchParams.get('longitude')
   const lat = Number(latText)
   const lon = Number(lonText)
   if (!latText || !lonText || !Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-    return plain(400, 'latitude and longitude are required')
+    return null
   }
+  return { lat, lon }
+}
+
+/** `/v1/ims?latitude=…&longitude=…`: the IMS city and INCA forecasts near a place (see imsForecast.ts). */
+async function ims(url: URL, env: Env): Promise<Response> {
+  const place = placeOf(url)
+  if (!place) return plain(400, 'latitude and longitude are required')
   const now = Date.now()
-  const answer = liveFor(await liveRun(env, now), lat, lon, now)
+  const answer = imsFor(await imsRun(env, now), place.lat, place.lon, now)
   return new Response(JSON.stringify(answer), {
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=900' },
   })
 }
 
@@ -87,6 +121,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   }
   if (url.pathname === TOTALS_PATH) return withHeaders(await voteTotals(env.LIVE, Date.now()), cors)
   if (url.pathname === '/v1/live') return withHeaders(await live(url, env), cors)
+  if (url.pathname === '/v1/ims') return withHeaders(await ims(url, env), cors)
   if (url.pathname === COMETS_PATH) {
     return withHeaders(url.search ? plain(400, 'Comet feed takes no query parameters') : await cometsResponse(env.LIVE, Date.now()), cors)
   }
@@ -110,7 +145,8 @@ export default {
     return handle(request, env, ctx, caches.default)
   },
   /**
-   * wrangler.toml [triggers]: hourly, read the IMS stations and store the live anomalies; every 6 hours, also log the
+   * wrangler.toml [triggers]: hourly, read the IMS stations and store the live anomalies, and keep the IMS forecasts
+   * for `/v1/ims` (imsForecast.ts); every 6 hours, also log the
    * IMS and Open-Meteo forecasts for later verification (forecastLog.ts). Comet evidence is refreshed daily (comets.ts).
    */
   scheduled(event, env, ctx) {
@@ -128,6 +164,8 @@ export default {
       ctx.waitUntil(writeForecastLog(deps).then((key) => console.log(`[log] ${key}`)))
       return
     }
+    // The IMS forecast files are public: refreshed hourly whether or not the live correction can run.
+    ctx.waitUntil(refreshImsForecast(deps).then((run) => console.log(`[ims] ${run?.points.length ?? 0} points`)))
     const token = env.IMS_TOKEN
     if (!token) {
       console.warn('[live] skipped: IMS_TOKEN secret missing')

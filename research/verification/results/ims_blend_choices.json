@@ -1,0 +1,588 @@
+{
+ "info": {
+  "entries": 24,
+  "first": "2026-11-23 12:40:53.303000+00:00",
+  "last": "2026-11-29 06:40:52.696000+00:00",
+  "stations": 32,
+  "weights": {
+   "temperature": 0.3,
+   "wind": 0.4,
+   "humidity": 0.2
+  }
+ },
+ "distance": {
+  "IMS INCA / temperature": [
+   {
+    "bin": "0-3",
+    "n": 9234,
+    "stations": 9,
+    "app": 1.084,
+    "blend": 0.969,
+    "gain": 0.115
+   },
+   {
+    "bin": "7-12",
+    "n": 5130,
+    "stations": 5,
+    "app": 1.169,
+    "blend": 1.338,
+    "gain": -0.169
+   },
+   {
+    "bin": "12-18",
+    "n": 4104,
+    "stations": 4,
+    "app": 1.317,
+    "blend": 1.589,
+    "gain": -0.272
+   },
+   {
+    "bin": "18-25",
+    "n": 12312,
+    "stations": 12,
+    "app": 1.255,
+    "blend": 1.431,
+    "gain": -0.176
+   },
+   {
+    "bin": "25-30",
+    "n": 5130,
+    "stations": 5,
+    "app": 1.369,
+    "blend": 1.557,
+    "gain": -0.187
+   }
+  ],
+  "IMS INCA / humidity": [
+   {
+    "bin": "0-3",
+    "n": 9234,
+    "stations": 9,
+    "app": 6.08,
+    "blend": 6.046,
+    "gain": 0.035
+   },
+   {
+    "bin": "7-12",
+    "n": 5130,
+    "stations": 5,
+    "app": 6.297,
+    "blend": 6.535,
+    "gain": -0.238
+   },
+   {
+    "bin": "12-18",
+    "n": 4104,
+    "stations": 4,
+    "app": 7.039,
+    "blend": 7.234,
+    "gain": -0.195
+   },
+   {
+    "bin": "18-25",
+    "n": 12312,
+    "stations": 12,
+    "app": 7.097,
+    "blend": 7.267,
+    "gain": -0.169
+   },
+   {
+    "bin": "25-30",
+    "n": 5130,
+    "stations": 5,
+    "app": 8.583,
+    "blend": 7.887,
+    "gain": 0.695
+   }
+  ],
+  "IMS INCA / wind": [
+   {
+    "bin": "0-3",
+    "n": 8208,
+    "stations": 8,
+    "app": 4.934,
+    "blend": 4.302,
+    "gain": 0.631
+   },
+   {
+    "bin": "7-12",
+    "n": 4104,
+    "stations": 4,
+    "app": 4.843,
+    "blend": 4.638,
+    "gain": 0.206
+   },
+   {
+    "bin": "12-18",
+    "n": 3078,
+    "stations": 3,
+    "app": 5.08,
+    "blend": 5.107,
+    "gain": -0.027
+   },
+   {
+    "bin": "18-25",
+    "n": 11286,
+    "stations": 11,
+    "app": 5.465,
+    "blend": 5.305,
+    "gain": 0.16
+   },
+   {
+    "bin": "25-30",
+    "n": 5130,
+    "stations": 5,
+    "app": 4.877,
+    "blend": 4.513,
+    "gain": 0.364
+   }
+  ],
+  "IMS city forecast / temperature": [
+   {
+    "bin": "0-3",
+    "n": 6724,
+    "stations": 30,
+    "app": 1.317,
+    "blend": 1.229,
+    "gain": 0.088
+   },
+   {
+    "bin": "3-7",
+    "n": 8528,
+    "stations": 26,
+    "app": 1.275,
+    "blend": 1.275,
+    "gain": 0.001
+   },
+   {
+    "bin": "7-12",
+    "n": 14760,
+    "stations": 25,
+    "app": 1.318,
+    "blend": 1.376,
+    "gain": -0.058
+   },
+   {
+    "bin": "12-18",
+    "n": 23452,
+    "stations": 29,
+    "app": 1.31,
+    "blend": 1.437,
+    "gain": -0.126
+   },
+   {
+    "bin": "18-25",
+    "n": 27552,
+    "stations": 30,
+    "app": 1.348,
+    "blend": 1.432,
+    "gain": -0.084
+   },
+   {
+    "bin": "25-30",
+    "n": 21976,
+    "stations": 27,
+    "app": 1.381,
+    "blend": 1.442,
+    "gain": -0.061
+   }
+  ],
+  "IMS city forecast / humidity": [
+   {
+    "bin": "0-3",
+    "n": 6724,
+    "stations": 30,
+    "app": 7.341,
+    "blend": 6.942,
+    "gain": 0.399
+   },
+   {
+    "bin": "3-7",
+    "n": 8528,
+    "stations": 26,
+    "app": 7.421,
+    "blend": 7.171,
+    "gain": 0.249
+   },
+   {
+    "bin": "7-12",
+    "n": 14760,
+    "stations": 25,
+    "app": 7.175,
+    "blend": 7.111,
+    "gain": 0.064
+   },
+   {
+    "bin": "12-18",
+    "n": 23452,
+    "stations": 29,
+    "app": 7.443,
+    "blend": 7.514,
+    "gain": -0.072
+   },
+   {
+    "bin": "18-25",
+    "n": 27552,
+    "stations": 30,
+    "app": 7.329,
+    "blend": 7.319,
+    "gain": 0.01
+   },
+   {
+    "bin": "25-30",
+    "n": 21976,
+    "stations": 27,
+    "app": 7.416,
+    "blend": 7.4,
+    "gain": 0.016
+   }
+  ],
+  "IMS city forecast / wind": [
+   {
+    "bin": "0-3",
+    "n": 5904,
+    "stations": 26,
+    "app": 4.656,
+    "blend": 4.099,
+    "gain": 0.556
+   },
+   {
+    "bin": "3-7",
+    "n": 7052,
+    "stations": 22,
+    "app": 4.434,
+    "blend": 4.202,
+    "gain": 0.231
+   },
+   {
+    "bin": "7-12",
+    "n": 12464,
+    "stations": 22,
+    "app": 4.952,
+    "blend": 4.815,
+    "gain": 0.137
+   },
+   {
+    "bin": "12-18",
+    "n": 20172,
+    "stations": 25,
+    "app": 4.789,
+    "blend": 4.871,
+    "gain": -0.081
+   },
+   {
+    "bin": "18-25",
+    "n": 23616,
+    "stations": 27,
+    "app": 5.125,
+    "blend": 5.202,
+    "gain": -0.077
+   },
+   {
+    "bin": "25-30",
+    "n": 17712,
+    "stations": 24,
+    "app": 5.023,
+    "blend": 5.079,
+    "gain": -0.056
+   }
+  ]
+ },
+ "height": {
+  "IMS INCA / temperature": [
+   {
+    "bin": "0-50",
+    "n": 9234,
+    "stations": 9,
+    "app": 1.084,
+    "blend": 0.969,
+    "gain": 0.115
+   },
+   {
+    "bin": "50-100",
+    "n": 2052,
+    "stations": 2,
+    "app": 1.326,
+    "blend": 1.252,
+    "gain": 0.074
+   },
+   {
+    "bin": "250-400",
+    "n": 1026,
+    "stations": 1,
+    "app": 0.972,
+    "blend": 1.191,
+    "gain": -0.219
+   },
+   {
+    "bin": "400-2000",
+    "n": 2052,
+    "stations": 2,
+    "app": 1.111,
+    "blend": 1.498,
+    "gain": -0.387
+   }
+  ],
+  "IMS INCA / humidity": [
+   {
+    "bin": "0-50",
+    "n": 9234,
+    "stations": 9,
+    "app": 6.08,
+    "blend": 6.046,
+    "gain": 0.035
+   },
+   {
+    "bin": "50-100",
+    "n": 2052,
+    "stations": 2,
+    "app": 6.194,
+    "blend": 6.564,
+    "gain": -0.369
+   },
+   {
+    "bin": "250-400",
+    "n": 1026,
+    "stations": 1,
+    "app": 4.895,
+    "blend": 4.63,
+    "gain": 0.264
+   },
+   {
+    "bin": "400-2000",
+    "n": 2052,
+    "stations": 2,
+    "app": 7.1,
+    "blend": 7.459,
+    "gain": -0.359
+   }
+  ],
+  "IMS INCA / wind": [
+   {
+    "bin": "0-50",
+    "n": 8208,
+    "stations": 8,
+    "app": 4.934,
+    "blend": 4.302,
+    "gain": 0.631
+   },
+   {
+    "bin": "50-100",
+    "n": 2052,
+    "stations": 2,
+    "app": 2.921,
+    "blend": 3.108,
+    "gain": -0.187
+   },
+   {
+    "bin": "250-400",
+    "n": 1026,
+    "stations": 1,
+    "app": 3.182,
+    "blend": 2.814,
+    "gain": 0.368
+   },
+   {
+    "bin": "400-2000",
+    "n": 1026,
+    "stations": 1,
+    "app": 10.349,
+    "blend": 9.52,
+    "gain": 0.829
+   }
+  ],
+  "IMS city forecast / temperature": [
+   {
+    "bin": "0-50",
+    "n": 12792,
+    "stations": 27,
+    "app": 1.345,
+    "blend": 1.358,
+    "gain": -0.013
+   },
+   {
+    "bin": "50-100",
+    "n": 3936,
+    "stations": 14,
+    "app": 1.274,
+    "blend": 1.249,
+    "gain": 0.025
+   },
+   {
+    "bin": "100-150",
+    "n": 1640,
+    "stations": 7,
+    "app": 1.138,
+    "blend": 1.081,
+    "gain": 0.057
+   },
+   {
+    "bin": "150-250",
+    "n": 4920,
+    "stations": 16,
+    "app": 1.296,
+    "blend": 1.253,
+    "gain": 0.043
+   },
+   {
+    "bin": "250-400",
+    "n": 3116,
+    "stations": 13,
+    "app": 1.297,
+    "blend": 1.294,
+    "gain": 0.003
+   },
+   {
+    "bin": "400-2000",
+    "n": 3608,
+    "stations": 9,
+    "app": 1.297,
+    "blend": 1.439,
+    "gain": -0.142
+   }
+  ],
+  "IMS city forecast / humidity": [
+   {
+    "bin": "0-50",
+    "n": 12792,
+    "stations": 27,
+    "app": 7.08,
+    "blend": 6.865,
+    "gain": 0.215
+   },
+   {
+    "bin": "50-100",
+    "n": 3936,
+    "stations": 14,
+    "app": 6.649,
+    "blend": 6.436,
+    "gain": 0.214
+   },
+   {
+    "bin": "100-150",
+    "n": 1640,
+    "stations": 7,
+    "app": 6.798,
+    "blend": 6.47,
+    "gain": 0.328
+   },
+   {
+    "bin": "150-250",
+    "n": 4920,
+    "stations": 16,
+    "app": 7.972,
+    "blend": 7.854,
+    "gain": 0.119
+   },
+   {
+    "bin": "250-400",
+    "n": 3116,
+    "stations": 13,
+    "app": 7.502,
+    "blend": 7.265,
+    "gain": 0.237
+   },
+   {
+    "bin": "400-2000",
+    "n": 3608,
+    "stations": 9,
+    "app": 7.777,
+    "blend": 7.695,
+    "gain": 0.083
+   }
+  ],
+  "IMS city forecast / wind": [
+   {
+    "bin": "0-50",
+    "n": 9020,
+    "stations": 23,
+    "app": 3.655,
+    "blend": 3.363,
+    "gain": 0.293
+   },
+   {
+    "bin": "50-100",
+    "n": 3444,
+    "stations": 12,
+    "app": 4.005,
+    "blend": 3.692,
+    "gain": 0.313
+   },
+   {
+    "bin": "100-150",
+    "n": 1640,
+    "stations": 7,
+    "app": 4.337,
+    "blend": 4.057,
+    "gain": 0.28
+   },
+   {
+    "bin": "150-250",
+    "n": 4756,
+    "stations": 15,
+    "app": 5.247,
+    "blend": 4.974,
+    "gain": 0.273
+   },
+   {
+    "bin": "250-400",
+    "n": 3116,
+    "stations": 13,
+    "app": 4.211,
+    "blend": 4.168,
+    "gain": 0.043
+   },
+   {
+    "bin": "400-2000",
+    "n": 3444,
+    "stations": 8,
+    "app": 8.282,
+    "blend": 7.985,
+    "gain": 0.296
+   }
+  ]
+ },
+ "inca_vs_city": {
+  "stations": 7,
+  "rows": 1148,
+  "temperature": {
+   "n": 1148,
+   "app": 1.041,
+   "inca": 1.009,
+   "city": 1.091,
+   "mean of both": 0.854,
+   "app+inca": 0.918,
+   "app+city": 0.989,
+   "app+mean": 0.938
+  },
+  "humidity": {
+   "n": 1148,
+   "app": 5.603,
+   "inca": 8.787,
+   "city": 7.117,
+   "mean of both": 6.223,
+   "app+inca": 5.511,
+   "app+city": 5.48,
+   "app+mean": 5.372
+  },
+  "wind": {
+   "n": 984,
+   "app": 4.917,
+   "inca": 3.787,
+   "city": 3.949,
+   "mean of both": 3.551,
+   "app+inca": 4.298,
+   "app+city": 4.287,
+   "app+mean": 4.246
+  }
+ },
+ "live_order": {
+  "n": 3240,
+  "stations": 9,
+  "app": 1.035,
+  "app+live": 0.898,
+  "blend after live": 0.814,
+  "blend before live": 0.813,
+  "blend, no live": 0.901
+ }
+}

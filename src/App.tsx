@@ -194,7 +194,7 @@ export default function App() {
                 <SpecialLine text={special} />
                 <WeekList forecast={forecast} now={now} />
               </Sheet>
-              <Attribution facts={facts} withAir={Boolean(forecast.air)} withOsm={place.usesOsm} withLandmarks={landmarks.usesOsm} withFootprints={footprints} />
+              <Attribution facts={facts} withAir={Boolean(forecast.air)} withIms={Boolean(forecast.imsBlend)} withOsm={place.usesOsm} withLandmarks={landmarks.usesOsm} withFootprints={footprints} />
             </div>
           </div>
         )}

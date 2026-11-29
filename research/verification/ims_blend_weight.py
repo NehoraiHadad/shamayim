@@ -3,7 +3,9 @@
     python3 research/verification/ims_blend_weight.py [log dir]
 
 For each variable, IMS source and lead: the weight w of (1 - w) * app + w * IMS chosen on the first half of the logged
-issue days, scored on the second half, and the weight best on all of it. Needs the log and the IMS hours of its
+issue days, scored on the second half, and the weight best on all of it. The app ships about half the best weights
+(src/domain/correction/imsBlend.ts IMS_SHARE); the monthly run (monthly_log_scorecard.sh) writes this report next to
+the scorecard so they can be moved. Needs the log and the IMS hours of its
 stations (data/processed/ims_hourly/, see monthly_log_scorecard.sh).
 """
 import sys

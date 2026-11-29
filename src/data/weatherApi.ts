@@ -36,6 +36,12 @@ export function liveUrl(query: URLSearchParams, base = import.meta.env.VITE_WEAT
   return root ? `${root}/v1/live?${query}` : null
 }
 
+/** The IMS city forecasts and INCA near a place exist only through the Worker (it reads and keeps the IMS files). */
+export function imsUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
+  const root = rootOf(base)
+  return root ? `${root}/v1/ims?${query}` : null
+}
+
 /** Where a style vote goes; only the Worker keeps them. */
 export function styleVoteUrl(base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)

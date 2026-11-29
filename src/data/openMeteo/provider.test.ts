@@ -57,7 +57,7 @@ describe('openMeteoIcon provider', () => {
     expect(urls.some((u) => u.startsWith('https://w.test/v1/normals?'))).toBe(true)
   })
 
-  it('starts forecast, air, normals and the live anomaly in parallel and retains forecast on their failure', async () => {
+  it('starts forecast, air, normals, the live anomaly and the IMS forecasts in parallel and retains forecast on their failure', async () => {
     vi.stubEnv('VITE_WEATHER_API_BASE', 'https://w.test')
     let release: () => void = () => {}
     const gate = new Promise<void>((resolve) => { release = resolve })
@@ -68,13 +68,15 @@ describe('openMeteoIcon provider', () => {
       return url.includes('/forecast?') ? new Response(JSON.stringify(live)) : new Response('{}', { status: 503 })
     }))
     const pending = openMeteoIcon.getForecast(SHADMOT_MEHOLA)
-    expect(calls).toHaveLength(4)
+    expect(calls).toHaveLength(5)
     expect(calls.some((u) => u.startsWith('https://w.test/v1/live?'))).toBe(true)
+    expect(calls.some((u) => u.startsWith('https://w.test/v1/ims?'))).toBe(true)
     release()
     const f = await pending
     expect(f.normals).toBeNull()
     expect(f.nowcast).toBeNull()
     expect(f.days.length).toBeGreaterThan(0)
+    expect(f.imsBlend).toBeUndefined()
   })
 
   it('attaches normals for forecast dates only', async () => {
