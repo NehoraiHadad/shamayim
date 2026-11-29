@@ -700,6 +700,38 @@ shows the calibrated number per hour in Israel (`src/domain/correction/rain.ts`,
 fair (daily skill 0.65), and the per-hour chances would understate it. Open-Meteo keeps the probability for the latest
 run only, so this is verified for today; later days use the same map unverified.
 
+## Rain codes and the drizzle floor
+
+Two rules keep a trace of drizzle under a mostly clear sky from labelling the hour (`domain/blend.ts`
+`supportedCode`, `cappedDayCode`) or from being drawn (`world/airParts.ts` `rainRate`, the 0.2 mm/h floor only under
+a deck). `rain_rules_score.py <data repo>` replays the hour's word (rain or drizzle) and the scene's rain, before the
+rules and after, against IMS gauges on the held-out year (`--check` first compares the replay with the app's own
+functions, `rain_rules_check.ts`). Results: `results/rain_rules.md`.
+
+Today (l0), gauge ≥ 0.2 mm in the hour: the label's false alarms fell from 47,548 to 37,091 hours and its misses rose
+from 2,990 to 3,892 (equitable threat score 0.237 → 0.269); drawn rain 72,841 → 54,182 false alarms, misses 2,076 →
+2,755 (0.175 → 0.217). Better in every region and season but summer, with 29 rain hours in all (label 0.007 →
+0.006). The grid search (cover bound × rate bound, chosen on hours
+before 2025-11-01 with one fifth of the stations left out each time) kept the 50 % cover and moved the rate bound
+from 0.3 to 0.5 mm/h, below which Open-Meteo's ECMWF code is 51 (light drizzle). On the year after, at stations the
+choice did not see: label ETS 0.269 → 0.283 (95 % interval, days resampled: +0.010 … +0.018), drawn 0.217 → 0.223,
+and 334 more missed rain hours (+9 %) for 3,653 fewer false ones. The umbrella advice reads the chance of rain, not
+the code, so it is not affected (`text/wearRain.ts`).
+
+What the replay cannot see, and what was put in its place:
+- `weather_code` is not in the archive. ECMWF's is a function of its rate in every fixture, so it is rebuilt exactly.
+  ICON's is the DWD's own and is bounded by versions (wet from 0.3 mm/h, the fixtures' best fit; wet from 0.1; wet
+  codes all showers). The rate bound came out at 0.4–0.6 mm/h in all of them; the extra hours it removes are almost
+  all ECMWF's.
+- The deck (low and mid cloud) is not archived at the stations; the total cover stands in, so the drawing rule's
+  effect is a lower bound. To score it exactly, and other leads than today, add `weather_code`, `cloud_cover_low` and
+  `cloud_cover_mid` to an `om_fetch.mjs` pass, and `cloud_cover`, `cloud_cover_low`, `cloud_cover_mid` and
+  `weather_code` to the Worker's forecast log (`OM_HOURLY` in `worker/src/forecastLog.ts`).
+- Open-Meteo keeps cover and the chance of rain for the latest run only: tomorrow and later cannot be replayed.
+- The forecast log keeps no cover or code, so neither rule can be replayed on it; its "rain yes/no" (4 hits, 105
+  false alarms today in Nov 2026) is the blended rate ≥ 0.2 mm, which the rules do not change.
+- The radar veto (`domain/observedRain.ts`): there is no radar archive.
+
 ## The monthly scorecard on the forecast log
 
 `scorecard.py` rebuilds past forecasts from Open-Meteo's archive, which keeps no history of the chance of rain and only

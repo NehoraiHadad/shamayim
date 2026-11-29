@@ -195,6 +195,16 @@ the 24 h, the scene takes the models' cover **by place**, not one number:
     scene's observed map).
   - Waits for the scorecard: the 50 %, 0.3 mm/h, 15 km and 60 min, fitted on IMS gauge hours (E3: false drizzle hours
     before and after).
+- **Verified (29 Nov 2026, `research/verification/rain_rules_score.py`, `results/rain_rules.md`).** Today (l0) against
+  IMS gauges (≥ 0.2 mm in the hour), held-out year from 2025-11-01, 86 stations:
+  - Label (rain or drizzle): false alarms 47,548 → 37,091 hours, misses 2,990 → 3,892, ETS 0.237 → 0.269. Drawn rain:
+    false alarms 72,841 → 54,182, misses 2,076 → 2,755, ETS 0.175 → 0.217. Day codes: ETS 0.470 → 0.503.
+  - Fitted: the cover bound stays 50 %; the rate bound moved to 0.5 mm/h (`LIGHT_DRIZZLE_MM_H`). It gained label ETS
+    +0.014 (95 % +0.010 … +0.018, days resampled) at stations the choice did not see, for about 9 % more missed rain
+    hours. The deck bound stays 50 (tied to the cover bound; not archived, so only bounded).
+  - Not verified: the deck rule exactly (no low/mid layers at the stations; total cover stood in), leads after today
+    (no older runs of cover or chance), the forecast log (it keeps no cover or code), and the radar veto's 15 km and
+    60 min (no radar archive). ICON's code is not archived; the result held under three versions of it.
 
 ### E. Verification (before anything ships)
 

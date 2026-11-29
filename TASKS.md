@@ -31,7 +31,7 @@ north, and the app drew a uniform 56 % with "drizzle".
       in low sun. Trust: moved map whole to 105 min, gone by 360. Not scored: the models' map and wind (Open-Meteo
       quota refused)
 - [~] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour (plan §D, "Built")
-  - [x] A model's steady wet code needs its own cloud: under 50 % of its own cover and under 0.3 mm/h it gives way to
+  - [x] A model's steady wet code needs its own cloud: under 50 % of its own cover and under 0.5 mm/h it gives way to
         its dry sky code, hourly and in the day's code (`blend.ts` `supportedCode`, `cappedDayCode`). 29 Nov fixture:
         no daytime hour is 51 any more
   - [x] Scene: the 0.2 mm/h drizzle floor only under a deck (`thickCloud` ≥ 50), a shower/thunder code or an unknown
@@ -40,7 +40,11 @@ north, and the app drew a uniform 56 % with "drizzle".
         coverage map, `radarCoverage.ts`), no echo within 15 km, none due in the hour: now dry, fading to the models
         by +60 min; card, strip and scene
   - [ ] Gauges: `/v1/live` carries temperature only; station rain would need the Worker to read it
-  - [ ] Thresholds fitted on IMS gauge hours (scorecard): false-drizzle hours before and after (E3)
+  - [x] Scored on IMS gauge hours, today, held-out year (`rain_rules_score.py`, `results/rain_rules.md`): label false
+        alarms 47,548 → 37,091, misses 2,990 → 3,892 (ETS 0.237 → 0.269); drawn 72,841 → 54,182, misses 2,076 →
+        2,755. Grid kept 50 %, moved 0.3 → 0.5 mm/h (held-out ETS +0.014, 95 % +0.010 … +0.018; misses +9 %)
+  - [ ] Score the deck rule exactly and later leads: archive `weather_code` and the low/mid layers (`om_fetch.mjs`),
+        and log cover and code in the Worker's forecast log (`forecastLog.ts`); the radar veto has no archive
 - [~] The models' map for the day ahead (B2, branch `sky-ahead`): built behind `ASK_SKY_AHEAD = false` (`request.ts`)
   - [x] Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`): snapped to a 0.2° grid point,
         one multi-location `/v1/forecast` call for it and 8 directions × 15/40 km (17 points), hourly total/low/mid/high
