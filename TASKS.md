@@ -9,7 +9,18 @@ Owner, 29 Nov 2026: the scene should show the sky as it is. That means where the
 the satellite's lag, and rain only where it rains. The trigger was Shadmot Mehola, 16:30: clear south, a band to the
 north, and the app drew a uniform 56 % with "drizzle".
 - [x] Plan, with what exists and what each change touches
-- [ ] Data in the Worker: one Israel-wide image per slot, cloud-top height per layer, IR night test, motion, `/v1/sky-now`
+- [~] Data in the Worker: one Israel-wide image per slot, cloud-top height per layer, IR night test, motion, `/v1/sky-now`
+  - [x] `GET /v1/sky-now` (`worker/src/skyNow.ts`): one `clm` and one `cth` image of the whole area per 15-min slot,
+        decoded once by a small PNG decoder (`png.ts`, checked against Pillow on recorded images), kept in memory and the
+        Cache API; a 64×64 box of 2.5 km cells (160 km) per place for the newest slot and the two before it; layer by
+        cloud top (`cthRamp.ts`, from the legend); motion by cross-correlation (`skyMotion.ts`), measured, not applied
+  - [x] Client: `skyNowUrl`, `src/data/overhead/skyNow.ts` parses the answer into the app's `MaskReading` (middle 30 km
+        cover, 60 km mask) and per-layer grids. The app still reads its own mask
+  - [ ] IR night low-cloud test (3.9 − 10.8 µm)
+  - [ ] Waiting for the replay: whether and how the motion is used, then the client switch to `/v1/sky-now`
+  - Found 29 Nov (slots 14:00–15:15 UTC): the motion of the 4–5 km mask came out at 1–8 km/h, while MTG IR had shown
+    ~30 km/h east; the big low and mid decks hold still between slots and outweigh the cloud that moves. For the
+    replay. A slot's cloud-top image can come out before or after its mask
 - [ ] Replay on the EUMETView archive: placement by sector against model, today's method and a still map (decides what ships)
 - [ ] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour
 - [ ] The models' map for the day ahead: a ring of points around the place, hand-over from the observed map
