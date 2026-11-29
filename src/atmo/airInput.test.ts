@@ -149,3 +149,38 @@ describe('sunElevation', () => {
     expect(sunElevation(`${TODAY}T00:30`, SITE)).toBe(-18)
   })
 })
+
+describe('airInput with the observed map', () => {
+  const N = 64
+  const at = `${TODAY}T10:00`
+  const layered = {
+    ...forecast,
+    current: { ...forecast.current, cloudCover: 60, cloudLow: 60, cloudMid: 0, cloudHigh: 0, time: at },
+    hours: forecast.hours.map((hour) => ({ ...hour, cloudCover: 60, cloudLow: 60, cloudMid: 0, cloudHigh: 0 })),
+  }
+  const slot = utcOf(at, SITE.timezone).getTime()
+  // Overcast in the north half of the box, clear over the place and to the south.
+  let cells = ''
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) cells += j < 28 ? 'l' : '.'
+  const map = { slot, size: N, kmPerCell: 2.5, offsetKm: { east: 0, north: 0 }, cells, motion: { vx: 0, vy: -40 },
+    sunAt: () => 40 }
+  const observedCloud = { at, cover: 0, map }
+
+  it('takes the layer covers as seen from the place, and keeps the map for the field', () => {
+    const shown = airInput(layered, at, SITE, null, null, { observedCloud })
+    expect(shown.observedSky).not.toBeNull()
+    expect(shown.covers.low).toBeCloseTo(shown.observedSky!.dome.low, 9)
+    expect(shown.cloudCover).toBeCloseTo(100 * shown.observedSky!.dome.total, 9)
+    expect(shown.cloudCover).toBeLessThan(20)
+  })
+
+  it('moves the map to a future minute picked in the strip, and leaves a past one to the model', () => {
+    const later = airInput(layered, at, SITE, `${TODAY}T11:00`, null, { observedCloud })
+    // An hour on, the north deck has come 30 km south: over the place.
+    expect(later.observedSky!.shiftKm[1]).toBeCloseTo(-30, 6)
+    expect(later.cloudCover).toBeGreaterThan(80)
+    const past = airInput(layered, at, SITE, `${TODAY}T09:00`, null, { observedCloud })
+    expect(past.observedSky).toBeNull()
+    expect(past.cloudCover).toBeCloseTo(airInput(layered, at, SITE, `${TODAY}T09:00`).cloudCover, 9)
+  })
+})

@@ -1,4 +1,4 @@
-import { fieldCell, RANGES, visitCells } from './cells'
+import { fieldCell, RANGES, reachG, visitCells } from './cells'
 import { smoothstep } from './genus'
 import { clumpAt, dayStart } from './handover'
 import { expectedClumpSampler, LATTICES, maxRadius } from './lattice'
@@ -61,7 +61,7 @@ function rasterize(field: CloudField, lattice: Lattice, cx: number, cy: number, 
   const b = lattice === 'high' ? -8 * sin * cos : 0
   const c = lattice === 'high' ? cos * cos + 9 * sin * sin : 1
   const grid = rasterNodes(left, bottom, width, width, step, a, b, c)
-  const rasterVisit = radius + maxRadius(lattice) * layer.g
+  const rasterVisit = radius + maxRadius(lattice) * reachG(layer)
   const fadeStartSquared = fadeStart ** 2
   const expectedFromSquared = range ** 2
   const querySquared = radiusKm ** 2
@@ -92,8 +92,11 @@ function rasterize(field: CloudField, lattice: Lattice, cx: number, cy: number, 
   const clump = clumpAt(layer, t, expectedClumpSampler(field.placeId, lattice))
   // Boolean-model log transmission is intensity times the mean extinction of one footprint.
   // The clump approximation contributes at most extinction × intensity × amplitude × 0.01172.
-  const localIntensity = (x: number, y: number) =>
-    -(clearBaseline + clumpScale * clump(x, y))
+  const local = layer.coverAt
+  // With the observed map the intensity is the cover's where the ray reads it, clumped as the layer's would be.
+  const localIntensity = local
+    ? (x: number, y: number) => local.lambda.at(x, y) * (1 + amplitude * (clump(x, y) - 0.5))
+    : (x: number, y: number) => -(clearBaseline + clumpScale * clump(x, y))
   function meanRayDepth(x: number, y: number, low: number, high: number, ds: number) {
     const overlap = Math.min(high, baseKm + meanVKm) - Math.max(low, baseKm)
     if (overlap <= 0) return 0

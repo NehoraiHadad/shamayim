@@ -5,6 +5,7 @@ import { cellsAround, RANGES } from './cells'
 import { densityGrid, farStrips, layerSnapshot } from './density'
 import { buildField } from './field'
 import { referenceLoop } from './referenceLoop.test-helper'
+import { KmGrid, type FieldCoverMap } from './coverGrid'
 import type { FieldInput } from './types'
 
 const input: FieldInput = {
@@ -13,9 +14,17 @@ const input: FieldInput = {
   weatherCode: 80, sunAltitude: 20, wind10: { speedKmh: 10, fromDeg: 270 },
 }
 
-function scrub(placeId: string, minute: number) {
+/** An observed map (`/v1/sky-now`) as the field takes it: a new one every minute, as the moved map is. */
+function coverMap(minute: number): FieldCoverMap {
+  const n = 64, values = new Float32Array(n * n)
+  for (let k = 0; k < n * n; k++) values[k] = (k % n) + minute > 40 ? 0.7 : 0.1
+  const grid = new KmGrid(n, 2.5, values, 0.5)
+  return { low: grid, mid: grid, high: grid, total: grid, key: `perf:${minute}` }
+}
+
+function scrub(placeId: string, minute: number, mapped = false) {
   const at = '2026-11-17T08:' + String(minute).padStart(2, '0')
-  const field = buildField({ ...input, placeId, at })
+  const field = buildField({ ...input, placeId, at, ...mapped ? { coverAt: coverMap(minute) } : {} })
   let tau = 0
   for (const layer of field.layers) {
     const { lattice } = layer
@@ -86,6 +95,15 @@ it('serves all four layers within the 3.9 ms warm scrub budget', () => {
   const ms = median(samples.map(sample => sample.ms))
   const ratio = median(samples.map(sample => sample.ms / sample.reference))
   console.info('warm scrub median ms', ms, { reference: median(samples.map(sample => sample.reference)), ratio })
+  expect(ms).toBeLessThanOrEqual(3.9)
+})
+
+// The observed map adds its grids to every field (one a minute, as the map moves): the same warm budget.
+it('serves all four layers with the observed map within the 3.9 ms warm scrub budget', () => {
+  for (let minute = SAMPLE_COUNT + 1; minute < SAMPLE_COUNT + 29; minute++) scrub('warm-mapped', minute, true)
+  const samples = pairedSamples((i) => scrub('warm-mapped', i + 1, true))
+  const ms = median(samples.map(sample => sample.ms))
+  console.info('warm mapped scrub median ms', ms, { ratio: median(samples.map(sample => sample.ms / sample.reference)) })
   expect(ms).toBeLessThanOrEqual(3.9)
 })
 

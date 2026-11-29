@@ -5,6 +5,7 @@ import { hashId, seeded } from '../../data/landmarks/hash'
 import { steeringTimeline, steeringWind, wallMinutes } from './advect'
 import { convectiveAt, formOf } from './genus'
 import { footprintExtinction } from './extinction'
+import { layerCoverAt } from './coverGrid'
 import { occupancyOf, splitLowCover, towerCoverOf } from './occupancy'
 import type { CloudField, FieldInput, FieldLayer, FieldMotion, Lattice } from './types'
 
@@ -73,9 +74,11 @@ export function buildField(input: FieldInput): CloudField {
     }
     const tau = kappa * meanVKm
     const cumuliform = lattice === 'tower' ? 1 : lattice === 'low' ? 1 - form.strat : 0
-    return { lattice, baseKm, meanVKm, cover: cover[lattice], Q, g, lowBaseKm: input.lowBaseKm,
+    const built: FieldLayer = { lattice, baseKm, meanVKm, cover: cover[lattice], Q, g, lowBaseKm: input.lowBaseKm,
       meanExtinction: footprintExtinction(tau, cumuliform),
       floorTau: floorTau * kappa * meanVKm, kappa, form, derived: steering.derived, motionAt, dayMotion, ...motionAt(t) }
+    if (input.coverAt) built.coverAt = layerCoverAt(lattice, input.coverAt, forms.low.conv, { Q, g })
+    return built
   })
   return { placeId: input.placeId, t, layers, rain: input.rain }
 }

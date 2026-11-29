@@ -31,7 +31,8 @@ export function farStrips(field: CloudField, layer: FieldLayer) {
   // Midpoint clump estimate: intensity error is bounded by amplitude × Λ per bin.
   return centres[lattice].map(({ az, widthDeg, rangeKm, east, north }) => {
     const noise = clump(east, north)
-    const intensity = baseline * (1 + amplitude * (noise - 0.5))
+    // The observed map's cover where the strip is (the model's beyond the map), else the layer's.
+    const intensity = (layer.coverAt ? layer.coverAt.lambda.at(east, north) : baseline) * (1 + amplitude * (noise - 0.5))
     return { az, widthDeg, rangeKm, opacity: -Math.expm1(-intensity), aFar, aTop }
   })
 }

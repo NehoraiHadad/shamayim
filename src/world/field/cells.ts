@@ -36,6 +36,9 @@ export function cellularRasterRange(layer: FieldLayer) {
   return low
 }
 
+/** The radius multiplier a visit must reach by: the largest anywhere when the observed map sets it by place. */
+export const reachG = (layer: Pick<FieldLayer, 'g' | 'coverAt'>) => layer.coverAt ? Math.max(layer.g, layer.coverAt.gMax) : layer.g
+
 /** Visit occupied sites whose centres lie within radiusKm, at the exact motion keyframe. */
 export function visitCells(field: CloudField, lattice: Lattice, x: number, y: number, radiusKm: number,
   dtMin: number, emit: Emit) {
@@ -75,7 +78,7 @@ const dayMatches = new Map<string, DayMatch>()
 export function midnightCells(field: CloudField, layer: CloudField['layers'][number],
   x: number, y: number, radius: number, t: number, midnight: number) {
   const { lattice, g, Q, cover } = layer
-  const reach = maxRadius(lattice) * g
+  const reach = maxRadius(lattice) * reachG(layer)
   // Share the reference domain across near-range queries. Pad for overlapping neighbours
   // and the greatest possible travel between the reference minute and a window edge.
   const travel = HALF_WINDOW * 250 / 60
@@ -91,7 +94,7 @@ export function midnightCells(field: CloudField, layer: CloudField['layers'][num
   const previous = midnight - 1440
   const a = layer.dayMotion!(midnight, previous), b = layer.dayMotion!(midnight, midnight)
   const key = JSON.stringify([field.placeId, lattice, midnight, search, Q, g, layer.form,
-    layer.lowBaseKm ?? layer.baseKm, field.rain, a, b])
+    layer.lowBaseKm ?? layer.baseKm, field.rain, a, b, ...layer.coverAt ? [layer.coverAt.key] : []])
   let match = dayMatches.get(key)
   if (!match) {
     const outgoing = collectDay(midnight, previous, search, false, a)
@@ -126,8 +129,8 @@ const latticeTag = { low: 0, tower: 1, mid: 2, high: 3 }
 
 /** Enumerate all occupied centres that could cover the query point, in km. */
 export function cellsAt(field: CloudField, lattice: Lattice, x: number, y: number): FieldCell[] {
-  const g = field.layers.find(layer => layer.lattice === lattice)?.g ?? 1
-  return collect(field, lattice, x, y, maxRadius(lattice) * g, 0)
+  const layer = field.layers.find(candidate => candidate.lattice === lattice)
+  return collect(field, lattice, x, y, maxRadius(lattice) * (layer ? reachG(layer) : 1), 0)
 }
 
 function rainPotential(genus: FieldCell['genus'], lattice: Lattice, share: number, rain: CloudField['rain']) {

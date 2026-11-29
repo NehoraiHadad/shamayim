@@ -1,7 +1,8 @@
 import { sunPosition } from '../astro/sun'
 import { utcOf } from '../astro/utc'
 import { blendForecast } from '../domain/forecastRefresh'
-import { correctCloudCover, type CloudObservation } from '../domain/observedCloud'
+import { blendObservations, correctCloudCover, type CloudObservation } from '../domain/observedCloud'
+import { skyAt, type SkyAt, type SkyCovers } from '../domain/observedSky'
 import { datePart } from '../domain/time'
 import type { Forecast, LocalTime } from '../domain/types'
 import { layerCovers, unionOf } from '../world/clouds'
@@ -27,6 +28,42 @@ export interface AirTimeline {
   observedCloud?: CloudObservation | null
 }
 
+/** What the satellite says of the shown minute's covers: by place where it gave a map, else the one corrected number. */
+interface ObservedCovers { covers: SkyCovers; total: number; sky: SkyAt | null }
+
+/**
+ * The covers at a minute from an observation: with a map (`/v1/sky-now`), the map at that minute weighted over the dome
+ * (`domain/observedSky.ts`); without one, today's corrected cover (`correctCloudCover`). A newly arrived observation
+ * eases in over the one before it, as the corrected cover does; the map's grids are the newest one's.
+ */
+function observedCovers(obs: CloudObservation, at: LocalTime, atMs: number, nowMs: number, weather: Weather,
+  modelCoverAt: (minute: LocalTime) => number): ObservedCovers | null {
+  const model = { ...weather.covers, total: weather.cloudCover / 100 }
+  const modelOnly: ObservedCovers = { covers: weather.covers, total: model.total, sky: null }
+  const result = blendObservations<ObservedCovers>(obs, nowMs, modelOnly, (sample) => {
+    if (sample.map) {
+      const sky = skyAt(sample.map, atMs, model)
+      return sky ? { covers: sky.dome, total: sky.dome.total, sky } : modelOnly
+    }
+    const cover = correctCloudCover({ ...sample, previous: undefined, receivedAt: undefined }, at, nowMs, weather.cloudCover,
+      modelCoverAt)
+    return { covers: correctedWeather(weather, cover).covers, total: cover / 100, sky: null }
+  }, (a, b, t) => ({ covers: { low: lerp(a.covers.low, b.covers.low, t), mid: lerp(a.covers.mid, b.covers.mid, t),
+    high: lerp(a.covers.high, b.covers.high, t) }, total: lerp(a.total, b.total, t), sky: b.sky ?? a.sky }))
+  return result === modelOnly ? null : result
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+/** The shown weather with the covers the map gave: by layer as seen from the place, and their total. */
+function mappedWeather(weather: Weather, { covers, total }: ObservedCovers): Weather {
+  const cover = Math.min(100, Math.max(0, total * 100))
+  const thickCloud = weather.thickCloud == null ? null : Math.min(cover, weather.thickCloud)
+  const layers = { low: covers.low, mid: covers.mid, high: covers.high }
+  return { ...weather, cloudCover: cover, thickCloud, covers: layers,
+    mist: { ...weather.mist, ...cloudMist(layers, weather.cloudSource) } }
+}
+
 function correctedWeather(weather: Weather, cover: number): Weather {
   if (cover === weather.cloudCover) return weather
   const { low, mid, high } = weather.covers
@@ -45,7 +82,7 @@ function correctedWeather(weather: Weather, cover: number): Weather {
 
 /** Sample live or scrub weather at the viewed minute and evaluate arrivals at the app's current minute. */
 export function airInput(forecast: Forecast, now: LocalTime, site: SkySite, selected: LocalTime | null,
-  forced?: Partial<AirInput> | null, { arrivalMs, observedCloud }: AirTimeline = {}): AirInput & Weather & { live: boolean } {
+  forced?: Partial<AirInput> | null, { arrivalMs, observedCloud }: AirTimeline = {}): AirInput & Weather & { live: boolean; observedSky: SkyAt | null } {
   const live = selected === null
   const at = selected ?? now
   const instant = utcOf(at, site.timezone)
@@ -64,10 +101,14 @@ export function airInput(forecast: Forecast, now: LocalTime, site: SkySite, sele
     observationModels.set(minute, cover)
     return cover
   }
-  const cover = observedCloud
-    ? correctCloudCover(observedCloud, at, nowMs, weather.cloudCover, modelCoverAt) : weather.cloudCover
+  // A map (`/v1/sky-now`) replaces the one corrected number; a chosen sky (`?wx=cloud:`) is never mapped.
+  const mapped = observedCloud?.map && !forcedCloud
+    ? observedCovers(observedCloud, at, instant.getTime(), nowMs, weather, modelCoverAt) : null
+  const cover = mapped || !observedCloud
+    ? weather.cloudCover : correctCloudCover(observedCloud, at, nowMs, weather.cloudCover, modelCoverAt)
   const shown = {
-    ...(forcedCloud ? { ...weather, cloudCover: cover } : correctedWeather(weather, cover)),
+    ...(mapped ? mappedWeather(weather, mapped) : forcedCloud ? { ...weather, cloudCover: cover } : correctedWeather(weather, cover)),
+    observedSky: mapped?.sky ?? null,
     date: datePart(at),
     localHour: Number(at.slice(11, 13)) + Number(at.slice(14, 16)) / 60,
     sunElevation: Math.max(-18, sunPosition(instant, site.lat, site.lon).altitude),
