@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { LocalTime } from '../../domain/types'
-import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
+import { loadPlaces, placeBuilders, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import { SCENE_PLACES } from '../../test/scenePlaces'
 import type { WorldInput } from '../../world/types'
-import { buildWorld } from '../../world/world'
 import { sceneModel } from '.'
 import { fallAt, frameAt, framePhase } from './anim'
 import { fallingOf } from './falling'
@@ -29,6 +28,8 @@ afterAll(() => { vi.unstubAllGlobals() })
 
 const at = (hour: string) => `${DAY}T${hour}` as LocalTime
 const inputs = new Map<string, WorldInput>()
+// One builder per place, as the app's (sharedBuild.test.ts: the same worlds as a fresh build).
+const buildWorld = placeBuilders()
 const world = (id: string, hour: string, forced: WorldInput['forced'] = null) => {
   let input = inputs.get(id)
   if (!input) {
