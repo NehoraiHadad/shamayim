@@ -45,8 +45,9 @@ export interface HourPoint {
   /** Blended chance of rain (%), as the models give it; window decisions (umbrella, rain text) read its maximum. */
   precipProb: number | null
   /**
-   * The chance of rain in this hour (%) shown in the hourly strip: calibrated against IMS gauges in Israel
-   * (domain/correction/rain.ts), elsewhere the same as `precipProb`. Absent in older cached answers.
+   * The chance of rain in this hour (%), calibrated against IMS gauges (domain/correction/rain.ts): shown in the hourly
+   * strip and read by "rain within three hours". Only in Israel; absent elsewhere and in older cached answers, where
+   * `precipProb` stands in.
    */
   rainChance?: number | null
   precipitation: number

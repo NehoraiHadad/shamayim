@@ -11,7 +11,7 @@ describe('thresholdsFor', () => {
     const { wind } = thresholdsFor(normal)
     expect(wind.gusts).toBe(70)
     expect(wind.brisk).toBeCloseTo(20 * 70 / 45)
-    expect(wind.strong).toBeCloseTo(35 * 70 / 45)
+    expect(wind.strong).toBeCloseTo(T.wind.strong * 70 / 45)
   })
   it('never lowers wind thresholds for calm places', () => {
     expect(thresholdsFor({ ...normal, gustMax: 10, gustMaxSd: 2 }).wind).toEqual(T.wind)

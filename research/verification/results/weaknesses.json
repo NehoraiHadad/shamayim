@@ -1,0 +1,1751 @@
+{
+ "split": "2025-11-01",
+ "rain_soon": {
+  "chosen_on_training": "shown chance >= 30 %",
+  "training": {
+   "amount >= 0.1 mm or raw chance >= 50 % (the app today)": {
+    "n": 1046381,
+    "hits": 10589,
+    "false_alarms": 19416,
+    "misses": 6472,
+    "frequency_bias": 1.76,
+    "pod": 0.621,
+    "false_alarm_ratio": 0.647,
+    "ets": 0.281
+   },
+   "shown chance >= 30 %": {
+    "n": 1046381,
+    "hits": 8497,
+    "false_alarms": 9045,
+    "misses": 8564,
+    "frequency_bias": 1.03,
+    "pod": 0.498,
+    "false_alarm_ratio": 0.516,
+    "ets": 0.318
+   }
+  },
+  "test": {
+   "amount >= 0.1 mm or raw chance >= 50 % (the app today)": {
+    "n": 766421,
+    "hits": 20655,
+    "false_alarms": 35403,
+    "misses": 5962,
+    "frequency_bias": 2.11,
+    "pod": 0.776,
+    "false_alarm_ratio": 0.632,
+    "ets": 0.311
+   },
+   "shown chance >= 30 %": {
+    "n": 766421,
+    "hits": 18635,
+    "false_alarms": 20704,
+    "misses": 7982,
+    "frequency_bias": 1.48,
+    "pod": 0.7,
+    "false_alarm_ratio": 0.526,
+    "ets": 0.376
+   }
+  },
+  "test_by_group": {
+   "winter": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.39,
+    "shown chance >= 30 %": 0.419
+   },
+   "spring": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.236,
+    "shown chance >= 30 %": 0.307
+   },
+   "summer": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.011,
+    "shown chance >= 30 %": 0.0
+   },
+   "autumn": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.225,
+    "shown chance >= 30 %": 0.293
+   },
+   "Arava and Eilat": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.22,
+    "shown chance >= 30 %": 0.273
+   },
+   "Coastal plain": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.276,
+    "shown chance >= 30 %": 0.332
+   },
+   "Dead Sea and Judean Desert": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.255,
+    "shown chance >= 30 %": 0.327
+   },
+   "Golan and Hermon": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.335,
+    "shown chance >= 30 %": 0.398
+   },
+   "Jordan Valley": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.283,
+    "shown chance >= 30 %": 0.354
+   },
+   "Lowlands, valleys and inland": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.319,
+    "shown chance >= 30 %": 0.39
+   },
+   "Mountains (Jerusalem, Samaria, Galilee)": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.352,
+    "shown chance >= 30 %": 0.403
+   },
+   "Negev": {
+    "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.292,
+    "shown chance >= 30 %": 0.365
+   }
+  },
+  "all_training_ets": {
+   "shown chance >= 30 %": 0.318,
+   "amount >= 0.5 mm or shown chance >= 30 %": 0.318,
+   "amount >= 0.3 mm or shown chance >= 30 %": 0.316,
+   "amount >= 0.2 mm or shown chance >= 30 %": 0.31,
+   "amount >= 0.2 mm or shown chance >= 40 %": 0.294,
+   "amount >= 0.3 mm or shown chance >= 40 %": 0.288,
+   "amount >= 0.1 mm or raw chance >= 50 % (the app today)": 0.281,
+   "amount >= 0.2 mm and shown chance >= 30 %": 0.28,
+   "amount >= 0.2 mm or shown chance >= 50 %": 0.28,
+   "amount >= 0.2 mm or shown chance >= 60 %": 0.278,
+   "amount >= 0.2 mm": 0.277,
+   "amount >= 0.5 mm or shown chance >= 40 %": 0.277
+  }
+ },
+ "temperature": {
+  "l0": {
+   "all": {
+    "app": {
+     "n": 768939,
+     "mae": 1.049,
+     "bias": 0.011
+    },
+    "regional switch": {
+     "n": 768939,
+     "mae": 1.05,
+     "bias": -0.002
+    },
+    "plain blend": {
+     "n": 768939,
+     "mae": 1.071,
+     "bias": -0.045
+    }
+   },
+   "region": {
+    "Arava and Eilat": {
+     "app": {
+      "n": 36815,
+      "mae": 0.918,
+      "bias": 0.145
+     },
+     "regional switch": {
+      "n": 36815,
+      "mae": 0.934,
+      "bias": 0.116
+     }
+    },
+    "Coastal plain": {
+     "app": {
+      "n": 129569,
+      "mae": 1.308,
+      "bias": -0.087
+     },
+     "regional switch": {
+      "n": 129569,
+      "mae": 1.308,
+      "bias": -0.087
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "app": {
+      "n": 27595,
+      "mae": 1.085,
+      "bias": 0.145
+     },
+     "regional switch": {
+      "n": 27595,
+      "mae": 1.004,
+      "bias": -0.026
+     }
+    },
+    "Golan and Hermon": {
+     "app": {
+      "n": 27656,
+      "mae": 0.963,
+      "bias": 0.516
+     },
+     "regional switch": {
+      "n": 27656,
+      "mae": 0.98,
+      "bias": 0.45
+     }
+    },
+    "Jordan Valley": {
+     "app": {
+      "n": 82517,
+      "mae": 1.279,
+      "bias": 0.222
+     },
+     "regional switch": {
+      "n": 82517,
+      "mae": 1.276,
+      "bias": 0.225
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "app": {
+      "n": 234561,
+      "mae": 0.993,
+      "bias": -0.114
+     },
+     "regional switch": {
+      "n": 234561,
+      "mae": 0.993,
+      "bias": -0.114
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": {
+      "n": 128818,
+      "mae": 0.962,
+      "bias": -0.165
+     },
+     "regional switch": {
+      "n": 128818,
+      "mae": 0.969,
+      "bias": -0.173
+     }
+    },
+    "Negev": {
+     "app": {
+      "n": 101408,
+      "mae": 0.833,
+      "bias": 0.254
+     },
+     "regional switch": {
+      "n": 101408,
+      "mae": 0.843,
+      "bias": 0.242
+     }
+    }
+   },
+   "chosen": {
+    "Golan and Hermon": {
+     "without the table": 2,
+     "plain blend": 1
+    },
+    "Jordan Valley": {
+     "without the ICON-weight change": 8,
+     "app": 1
+    },
+    "Lowlands, valleys and inland": {
+     "app": 26
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "without the table": 11,
+     "app": 4
+    },
+    "Negev": {
+     "app": 4,
+     "without the table": 7
+    },
+    "Arava and Eilat": {
+     "app": 3,
+     "without the ICON-weight change": 1
+    },
+    "Coastal plain": {
+     "app": 14
+    },
+    "Dead Sea and Judean Desert": {
+     "plain blend": 2,
+     "without the ICON-weight change": 2
+    }
+   }
+  },
+  "l1": {
+   "all": {
+    "app": {
+     "n": 768939,
+     "mae": 1.137,
+     "bias": -0.033
+    },
+    "regional switch": {
+     "n": 768939,
+     "mae": 1.138,
+     "bias": -0.055
+    },
+    "plain blend": {
+     "n": 768939,
+     "mae": 1.211,
+     "bias": -0.389
+    }
+   },
+   "region": {
+    "Arava and Eilat": {
+     "app": {
+      "n": 36815,
+      "mae": 0.982,
+      "bias": 0.033
+     },
+     "regional switch": {
+      "n": 36815,
+      "mae": 0.982,
+      "bias": 0.033
+     }
+    },
+    "Coastal plain": {
+     "app": {
+      "n": 129569,
+      "mae": 1.391,
+      "bias": -0.104
+     },
+     "regional switch": {
+      "n": 129569,
+      "mae": 1.391,
+      "bias": -0.104
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "app": {
+      "n": 27595,
+      "mae": 1.111,
+      "bias": 0.032
+     },
+     "regional switch": {
+      "n": 27595,
+      "mae": 1.095,
+      "bias": -0.232
+     }
+    },
+    "Golan and Hermon": {
+     "app": {
+      "n": 27656,
+      "mae": 1.075,
+      "bias": 0.51
+     },
+     "regional switch": {
+      "n": 27656,
+      "mae": 1.078,
+      "bias": 0.309
+     }
+    },
+    "Jordan Valley": {
+     "app": {
+      "n": 82517,
+      "mae": 1.337,
+      "bias": 0.2
+     },
+     "regional switch": {
+      "n": 82517,
+      "mae": 1.327,
+      "bias": 0.188
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "app": {
+      "n": 234561,
+      "mae": 1.088,
+      "bias": -0.146
+     },
+     "regional switch": {
+      "n": 234561,
+      "mae": 1.088,
+      "bias": -0.146
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": {
+      "n": 128818,
+      "mae": 1.054,
+      "bias": -0.218
+     },
+     "regional switch": {
+      "n": 128818,
+      "mae": 1.054,
+      "bias": -0.218
+     }
+    },
+    "Negev": {
+     "app": {
+      "n": 101408,
+      "mae": 0.948,
+      "bias": 0.175
+     },
+     "regional switch": {
+      "n": 101408,
+      "mae": 0.968,
+      "bias": 0.149
+     }
+    }
+   },
+   "chosen": {
+    "Golan and Hermon": {
+     "app": 1,
+     "without the table": 2
+    },
+    "Jordan Valley": {
+     "without the ICON-weight change": 8,
+     "app": 1
+    },
+    "Lowlands, valleys and inland": {
+     "app": 26
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": 15
+    },
+    "Negev": {
+     "app": 10,
+     "without the table": 1
+    },
+    "Arava and Eilat": {
+     "app": 4
+    },
+    "Coastal plain": {
+     "app": 14
+    },
+    "Dead Sea and Judean Desert": {
+     "plain blend": 1,
+     "without the ICON-weight change": 3
+    }
+   }
+  },
+  "l2": {
+   "all": {
+    "app": {
+     "n": 768939,
+     "mae": 1.182,
+     "bias": -0.02
+    },
+    "regional switch": {
+     "n": 768939,
+     "mae": 1.181,
+     "bias": -0.051
+    },
+    "plain blend": {
+     "n": 768939,
+     "mae": 1.26,
+     "bias": -0.427
+    }
+   },
+   "region": {
+    "Arava and Eilat": {
+     "app": {
+      "n": 36815,
+      "mae": 1.015,
+      "bias": 0.016
+     },
+     "regional switch": {
+      "n": 36815,
+      "mae": 1.015,
+      "bias": 0.016
+     }
+    },
+    "Coastal plain": {
+     "app": {
+      "n": 129569,
+      "mae": 1.423,
+      "bias": -0.106
+     },
+     "regional switch": {
+      "n": 129569,
+      "mae": 1.423,
+      "bias": -0.106
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "app": {
+      "n": 27595,
+      "mae": 1.132,
+      "bias": 0.029
+     },
+     "regional switch": {
+      "n": 27595,
+      "mae": 1.133,
+      "bias": -0.251
+     }
+    },
+    "Golan and Hermon": {
+     "app": {
+      "n": 27656,
+      "mae": 1.13,
+      "bias": 0.538
+     },
+     "regional switch": {
+      "n": 27656,
+      "mae": 1.103,
+      "bias": 0.146
+     }
+    },
+    "Jordan Valley": {
+     "app": {
+      "n": 82517,
+      "mae": 1.367,
+      "bias": 0.21
+     },
+     "regional switch": {
+      "n": 82517,
+      "mae": 1.34,
+      "bias": 0.183
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "app": {
+      "n": 234561,
+      "mae": 1.136,
+      "bias": -0.137
+     },
+     "regional switch": {
+      "n": 234561,
+      "mae": 1.136,
+      "bias": -0.137
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": {
+      "n": 128818,
+      "mae": 1.108,
+      "bias": -0.182
+     },
+     "regional switch": {
+      "n": 128818,
+      "mae": 1.108,
+      "bias": -0.182
+     }
+    },
+    "Negev": {
+     "app": {
+      "n": 101408,
+      "mae": 1.011,
+      "bias": 0.2
+     },
+     "regional switch": {
+      "n": 101408,
+      "mae": 1.032,
+      "bias": 0.169
+     }
+    }
+   },
+   "chosen": {
+    "Golan and Hermon": {
+     "without the table": 2,
+     "plain blend": 1
+    },
+    "Jordan Valley": {
+     "without the ICON-weight change": 9
+    },
+    "Lowlands, valleys and inland": {
+     "app": 26
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": 15
+    },
+    "Negev": {
+     "app": 10,
+     "plain blend": 1
+    },
+    "Arava and Eilat": {
+     "app": 4
+    },
+    "Coastal plain": {
+     "app": 14
+    },
+    "Dead Sea and Judean Desert": {
+     "plain blend": 1,
+     "without the ICON-weight change": 3
+    }
+   }
+  },
+  "l4": {
+   "all": {
+    "app": {
+     "n": 768939,
+     "mae": 1.29,
+     "bias": -0.046
+    },
+    "regional switch": {
+     "n": 768939,
+     "mae": 1.295,
+     "bias": -0.067
+    },
+    "plain blend": {
+     "n": 768939,
+     "mae": 1.362,
+     "bias": -0.395
+    }
+   },
+   "region": {
+    "Arava and Eilat": {
+     "app": {
+      "n": 36815,
+      "mae": 1.127,
+      "bias": -0.129
+     },
+     "regional switch": {
+      "n": 36815,
+      "mae": 1.127,
+      "bias": -0.129
+     }
+    },
+    "Coastal plain": {
+     "app": {
+      "n": 129569,
+      "mae": 1.512,
+      "bias": -0.098
+     },
+     "regional switch": {
+      "n": 129569,
+      "mae": 1.512,
+      "bias": -0.098
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "app": {
+      "n": 27595,
+      "mae": 1.162,
+      "bias": -0.169
+     },
+     "regional switch": {
+      "n": 27595,
+      "mae": 1.241,
+      "bias": -0.279
+     }
+    },
+    "Golan and Hermon": {
+     "app": {
+      "n": 27656,
+      "mae": 1.27,
+      "bias": 0.494
+     },
+     "regional switch": {
+      "n": 27656,
+      "mae": 1.25,
+      "bias": 0.137
+     }
+    },
+    "Jordan Valley": {
+     "app": {
+      "n": 82517,
+      "mae": 1.409,
+      "bias": 0.179
+     },
+     "regional switch": {
+      "n": 82517,
+      "mae": 1.409,
+      "bias": 0.179
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "app": {
+      "n": 234561,
+      "mae": 1.244,
+      "bias": -0.146
+     },
+     "regional switch": {
+      "n": 234561,
+      "mae": 1.244,
+      "bias": -0.146
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": {
+      "n": 128818,
+      "mae": 1.248,
+      "bias": -0.213
+     },
+     "regional switch": {
+      "n": 128818,
+      "mae": 1.248,
+      "bias": -0.213
+     }
+    },
+    "Negev": {
+     "app": {
+      "n": 101408,
+      "mae": 1.169,
+      "bias": 0.194
+     },
+     "regional switch": {
+      "n": 101408,
+      "mae": 1.19,
+      "bias": 0.163
+     }
+    }
+   },
+   "chosen": {
+    "Golan and Hermon": {
+     "without the table": 3
+    },
+    "Jordan Valley": {
+     "app": 9
+    },
+    "Lowlands, valleys and inland": {
+     "app": 26
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": 15
+    },
+    "Negev": {
+     "app": 10,
+     "without the table": 1
+    },
+    "Arava and Eilat": {
+     "app": 4
+    },
+    "Coastal plain": {
+     "app": 14
+    },
+    "Dead Sea and Judean Desert": {
+     "without the table": 1,
+     "app": 3
+    }
+   }
+  },
+  "l6": {
+   "all": {
+    "app": {
+     "n": 768939,
+     "mae": 1.564,
+     "bias": 0.033
+    },
+    "regional switch": {
+     "n": 768939,
+     "mae": 1.564,
+     "bias": 0.022
+    },
+    "plain blend": {
+     "n": 768939,
+     "mae": 1.661,
+     "bias": -0.413
+    }
+   },
+   "region": {
+    "Arava and Eilat": {
+     "app": {
+      "n": 36815,
+      "mae": 1.4,
+      "bias": -0.275
+     },
+     "regional switch": {
+      "n": 36815,
+      "mae": 1.4,
+      "bias": -0.275
+     }
+    },
+    "Coastal plain": {
+     "app": {
+      "n": 129569,
+      "mae": 1.707,
+      "bias": 0.227
+     },
+     "regional switch": {
+      "n": 129569,
+      "mae": 1.707,
+      "bias": 0.227
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "app": {
+      "n": 27595,
+      "mae": 1.632,
+      "bias": -0.99
+     },
+     "regional switch": {
+      "n": 27595,
+      "mae": 1.632,
+      "bias": -0.99
+     }
+    },
+    "Golan and Hermon": {
+     "app": {
+      "n": 27656,
+      "mae": 1.585,
+      "bias": 0.594
+     },
+     "regional switch": {
+      "n": 27656,
+      "mae": 1.594,
+      "bias": 0.293
+     }
+    },
+    "Jordan Valley": {
+     "app": {
+      "n": 82517,
+      "mae": 1.627,
+      "bias": 0.198
+     },
+     "regional switch": {
+      "n": 82517,
+      "mae": 1.627,
+      "bias": 0.198
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "app": {
+      "n": 234561,
+      "mae": 1.537,
+      "bias": 0.03
+     },
+     "regional switch": {
+      "n": 234561,
+      "mae": 1.537,
+      "bias": 0.03
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": {
+      "n": 128818,
+      "mae": 1.563,
+      "bias": -0.211
+     },
+     "regional switch": {
+      "n": 128818,
+      "mae": 1.563,
+      "bias": -0.211
+     }
+    },
+    "Negev": {
+     "app": {
+      "n": 101408,
+      "mae": 1.429,
+      "bias": 0.206
+     },
+     "regional switch": {
+      "n": 101408,
+      "mae": 1.429,
+      "bias": 0.206
+     }
+    }
+   },
+   "chosen": {
+    "Golan and Hermon": {
+     "app": 1,
+     "without the table": 2
+    },
+    "Jordan Valley": {
+     "app": 9
+    },
+    "Lowlands, valleys and inland": {
+     "app": 26
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": 15
+    },
+    "Negev": {
+     "app": 11
+    },
+    "Arava and Eilat": {
+     "app": 4
+    },
+    "Coastal plain": {
+     "app": 14
+    },
+    "Dead Sea and Judean Desert": {
+     "app": 4
+    }
+   }
+  }
+ },
+ "humidity": {
+  "l0": {
+   "all": {
+    "app": {
+     "n": 769205,
+     "mae": 5.987,
+     "bias": 0.372
+    },
+    "regional switch": {
+     "n": 769205,
+     "mae": 5.973,
+     "bias": -0.012
+    },
+    "plain blend": {
+     "n": 769205,
+     "mae": 6.117,
+     "bias": -0.637
+    }
+   },
+   "region": {
+    "Arava and Eilat": {
+     "app": {
+      "n": 36821,
+      "mae": 5.364,
+      "bias": 2.602
+     },
+     "regional switch": {
+      "n": 36821,
+      "mae": 4.912,
+      "bias": 1.387
+     }
+    },
+    "Coastal plain": {
+     "app": {
+      "n": 129578,
+      "mae": 6.533,
+      "bias": 0.573
+     },
+     "regional switch": {
+      "n": 129578,
+      "mae": 6.48,
+      "bias": -0.528
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "app": {
+      "n": 27614,
+      "mae": 5.734,
+      "bias": 2.018
+     },
+     "regional switch": {
+      "n": 27614,
+      "mae": 5.755,
+      "bias": 2.254
+     }
+    },
+    "Golan and Hermon": {
+     "app": {
+      "n": 27662,
+      "mae": 5.602,
+      "bias": -1.817
+     },
+     "regional switch": {
+      "n": 27662,
+      "mae": 5.602,
+      "bias": -1.817
+     }
+    },
+    "Jordan Valley": {
+     "app": {
+      "n": 82504,
+      "mae": 6.754,
+      "bias": -0.974
+     },
+     "regional switch": {
+      "n": 82504,
+      "mae": 6.903,
+      "bias": -0.645
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "app": {
+      "n": 234815,
+      "mae": 5.783,
+      "bias": 0.822
+     },
+     "regional switch": {
+      "n": 234815,
+      "mae": 5.828,
+      "bias": 0.731
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": {
+      "n": 128803,
+      "mae": 6.561,
+      "bias": -0.337
+     },
+     "regional switch": {
+      "n": 128803,
+      "mae": 6.561,
+      "bias": -0.337
+     }
+    },
+    "Negev": {
+     "app": {
+      "n": 101408,
+      "mae": 4.807,
+      "bias": 0.407
+     },
+     "regional switch": {
+      "n": 101408,
+      "mae": 4.707,
+      "bias": -0.779
+     }
+    }
+   },
+   "chosen": {
+    "Golan and Hermon": {
+     "app": 3
+    },
+    "Jordan Valley": {
+     "without the ICON-weight change": 4,
+     "app": 5
+    },
+    "Lowlands, valleys and inland": {
+     "app": 24,
+     "without the table": 2
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": 15
+    },
+    "Negev": {
+     "without the table": 11
+    },
+    "Arava and Eilat": {
+     "without the table": 4
+    },
+    "Coastal plain": {
+     "app": 1,
+     "without the table": 13
+    },
+    "Dead Sea and Judean Desert": {
+     "app": 1,
+     "plain blend": 3
+    }
+   }
+  },
+  "l1": {
+   "all": {
+    "app": {
+     "n": 769205,
+     "mae": 7.004,
+     "bias": 0.645
+    },
+    "regional switch": {
+     "n": 769205,
+     "mae": 7.026,
+     "bias": 0.709
+    },
+    "plain blend": {
+     "n": 769205,
+     "mae": 7.138,
+     "bias": 0.834
+    }
+   },
+   "region": {
+    "Arava and Eilat": {
+     "app": {
+      "n": 36821,
+      "mae": 6.062,
+      "bias": 2.498
+     },
+     "regional switch": {
+      "n": 36821,
+      "mae": 6.007,
+      "bias": 2.653
+     }
+    },
+    "Coastal plain": {
+     "app": {
+      "n": 129578,
+      "mae": 7.424,
+      "bias": 0.785
+     },
+     "regional switch": {
+      "n": 129578,
+      "mae": 7.424,
+      "bias": 0.785
+     }
+    },
+    "Dead Sea and Judean Desert": {
+     "app": {
+      "n": 27614,
+      "mae": 6.283,
+      "bias": 2.291
+     },
+     "regional switch": {
+      "n": 27614,
+      "mae": 6.361,
+      "bias": 2.598
+     }
+    },
+    "Golan and Hermon": {
+     "app": {
+      "n": 27662,
+      "mae": 6.616,
+      "bias": -1.087
+     },
+     "regional switch": {
+      "n": 27662,
+      "mae": 6.661,
+      "bias": -0.956
+     }
+    },
+    "Jordan Valley": {
+     "app": {
+      "n": 82504,
+      "mae": 7.348,
+      "bias": -0.641
+     },
+     "regional switch": {
+      "n": 82504,
+      "mae": 7.496,
+      "bias": -0.282
+     }
+    },
+    "Lowlands, valleys and inland": {
+     "app": {
+      "n": 234815,
+      "mae": 6.858,
+      "bias": 1.309
+     },
+     "regional switch": {
+      "n": 234815,
+      "mae": 6.858,
+      "bias": 1.309
+     }
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "app": {
+      "n": 128803,
+      "mae": 7.683,
+      "bias": -0.136
+     },
+     "regional switch": {
+      "n": 128803,
+      "mae": 7.71,
+      "bias": 0.059
+     }
+    },
+    "Negev": {
+     "app": {
+      "n": 101408,
+      "mae": 6.308,
+      "bias": 0.32
+     },
+     "regional switch": {
+      "n": 101408,
+      "mae": 6.307,
+      "bias": 0.09
+     }
+    }
+   },
+   "chosen": {
+    "Golan and Hermon": {
+     "without the table": 2,
+     "app": 1
+    },
+    "Jordan Valley": {
+     "without the ICON-weight change": 4,
+     "app": 5
+    },
+    "Lowlands, valleys and inland": {
+     "app": 26
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "without the table": 15
+    },
+    "Negev": {
+     "plain blend": 6,
+     "without the table": 5
+    },
+    "Arava and Eilat": {
+     "without the table": 4
+    },
+    "Coastal plain": {
+     "app": 14
+    },
+    "Dead Sea and Judean Desert": {
+     "app": 2,
+     "without the ICON-weight change": 2
+    }
+   }
+  }
+ },
+ "wind": {
+  "l0": {
+   "knee_and_slope_per_fold": [
+    [
+     20,
+     0.5
+    ],
+    [
+     20,
+     0.5
+    ],
+    [
+     20,
+     0.5
+    ],
+    [
+     20,
+     0.5
+    ],
+    [
+     20,
+     0.5
+    ]
+   ],
+   "shipped_if_kept": {
+    "knee_kmh": 20,
+    "slope": 0.5
+   },
+   "mae": {
+    "plain blend (the app)": {
+     "n": 625572,
+     "mae": 4.216,
+     "bias": -1.132
+    },
+    "stretched": {
+     "n": 625572,
+     "mae": 4.263,
+     "bias": -0.999
+    }
+   },
+   "strong_wind": {
+    "plain blend (the app)": {
+     "n": 625572,
+     "hits": 342,
+     "false_alarms": 416,
+     "misses": 5282,
+     "frequency_bias": 0.13,
+     "pod": 0.061,
+     "false_alarm_ratio": 0.549,
+     "ets": 0.056
+    },
+    "stretched": {
+     "n": 625572,
+     "hits": 985,
+     "false_alarms": 2050,
+     "misses": 4639,
+     "frequency_bias": 0.54,
+     "pod": 0.175,
+     "false_alarm_ratio": 0.675,
+     "ets": 0.125
+    }
+   },
+   "region_mae": {
+    "Arava and Eilat": {
+     "plain": 3.186,
+     "stretched": 3.221
+    },
+    "Coastal plain": {
+     "plain": 4.456,
+     "stretched": 4.493
+    },
+    "Dead Sea and Judean Desert": {
+     "plain": 6.391,
+     "stretched": 6.382
+    },
+    "Golan and Hermon": {
+     "plain": 4.012,
+     "stretched": 4.012
+    },
+    "Jordan Valley": {
+     "plain": 3.791,
+     "stretched": 3.81
+    },
+    "Lowlands, valleys and inland": {
+     "plain": 3.695,
+     "stretched": 3.744
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "plain": 5.792,
+     "stretched": 5.853
+    },
+    "Negev": {
+     "plain": 3.287,
+     "stretched": 3.368
+    }
+   },
+   "day_part_peak": {
+    "training": {
+     "forecast peak >= 25 km/h": {
+      "n": 177075,
+      "hits": 875,
+      "false_alarms": 4100,
+      "misses": 2017,
+      "frequency_bias": 1.72,
+      "pod": 0.303,
+      "false_alarm_ratio": 0.824,
+      "ets": 0.115
+     },
+     "forecast peak >= 28 km/h": {
+      "n": 177075,
+      "hits": 502,
+      "false_alarms": 1315,
+      "misses": 2390,
+      "frequency_bias": 0.63,
+      "pod": 0.174,
+      "false_alarm_ratio": 0.724,
+      "ets": 0.113
+     },
+     "forecast peak >= 30 km/h": {
+      "n": 177075,
+      "hits": 338,
+      "false_alarms": 650,
+      "misses": 2554,
+      "frequency_bias": 0.34,
+      "pod": 0.117,
+      "false_alarm_ratio": 0.658,
+      "ets": 0.091
+     },
+     "forecast peak >= 32 km/h": {
+      "n": 177075,
+      "hits": 209,
+      "false_alarms": 330,
+      "misses": 2683,
+      "frequency_bias": 0.19,
+      "pod": 0.072,
+      "false_alarm_ratio": 0.612,
+      "ets": 0.062
+     },
+     "forecast peak >= 35 km/h": {
+      "n": 177075,
+      "hits": 96,
+      "false_alarms": 114,
+      "misses": 2796,
+      "frequency_bias": 0.07,
+      "pod": 0.033,
+      "false_alarm_ratio": 0.543,
+      "ets": 0.031
+     }
+    },
+    "test": {
+     "forecast peak >= 25 km/h": {
+      "n": 104216,
+      "hits": 927,
+      "false_alarms": 3043,
+      "misses": 1389,
+      "frequency_bias": 1.71,
+      "pod": 0.4,
+      "false_alarm_ratio": 0.766,
+      "ets": 0.159
+     },
+     "forecast peak >= 28 km/h": {
+      "n": 104216,
+      "hits": 609,
+      "false_alarms": 1124,
+      "misses": 1707,
+      "frequency_bias": 0.75,
+      "pod": 0.263,
+      "false_alarm_ratio": 0.649,
+      "ets": 0.168
+     },
+     "forecast peak >= 30 km/h": {
+      "n": 104216,
+      "hits": 438,
+      "false_alarms": 584,
+      "misses": 1878,
+      "frequency_bias": 0.44,
+      "pod": 0.189,
+      "false_alarm_ratio": 0.571,
+      "ets": 0.144
+     },
+     "forecast peak >= 32 km/h": {
+      "n": 104216,
+      "hits": 292,
+      "false_alarms": 294,
+      "misses": 2024,
+      "frequency_bias": 0.25,
+      "pod": 0.126,
+      "false_alarm_ratio": 0.502,
+      "ets": 0.107
+     },
+     "forecast peak >= 35 km/h": {
+      "n": 104216,
+      "hits": 149,
+      "false_alarms": 116,
+      "misses": 2167,
+      "frequency_bias": 0.11,
+      "pod": 0.064,
+      "false_alarm_ratio": 0.438,
+      "ets": 0.059
+     }
+    }
+   }
+  },
+  "l1": {
+   "knee_and_slope_per_fold": [
+    [
+     20,
+     0.5
+    ],
+    [
+     20,
+     0.4
+    ],
+    [
+     20,
+     0.4
+    ],
+    [
+     20,
+     0.4
+    ],
+    [
+     20,
+     0.4
+    ]
+   ],
+   "shipped_if_kept": {
+    "knee_kmh": 20,
+    "slope": 0.4
+   },
+   "mae": {
+    "plain blend (the app)": {
+     "n": 625572,
+     "mae": 4.336,
+     "bias": -1.254
+    },
+    "stretched": {
+     "n": 625572,
+     "mae": 4.373,
+     "bias": -1.149
+    }
+   },
+   "strong_wind": {
+    "plain blend (the app)": {
+     "n": 625572,
+     "hits": 289,
+     "false_alarms": 339,
+     "misses": 5335,
+     "frequency_bias": 0.11,
+     "pod": 0.051,
+     "false_alarm_ratio": 0.54,
+     "ets": 0.048
+    },
+    "stretched": {
+     "n": 625572,
+     "hits": 730,
+     "false_alarms": 1411,
+     "misses": 4894,
+     "frequency_bias": 0.38,
+     "pod": 0.13,
+     "false_alarm_ratio": 0.659,
+     "ets": 0.101
+    }
+   },
+   "region_mae": {
+    "Arava and Eilat": {
+     "plain": 3.292,
+     "stretched": 3.321
+    },
+    "Coastal plain": {
+     "plain": 4.559,
+     "stretched": 4.574
+    },
+    "Dead Sea and Judean Desert": {
+     "plain": 6.54,
+     "stretched": 6.536
+    },
+    "Golan and Hermon": {
+     "plain": 4.227,
+     "stretched": 4.231
+    },
+    "Jordan Valley": {
+     "plain": 3.843,
+     "stretched": 3.859
+    },
+    "Lowlands, valleys and inland": {
+     "plain": 3.757,
+     "stretched": 3.79
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "plain": 6.021,
+     "stretched": 6.08
+    },
+    "Negev": {
+     "plain": 3.423,
+     "stretched": 3.495
+    }
+   },
+   "day_part_peak": {
+    "training": {
+     "forecast peak >= 25 km/h": {
+      "n": 172272,
+      "hits": 833,
+      "false_alarms": 4459,
+      "misses": 1974,
+      "frequency_bias": 1.89,
+      "pod": 0.297,
+      "false_alarm_ratio": 0.843,
+      "ets": 0.104
+     },
+     "forecast peak >= 28 km/h": {
+      "n": 172272,
+      "hits": 453,
+      "false_alarms": 1431,
+      "misses": 2354,
+      "frequency_bias": 0.67,
+      "pod": 0.161,
+      "false_alarm_ratio": 0.76,
+      "ets": 0.1
+     },
+     "forecast peak >= 30 km/h": {
+      "n": 172272,
+      "hits": 310,
+      "false_alarms": 703,
+      "misses": 2497,
+      "frequency_bias": 0.36,
+      "pod": 0.11,
+      "false_alarm_ratio": 0.694,
+      "ets": 0.084
+     },
+     "forecast peak >= 32 km/h": {
+      "n": 172272,
+      "hits": 210,
+      "false_alarms": 352,
+      "misses": 2597,
+      "frequency_bias": 0.2,
+      "pod": 0.075,
+      "false_alarm_ratio": 0.626,
+      "ets": 0.064
+     },
+     "forecast peak >= 35 km/h": {
+      "n": 172272,
+      "hits": 112,
+      "false_alarms": 131,
+      "misses": 2695,
+      "frequency_bias": 0.09,
+      "pod": 0.04,
+      "false_alarm_ratio": 0.539,
+      "ets": 0.037
+     }
+    },
+    "test": {
+     "forecast peak >= 25 km/h": {
+      "n": 104216,
+      "hits": 837,
+      "false_alarms": 2908,
+      "misses": 1479,
+      "frequency_bias": 1.62,
+      "pod": 0.361,
+      "false_alarm_ratio": 0.777,
+      "ets": 0.147
+     },
+     "forecast peak >= 28 km/h": {
+      "n": 104216,
+      "hits": 518,
+      "false_alarms": 954,
+      "misses": 1798,
+      "frequency_bias": 0.64,
+      "pod": 0.224,
+      "false_alarm_ratio": 0.648,
+      "ets": 0.15
+     },
+     "forecast peak >= 30 km/h": {
+      "n": 104216,
+      "hits": 362,
+      "false_alarms": 473,
+      "misses": 1954,
+      "frequency_bias": 0.36,
+      "pod": 0.156,
+      "false_alarm_ratio": 0.566,
+      "ets": 0.124
+     },
+     "forecast peak >= 32 km/h": {
+      "n": 104216,
+      "hits": 239,
+      "false_alarms": 237,
+      "misses": 2077,
+      "frequency_bias": 0.21,
+      "pod": 0.103,
+      "false_alarm_ratio": 0.498,
+      "ets": 0.09
+     },
+     "forecast peak >= 35 km/h": {
+      "n": 104216,
+      "hits": 128,
+      "false_alarms": 88,
+      "misses": 2188,
+      "frequency_bias": 0.09,
+      "pod": 0.055,
+      "false_alarm_ratio": 0.407,
+      "ets": 0.051
+     }
+    }
+   }
+  },
+  "l2": {
+   "knee_and_slope_per_fold": [
+    [
+     20,
+     0.5
+    ],
+    [
+     20,
+     0.4
+    ],
+    [
+     20,
+     0.4
+    ],
+    [
+     20,
+     0.4
+    ],
+    [
+     20,
+     0.4
+    ]
+   ],
+   "shipped_if_kept": {
+    "knee_kmh": 20,
+    "slope": 0.4
+   },
+   "mae": {
+    "plain blend (the app)": {
+     "n": 625572,
+     "mae": 4.402,
+     "bias": -1.377
+    },
+    "stretched": {
+     "n": 625572,
+     "mae": 4.435,
+     "bias": -1.28
+    }
+   },
+   "strong_wind": {
+    "plain blend (the app)": {
+     "n": 625572,
+     "hits": 267,
+     "false_alarms": 366,
+     "misses": 5357,
+     "frequency_bias": 0.11,
+     "pod": 0.047,
+     "false_alarm_ratio": 0.578,
+     "ets": 0.044
+    },
+    "stretched": {
+     "n": 625572,
+     "hits": 667,
+     "false_alarms": 1284,
+     "misses": 4957,
+     "frequency_bias": 0.35,
+     "pod": 0.119,
+     "false_alarm_ratio": 0.658,
+     "ets": 0.094
+    }
+   },
+   "region_mae": {
+    "Arava and Eilat": {
+     "plain": 3.372,
+     "stretched": 3.398
+    },
+    "Coastal plain": {
+     "plain": 4.609,
+     "stretched": 4.624
+    },
+    "Dead Sea and Judean Desert": {
+     "plain": 6.663,
+     "stretched": 6.661
+    },
+    "Golan and Hermon": {
+     "plain": 4.357,
+     "stretched": 4.358
+    },
+    "Jordan Valley": {
+     "plain": 3.836,
+     "stretched": 3.85
+    },
+    "Lowlands, valleys and inland": {
+     "plain": 3.801,
+     "stretched": 3.831
+    },
+    "Mountains (Jerusalem, Samaria, Galilee)": {
+     "plain": 6.127,
+     "stretched": 6.18
+    },
+    "Negev": {
+     "plain": 3.509,
+     "stretched": 3.575
+    }
+   },
+   "day_part_peak": {
+    "training": {
+     "forecast peak >= 25 km/h": {
+      "n": 172014,
+      "hits": 768,
+      "false_alarms": 4259,
+      "misses": 2039,
+      "frequency_bias": 1.79,
+      "pod": 0.274,
+      "false_alarm_ratio": 0.847,
+      "ets": 0.098
+     },
+     "forecast peak >= 28 km/h": {
+      "n": 172014,
+      "hits": 406,
+      "false_alarms": 1272,
+      "misses": 2401,
+      "frequency_bias": 0.6,
+      "pod": 0.145,
+      "false_alarm_ratio": 0.758,
+      "ets": 0.093
+     },
+     "forecast peak >= 30 km/h": {
+      "n": 172014,
+      "hits": 276,
+      "false_alarms": 619,
+      "misses": 2531,
+      "frequency_bias": 0.32,
+      "pod": 0.098,
+      "false_alarm_ratio": 0.692,
+      "ets": 0.077
+     },
+     "forecast peak >= 32 km/h": {
+      "n": 172014,
+      "hits": 189,
+      "false_alarms": 332,
+      "misses": 2618,
+      "frequency_bias": 0.19,
+      "pod": 0.067,
+      "false_alarm_ratio": 0.637,
+      "ets": 0.058
+     },
+     "forecast peak >= 35 km/h": {
+      "n": 172014,
+      "hits": 108,
+      "false_alarms": 135,
+      "misses": 2699,
+      "frequency_bias": 0.09,
+      "pod": 0.038,
+      "false_alarm_ratio": 0.556,
+      "ets": 0.035
+     }
+    },
+    "test": {
+     "forecast peak >= 25 km/h": {
+      "n": 104216,
+      "hits": 769,
+      "false_alarms": 2698,
+      "misses": 1547,
+      "frequency_bias": 1.5,
+      "pod": 0.332,
+      "false_alarm_ratio": 0.778,
+      "ets": 0.14
+     },
+     "forecast peak >= 28 km/h": {
+      "n": 104216,
+      "hits": 474,
+      "false_alarms": 850,
+      "misses": 1842,
+      "frequency_bias": 0.57,
+      "pod": 0.205,
+      "false_alarm_ratio": 0.642,
+      "ets": 0.142
+     },
+     "forecast peak >= 30 km/h": {
+      "n": 104216,
+      "hits": 325,
+      "false_alarms": 425,
+      "misses": 1991,
+      "frequency_bias": 0.32,
+      "pod": 0.14,
+      "false_alarm_ratio": 0.567,
+      "ets": 0.113
+     },
+     "forecast peak >= 32 km/h": {
+      "n": 104216,
+      "hits": 225,
+      "false_alarms": 233,
+      "misses": 2091,
+      "frequency_bias": 0.2,
+      "pod": 0.097,
+      "false_alarm_ratio": 0.509,
+      "ets": 0.085
+     },
+     "forecast peak >= 35 km/h": {
+      "n": 104216,
+      "hits": 116,
+      "false_alarms": 90,
+      "misses": 2200,
+      "frequency_bias": 0.09,
+      "pod": 0.05,
+      "false_alarm_ratio": 0.437,
+      "ets": 0.046
+     }
+    }
+   }
+  }
+ }
+}

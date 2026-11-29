@@ -45,7 +45,7 @@ describe('mapForecast', () => {
     expect(inIsrael.precipProb).toBe(90)
     expect(inIsrael.rainChance).toBeLessThan(90)
     const elsewhere = mapForecast(raw, { calibrateClouds: false }).hours[30]
-    expect(elsewhere.rainChance).toBe(90)
+    expect(elsewhere.rainChance).toBeUndefined()
   })
 
   it('rejects mismatched columns', () => {

@@ -10,7 +10,12 @@ export const THRESHOLDS = {
    * 10 mm and 14 mm its 20 mm. quoteMm: under 1 mm the gauge stayed dry on most days (80% under 0.5 mm), so no amount is quoted.
    */
   rain: { possible: 30, likely: 55, heavy: 80, heavyMm: 7, floodMm: 14, startHour: 50, quoteMm: 1 },
-  wind: { brisk: 20, strong: 35, gusts: 45 },
+  /**
+   * strong: the forecast mean wind from which the text says "רוחות חזקות" (meant: 35 km/h measured). The blend runs
+   * low in strong wind; against IMS stations, held out (research/verification/weaknesses.md), a forecast peak of 30
+   * caught a measured 35 nearly three times as often as 35 did, at an equitable threat score 2.4 times higher.
+   */
+  wind: { brisk: 20, strong: 30, gusts: 45 },
   dust: { light: 100, heavy: 300 },
   /** Mention feels-like only when it differs by at least this many degrees. */
   feelsLikeDelta: 3,

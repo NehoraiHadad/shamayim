@@ -20,6 +20,13 @@ describe('rain within three hours', () => {
     expect(rainWithinThreeHours([], now)).toBe(false)
   })
 
+  it('reads the calibrated chance where there is one, and only it', () => {
+    const hour = { time: now, precipitation: 0.4, precipProb: 80 }
+    expect(rainWithinThreeHours([{ ...hour, rainChance: 29 }], now)).toBe(false)
+    expect(rainWithinThreeHours([{ ...hour, precipitation: 0, precipProb: 10, rainChance: 30 }], now)).toBe(true)
+    expect(rainWithinThreeHours([{ ...hour, precipitation: 0, precipProb: 10, rainChance: null }], now)).toBe(false)
+  })
+
   it('does not turn melted snow in the forecast into a rain alert', () => {
     const precipitation = { time: now, precipitation: 0.8, precipProb: 60 }
     expect(rainWithinThreeHours([{ ...precipitation, weatherCode: 73 }], now)).toBe(false)
