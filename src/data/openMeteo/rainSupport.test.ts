@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { conditionOf } from '../../domain/conditions'
 import haifa from '../../test/fixtures/forecast-haifa-2026-03-15.json'
-import shadmot from '../../test/fixtures/forecast-shadmot-2026-11-29.json'
+import shadmot from '../../test/fixtures/forecast-shadmot-mehola-2026-11-29.json'
 import { mapForecast } from './mapForecast'
 
 // Recorded Open-Meteo answer for Shadmot Mehola, 29 Nov 2026 14:37 local: one model gave drizzle codes at 46–98 %
