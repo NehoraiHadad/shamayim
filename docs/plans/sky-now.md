@@ -203,8 +203,8 @@ and the radar for recent hours.
 3. **Rain now and the drizzle fix** (D), with E3's numbers.
 4. **The models' map** (B2): ring of points through the Worker, hand-over from the observed map.
 5. **Scene:** `coverAt` in the field, dome-weighted covers for the scalar consumers, cache keys, scrub, the 29 Nov
-   still.
-6. **Card and labels** (C).
+   still. *Done 29 Nov 2026* (`domain/observedSky.ts`, `world/field/coverGrid.ts`; what is left is in `TASKS.md`).
+6. **Card and labels** (C). *Done 29 Nov 2026*: now and the trusted hours read the dome-weighted total.
 7. **Scorecard items** that are not this plan's: ICON weight, the near-term fit, b4432a3. These wait for the scorecard
    brief.
 
