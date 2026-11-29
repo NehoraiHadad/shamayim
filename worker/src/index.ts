@@ -8,8 +8,9 @@ import { FORECAST_LOG_CRON, writeForecastLog } from './forecastLog'
 import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
 import { liveFor, refreshLive, type LiveRun } from './live'
 import { plain } from './plain'
-import { cacheKey, proxy } from './proxy'
+import { cacheKey, proxy, type ProxyDeps } from './proxy'
 import { routeFor } from './routes'
+import { SKY_AHEAD_PATH, skyAhead } from './skyAhead'
 import { SKY_NOW_PATH, skyNow } from './skyNow'
 import { castVote, TOTALS_PATH, VOTE_PATH, voteTotals } from './styleVote'
 import { canonicalQuery } from './validate'
@@ -108,6 +109,17 @@ async function sky(url: URL, ctx: ExecutionContext, cache: Cache): Promise<Respo
   })
 }
 
+/** The shared cache, upstream and clock every Open-Meteo route is proxied with. */
+function proxyDeps(ctx: ExecutionContext, cache: Cache): ProxyDeps {
+  return {
+    cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
+    fetch: (input, init) => fetch(input, init),
+    now: Date.now,
+    waitUntil: (promise) => ctx.waitUntil(promise),
+    timeoutMs: UPSTREAM_TIMEOUT_MS,
+  }
+}
+
 function withHeaders(res: Response, extra: Record<string, string>): Response {
   const out = new Response(res.body, res)
   for (const [name, value] of Object.entries(extra)) out.headers.set(name, value)
@@ -137,6 +149,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   if (url.pathname === '/v1/live') return withHeaders(await live(url, env), cors)
   if (url.pathname === '/v1/ims') return withHeaders(await ims(url, env), cors)
   if (url.pathname === SKY_NOW_PATH) return withHeaders(await sky(url, ctx, cache), cors)
+  if (url.pathname === SKY_AHEAD_PATH) return withHeaders(await skyAhead(url, proxyDeps(ctx, cache)), cors)
   if (url.pathname === COMETS_PATH) {
     return withHeaders(url.search ? plain(400, 'Comet feed takes no query parameters') : await cometsResponse(env.LIVE, Date.now()), cors)
   }
@@ -145,13 +158,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   const checked = canonicalQuery(route, url.searchParams)
   if (!checked.ok) return withHeaders(plain(400, checked.reason), cors)
 
-  const response = await proxy(route, checked.query, cacheKey(url.origin, url.pathname, checked.query), {
-    cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
-    fetch: (input, init) => fetch(input, init),
-    now: Date.now,
-    waitUntil: (promise) => ctx.waitUntil(promise),
-    timeoutMs: UPSTREAM_TIMEOUT_MS,
-  })
+  const response = await proxy(route, checked.query, cacheKey(url.origin, url.pathname, checked.query), proxyDeps(ctx, cache))
   return withHeaders(response, cors)
 }
 
