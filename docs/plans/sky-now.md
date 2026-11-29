@@ -135,15 +135,19 @@ the 24 h, the scene takes the models' cover **by place**, not one number:
   (a band forecast too far south, say). Carry that shift or bias on, decaying with lead. Keep it only if the replay
   shows it beats the plain models' map.
 - **Built (29 Nov 2026, branch `sky-ahead`), behind `ASK_SKY_AHEAD = false` in `request.ts`:**
-  - Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`). The place is snapped to a 0.1°
-    grid point, so nearby users share one answer. One multi-location call asks for that point and 8 directions at 10,
-    25 and 50 km (25 points), hourly total, low, mid and high cover of both models, 2 days, in the app's time zone.
+  - Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`). The place is snapped to a 0.2°
+    grid point, so nearby users share one answer. One multi-location call asks for that point and 8 directions at 15
+    and 40 km (17 points), hourly total, low, mid and high cover of both models, 2 days, in the app's time zone.
     The answer is compact: the hours, and per model and layer a row a point. The models are blended in the app, where
-    the cloud weights live. Cached like the forecast (Cache API and memory, coalesced), fresh 1 h, stale-if-error 12 h,
-    served only in the satellite area. Cost: 25 Open-Meteo calls a refresh, at most 600 a day per grid cell in use.
+    the cloud weights live. Cached like the forecast (Cache API and memory, coalesced), fresh 3 h (the models run every 3–6 h),
+    stale-if-error 12 h, served only in the satellite area. Cost: 17 Open-Meteo calls a refresh, at most 136 a day per
+    grid cell in use, and a daily budget of 3000 calls for the whole route (counted in the shared cache). Past it no
+    refresh goes upstream: a stale copy, else a 429 and the app's own cover. The app's forecast, which draws on the
+    same free 10 000 calls a day, is never starved by it. (First built with 0.1°, 25 points and 1 h: up to 600 a day
+    per cell; cut on the owner's word, 29 Nov.)
   - `domain/modelsMap.ts`: **spatial differences only.** `cover(x, y) = clamp(appCover + w · (ring(x, y) −
     ring(place)))` with w = 1: the two models blended as for cloud (0.4/0.6), hours linear, points bilinear in radius
-    and bearing round the grid point, the 50 km ring held beyond it. The place keeps the app's corrected cover (fit,
+    and bearing round the grid point, the 40 km ring held beyond it. The place keeps the app's corrected cover (fit,
     IMS blend and the rest); the ring only moves cloud to where the models put it.
   - Hand-over: `skyAt` takes the models' map on the observed map's nodes and blends node by node,
     `w · observed + (1 − w) · models' map`, the night cap measured against it. Once the observed map has faded, or with

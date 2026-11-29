@@ -5,8 +5,8 @@ one uniform model cover. Both predictors start from the same cover at the place:
 blended as the app blends cloud (0.4 ICON, 0.6 IFS). They differ only away from the place:
 
   uniform     that cover everywhere (what the scene draws today once the observed map has faded)
-  models      that cover plus the ring's departure from the place (src/domain/modelsMap.ts): the 25 points of
-              `/v1/sky-ahead` (the place, and 8 directions at 10, 25 and 50 km), bilinear in radius and bearing,
+  models      that cover plus the ring's departure from the place (src/domain/modelsMap.ts): the 17 points of
+              `/v1/sky-ahead` (the place, and 8 directions at 15 and 40 km), bilinear in radius and bearing,
               the 50 km ring held beyond it, times w (the app uses w = 1)
   models:w    the same with w fitted on the development dates (one weight per lead bucket)
 
@@ -17,7 +17,7 @@ is the bucket of the run, not an exact lead: day0 stands for the app's leads of 
 later. Scores as verify_sky_map.py: sector MAE (8 sectors x 3 rings within 60 km), dome MAE, for development and
 holdout dates apart.
 
-Cost: one call per (site, date) asks the 25 points for one day (4 columns, one call a point): 25 Open-Meteo calls.
+Cost: one call per (site, date) asks the 17 points for one day (4 columns, one call a point): 17 Open-Meteo calls.
 Seven sites over the ~40 dates are ~7000 calls, so `fetch` is paced, cached under data/models_map, resumable, stops at
 `--max-calls`, and stops at the first 429 (the daily quota) without retrying.
 
@@ -43,7 +43,7 @@ DATA = MASK_DATA.parent / "models_map"
 API = "https://previous-runs-api.open-meteo.com/v1/forecast"
 MODELS = ("icon_seamless", "ecmwf_ifs025")
 ICON_WEIGHT = 0.4  # src/domain/blend.ts CLOUD_ICON_WEIGHT
-RING_KM = (10, 25, 50)
+RING_KM = (15, 40)
 DIRECTIONS = 8
 BUCKETS = {"day0": "cloud_cover", "day1": "cloud_cover_previous_day1"}
 LEAD_HOURS = range(1, 25)
@@ -59,7 +59,7 @@ class QuotaExhausted(Exception):
 
 
 def ring_offsets():
-    """(east, north) km of the 25 points: the place, then each ring north first and clockwise."""
+    """(east, north) km of the 17 points: the place, then each ring north first and clockwise."""
     out = [(0.0, 0.0)]
     for km in RING_KM:
         for d in range(DIRECTIONS):
@@ -116,7 +116,7 @@ def ring_path(site, day):
 
 
 def fetch_ring(site, lat, lon, day):
-    """The 25 points' total cover, both models, both run buckets, one day (local), cached."""
+    """The 17 points' total cover, both models, both run buckets, one day (local), cached."""
     path = ring_path(site, day)
     if path.exists():
         return False
@@ -165,7 +165,7 @@ def fetch_cmd(args):
 
 
 def read_ring(site, day):
-    """{bucket: {utc hour stamp: array(25) of blended cover 0-1, NaN where neither model}}, or None."""
+    """{bucket: {utc hour stamp: array(17) of blended cover 0-1, NaN where neither model}}, or None."""
     path = ring_path(site, day)
     if not path.exists():
         return None
@@ -285,7 +285,7 @@ def main():
     parser.add_argument("command", choices=["fetch", "score"])
     parser.add_argument("--groups", nargs="+", choices=list(GROUPS), default=list(GROUPS))
     parser.add_argument("--sites", nargs="+", choices=list(SITES), default=list(SITES))
-    parser.add_argument("--max-calls", type=int, default=2000, help="Open-Meteo calls this run may spend (25 a site-date)")
+    parser.add_argument("--max-calls", type=int, default=2000, help="Open-Meteo calls this run may spend (17 a site-date)")
     args = parser.parse_args()
     DATA.mkdir(parents=True, exist_ok=True)
     {"fetch": fetch_cmd, "score": score}[args.command](args)

@@ -11,7 +11,7 @@ import type { LocalTime } from './types'
  *   cover(x, y) = clamp(appCover + w · (ring(x, y) − ring(place)))
  *
  * `ring` is the models blended as the app blends cloud (`CLOUD_ICON_WEIGHT`), between hours linearly, between points
- * bilinearly in polar coordinates round the ring's centre, held at the 50 km ring beyond it. So the near-term fit, the
+ * bilinearly in polar coordinates round the ring's centre, held at the outer ring beyond it. So the near-term fit, the
  * IMS blend and the rest stay valid at the place, and the map adds only where the cloud is. Pure.
  */
 
@@ -50,7 +50,7 @@ export interface ModelsBase {
   mid: Float32Array
   high: Float32Array
   total: Float32Array
-  /** Beyond the grid: the place's cover moved by the 50 km ring's mean departure. */
+  /** Beyond the grid: the place's cover moved by the outer ring’s mean departure. */
   outside: SkyCoversTotal
   /** The grids as seen from the place (`domeCover`). */
   dome: SkyCoversTotal

@@ -6,7 +6,7 @@ import { skyAheadUrl } from './weatherApi'
 
 /*
  * The Worker's models' map (`/v1/sky-ahead`, `worker/src/skyAhead.ts`): the models' hourly layer covers on a ring of
- * 25 points round a 0.1° grid point. The forecast carries it (`Forecast.skyAhead`); the scene and the card read it
+ * 17 points round a 0.2° grid point. The forecast carries it (`Forecast.skyAhead`); the scene and the card read it
  * through `domain/modelsMap.ts`. Asked only while `ASK_SKY_AHEAD` (or `?skyAhead=1` in a dev build).
  */
 

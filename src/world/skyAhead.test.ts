@@ -9,7 +9,7 @@ import { buildWorld } from './world'
 
 /*
  * The world with the models' own map for the day ahead (plan `docs/plans/sky-now.md`, B2), without any observation:
- * a band the models put 25 km north of the place is drawn to the north, the place keeps its own cover, and the card
+ * a band the models put 40 km north of the place is drawn to the north, the place keeps its own cover, and the card
  * reads the same cover as the scene.
  */
 const AT = '2026-11-17T13:00' as LocalTime
@@ -31,11 +31,11 @@ describe("the world with the models' map", () => {
     expect(world.cloudField!.field.layers.every((l) => l.coverAt)).toBe(true)
     const low = world.cloudField!.snapshot.find((s) => s.layer?.lattice === 'low')!
     const at = (x: number, y: number) => low.layer!.coverAt!.cover.at(x, y)
-    expect(at(0, 25) - at(0, 0)).toBeGreaterThan(0.3)
-    expect(Math.abs(at(0, -25) - at(0, 0))).toBeLessThan(0.01)
+    expect(at(0, 40) - at(0, 0)).toBeGreaterThan(0.3)
+    expect(Math.abs(at(0, -40) - at(0, 0))).toBeLessThan(0.01)
     // What the field places its cells and far strips by (`occupancyOf`, `lambdaOf`) follows.
     const lambda = (x: number, y: number) => low.layer!.coverAt!.lambda.at(x, y)
-    expect(lambda(0, 25)).toBeGreaterThan(2 * lambda(0, -25))
+    expect(lambda(0, 40)).toBeGreaterThan(2 * lambda(0, -40))
   })
 
   it('keeps the place at its own cover when the models agree everywhere', () => {

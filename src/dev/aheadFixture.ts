@@ -2,15 +2,15 @@ import type { Place } from '../config/place'
 import type { AheadLayer, SkyAhead } from '../domain/modelsMap'
 import type { Forecast } from '../domain/types'
 
-/** The ring's points as the Worker lays them: the centre, then 8 directions (north first, clockwise) at 10, 25 and 50 km. */
-const RING_KM = [10, 25, 50]
+/** The ring's points as the Worker lays them: the centre, then 8 directions (north first, clockwise) at 15 and 40 km. */
+const RING_KM = [15, 40]
 const DIRECTIONS = 8
 const COLUMN = { total: 'cloudCover', low: 'cloudLow', mid: 'cloudMid', high: 'cloudHigh' } as const
 
 /**
  * Synthetic models' maps (`/v1/sky-ahead`) built on a forecast's own hours, for the scene harness and tests:
  * - `band-north`: the forecast's covers everywhere, and a band of low cloud (overcast, and its total with it) at the
- *   25 km points to the north-west, north and north-east, every hour.
+ *   40 km points to the north-west, north and north-east, every hour.
  * - `flat`: the forecast's covers at every point (no departure anywhere).
  * Null for another name.
  */

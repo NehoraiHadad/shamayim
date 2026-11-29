@@ -3,19 +3,22 @@
  * `docs/plans/sky-now.md`, B2). The app takes the spatial departures of this ring from its own centre and adds them
  * to its corrected cover at the place, so a band forecast to the north is drawn to the north.
  *
- * - Places are snapped to a 0.1° grid (about 11 by 9 km here), so everyone nearby shares one answer; the app places the
- *   ring from the grid point (`centre`) itself.
+ * - Places are snapped to a 0.2° grid (about 22 by 19 km here), so everyone nearby shares one answer; the app places the
+ *   ring from the grid point (`centre`) itself. The ring reaches 40 km, so a shared centre up to ~11 km off is ample.
  * - One multi-location `/v1/forecast` call asks for the grid point and a ring of 8 directions (north first, clockwise)
- *   at 10, 25 and 50 km: 25 points. Hourly total, low, mid and high cover from both of the app's models, for 2 days.
+ *   at 15 and 40 km: 17 points. The models' own grids are ~7 km (ICON-EU) and ~25 km (IFS), so more rings add
+ *   little. Hourly total, low, mid and high cover from both of the app's models, for 2 days.
  * - The answer is compact: the hour times, then per model and per layer one row a point (centre first, then the 10 km
  *   ring, the 25 and the 50 km ring, each north first and clockwise), one whole percent (or null) an hour.
  *   The two models are blended in the app, not here: the app's cloud weights depend on where the place is
  *   (`CLOUD_ICON_WEIGHT` inside the calibrated region), and keeping both lets the replay score them apart.
  *
  * Cost: Open-Meteo counts every location of a multi-location call, and a location as one call per 10 variables
- * (4 covers × 2 models = 8) and per 14 days (2). So one refresh is 25 calls. Fresh for an hour, it is refreshed at most
- * 24 times a day per grid cell in use: up to 600 calls a day per cell, against the free 10 000 a day. That is why the
- * grid is coarse, the route covers the satellite area only, and the copy is long-lived (stale-if-error for 12 h).
+ * (4 covers × 2 models = 8) and per 14 days (2). So one refresh is 17 calls. The models run every 3 h (ICON) and 6 h
+ * (IFS), so a copy stays fresh for 3 h: at most 8 refreshes, 136 calls a day per grid cell in use.
+ * The whole route also keeps to a daily budget (`DAILY_BUDGET` calls, counted per UTC day in the shared cache): past
+ * it, no refresh goes upstream, a stale copy is served while there is one (12 h), else a 429, and the app falls back
+ * to its own cover. The budget protects the app's own forecast, which draws on the same free 10 000 calls a day.
  */
 import { proxy, cacheKey, type ProxyDeps } from './proxy'
 import type { Route } from './routes'
@@ -25,9 +28,9 @@ import { canonicalQuery } from './validate'
 
 export const SKY_AHEAD_PATH = '/v1/sky-ahead'
 /** The shared grid places are snapped to (degrees). */
-export const GRID_DEG = 0.1
+export const GRID_DEG = 0.2
 /** The rings' distances (km) from the grid point; 8 directions each, north first, clockwise. */
-export const RING_KM = [10, 25, 50] as const
+export const RING_KM = [15, 40] as const
 export const DIRECTIONS = 8
 export const LAYERS = ['total', 'low', 'mid', 'high'] as const
 const COLUMN = { total: 'cloud_cover', low: 'cloud_cover_low', mid: 'cloud_cover_mid', high: 'cloud_cover_high' } as const
@@ -59,7 +62,7 @@ export function gridCentre(lat: number, lon: number): { lat: number; lon: number
   return { lat: Math.round(lat * steps) / steps, lon: Math.round(lon * steps) / steps }
 }
 
-/** The 25 points: the grid point, then each ring north first and clockwise. */
+/** The 17 points: the grid point, then each ring north first and clockwise. */
 export function ringPoints(centre: { lat: number; lon: number }): RingPoint[] {
   const points: RingPoint[] = [{ ...centre, east: 0, north: 0 }]
   const cos = Math.cos((centre.lat * Math.PI) / 180)
@@ -128,8 +131,35 @@ const QUERY_ROUTE: Route = {
   upstream: 'https://api.open-meteo.com/v1/forecast',
   params: { latitude: { kind: 'coord', axis: 'lat' }, longitude: { kind: 'coord', axis: 'lon' }, timezone: { kind: 'timezone' } },
   required: ['latitude', 'longitude'],
-  freshMs: HOUR,
+  freshMs: 3 * HOUR,
   staleMs: 12 * HOUR,
+}
+
+/** Upstream calls (as Open-Meteo counts them) this route may spend in a UTC day, all grid cells together. */
+export const DAILY_BUDGET = 3000
+/** Calls one refresh costs: one per point (8 variables and 2 days each fit in one call). */
+export const REFRESH_CALLS = 1 + RING_KM.length * DIRECTIONS
+const budgetKey = (now: number) => `https://budget.shamayim/sky-ahead/${new Date(now).toISOString().slice(0, 10)}`
+
+/**
+ * `fetch` that first spends `REFRESH_CALLS` from the day's budget, or answers a 429 without asking upstream (the proxy
+ * then serves a stale copy if it has one). The count lives in the shared cache, so it is per data centre and a little
+ * loose under races: a guard, not an exact meter. It is deliberately not KV, whose free writes are few.
+ */
+export function budgeted(deps: ProxyDeps): ProxyDeps {
+  return {
+    ...deps,
+    fetch: async (input, init) => {
+      const key = budgetKey(deps.now())
+      const spent = Number(await (await deps.cache.match(key))?.text()) || 0
+      if (spent + REFRESH_CALLS > DAILY_BUDGET) {
+        return new Response(JSON.stringify({ error: true, reason: 'Daily budget of the models’ map spent' }),
+          { status: 429, headers: { 'Content-Type': 'application/json' } })
+      }
+      await deps.cache.put(key, new Response(String(spent + REFRESH_CALLS), { headers: { 'Cache-Control': 'max-age=172800' } }))
+      return deps.fetch(input, init)
+    },
+  }
 }
 
 /** The route for one grid point: the ring asked upstream, the answer compacted (`proxy` caches and coalesces it). */
@@ -158,5 +188,5 @@ export function skyAheadQuery(params: URLSearchParams): { ok: true; query: strin
 export async function skyAhead(url: URL, deps: ProxyDeps): Promise<Response> {
   const checked = skyAheadQuery(url.searchParams)
   if (!checked.ok) return plain(400, checked.reason)
-  return proxy(skyAheadRoute(checked.centre), checked.query, cacheKey(url.origin, SKY_AHEAD_PATH, checked.query), deps)
+  return proxy(skyAheadRoute(checked.centre), checked.query, cacheKey(url.origin, SKY_AHEAD_PATH, checked.query), budgeted(deps))
 }

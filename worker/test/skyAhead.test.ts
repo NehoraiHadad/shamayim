@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProxyDeps } from '../src/proxy'
-import { compact, gridCentre, ringPoints, skyAhead, skyAheadQuery, upstreamQuery, type SkyAhead } from '../src/skyAhead'
+import { compact, DAILY_BUDGET, gridCentre, REFRESH_CALLS, ringPoints, skyAhead, skyAheadQuery, upstreamQuery, type SkyAhead } from '../src/skyAhead'
 import { clearMemory, type SharedCache } from '../src/store'
 
 const MIN = 60_000
@@ -44,13 +44,13 @@ function setup(upstream: (url: string) => Response = (u) => openMeteo(u)) {
 beforeEach(() => clearMemory())
 
 describe('the shared grid', () => {
-  it('snaps places to 0.1°, so nearby users share one answer', () => {
-    expect(gridCentre(32.348, 35.53)).toEqual({ lat: 32.3, lon: 35.5 })
-    expect(gridCentre(32.36, 35.56)).toEqual({ lat: 32.4, lon: 35.6 })
+  it('snaps places to 0.2°, so nearby users share one answer', () => {
+    expect(gridCentre(32.348, 35.53)).toEqual({ lat: 32.4, lon: 35.6 })
+    expect(gridCentre(32.29, 35.49)).toEqual({ lat: 32.2, lon: 35.4 })
     const a = skyAheadQuery(new URLSearchParams('latitude=32.348&longitude=35.53&timezone=Asia/Jerusalem'))
-    const b = skyAheadQuery(new URLSearchParams('timezone=Asia/Jerusalem&longitude=35.51&latitude=32.31'))
+    const b = skyAheadQuery(new URLSearchParams('timezone=Asia/Jerusalem&longitude=35.62&latitude=32.43'))
     expect(a).toEqual(b)
-    expect(a.ok && a.query).toBe('latitude=32.3&longitude=35.5&timezone=Asia%2FJerusalem')
+    expect(a.ok && a.query).toBe('latitude=32.4&longitude=35.6&timezone=Asia%2FJerusalem')
   })
 
   it('refuses a missing, bad or outside place, and parameters it does not know', () => {
@@ -63,23 +63,24 @@ describe('the shared grid', () => {
 })
 
 describe('the ring', () => {
-  it('is the grid point and 8 directions at 10, 25 and 50 km, north first and clockwise', () => {
+  it('is the grid point and 8 directions at 15 and 40 km, north first and clockwise', () => {
     const points = ringPoints({ lat: 32.3, lon: 35.5 })
-    expect(points).toHaveLength(25)
+    expect(points).toHaveLength(17)
+    expect(REFRESH_CALLS).toBe(17)
     expect(points[0]).toEqual({ lat: 32.3, lon: 35.5, east: 0, north: 0 })
-    // North at 10 km, east at 10 km, south-west at 50 km.
-    expect(points[1]).toMatchObject({ east: 0, north: 10 })
-    expect(points[1].lat).toBeCloseTo(32.3 + 10 / 111.195, 4)
-    expect(points[3]).toMatchObject({ east: 10, north: 0 })
-    expect(points[3].lon).toBeCloseTo(35.5 + 10 / (111.195 * Math.cos(32.3 * Math.PI / 180)), 4)
-    expect(points[17 + 5].east).toBeCloseTo(-50 / Math.SQRT2, 3)
-    expect(points[17 + 5].north).toBeCloseTo(-50 / Math.SQRT2, 3)
+    // North at 15 km, east at 15 km, south-west at 40 km.
+    expect(points[1]).toMatchObject({ east: 0, north: 15 })
+    expect(points[1].lat).toBeCloseTo(32.3 + 15 / 111.195, 4)
+    expect(points[3]).toMatchObject({ east: 15, north: 0 })
+    expect(points[3].lon).toBeCloseTo(35.5 + 15 / (111.195 * Math.cos(32.3 * Math.PI / 180)), 4)
+    expect(points[9 + 5].east).toBeCloseTo(-40 / Math.SQRT2, 3)
+    expect(points[9 + 5].north).toBeCloseTo(-40 / Math.SQRT2, 3)
   })
 
-  it('asks Open-Meteo once for all 25 points, the four covers of both models, for 2 days', () => {
+  it('asks Open-Meteo once for all 17 points, the four covers of both models, for 2 days', () => {
     const q = new URLSearchParams(upstreamQuery('latitude=32.3&longitude=35.5&timezone=Asia%2FJerusalem'))
-    expect(q.get('latitude')!.split(',')).toHaveLength(25)
-    expect(q.get('longitude')!.split(',')).toHaveLength(25)
+    expect(q.get('latitude')!.split(',')).toHaveLength(17)
+    expect(q.get('longitude')!.split(',')).toHaveLength(17)
     expect(q.get('hourly')).toBe('cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high')
     expect(q.get('models')).toBe('icon_seamless,ecmwf_ifs025')
     expect(q.get('forecast_days')).toBe('2')
@@ -89,13 +90,13 @@ describe('the ring', () => {
 
 describe('compact', () => {
   it('keeps the hours and, per model and layer, a row a point of whole percents', async () => {
-    const body = await openMeteo(`https://x.test/?latitude=${Array(25).fill(1).join(',')}`, (p, h) => (p === 3 && h === 2 ? null : p + h + 0.4)).text()
+    const body = await openMeteo(`https://x.test/?latitude=${Array(17).fill(1).join(',')}`, (p, h) => (p === 3 && h === 2 ? null : p + h + 0.4)).text()
     const answer = JSON.parse(compact(body, { lat: 32.3, lon: 35.5 })) as SkyAhead
     expect(answer.centre).toEqual({ lat: 32.3, lon: 35.5 })
-    expect(answer.ringKm).toEqual([10, 25, 50])
+    expect(answer.ringKm).toEqual([15, 40])
     expect(answer.directions).toBe(8)
     expect(answer.times).toEqual(HOURS)
-    expect(answer.icon.low).toHaveLength(25)
+    expect(answer.icon.low).toHaveLength(17)
     expect(answer.icon.low[4][5]).toBe(9)
     expect(answer.ecmwf.high[4][5]).toBe(5) // 9.4 / 2 = 4.7
     expect(answer.icon.total[3][2]).toBeNull()
@@ -103,7 +104,7 @@ describe('compact', () => {
 
   it('refuses an answer that is not one location a point, or whose hours differ', async () => {
     expect(() => compact('{"hourly":{}}', { lat: 0, lon: 0 })).toThrow()
-    const body = JSON.parse(await openMeteo(`https://x.test/?latitude=${Array(25).fill(1).join(',')}`).text())
+    const body = JSON.parse(await openMeteo(`https://x.test/?latitude=${Array(17).fill(1).join(',')}`).text())
     body[7].hourly.time = HOURS.slice(1)
     expect(() => compact(JSON.stringify(body), { lat: 0, lon: 0 })).toThrow()
   })
@@ -116,22 +117,22 @@ describe('/v1/sky-ahead', () => {
     await t.settle()
     expect(first.status).toBe(200)
     expect(first.headers.get('X-Cache')).toBe('MISS')
-    expect(first.headers.get('Cache-Control')).toBe('public, max-age=3600')
+    expect(first.headers.get('Cache-Control')).toBe('public, max-age=10800')
     const answer = await first.json() as SkyAhead
-    expect(answer.centre).toEqual({ lat: 32.3, lon: 35.5 })
-    expect(answer.icon.mid[24]).toHaveLength(48)
-    const near = await t.call('latitude=32.33&longitude=35.47&timezone=Asia/Jerusalem')
+    expect(answer.centre).toEqual({ lat: 32.4, lon: 35.6 })
+    expect(answer.icon.mid[16]).toHaveLength(48)
+    const near = await t.call('latitude=32.43&longitude=35.62&timezone=Asia/Jerusalem')
     expect(near.headers.get('X-Cache')).toBe('HIT')
     expect(t.fetchMock).toHaveBeenCalledTimes(1)
     const url = new URL(String(t.fetchMock.mock.calls[0][0]))
     expect(url.origin + url.pathname).toBe('https://api.open-meteo.com/v1/forecast')
   })
 
-  it('stays fresh for an hour, then asks again; on a 429 it serves the stale copy', async () => {
+  it('stays fresh for 3 hours, then asks again; on a 429 it serves the stale copy', async () => {
     const t = setup()
     await t.call('latitude=32.34&longitude=35.53')
     await t.settle()
-    t.advance(59 * MIN)
+    t.advance(179 * MIN)
     expect((await t.call('latitude=32.34&longitude=35.53')).headers.get('X-Cache')).toBe('HIT')
     t.advance(2 * MIN)
     t.fetchMock.mockImplementation(async () => new Response('{"error":true,"reason":"Daily API request limit exceeded"}', { status: 429 }))
@@ -147,7 +148,7 @@ describe('/v1/sky-ahead', () => {
 
   it('coalesces concurrent misses into one upstream call', async () => {
     const t = setup()
-    const answers = await Promise.all([t.call('latitude=32.34&longitude=35.53'), t.call('latitude=32.31&longitude=35.49')])
+    const answers = await Promise.all([t.call('latitude=32.34&longitude=35.53'), t.call('latitude=32.43&longitude=35.62')])
     expect(answers.map((r) => r.status)).toEqual([200, 200])
     expect(t.fetchMock).toHaveBeenCalledTimes(1)
   })
@@ -157,5 +158,28 @@ describe('/v1/sky-ahead', () => {
     expect((await t.call('latitude=32.34&longitude=35.53')).status).toBe(502)
     expect((await t.call('latitude=51.5&longitude=0')).status).toBe(400)
     expect(t.fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps to the daily budget: past it nothing goes upstream, a stale copy is served, and the next day starts anew', async () => {
+    const t = setup()
+    const budget = `https://budget.shamayim/sky-ahead/2026-11-29`
+    const spent = async () => Number(await (await t.cache.match(budget))?.text())
+    await t.call('latitude=32.34&longitude=35.53')
+    await t.settle()
+    expect(await spent()).toBe(REFRESH_CALLS)
+    // Nearly spent: the next refresh would pass the budget.
+    await t.cache.put(budget, new Response(String(DAILY_BUDGET - REFRESH_CALLS + 1)))
+    t.advance(181 * MIN)
+    const stale = await t.call('latitude=32.34&longitude=35.53')
+    expect(stale.status).toBe(200)
+    expect(stale.headers.get('X-Cache')).toBe('STALE')
+    expect(stale.headers.get('X-Stale-Reason')).toBe('upstream 429')
+    // A cell with no copy gets the refusal, and the app falls back to its own cover.
+    expect((await t.call('latitude=31.8&longitude=35.2')).status).toBe(429)
+    expect(t.fetchMock).toHaveBeenCalledTimes(1)
+    // A new UTC day has a budget of its own.
+    t.advance(12 * 60 * MIN)
+    expect((await t.call('latitude=31.8&longitude=35.2')).status).toBe(200)
+    expect(t.fetchMock).toHaveBeenCalledTimes(2)
   })
 })

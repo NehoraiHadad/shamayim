@@ -3,17 +3,17 @@ import { ASK_SKY_AHEAD } from './openMeteo/request'
 import { asksSkyAhead, fetchSkyAhead, parseSkyAhead } from './skyAhead'
 
 const TIMES = ['2026-11-29T00:00', '2026-11-29T01:00']
-const rows = (v: number | null) => Array.from({ length: 25 }, () => TIMES.map(() => v))
+const rows = (v: number | null) => Array.from({ length: 17 }, () => TIMES.map(() => v))
 const layers = (v: number | null) => ({ total: rows(v), low: rows(v), mid: rows(v), high: rows(v) })
 /** The Worker's answer, as `worker/src/skyAhead.ts` compacts it. */
-const answer = { centre: { lat: 32.3, lon: 35.5 }, ringKm: [10, 25, 50], directions: 8, times: TIMES, icon: layers(40), ecmwf: layers(null) }
+const answer = { centre: { lat: 32.3, lon: 35.5 }, ringKm: [15, 40], directions: 8, times: TIMES, icon: layers(40), ecmwf: layers(null) }
 const PLACE = { lat: 32.348, lon: 35.53 }
 
 describe('parseSkyAhead', () => {
   it("reads the Worker's answer, and where the place lies from the ring's centre", () => {
     const ahead = parseSkyAhead(answer, PLACE)!
     expect(ahead.times).toEqual(TIMES)
-    expect(ahead.icon.low).toHaveLength(25)
+    expect(ahead.icon.low).toHaveLength(17)
     expect(ahead.ecmwf.mid[3][1]).toBeNull()
     expect(ahead.offsetKm.north).toBeCloseTo(0.048 * 111.195, 6)
     expect(ahead.offsetKm.east).toBeCloseTo(0.03 * 111.195 * Math.cos(32.3 * Math.PI / 180), 6)

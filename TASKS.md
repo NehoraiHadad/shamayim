@@ -42,12 +42,13 @@ north, and the app drew a uniform 56 % with "drizzle".
   - [ ] Gauges: `/v1/live` carries temperature only; station rain would need the Worker to read it
   - [ ] Thresholds fitted on IMS gauge hours (scorecard): false-drizzle hours before and after (E3)
 - [~] The models' map for the day ahead (B2, branch `sky-ahead`): built behind `ASK_SKY_AHEAD = false` (`request.ts`)
-  - [x] Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`): snapped to a 0.1° grid point,
-        one multi-location `/v1/forecast` call for it and 8 directions × 10/25/50 km (25 points), hourly total/low/mid/high
-        of both models, 2 days; compact answer (a row a point per model and layer, whole %); proxy cache fresh 1 h,
-        stale-if-error 12 h, coalesced; satellite area only. ~25 Open-Meteo calls a refresh, ≤ 600 a day per grid cell
+  - [x] Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`): snapped to a 0.2° grid point,
+        one multi-location `/v1/forecast` call for it and 8 directions × 15/40 km (17 points), hourly total/low/mid/high
+        of both models, 2 days; compact answer (a row a point per model and layer, whole %); proxy cache fresh 3 h,
+        stale-if-error 12 h, coalesced; satellite area only. 17 Open-Meteo calls a refresh, ≤ 136 a day per grid cell,
+        and a daily budget of 3000 for the whole route (past it: stale copy, else 429 and the app's own cover)
   - [x] `domain/modelsMap.ts`: models blended as for cloud (0.4/0.6), hours straight, points bilinear in radius and
-        bearing, 50 km ring held beyond; each node is the app's corrected cover at the place plus w (1) × the ring's
+        bearing, 40 km ring held beyond; each node is the app's corrected cover at the place plus w (1) × the ring's
         departure from the place, so the place keeps its corrected value
   - [x] Hand-over: `skyAt` fades the observed map into the models' map node by node (w · observed + (1 − w) · models);
         it stands alone once the map has faded, and with no observation for every hour it covers (scene, scrub, card)

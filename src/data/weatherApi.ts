@@ -58,7 +58,7 @@ export function skyNowUrl(query: URLSearchParams, base = import.meta.env.VITE_WE
 
 /**
  * The models' own cloud covers on a ring round a place (`data/skyAhead.ts`) exist only through the Worker: one call
- * there is 25 points, cached per 0.1° for everyone near.
+ * there is 17 points, cached per 0.2° for everyone near.
  */
 export function skyAheadUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)
