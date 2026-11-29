@@ -3,6 +3,18 @@
 Status legend: [x] done · [~] in progress · [ ] todo. Keep this file current so a new chat can resume.
 Plan: `docs/PLAN.md`. Brief: `docs/PLANNING_BRIEF.md`. Codex briefs: `docs/briefs/`.
 
+## The sky now: clouds where they really are (plan `docs/plans/sky-now.md`)
+
+Owner, 29 Nov 2026: the scene should show the sky as it is. That means where the clouds are and how high, catching up
+the satellite's lag, and rain only where it rains. The trigger was Shadmot Mehola, 16:30: clear south, a band to the
+north, and the app drew a uniform 56 % with "drizzle".
+- [x] Plan, with what exists and what each change touches
+- [ ] Data: wide mask (160 km), cloud-top height per layer, motion
+- [ ] Replay on the EUMETView archive: placement by sector against model, today's method and a still map (decides what ships)
+- [ ] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour
+- [ ] Scene: `coverAt` in the field, dome-weighted covers for light/stars/mist, scrub, the 29 Nov still
+- [ ] Card and labels on the same dome-weighted cover
+
 ## Style switch and vote (branch `claude/style-vote`, temporary)
 
 Owner, 23 Nov 2026: people try the two scene styles (`real`, `drawn`), say which they prefer and write to the owner
