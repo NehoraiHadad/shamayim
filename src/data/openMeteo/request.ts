@@ -44,6 +44,14 @@ export const STORM_HOURLY = ['cape', 'freezing_level_height'] as const
 /** On since the deployed Worker (448728a6, 22 Nov) answers `hourly=cape,freezing_level_height` with values. */
 export const ASK_STORM_HOURLY = true
 
+/**
+ * The models' own map for the day ahead (`/v1/sky-ahead`, plan `docs/plans/sky-now.md` B2): the scene and the card
+ * draw the models' cloud by place round the corrected cover at the place, instead of one cover everywhere. Off until a
+ * replay against the satellite mask (`research/verification/verify_models_map.py`) shows it beats the one cover;
+ * `?skyAhead=1` asks for it in a dev build.
+ */
+export const ASK_SKY_AHEAD = false
+
 export const DAILY = [
   'weather_code', 'temperature_2m_max', 'temperature_2m_min',
   'precipitation_probability_max', 'precipitation_sum', 'wind_gusts_10m_max',
