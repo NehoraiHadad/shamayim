@@ -176,7 +176,19 @@ def strong_wind(df):
                      "region_mae": {r: {"plain": sc.cont_stats(f[m & (df.region.to_numpy() == r)], obs[m & (df.region.to_numpy() == r)])["mae"],
                                         "stretched": sc.cont_stats(pred[m & (df.region.to_numpy() == r)], obs[m & (df.region.to_numpy() == r)])["mae"]}
                                     for r in sorted(set(df.region[m]))}}
-        print("wind", lead, out[lead]["strong_wind"]["plain blend (the app)"]["ets"], "->", out[lead]["strong_wind"]["stretched"]["ets"])
+        # The app's phrase reads the strongest hour of a part of the day (text/facts.ts peakWind): check the thresholds
+        # that the stretch amounts to on that unit too (6-hour blocks of Israel standard time).
+        blk = pd.DataFrame({"s": df.station_id, "b": (df.time + pd.Timedelta(hours=2)).dt.floor("6h"), "f": f, "o": obs,
+                            "test": test})[ok].groupby(["s", "b"]).agg(f=("f", "max"), o=("o", "max"), n=("o", "count"),
+                                                                       test=("test", "first"))
+        blk = blk[blk.n >= 5]
+        out[lead]["day_part_peak"] = {}
+        for part, sel in (("training", ~blk.test), ("test", blk.test)):
+            b = blk[sel]
+            out[lead]["day_part_peak"][part] = {f"forecast peak >= {t} km/h": contingency(b.f >= t, b.o >= STRONG)
+                                                for t in (25, 28, 30, 32, 35)}
+        print("wind", lead, out[lead]["strong_wind"]["plain blend (the app)"]["ets"], "->", out[lead]["strong_wind"]["stretched"]["ets"],
+              {k: v["ets"] for k, v in out[lead]["day_part_peak"]["test"].items()})
     return out
 
 
@@ -217,19 +229,31 @@ def md(res):
             c, e = s["strong_wind"][k], s["mae"][k]
             L.append(f"| {lead} | {k} | {e['mae']:.2f} ({e['bias']:+.2f}) | {c['hits']:,} | {c['false_alarms']:,} | {c['misses']:,} | {c['pod']} | {c['ets']} |")
         L.append(f"| {lead} | knee, slope per fold | {s['knee_and_slope_per_fold']} | | | | | |")
+    L += ["", "The same on the strongest hour of each 6-hour part of the day (what the phrase reads), measured peak ≥ 35 km/h:", "",
+          "| lead | sample | forecast peak | hits | false alarms | misses | POD | ETS |", "|---|---|---|---:|---:|---:|---:|---:|"]
+    for lead, s in res["wind"].items():
+        for part, rules in s["day_part_peak"].items():
+            for k, c in rules.items():
+                L.append(f"| {lead} | {part} | {k} | {c['hits']:,} | {c['false_alarms']:,} | {c['misses']:,} | {c['pod']} | {c['ets']} |")
     return "\n".join(L) + "\n"
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", default="2025-11-01")
+    res = {}
+    ap.add_argument("--only", choices=["wind"], help="rerun one part, keeping the others from results/weaknesses.json")
     args = ap.parse_args()
     split = pd.Timestamp(args.split)
-    res = {"split": args.split}
-    res["rain_soon"] = rain_soon(split)
-    print("rain soon:", res["rain_soon"]["chosen_on_training"], res["rain_soon"]["test"])
+    res["split"] = args.split
+    if args.only:
+        res = json.load(open(sc.OUT / "weaknesses.json"))
+    else:
+        res["rain_soon"] = rain_soon(split)
+        print("rain soon:", res["rain_soon"]["chosen_on_training"], res["rain_soon"]["test"])
     df, _ = sc.load(split)
-    res.update(temperature_humidity(df))
+    if not args.only:
+        res.update(temperature_humidity(df))
     res["wind"] = strong_wind(df)
     json.dump(res, open(sc.OUT / "weaknesses.json", "w"), indent=1, ensure_ascii=False, default=str)
     (sc.OUT / "weaknesses.md").write_text(md(res))

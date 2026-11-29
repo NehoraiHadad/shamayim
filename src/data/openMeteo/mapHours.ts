@@ -109,8 +109,7 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
       modelTemperature: roundTemperature(modelTemperatures[index] ?? blendedTemp),
       precipProb: probabilities[index],
       // Calibrated against IMS gauges, so only inside Israel (the same region as the cloud calibration).
-      rainChance: probabilities[index] === null ? null
-        : calibrateClouds ? hourlyRainChance(probabilities[index], stamp) : probabilities[index],
+      ...(calibrateClouds ? { rainChance: probabilities[index] === null ? null : hourlyRainChance(probabilities[index], stamp) } : {}),
       precipitation: rain[index] ?? 0,
       weatherCode: skyCodeForCover(code, cloud),
       cloudCover: cloud,

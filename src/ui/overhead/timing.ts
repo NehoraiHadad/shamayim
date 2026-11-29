@@ -4,14 +4,26 @@ import { nowIn } from '../../domain/now'
 import { RADAR_STALE_MIN } from '../../domain/outlookNow'
 import type { HourPoint, LocalTime } from '../../domain/types'
 
-type RainHour = Pick<HourPoint, 'time' | 'precipitation' | 'precipProb'> & Partial<Pick<HourPoint, 'weatherCode'>>
+type RainHour = Pick<HourPoint, 'time' | 'precipitation' | 'precipProb'> & Partial<Pick<HourPoint, 'weatherCode' | 'rainChance'>>
+
+/**
+ * Calibrated chance (%) from which an hour counts as rainy. Against IMS gauges, held out (research/verification/
+ * weaknesses.md), it beat the older rule below in every region and every season but summer: about 40 % fewer false
+ * alarms for 10 % more missed rainy hours (equitable threat score 0.31 → 0.38).
+ */
+export const RAIN_SOON_CHANCE = 30
+
+/** An hour the forecast calls rainy: by the calibrated chance in Israel, elsewhere by the amount or the raw chance. */
+function rainy({ precipitation, precipProb, rainChance }: RainHour): boolean {
+  if (rainChance !== undefined && rainChance !== null) return rainChance >= RAIN_SOON_CHANCE
+  return precipitation >= 0.1 || (precipProb ?? 0) >= 50
+}
 
 /** The first hour within three hours that the forecast calls rainy. */
 export function firstRainHour(hours: readonly RainHour[], now: LocalTime): RainHour | undefined {
   const end = addMinutes(now, 180)
-  return hours.find(({ time, precipitation, precipProb, weatherCode }) =>
-    time >= now && time <= end && (weatherCode === undefined || conditionOf(weatherCode) !== 'snow') &&
-    (precipitation >= 0.1 || (precipProb ?? 0) >= 50))
+  return hours.find((h) =>
+    h.time >= now && h.time <= end && (h.weatherCode === undefined || conditionOf(h.weatherCode) !== 'snow') && rainy(h))
 }
 
 export const rainWithinThreeHours = (hours: readonly RainHour[], now: LocalTime) => Boolean(firstRainHour(hours, now))
