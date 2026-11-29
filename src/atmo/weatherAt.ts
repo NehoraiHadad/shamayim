@@ -1,7 +1,9 @@
 import { utcOf } from '../astro/utc'
+import { LIGHT_DRIZZLE_MM_H } from '../domain/blend'
 import { forecastObservation, readingWeight } from '../domain/forecastRefresh'
 import type { AirPoint, Forecast, LocalTime } from '../domain/types'
 import { visibilityFromHumidity } from '../world/air'
+import { isRainCode } from '../world/airParts'
 import { layerCovers } from '../world/clouds'
 import { isFogCode, nightMinimum } from '../world/mist'
 import { isSnowHour } from '../world/snowLine'
@@ -22,15 +24,19 @@ const clippedThick = (thick: number | null | undefined, total: number) => thick 
 export function weatherAt(forecast: Forecast, at: LocalTime, atMs: number, timezone: string,
   forced?: Partial<AirInput> | null): Weather {
   const forcedCloud = forced && ('cloudCover' in forced || 'thickCloud' in forced) ? forced : undefined
+  // A forced rate (`?wx=rain:`) is chosen rain: drawn whatever the forecast's code, which alone would not draw it
+  // (world/airParts.ts `rainRate` draws rain codes only), so it falls under a drizzle or rain code of its own.
+  const forcedRain = forced?.weatherCode === undefined ? Math.max(0, forced?.precipitation ?? 0) : 0
   const phase = (source: PhaseInput) => ({
-    weatherCode: forced?.weatherCode ?? source.weatherCode,
+    weatherCode: forced?.weatherCode
+      ?? (forcedRain > 0 && !isRainCode(source.weatherCode) ? (forcedRain < LIGHT_DRIZZLE_MM_H ? 51 : 61) : source.weatherCode),
     precipitation: forced?.precipitation ?? source.precipitation,
     snowfall: forced?.snowfall ?? source.snowfall,
     temperature: forced?.temperature ?? source.temperature,
     humidity: forced && 'humidity' in forced ? forced.humidity ?? null : source.humidity,
-    // The deck the rain falls from (world/airParts.ts `rainRate`). A forced code is a chosen sky: its drizzle shows.
+    // The deck the rain falls from (world/airParts.ts `rainRate`). A forced code or rate is a chosen sky: its drizzle shows.
     thickCloud: forced && 'thickCloud' in forced ? forced.thickCloud
-      : forced?.weatherCode !== undefined ? null : source.thickCloud,
+      : forced?.weatherCode !== undefined || forcedRain > 0 ? null : source.thickCloud,
   })
   // A forced weather code is a chosen sky: the forecast's CAPE does not weigh it.
   const capeOf = (row?: { cape?: number | null }) => forced?.weatherCode === undefined ? row?.cape ?? null : null
