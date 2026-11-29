@@ -1,4 +1,4 @@
-import { blendNumber, blendWeatherCode, HIGH_RES_DAYS, iconWeight, roundTemperature } from '../../domain/blend'
+import { blendNumber, blendWeatherCode, cappedDayCode, HIGH_RES_DAYS, iconWeight, roundTemperature, type ModelPair } from '../../domain/blend'
 import { confidenceFor } from '../../domain/confidence'
 import { dailyMaxAdd, temperatureIconWeight } from '../../domain/correction/temperature'
 import { correctDailyGust } from '../../domain/correction/windHumidity'
@@ -7,7 +7,11 @@ import { DataError, obj, str, type Json } from './guards'
 import { pairs, spread } from './mapHelpers'
 import { modelColumn } from './suffix'
 
-export function mapDays(raw: Json, today: string): DayPoint[] {
+/**
+ * `ceilings` (from `mapHours`): per date, each model's most severe hourly code once checked against its own cover and
+ * rate, so a day is not wet from a model none of whose hours could rain (blend.ts `cappedDayCode`).
+ */
+export function mapDays(raw: Json, today: string, ceilings?: ReadonlyMap<string, ModelPair<number>>): DayPoint[] {
   const daily = obj(raw.daily, 'daily')
   const time = daily.time
   if (!Array.isArray(time)) throw new DataError('daily.time: missing')
@@ -41,7 +45,7 @@ export function mapDays(raw: Json, today: string): DayPoint[] {
     }
     return [{
       date,
-      weatherCode: blendWeatherCode(weatherCode[index], precipProb[index], weight) ?? 0,
+      weatherCode: blendWeatherCode(dayCodes(weatherCode[index], ceilings?.get(date)), precipProb[index], weight) ?? 0,
       tempMax: roundTemperature(max + dailyMaxAdd(offset)),
       tempMin: roundTemperature(min),
       precipProbMax: blendNumber(precipProb[index], weight),
@@ -55,3 +59,7 @@ export function mapDays(raw: Json, today: string): DayPoint[] {
     }]
   })
 }
+
+const dayCodes = (code: ModelPair<number>, ceiling?: ModelPair<number>): ModelPair<number> => ceiling
+  ? { icon: cappedDayCode(code.icon, ceiling.icon), ecmwf: cappedDayCode(code.ecmwf, ceiling.ecmwf) }
+  : code

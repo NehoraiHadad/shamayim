@@ -28,15 +28,59 @@ export function blendDirection(pair: ModelPair<number>, weight: number): number 
   return Math.round(((Math.atan2(x, y) / rad) + 360) % 360)
 }
 
+/**
+ * Rain needs a cloud to fall from. A model whose own sky is mostly clear (total cover under half) and whose own rate is
+ * only light drizzle has no deck to drizzle from: at the place, more of its sky is clear than cloudy, and the rate is
+ * too small to be a passing shower's. Its wet code then says nothing about the place and gives way to the dry sky code
+ * of its own cover.
+ *
+ * Both limits are physical bounds, not fitted ones (fitting waits for the scorecard's IMS gauge hours):
+ * - 50 %: "more clear than cloudy". The 29 Nov 2026 case at Shadmot Mehola had drizzle codes at 9–42 % cover.
+ * - 0.3 mm/h: the top of "light drizzle" in the usual intensity classes. Open-Meteo rounds to 0.1 mm, so a trace is
+ *   0.1 or 0.2 mm/h; anything from 0.3 mm/h keeps its code whatever the cover.
+ * Showers and thunder (80+) keep their codes: convective rain falls from single clouds under a mostly clear sky.
+ * Unknown cover or rate keeps the code (the old behaviour).
+ */
+export const THIN_SKY_COVER = 50
+export const LIGHT_DRIZZLE_MM_H = 0.3
+
+const isSteadyWet = (code: number) => code >= 51 && code < 80
+
+/** A model's code once checked against its own cover and rate (`THIN_SKY_COVER`, `LIGHT_DRIZZLE_MM_H`). */
+export function supportedCode(code: number | null, cover: number | null | undefined, rate: number | null | undefined): number | null {
+  if (code === null || !isSteadyWet(code) || cover == null || rate == null) return code
+  if (cover >= THIN_SKY_COVER || rate >= LIGHT_DRIZZLE_MM_H) return code
+  return cover < 20 ? 0 : cover < 30 ? 1 : 2
+}
+
+/** Each model's own cover (%) and rate (mm/h) for the same period as its code. */
+export interface CodeSupport { cover: ModelPair<number>; rate: ModelPair<number> }
+
 export function blendWeatherCode(
-  code: ModelPair<number>, precipProb: ModelPair<number>, weight: number,
+  code: ModelPair<number>, precipProb: ModelPair<number>, weight: number, support?: CodeSupport,
 ): number | null {
+  if (support) {
+    code = {
+      icon: supportedCode(code.icon, support.cover.icon, support.rate.icon),
+      ecmwf: supportedCode(code.ecmwf, support.cover.ecmwf, support.rate.ecmwf),
+    }
+  }
   const iconWet = code.icon !== null && code.icon >= 51 && (precipProb.icon ?? -1) >= 40
   const ecmwfWet = code.ecmwf !== null && code.ecmwf >= 51 && (precipProb.ecmwf ?? -1) >= 40
   if (iconWet || ecmwfWet) {
     return weight >= 0.5 ? (iconWet ? code.icon : code.ecmwf) : (ecmwfWet ? code.ecmwf : code.icon)
   }
   return weight >= 0.5 ? (code.icon ?? code.ecmwf) : (code.ecmwf ?? code.icon)
+}
+
+/**
+ * A model's day code no wetter than its own hours allow: a steady wet day code (51–79) whose every hour of that date
+ * fails `supportedCode` takes the most severe of those checked hourly codes instead (Open-Meteo's day code is the
+ * day's most severe hourly code). `ceiling` null (no hours of that date) keeps the code.
+ */
+export function cappedDayCode(code: number | null, ceiling: number | null | undefined): number | null {
+  if (code === null || ceiling == null || !isSteadyWet(code) || ceiling >= 51) return code
+  return ceiling
 }
 
 export function roundTemperature(value: number): number {
