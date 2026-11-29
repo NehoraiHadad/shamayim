@@ -170,6 +170,21 @@ export function departuresAt(ahead: SkyAhead, at: LocalTime, n: number, step: nu
  */
 export function modelsBaseAt(ahead: SkyAhead, at: LocalTime, model: SkyCoversTotal, n: number, step: number,
   w = DEPARTURE_WEIGHT): ModelsBase | null {
+  // The card asks for the same hours every minute: those are kept (about 2 days of them, 64 kB each).
+  let kept = memo.get(ahead)
+  if (!kept) memo.set(ahead, kept = new Map())
+  const key = `${at}|${n}|${step}|${w}|${model.low}|${model.mid}|${model.high}|${model.total}`
+  if (kept.has(key)) return kept.get(key)!
+  const base = computeBase(ahead, at, model, n, step, w)
+  if (kept.size >= MEMO_SIZE) kept.delete(kept.keys().next().value!)
+  kept.set(key, base)
+  return base
+}
+
+const MEMO_SIZE = 56
+const memo = new WeakMap<SkyAhead, Map<string, ModelsBase | null>>()
+
+function computeBase(ahead: SkyAhead, at: LocalTime, model: SkyCoversTotal, n: number, step: number, w: number): ModelsBase | null {
   const departures = departuresAt(ahead, at, n, step)
   if (!departures) return null
   const grids = {} as Record<AheadLayer, Float32Array>
