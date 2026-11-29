@@ -106,9 +106,15 @@ jobs:
           path: ci-stills/
           retention-days: 14
 
-  # The land, building and sky-base light checks in a browser, beside the stills (they took most of that job's time).
+  # The land, building and sky-base light checks (`npm run test:land-light`) in a browser, beside the stills (they took
+  # most of that job's time), one job per check.
   land-light:
+    name: land-light (${{ matrix.check }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [landLighting, buildingLight, skyBase]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -117,7 +123,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
-      - run: npm run test:land-light
+      - run: node --experimental-strip-types e2e/${{ matrix.check }}.mjs
 
   # Both styles against a base commit, byte for byte in one browser (only when a run asks for it). Red on a difference.
   identity:
