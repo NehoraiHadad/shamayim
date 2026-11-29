@@ -48,6 +48,17 @@ describe('handle', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('routes the sky map, with CORS, and checks its place first', async () => {
+    const res = await call('https://w.test/v1/sky-now?latitude=32.35&longitude=35.53', { headers: { Origin: 'https://app.test' } })
+    // The stubbed upstream answers JSON, never an image: no slot is out.
+    expect(res.status).toBe(502)
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://app.test')
+    vi.mocked(fetch).mockClear()
+    expect((await call('https://w.test/v1/sky-now?latitude=32.35')).status).toBe(400)
+    expect((await call('https://w.test/v1/sky-now?latitude=40.7&longitude=-74')).status).toBe(400)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('returns 404, 400 and 405 without calling upstream', async () => {
     expect((await call('https://w.test/v1/search?name=x')).status).toBe(404)
     expect((await call(`${URL_OK}&apikey=1`)).status).toBe(400)
