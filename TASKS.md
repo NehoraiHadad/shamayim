@@ -1469,5 +1469,6 @@ The branches' own notes on these steps (what was written down and not chased):
 - [x] Deployed the branch Worker (owner OK); workers.dev and shamayim-api serve app + API, SW activates, crons 2/2 without error
 - [x] Moved sky, then shamayim (Pages domain removed, CNAME deleted, `routes` in wrangler.toml); both call /v1/* same-origin.
       Old installed copies keep calling shamayim-api until their SW updates (seen: new SW waits, takes over on reload)
-- [ ] Merge only after both domains moved (a Pages build of `/` base has no API); Workers Builds from repo root
+- [x] #17 merged after both domains moved; Workers Builds connected from the repo root (cf CLI; root `/`, branch main,
+      previews off); first build of main 53dc3019 succeeded and is live
 - [x] Pages project deleted on the owner's word (no week of rollback); pages.dev dropped from ALLOWED_ORIGINS
