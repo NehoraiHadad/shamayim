@@ -4,7 +4,14 @@ import {
   type CometEvidence, type CometFeed, type CometSample, type CometTrack,
 } from '../../src/events/cometFeed'
 
-export const COMETS_CRON = '15 10 * * *'
+/**
+ * The comets refresh daily on the 12:40 UTC firing of the 6-hourly cron: the free plan's 5 cron triggers per account
+ * are all in use, so the comets have no cron of their own.
+ */
+export const COMETS_HOUR_UTC = 12
+
+/** Whether the scheduled run at `scheduledTime` (UTC ms) is the day's comet refresh. */
+export const isCometRun = (scheduledTime: number) => new Date(scheduledTime).getUTCHours() === COMETS_HOUR_UTC
 export const COMETS_PATH = '/v1/comets'
 
 const COBS = 'https://cobs.si/api/obs_list.api'

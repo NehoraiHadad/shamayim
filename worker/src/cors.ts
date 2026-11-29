@@ -8,7 +8,7 @@ export function parseOrigins(value: string | undefined): Set<string> {
 
 export type OriginCheck = 'none' | 'allowed' | 'denied'
 
-/** An entry like "https://*.shamayim.pages.dev" allows any one-level subdomain (Pages preview builds). */
+/** An entry like "https://*.shamayim.pages.dev" allows any one-level subdomain (preview builds). */
 function matches(origin: string, entry: string): boolean {
   if (origin === entry) return true
   const star = entry.indexOf('://*.')

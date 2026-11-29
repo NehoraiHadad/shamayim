@@ -108,7 +108,8 @@ export function factsOf(file: string, source: string): Facts {
 }
 
 const CODE = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']
-const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?|html|geojson(seq)?|txt|wasm)$/
+/** Files that are not code; Vite's `?raw` import reads one as text. */
+const ASSET = /\.(css|json|svg|png|jpe?g|webp|woff2?|html|geojson(seq)?|txt|wasm|toml)(\?raw)?$/
 export const isCode = (file: string) => CODE.some((end) => file.endsWith(end))
 
 /** The path a specifier says from `file`, from the root; null where it is a package's or an address. */

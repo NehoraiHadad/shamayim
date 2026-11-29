@@ -3,8 +3,8 @@
  * requests to Open-Meteo follows the number of places rather than the number of users.
  */
 import { checkOrigin, corsHeaders, parseOrigins, preflight } from './cors'
-import { COMETS_CRON, COMETS_PATH, cometsResponse, refreshComets } from './comets'
-import { writeForecastLog } from './forecastLog'
+import { COMETS_PATH, cometsResponse, isCometRun, refreshComets } from './comets'
+import { FORECAST_LOG_CRON, writeForecastLog } from './forecastLog'
 import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
 import { liveFor, refreshLive, type LiveRun } from './live'
 import { plain } from './plain'
@@ -97,9 +97,6 @@ function withHeaders(res: Response, extra: Record<string, string>): Response {
   return out
 }
 
-/** Must match the second cron in wrangler.toml. */
-export const FORECAST_LOG_CRON = '40 */6 * * *'
-
 export async function handle(request: Request, env: Env, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const origin = request.headers.get('Origin')
   const check = checkOrigin(origin, parseOrigins(env.ALLOWED_ORIGINS))
@@ -147,7 +144,8 @@ export default {
   /**
    * wrangler.toml [triggers]: hourly, read the IMS stations and store the live anomalies, and keep the IMS forecasts
    * for `/v1/ims` (imsForecast.ts); every 6 hours, also log the
-   * IMS and Open-Meteo forecasts for later verification (forecastLog.ts). Comet evidence is refreshed daily (comets.ts).
+   * IMS and Open-Meteo forecasts for later verification (forecastLog.ts), and once a day, on the 12:40 UTC run, refresh
+   * the comet evidence (comets.ts).
    */
   scheduled(event, env, ctx) {
     const kv = env.LIVE
@@ -156,12 +154,11 @@ export default {
       return
     }
     const deps = { kv, fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, init), now: Date.now }
-    if (event.cron === COMETS_CRON) {
-      ctx.waitUntil(refreshComets(deps).then((count) => console.log(`[comets] ${count} bright comets`)))
-      return
-    }
     if (event.cron === FORECAST_LOG_CRON) {
       ctx.waitUntil(writeForecastLog(deps).then((key) => console.log(`[log] ${key}`)))
+      if (isCometRun(event.scheduledTime)) {
+        ctx.waitUntil(refreshComets(deps).then((count) => console.log(`[comets] ${count} bright comets`)))
+      }
       return
     }
     // The IMS forecast files are public: refreshed hourly whether or not the live correction can run.

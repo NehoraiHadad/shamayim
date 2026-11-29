@@ -1454,3 +1454,20 @@ The branches' own notes on these steps (what was written down and not chased):
             relief (the hook had left both out), the plants' own inks, fuller clumps and a stronger foot for the crowns
 - [~] 3. Vote: prepared and audited on `claude/vote-prep-04ce33` (contains `claude/style-vote` 25c252ba and main b76225e8);
       headline gets the hour strip's halo over bright drawn clouds; last pass re-verified; waits for the owner's approval of the merge and the worker deploy (worker first)
+
+## One Worker for the app and its API — 2026-11-29 (branch `claude/single-worker`, plan docs/plans/single-worker.md)
+
+- [x] #16 merged; Worker deployed by hand from main (/v1/ims live on shamayim-api)
+- [x] Cron limit found: account at 5/5 (maklikim, telegraph-glossary-bot, yahad-name-service use 3), so the comets cron never
+      registered and every deploy ended in an error; comets now ride on the 12:40 UTC run of the 6-hourly cron (owner's choice)
+- [x] `[assets]` in worker/wrangler.toml (after `routes`: TOML would file them under the table; test guards it)
+- [x] `VITE_WEATHER_API_BASE=/` means same origin (weatherApi.ts + tests); error host resolves against the page
+- [x] FORECAST_LOG_CRON moved to forecastLog.ts (workerd refuses non-handler exports from the main module with assets)
+- [x] README deploy section, CI comment, CI `wrangler deploy --dry-run` after the build; `/` gets no-cache in _headers
+- [x] Local: build, dry-run (1453 assets), wrangler dev (/, deep path, /v1/live JSON, immutable assets, no-cache sw.js),
+      app calls /v1/* same-origin; SW did not register under wrangler dev (recheck on workers.dev)
+- [x] Deployed the branch Worker (owner OK); workers.dev and shamayim-api serve app + API, SW activates, crons 2/2 without error
+- [x] Moved sky, then shamayim (Pages domain removed, CNAME deleted, `routes` in wrangler.toml); both call /v1/* same-origin.
+      Old installed copies keep calling shamayim-api until their SW updates (seen: new SW waits, takes over on reload)
+- [ ] Merge only after both domains moved (a Pages build of `/` base has no API); Workers Builds from repo root
+- [x] Pages project deleted on the owner's word (no week of rollback); pages.dev dropped from ALLOWED_ORIGINS

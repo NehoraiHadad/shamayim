@@ -15,6 +15,12 @@ import type { KV } from './live'
 const XML = 'https://ims.gov.il/sites/default/files/ims_data/xml_files'
 const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast'
 /** How long KV keeps each entry: a full year of seasons, plus a month to copy the log out. */
+/**
+ * Must match the second cron in wrangler.toml. Kept out of index.ts: the main module may export only handlers
+ * (workerd refuses other values there).
+ */
+export const FORECAST_LOG_CRON = '40 */6 * * *'
+
 export const LOG_TTL_SECONDS = 395 * 24 * 3600
 
 const OM_HOURLY = ['temperature_2m', 'precipitation', 'precipitation_probability', 'relative_humidity_2m',

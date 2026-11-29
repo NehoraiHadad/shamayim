@@ -1,6 +1,7 @@
 /**
  * Where weather data comes from. With `VITE_WEATHER_API_BASE` set at build time the app calls the Shamayim Worker
  * (`worker/`), a shared cache in front of Open-Meteo; without it, Open-Meteo directly (local dev, tests).
+ * The base `/` means the app's own origin: the Worker that serves the app also answers `/v1/...` (production).
  */
 
 export type WeatherEndpoint = 'forecast' | 'land-weather' | 'air-quality' | 'elevation'
@@ -12,12 +13,16 @@ const OPEN_METEO: Record<WeatherEndpoint, string> = {
   elevation: 'https://api.open-meteo.com/v1/elevation',
 }
 
-const rootOf = (base: string | undefined) => base?.trim().replace(/\/+$/, '')
+/** The Worker's root without a trailing slash (`''` for the same origin), or null when there is no Worker. */
+function rootOf(base: string | undefined): string | null {
+  const trimmed = base?.trim()
+  return trimmed ? trimmed.replace(/\/+$/, '') : null
+}
 
 /** The endpoint URL for `query`; `base` defaults to the build-time variable, read at call time. */
 export function weatherUrl(endpoint: WeatherEndpoint, query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string {
   const root = rootOf(base)
-  const path = root ? `${root}/v1/${endpoint}` : OPEN_METEO[endpoint]
+  const path = root === null ? OPEN_METEO[endpoint] : `${root}/v1/${endpoint}`
   return `${path}?${query}`
 }
 
@@ -27,25 +32,25 @@ export function weatherUrl(endpoint: WeatherEndpoint, query: URLSearchParams, ba
  */
 export function normalsUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)
-  return root ? `${root}/v1/normals?${query}` : null
+  return root === null ? null : `${root}/v1/normals?${query}`
 }
 
 /** The IMS stations' live anomaly around a place exists only through the Worker (it holds the IMS token). */
 export function liveUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)
-  return root ? `${root}/v1/live?${query}` : null
+  return root === null ? null : `${root}/v1/live?${query}`
 }
 
 /** The IMS city forecasts and INCA near a place exist only through the Worker (it reads and keeps the IMS files). */
 export function imsUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)
-  return root ? `${root}/v1/ims?${query}` : null
+  return root === null ? null : `${root}/v1/ims?${query}`
 }
 
 /** Where a style vote goes; only the Worker keeps them. */
 export function styleVoteUrl(base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)
-  return root ? `${root}/v1/style-vote` : null
+  return root === null ? null : `${root}/v1/style-vote`
 }
 
 /**
