@@ -18,6 +18,10 @@ export const CASES = [
   { place: 'rosh-pina', at: '2026-02-15T12:00', weather: 'land-wind', name: 'land-wind-rosh-pina' },
   { place: 'kalya', at: '2026-02-15T12:00', weather: 'land-wind', phase: '0.8', nearPalmFixture: true, name: 'land-wind-kalya-palms' },
   { place: 'ramon-crater', at: '2026-08-15T12:00', weather: 'land-wind', phase: '2', name: 'land-wind-ramon-crater' },
+  // The observed map (docs/plans/sky-now.md, B): the real /v1/sky-now answer of 29 Nov 2026 at its own minute, a band to
+  // the north and north-west and the south clear, over a synthetic model day of 56 % everywhere. In both styles.
+  ...['real', 'drawn'].map((style) => ({ place: 'shadmot-mehola', at: '2026-11-29T16:30', sky: 'shadmot-mehola-2026-11-29', style,
+    name: `sky-now-shadmot-mehola-2026-11-29-1630-${style}` })),
 ]
 
 // The wear card's clothesline (`scene.html?wear=`): calm and sunny, a gale, rain, dusk and night, two at dpr 2. Each its own
