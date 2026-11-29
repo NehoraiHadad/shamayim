@@ -8,13 +8,17 @@ The rules under test (docs/plans/sky-now.md §D):
      is under THIN_SKY_COVER (50 %) and its own rate under LIGHT_DRIZZLE_MM_H (0.3 mm/h). Days: cappedDayCode.
   2. world/airParts.ts rainRate: the 0.2 mm/h drizzle floor only under a deck (thickCloud >= RAIN_DECK, 50); a dry
      code's trace under LIGHT_DRIZZLE_MM_H under a thin sky is not drawn.
+  3. world/airParts.ts rainRate, the drawing (section "Drawing"): rain is drawn under a rain code only, and under a
+     thin sky only from LIGHT_DRIZZLE_MM_H. Candidates (a threshold on the blended rate with exceptions, the code alone,
+     both) are chosen on hours before --split by drawn ETS with the same station folds.
   The radar veto (domain/observedRain.ts) cannot be replayed: there is no radar archive.
 
 What the app shows is scored as two yes/no forecasts per station-hour, against the gauge (>= 0.2 mm in the hour, as
 scorecard.py; >= 0.1 mm as a second row):
   label  the hour's blended code is rain or drizzle (>= 51): the word on the strip and card
   drawn  the scene draws rain (rainRate > 0)
-"before" is the app at 37828c45 (main before the rules), "after" the app with them.
+"before" is the app at 37828c45 (main before the rules), "after" the app with them, "29 Nov" the code rule at the
+bounds the app has now with the drawing of rule 2, "app now" the same with the drawing of rule 3.
 
 Data (read in place from the data repository; nothing row by row is written here):
   om-archive/pass3  precipitation, latest run (l0), per model
@@ -154,20 +158,54 @@ def blend_code(ci, ce, pi, pe):
     return np.where(iw, ci, np.where(ew, ce, ci))
 
 
-def shown(d, codes, rules, thin=MERGED[0], light=MERGED[1], deck_at=None):
-    """(label, drawn) yes/no per row for the app before ('off') or with the rules (deck bound = cover bound unless given)."""
+def shown(d, codes, rules, thin=MERGED[0], light=MERGED[1], deck_at=None, draw="floor"):
+    """(label, drawn) yes/no per row for the app before ('off') or with the rules (deck bound = cover bound unless given).
+    draw: "floor" is rule 2 (29 Nov); "rain code" is rule 3 (the app now), with `light` as its thin-sky bound."""
     ci, ce = codes
     if rules != "off":
         ci, ce = supported(ci, d.ci.to_numpy(), d.ri.to_numpy(), thin, light), supported(ce, d.ce.to_numpy(), d.re.to_numpy(), thin, light)
     code = blend_code(ci, ce, d.pi.to_numpy(), d.pe.to_numpy())
     wet = code >= 51
-    p = ICON_W * d.ri.to_numpy() + (1 - ICON_W) * d.re.to_numpy()
+    p = blended_rate(d)
     if rules in ("off", "code only"):
         drawn = wet | (p > 0)                                   # floor 0.2 for a wet code; any rate drawn
     else:
         deck = (code >= 80) | (d.thick.to_numpy() >= (thin if deck_at is None else deck_at))
-        drawn = np.where(wet, deck | (p > 0), (deck | (p >= light - 1e-9)) & (p > 0))
+        if draw == "floor":
+            drawn = np.where(wet, deck | (p > 0), (deck | (p >= light - 1e-9)) & (p > 0))
+        else:
+            drawn = drawing("rain code, thin sky from T", wet, deck, code >= 80, p, light, light)
     return wet, drawn
+
+
+def blended_rate(d):
+    return ICON_W * d.ri.to_numpy() + (1 - ICON_W) * d.re.to_numpy()
+
+
+def drawn_rate(drawn, p):
+    """What rainRate draws where it draws: the blended rate, the 0.2 mm/h floor under it (only under a deck)."""
+    return np.where(drawn, np.where(p < 0.1, 0.2, p), 0.0)
+
+
+# Rule 3's candidates, on top of the code rule. wet: the hour's code is rain; deck: a deck to rain from or a shower or
+# thunder code (as for the floor); conv: a shower or thunder code. Under the floor drawing (rule 2) a wet code draws
+# under a deck (the floor) or at any rate, a dry code under a deck or from LIGHT_DRIZZLE_MM_H.
+DRAWINGS = {
+    "a: under T not drawn, unless shower or deck": lambda w, k, c, p, t: ~((p < t - 1e-9) & ~k),
+    "a: under T not drawn, unless shower or rain code under a deck": lambda w, k, c, p, t: ~((p < t - 1e-9) & ~c & ~(w & k)),
+    "a: under T not drawn, unless shower": lambda w, k, c, p, t: ~((p < t - 1e-9) & ~c),
+    "b: rain code only": lambda w, k, c, p, t: w,
+    "rain code, thin sky from T": lambda w, k, c, p, t: w & ~((p < t - 1e-9) & ~k),
+    "rain code, under T only showers": lambda w, k, c, p, t: w & ~((p < t - 1e-9) & ~c),
+}
+TRACES = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6]
+
+
+def drawing(name, wet, deck, conv, p, trace, light):
+    """Rule 3's candidate `name` at threshold `trace`: what the floor drawing (code rule bound `light`) draws, less what
+    the candidate takes away."""
+    floor = np.where(wet, deck | (p > 0), (deck | (p >= light - 1e-9)) & (p > 0))
+    return floor & DRAWINGS[name](wet, deck, conv, p, trace)
 
 # ------------------------------------------------------------------------------------------------------------ scores
 
@@ -227,12 +265,14 @@ def variants(d, codes):
     out["before"] = shown(d, codes, "off")
     out["after: code rule only"] = shown(d, codes, "code only")
     out["after: both rules"] = shown(d, codes, "both")
-    if APP != (*MERGED, MERGED[0]):
-        out[NOW] = shown(d, codes, "both", *APP)
+    out[PREV] = shown(d, codes, "both", *APP)
+    out[NOW] = shown(d, codes, "both", *APP, draw="rain code")
     return out
 
 
-NOW = f"app now: {APP[0]:g} % / {APP[1]:g} mm/h"
+PREV = f"29 Nov: {APP[0]:g} % / {APP[1]:g} mm/h"
+NOW = f"app now: {APP[0]:g} % / {APP[1]:g} mm/h, drawn under a rain code"
+DAY_NOW = f"app now: {APP[0]:g} % / {APP[1]:g} mm/h"
 
 
 def score_test(d, codes):
@@ -255,6 +295,7 @@ def score_test(d, codes):
                     res[what][f">= {thr} mm"][key][name] = {k: stats(x[idx][m], o[m]) for k, x in v.items()}
     for k in [x for x in v if x not in ("before", "after: code rule only")]:
         res["removed"][k] = {what: removed(v["before"][i], v[k][i], rain) for i, what in ((0, "label"), (1, "drawn"))}
+    res["removed_by_drawing"] = removed(v[PREV][1], v[NOW][1], rain)
     res["day"] = day_score(te, cs)
     return res
 
@@ -264,7 +305,7 @@ def day_score(te, codes):
     ci, ce = codes
     steady = lambda c: (c >= 51) & (c < 80)  # noqa: E731
     cap = lambda c, ceil: np.where(steady(c) & (ceil < 51), ceil, c)  # noqa: E731
-    sets = {"before": None, "after (merged)": MERGED} | ({NOW: APP[:2]} if APP[:2] != MERGED else {})
+    sets = {"before": None, "after (merged)": MERGED} | ({DAY_NOW: APP[:2]} if APP[:2] != MERGED else {})
     frame = {"s": te.station_id, "day": te.day, "ci": ci, "ce": ce, "pi": te.pi, "pe": te.pe, "o": te.rain}
     agg = {"ci": ("ci", "max"), "ce": ("ce", "max"), "pi": ("pi", "max"), "pe": ("pe", "max"), "o": ("o", "sum"), "n": ("o", "count")}
     for j, p in enumerate(v for v in sets.values() if v):
@@ -321,6 +362,56 @@ def tune(d, codes):
     return res
 
 
+def tune_draw(d, codes):
+    """Rule 3: which hours the scene draws. Every candidate sits on the code rule at the app's bounds; each is chosen per
+    station fold by drawn ETS (>= 0.2 mm) on the hours before the split and scored on its own stations after it."""
+    thin, light, deck_at = APP
+    ci = supported(codes[0], d.ci.to_numpy(), d.ri.to_numpy(), thin, light)
+    ce = supported(codes[1], d.ce.to_numpy(), d.re.to_numpy(), thin, light)
+    code = blend_code(ci, ce, d.pi.to_numpy(), d.pe.to_numpy())
+    wet, conv, p = code >= 51, code >= 80, blended_rate(d)
+    deck = conv | (d.thick.to_numpy() >= deck_at)
+    rain = d.rain.to_numpy()
+    o = rain >= 0.2 - 1e-9
+    train, test = (~d.test).to_numpy(), d.test.to_numpy()
+    folds, days = d.fold.to_numpy(), d.day.to_numpy()[test]
+    floor = np.where(wet, deck | (p > 0), (deck | (p >= light - 1e-9)) & (p > 0))
+    cands = {("floor drawing (29 Nov)", None): floor}
+    for name in DRAWINGS:
+        for t in ([None] if name.startswith("b:") else TRACES):
+            cands[(name, t)] = drawing(name, wet, deck, conv, p, t or 0, light)
+    label = lambda k: k[0] if k[1] is None else f"{k[0]}, T = {k[1]:g} mm/h"  # noqa: E731
+    chosen, picks = np.zeros(len(d), bool), []
+    for f in range(FOLDS):
+        m = train & (folds != f)
+        ets = {k: ets_from(counts(v[m], o[m])) for k, v in cands.items()}
+        best = max(ets, key=ets.get)
+        picks.append(label(best))
+        sel = test & (folds == f)
+        chosen[sel] = cands[best][sel]
+    now = shown(d, codes, "both", *APP, draw="rain code")[1]
+    b = cands[("b: rain code only", None)]
+    held = {"floor drawing (29 Nov)": floor, "b: rain code only": b, "chosen per fold": chosen, "app now": now}
+    for t in (0.3, 0.4):
+        held[label(("rain code, thin sky from T", t))] = cands[("rain code, thin sky from T", t)]
+    o1 = rain >= 0.1 - 1e-9
+    # Where both drawings draw, the rate drawn is the same (rainRate's own rate, the floor under a deck).
+    both = floor & now
+    same = bool(np.allclose(drawn_rate(floor, p)[both], drawn_rate(now, p)[both]))
+    return {
+        "picks": picks,
+        "train": {label(k): stats(v[train], o[train]) for k, v in cands.items()},
+        "held_out": {k: {">= 0.2 mm": stats(v[test], o[test]), ">= 0.1 mm": stats(v[test], o1[test])} for k, v in held.items()},
+        "ci": {"b − floor": bootstrap_ets(floor[test], b[test], o[test], days),
+               "app now − floor": bootstrap_ets(floor[test], now[test], o[test], days),
+               "app now − b": bootstrap_ets(b[test], now[test], o[test], days),
+               "chosen − floor": bootstrap_ets(floor[test], chosen[test], o[test], days)},
+        "removed": {"b: rain code only": removed(floor[test], b[test], rain[test]),
+                    "app now": removed(floor[test], now[test], rain[test])},
+        "same_rate_where_both_draw": same,
+    }
+
+
 def deck_check(data: Path):
     """At the 7 cloud sites (latest run): of the hours with some rate and a thin real deck, how often the stand-in
     (blended total cover) says deck."""
@@ -365,9 +456,11 @@ def check_against_app(d, codes, n=3000):
         json.dump(rows, f)
     out = np.array(json.loads(subprocess.check_output([str(ROOT / "node_modules" / ".bin" / "tsx"),
                                                       str(HERE / "rain_rules_check.ts"), f.name], cwd=ROOT)), float)
-    b, a = shown(s, cs, "off"), shown(s, cs, "both", *APP)
+    b, a = shown(s, cs, "off"), shown(s, cs, "both", *APP, draw="rain code")
+    rate = drawn_rate(a[1], blended_rate(s))
     bad = {"label before": int(((out[:, 0] >= 51) != b[0]).sum()), "label after": int(((out[:, 1] >= 51) != a[0]).sum()),
-           "drawn before": int(((out[:, 2] > 0) != b[1]).sum()), "drawn after": int(((out[:, 3] > 0) != a[1]).sum())}
+           "drawn": int(((out[:, 2] > 0) != a[1]).sum()), "drawn rate": int((~np.isclose(out[:, 2], rate)).sum()),
+           "drawn through weatherEffects": int((~np.isclose(out[:, 3], out[:, 2])).sum())}
     print("check against the app's code on", len(s), "rows; disagreements:", bad)
     if any(bad.values()):
         raise SystemExit("the replay disagrees with the app")
@@ -391,7 +484,8 @@ def markdown(R, args):
          f"{i['stations']} IMS stations, {i['test_hours']:,} station-hours (fit for the tuning: {i['train_hours']:,} hours "
          "before the split). Lead: today only (l0, Open-Meteo's latest run): the archive keeps cover and the chance of "
          "rain for no older run. \"before\" = main at 37828c45; \"after\" = the rules as merged (50 %, 0.3 mm/h, deck 50); "
-         "\"app now\" = the bounds the app has now (read from its source), where they differ. "
+         "\"29 Nov\" = the code rule at the bounds the app has now (read from its source) with the floor drawing; "
+         "\"app now\" = the same with the drawing under a rain code (section \"Drawing\"). "
          "The radar veto is not replayed (no radar archive).", "",
          "**label** = the hour's code is rain or drizzle (the strip and card word); **drawn** = the scene draws rain. "
          "ETS = equitable threat score (0 = no skill, 1 = perfect); frequency bias > 1 = shown more often than it rains.", "",
@@ -467,6 +561,7 @@ def markdown(R, args):
         L.append(f"| {ver} | {', '.join(sorted(set(v['picks'])))} | {a['ets']} / {a['misses']:,} | "
                  f"{b['ets']} / {b['misses']:,} | {ci[0]:+.4f} … {ci[1]:+.4f} |")
     L.append("")
+    L += drawing_markdown(R)
     k = R["deck_check"]
     L += ["## The deck stand-in", "",
           f"At the 7 cloud sites (latest run, all months), {k['trace hours']:,} hours with a blended rate above 0 and under "
@@ -486,6 +581,54 @@ def markdown(R, args):
     return "\n".join(L) + "\n"
 
 
+def drawing_markdown(R):
+    g = R["drawing"]
+    i = R["info"]
+    L = ["## Drawing: rain under a rain word", "",
+         "Which hours the scene draws, on top of the code rule at the app's bounds. Before this, every blended rate above "
+         "0 was drawn under a deck whatever the code, down to 0.04 mm/h (ECMWF's 0.1 mm at its 0.4 share). Candidates: "
+         "a threshold T on the blended rate with exceptions (a), drawing under a rain code only (b), and both (\"rain "
+         f"code, ...\"). Chosen by drawn ETS (≥ 0.2 mm) on hours before {i['split']}, once per fifth of the stations left "
+         f"out. Choices: {'; '.join(g['picks'])}. The app draws under a rain code, and under a thin sky only from "
+         f"{APP[1]:g} mm/h, the code rule's own bound (`LIGHT_DRIZZLE_MM_H`).", "",
+         "Held-out (hours from the split, stations the choice did not see):", "",
+         "| drawing | gauge | hits | false alarms | misses | POD | freq. bias | ETS |", "|---|---|---:|---:|---:|---:|---:|---:|"]
+    for thr in (">= 0.2 mm", ">= 0.1 mm"):
+        for k, v in g["held_out"].items():
+            x = v[thr]
+            L.append(f"| {k} | {thr} | {x['hits']:,} | {x['false_alarms']:,} | {x['misses']:,} | {x['pod']} | "
+                     f"{x['freq_bias']} | {x['ets']} |")
+    L += ["", "ETS differences (≥ 0.2 mm), 95 % (days resampled): "
+          + "; ".join(f"{k} {a:+.4f} … {b:+.4f}" for k, (a, b) in g["ci"].items()) + ".", "",
+          "What the new drawing took away from the floor drawing (hours drawn before, not now), by the gauge:", "",
+          "| drawing | hours | dry (< 0.1 mm) | 0.1 mm | 0.2–1 mm | ≥ 1 mm | turned wet |", "|---|---:|---:|---:|---:|---:|---:|"]
+    for k, x in g["removed"].items():
+        L.append(f"| {k} | {x['hours']:,} | {x['dry (< 0.1 mm)']:,} | {x['0.1 mm']:,} | {x['0.2-1 mm']:,} | {x['>= 1 mm']:,} | "
+                 f"{x['added']:,} |")
+    L += ["", "Where both drawings draw, the rate drawn is " + ("the same" if g["same_rate_where_both_draw"] else "NOT the same")
+          + " (the blended rate, the 0.2 mm/h floor under a deck).", "",
+          "Training hours, all stations (drawn ETS / false alarms / misses, gauge ≥ 0.2 mm):", "",
+          "| candidate | " + " | ".join(f"T = {t:g}" for t in TRACES) + " |", "|---|" + "---|" * len(TRACES)]
+    tr = g["train"]
+    fmt = lambda x: f"{x['ets']} / {x['false_alarms']:,} / {x['misses']:,}"  # noqa: E731
+    for name in DRAWINGS:
+        if name.startswith("b:"):
+            continue
+        L.append(f"| {name} | " + " | ".join(fmt(tr[f"{name}, T = {t:g} mm/h"]) for t in TRACES) + " |")
+    L += [f"| b: rain code only | {fmt(tr['b: rain code only'])} |",
+          f"| floor drawing (29 Nov) | {fmt(tr['floor drawing (29 Nov)'])} |", "",
+          "How the drawing depends on icon_seamless's unknown code (held-out drawn ETS, gauge ≥ 0.2 mm):", "",
+          "| ICON code version | choices | floor | b | app now | app now − floor, 95 % | app now − b, 95 % |",
+          "|---|---|---:|---:|---:|---|---|"]
+    for ver, v in R["drawing_by_version"].items():
+        h, c = v["held_out"], v["ci"]
+        L.append(f"| {ver} | {'; '.join(sorted(set(v['picks'])))} | {h['floor drawing (29 Nov)']['>= 0.2 mm']['ets']} | "
+                 f"{h['b: rain code only']['>= 0.2 mm']['ets']} | {h['app now']['>= 0.2 mm']['ets']} | "
+                 f"{c['app now − floor'][0]:+.4f} … {c['app now − floor'][1]:+.4f} | "
+                 f"{c['app now − b'][0]:+.4f} … {c['app now − b'][1]:+.4f} |")
+    return L + [""]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data", type=Path, help="path of the shamayim-data repository")
@@ -499,7 +642,7 @@ def main():
     R = {"info": {"split": args.split, "stations": int(d.station_id.nunique()), "train_hours": int((~d.test).sum()),
                   "test_hours": int(d.test.sum()), "last": str(d.time.max())}, "versions": {}}
     ec = ecmwf_code(d.re.to_numpy(), d.ce.to_numpy())
-    R["tuning_by_version"] = {}
+    R["tuning_by_version"], R["drawing_by_version"] = {}, {}
     for name, (wet_from, wet_code) in ICON_VERSIONS.items():
         codes = (icon_code(d.ri.to_numpy(), d.ci.to_numpy(), wet_from, wet_code), ec)
         if name == MAIN and args.check:
@@ -509,6 +652,10 @@ def main():
             R["tuning"] = t
         R["tuning_by_version"][name] = {k: t[k] for k in ("picks", "held_out", "ets_chosen_minus_merged_95ci")}
         R["versions"][name] = score_test(d, codes)
+        dr = tune_draw(d, codes)
+        if name == MAIN:
+            R["drawing"] = dr
+        R["drawing_by_version"][name] = {k: dr[k] for k in ("picks", "held_out", "ci")}
         print(name, "done")
     R["deck_check"] = deck_check(args.data)
     R["log"] = log_scorecard(args.data)

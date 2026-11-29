@@ -41,7 +41,17 @@
        "freq_bias": 2.625,
        "ets": 0.269
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16222,
+       "false_alarms": 33556,
+       "misses": 4212,
+       "pod": 0.794,
+       "freq_bias": 2.436,
+       "ets": 0.283
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
        "n": 762389,
        "observed": 20434,
        "hits": 16222,
@@ -84,7 +94,17 @@
         "freq_bias": 1.942,
         "ets": 0.348
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 9934,
+        "false_alarms": 13061,
+        "misses": 2281,
+        "pod": 0.813,
+        "freq_bias": 1.883,
+        "ets": 0.352
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 177312,
         "observed": 12215,
         "hits": 9934,
@@ -126,7 +146,17 @@
         "freq_bias": 3.747,
         "ets": 0.192
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4293,
+        "false_alarms": 13633,
+        "misses": 888,
+        "pod": 0.829,
+        "freq_bias": 3.46,
+        "ets": 0.206
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 180646,
         "observed": 5181,
         "hits": 4293,
@@ -168,7 +198,17 @@
         "freq_bias": 17.379,
         "ets": 0.006
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 261,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 9.103,
+        "ets": 0.01
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 180764,
         "observed": 29,
         "hits": 3,
@@ -210,7 +250,17 @@
         "freq_bias": 3.321,
         "ets": 0.185
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 1992,
+        "false_alarms": 6601,
+        "misses": 1017,
+        "pod": 0.662,
+        "freq_bias": 2.856,
+        "ets": 0.198
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 223667,
         "observed": 3009,
         "hits": 1992,
@@ -254,7 +304,17 @@
         "freq_bias": 4.353,
         "ets": 0.16
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 118,
+        "false_alarms": 559,
+        "misses": 49,
+        "pod": 0.707,
+        "freq_bias": 4.054,
+        "ets": 0.159
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 36838,
         "observed": 167,
         "hits": 118,
@@ -296,7 +356,17 @@
         "freq_bias": 2.841,
         "ets": 0.243
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2795,
+        "false_alarms": 6575,
+        "misses": 771,
+        "pod": 0.784,
+        "freq_bias": 2.628,
+        "ets": 0.256
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 127577,
         "observed": 3566,
         "hits": 2795,
@@ -338,7 +408,17 @@
         "freq_bias": 3.468,
         "ets": 0.193
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 240,
+        "false_alarms": 823,
+        "misses": 87,
+        "pod": 0.734,
+        "freq_bias": 3.251,
+        "ets": 0.201
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 31503,
         "observed": 327,
         "hits": 240,
@@ -380,7 +460,17 @@
         "freq_bias": 2.577,
         "ets": 0.294
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 880,
+        "false_alarms": 1620,
+        "misses": 145,
+        "pod": 0.859,
+        "freq_bias": 2.439,
+        "ets": 0.308
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 27506,
         "observed": 1025,
         "hits": 880,
@@ -422,7 +512,17 @@
         "freq_bias": 3.117,
         "ets": 0.229
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1427,
+        "false_alarms": 3663,
+        "misses": 355,
+        "pod": 0.801,
+        "freq_bias": 2.856,
+        "ets": 0.245
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 73441,
         "observed": 1782,
         "hits": 1427,
@@ -464,7 +564,17 @@
         "freq_bias": 2.546,
         "ets": 0.277
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6419,
+        "false_alarms": 12418,
+        "misses": 1592,
+        "pod": 0.801,
+        "freq_bias": 2.351,
+        "ets": 0.292
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 235786,
         "observed": 8011,
         "hits": 6419,
@@ -506,7 +616,17 @@
         "freq_bias": 2.286,
         "ets": 0.305
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3432,
+        "false_alarms": 5802,
+        "misses": 904,
+        "pod": 0.792,
+        "freq_bias": 2.13,
+        "ets": 0.318
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 130567,
         "observed": 4336,
         "hits": 3432,
@@ -548,7 +668,17 @@
         "freq_bias": 2.57,
         "ets": 0.26
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 911,
+        "false_alarms": 2096,
+        "misses": 309,
+        "pod": 0.747,
+        "freq_bias": 2.465,
+        "ets": 0.267
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 99171,
         "observed": 1220,
         "hits": 911,
@@ -593,7 +723,17 @@
        "freq_bias": 2.015,
        "ets": 0.319
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 19928,
+       "false_alarms": 29850,
+       "misses": 6689,
+       "pod": 0.749,
+       "freq_bias": 1.87,
+       "ets": 0.332
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
        "n": 762389,
        "observed": 26617,
        "hits": 19928,
@@ -639,7 +779,7 @@
        "freq_bias": 3.517,
        "ets": 0.217
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
        "n": 762389,
        "observed": 20434,
        "hits": 17527,
@@ -648,6 +788,16 @@
        "pod": 0.858,
        "freq_bias": 3.392,
        "ets": 0.223
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 15907,
+       "false_alarms": 31079,
+       "misses": 4527,
+       "pod": 0.778,
+       "freq_bias": 2.299,
+       "ets": 0.291
       }
      },
      "season": {
@@ -682,7 +832,7 @@
         "freq_bias": 2.549,
         "ets": 0.28
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 177312,
         "observed": 12215,
         "hits": 10617,
@@ -691,6 +841,16 @@
         "pod": 0.869,
         "freq_bias": 2.515,
         "ets": 0.281
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 9810,
+        "false_alarms": 12488,
+        "misses": 2405,
+        "pod": 0.803,
+        "freq_bias": 1.825,
+        "ets": 0.357
        }
       },
       "spring": {
@@ -724,7 +884,7 @@
         "freq_bias": 4.979,
         "ets": 0.151
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 180646,
         "observed": 5181,
         "hits": 4572,
@@ -733,6 +893,16 @@
         "pod": 0.882,
         "freq_bias": 4.786,
         "ets": 0.156
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4226,
+        "false_alarms": 12770,
+        "misses": 955,
+        "pod": 0.816,
+        "freq_bias": 3.28,
+        "ets": 0.214
        }
       },
       "summer": {
@@ -766,7 +936,7 @@
         "freq_bias": 40.897,
         "ets": 0.006
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 180764,
         "observed": 29,
         "hits": 7,
@@ -775,6 +945,16 @@
         "pod": 0.241,
         "freq_bias": 33.345,
         "ets": 0.007
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 157,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 5.517,
+        "ets": 0.016
        }
       },
       "autumn": {
@@ -808,7 +988,7 @@
         "freq_bias": 4.566,
         "ets": 0.155
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 223667,
         "observed": 3009,
         "hits": 2331,
@@ -817,6 +997,16 @@
         "pod": 0.775,
         "freq_bias": 4.262,
         "ets": 0.162
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 1868,
+        "false_alarms": 5664,
+        "misses": 1141,
+        "pod": 0.621,
+        "freq_bias": 2.503,
+        "ets": 0.206
        }
       }
      },
@@ -852,7 +1042,7 @@
         "freq_bias": 6.683,
         "ets": 0.116
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 36838,
         "observed": 167,
         "hits": 133,
@@ -861,6 +1051,16 @@
         "pod": 0.796,
         "freq_bias": 6.491,
         "ets": 0.115
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 114,
+        "false_alarms": 514,
+        "misses": 53,
+        "pod": 0.683,
+        "freq_bias": 3.76,
+        "ets": 0.164
        }
       },
       "Coastal plain": {
@@ -894,7 +1094,7 @@
         "freq_bias": 3.731,
         "ets": 0.198
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 127577,
         "observed": 3566,
         "hits": 3003,
@@ -903,6 +1103,16 @@
         "pod": 0.842,
         "freq_bias": 3.578,
         "ets": 0.204
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2733,
+        "false_alarms": 5937,
+        "misses": 833,
+        "pod": 0.766,
+        "freq_bias": 2.431,
+        "ets": 0.269
        }
       },
       "Dead Sea and Judean Desert": {
@@ -936,7 +1146,7 @@
         "freq_bias": 4.535,
         "ets": 0.158
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 31503,
         "observed": 327,
         "hits": 255,
@@ -945,6 +1155,16 @@
         "pod": 0.78,
         "freq_bias": 4.361,
         "ets": 0.162
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 231,
+        "false_alarms": 763,
+        "misses": 96,
+        "pod": 0.706,
+        "freq_bias": 3.04,
+        "ets": 0.204
        }
       },
       "Golan and Hermon": {
@@ -978,7 +1198,7 @@
         "freq_bias": 3.306,
         "ets": 0.242
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 27506,
         "observed": 1025,
         "hits": 933,
@@ -987,6 +1207,16 @@
         "pod": 0.91,
         "freq_bias": 3.227,
         "ets": 0.247
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 876,
+        "false_alarms": 1545,
+        "misses": 149,
+        "pod": 0.855,
+        "freq_bias": 2.362,
+        "ets": 0.317
        }
       },
       "Jordan Valley": {
@@ -1020,7 +1250,7 @@
         "freq_bias": 4.054,
         "ets": 0.189
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 73441,
         "observed": 1782,
         "hits": 1538,
@@ -1029,6 +1259,16 @@
         "pod": 0.863,
         "freq_bias": 3.864,
         "ets": 0.197
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1389,
+        "false_alarms": 3400,
+        "misses": 393,
+        "pod": 0.779,
+        "freq_bias": 2.687,
+        "ets": 0.251
        }
       },
       "Lowlands, valleys and inland": {
@@ -1062,7 +1302,7 @@
         "freq_bias": 3.406,
         "ets": 0.22
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 235786,
         "observed": 8011,
         "hits": 6904,
@@ -1071,6 +1311,16 @@
         "pod": 0.862,
         "freq_bias": 3.279,
         "ets": 0.227
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6290,
+        "false_alarms": 11504,
+        "misses": 1721,
+        "pod": 0.785,
+        "freq_bias": 2.221,
+        "ets": 0.301
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -1104,7 +1354,7 @@
         "freq_bias": 3.086,
         "ets": 0.247
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 130567,
         "observed": 4336,
         "hits": 3743,
@@ -1113,6 +1363,16 @@
         "pod": 0.863,
         "freq_bias": 2.994,
         "ets": 0.252
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3375,
+        "false_alarms": 5422,
+        "misses": 961,
+        "pod": 0.778,
+        "freq_bias": 2.029,
+        "ets": 0.326
        }
       },
       "Negev": {
@@ -1146,7 +1406,7 @@
         "freq_bias": 3.833,
         "ets": 0.2
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 99171,
         "observed": 1220,
         "hits": 1018,
@@ -1155,6 +1415,16 @@
         "pod": 0.834,
         "freq_bias": 3.771,
         "ets": 0.203
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 899,
+        "false_alarms": 1994,
+        "misses": 321,
+        "pod": 0.737,
+        "freq_bias": 2.371,
+        "ets": 0.272
        }
       }
      }
@@ -1191,7 +1461,7 @@
        "freq_bias": 2.7,
        "ets": 0.264
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
        "n": 762389,
        "observed": 26617,
        "hits": 21852,
@@ -1200,6 +1470,16 @@
        "pod": 0.821,
        "freq_bias": 2.604,
        "ets": 0.271
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 19519,
+       "false_alarms": 27467,
+       "misses": 7098,
+       "pod": 0.733,
+       "freq_bias": 1.765,
+       "ets": 0.341
       }
      }
     }
@@ -1223,7 +1503,7 @@
       "added": 0
      }
     },
-    "app now: 50 % / 0.5 mm/h": {
+    "29 Nov: 50 % / 0.5 mm/h": {
      "label": {
       "hours": 15214,
       "dry (< 0.1 mm)": 13522,
@@ -1240,7 +1520,33 @@
       ">= 1 mm": 291,
       "added": 0
      }
+    },
+    "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+     "label": {
+      "hours": 15214,
+      "dry (< 0.1 mm)": 13522,
+      "0.1 mm": 470,
+      "0.2-1 mm": 789,
+      ">= 1 mm": 433,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 44213,
+      "dry (< 0.1 mm)": 40677,
+      "0.1 mm": 1085,
+      "0.2-1 mm": 1576,
+      ">= 1 mm": 875,
+      "added": 0
+     }
     }
+   },
+   "removed_by_drawing": {
+    "hours": 22326,
+    "dry (< 0.1 mm)": 19993,
+    "0.1 mm": 713,
+    "0.2-1 mm": 1036,
+    ">= 1 mm": 584,
+    "added": 0
    },
    "day": {
     ">= 0.2 mm": {
@@ -1361,7 +1667,17 @@
        "freq_bias": 3.056,
        "ets": 0.244
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 17051,
+       "false_alarms": 42256,
+       "misses": 3383,
+       "pod": 0.834,
+       "freq_bias": 2.902,
+       "ets": 0.253
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
        "n": 762389,
        "observed": 20434,
        "hits": 17051,
@@ -1404,7 +1720,17 @@
         "freq_bias": 2.223,
         "ets": 0.316
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10327,
+        "false_alarms": 16260,
+        "misses": 1888,
+        "pod": 0.845,
+        "freq_bias": 2.177,
+        "ets": 0.319
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 177312,
         "observed": 12215,
         "hits": 10327,
@@ -1446,7 +1772,17 @@
         "freq_bias": 4.379,
         "ets": 0.171
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4479,
+        "false_alarms": 16948,
+        "misses": 702,
+        "pod": 0.865,
+        "freq_bias": 4.136,
+        "ets": 0.18
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 180646,
         "observed": 5181,
         "hits": 4479,
@@ -1488,7 +1824,17 @@
         "freq_bias": 20.759,
         "ets": 0.005
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 359,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 12.483,
+        "ets": 0.008
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 180764,
         "observed": 29,
         "hits": 3,
@@ -1530,7 +1876,17 @@
         "freq_bias": 3.993,
         "ets": 0.172
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2242,
+        "false_alarms": 8689,
+        "misses": 767,
+        "pod": 0.745,
+        "freq_bias": 3.633,
+        "ets": 0.181
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 223667,
         "observed": 3009,
         "hits": 2242,
@@ -1574,7 +1930,17 @@
         "freq_bias": 5.257,
         "ets": 0.138
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 123,
+        "false_alarms": 712,
+        "misses": 44,
+        "pod": 0.737,
+        "freq_bias": 5.0,
+        "ets": 0.136
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 36838,
         "observed": 167,
         "hits": 123,
@@ -1616,7 +1982,17 @@
         "freq_bias": 3.386,
         "ets": 0.215
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2945,
+        "false_alarms": 8549,
+        "misses": 621,
+        "pod": 0.826,
+        "freq_bias": 3.223,
+        "ets": 0.222
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 127577,
         "observed": 3566,
         "hits": 2945,
@@ -1658,7 +2034,17 @@
         "freq_bias": 3.893,
         "ets": 0.182
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 251,
+        "false_alarms": 959,
+        "misses": 76,
+        "pod": 0.768,
+        "freq_bias": 3.7,
+        "ets": 0.187
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 31503,
         "observed": 327,
         "hits": 251,
@@ -1700,7 +2086,17 @@
         "freq_bias": 2.982,
         "ets": 0.262
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 910,
+        "false_alarms": 2027,
+        "misses": 115,
+        "pod": 0.888,
+        "freq_bias": 2.865,
+        "ets": 0.272
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 27506,
         "observed": 1025,
         "hits": 910,
@@ -1742,7 +2138,17 @@
         "freq_bias": 3.493,
         "ets": 0.215
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1493,
+        "false_alarms": 4303,
+        "misses": 289,
+        "pod": 0.838,
+        "freq_bias": 3.253,
+        "ets": 0.228
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 73441,
         "observed": 1782,
         "hits": 1493,
@@ -1784,7 +2190,17 @@
         "freq_bias": 2.968,
         "ets": 0.25
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6746,
+        "false_alarms": 15771,
+        "misses": 1265,
+        "pod": 0.842,
+        "freq_bias": 2.811,
+        "ets": 0.26
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 235786,
         "observed": 8011,
         "hits": 6746,
@@ -1826,7 +2242,17 @@
         "freq_bias": 2.591,
         "ets": 0.284
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3605,
+        "false_alarms": 7080,
+        "misses": 731,
+        "pod": 0.831,
+        "freq_bias": 2.464,
+        "ets": 0.294
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 130567,
         "observed": 4336,
         "hits": 3605,
@@ -1868,7 +2294,17 @@
         "freq_bias": 3.225,
         "ets": 0.227
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 978,
+        "false_alarms": 2855,
+        "misses": 242,
+        "pod": 0.802,
+        "freq_bias": 3.142,
+        "ets": 0.231
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 99171,
         "observed": 1220,
         "hits": 978,
@@ -1913,7 +2349,17 @@
        "freq_bias": 2.346,
        "ets": 0.295
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 21160,
+       "false_alarms": 38147,
+       "misses": 5457,
+       "pod": 0.795,
+       "freq_bias": 2.228,
+       "ets": 0.304
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
        "n": 762389,
        "observed": 26617,
        "hits": 21160,
@@ -1959,7 +2405,7 @@
        "freq_bias": 3.669,
        "ets": 0.21
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
        "n": 762389,
        "observed": 20434,
        "hits": 17736,
@@ -1968,6 +2414,16 @@
        "pod": 0.868,
        "freq_bias": 3.561,
        "ets": 0.215
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16527,
+       "false_alarms": 36539,
+       "misses": 3907,
+       "pod": 0.809,
+       "freq_bias": 2.597,
+       "ets": 0.272
       }
      },
      "season": {
@@ -2002,7 +2458,7 @@
         "freq_bias": 2.614,
         "ets": 0.274
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 177312,
         "observed": 12215,
         "hits": 10693,
@@ -2011,6 +2467,16 @@
         "pod": 0.875,
         "freq_bias": 2.585,
         "ets": 0.275
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 10127,
+        "false_alarms": 14914,
+        "misses": 2088,
+        "pod": 0.829,
+        "freq_bias": 2.05,
+        "ets": 0.331
        }
       },
       "spring": {
@@ -2044,7 +2510,7 @@
         "freq_bias": 5.219,
         "ets": 0.145
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 180646,
         "observed": 5181,
         "hits": 4621,
@@ -2053,6 +2519,16 @@
         "pod": 0.892,
         "freq_bias": 5.054,
         "ets": 0.149
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4363,
+        "false_alarms": 14746,
+        "misses": 818,
+        "pod": 0.842,
+        "freq_bias": 3.688,
+        "ets": 0.197
        }
       },
       "summer": {
@@ -2086,7 +2562,7 @@
         "freq_bias": 42.793,
         "ets": 0.005
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 180764,
         "observed": 29,
         "hits": 7,
@@ -2095,6 +2571,16 @@
         "pod": 0.241,
         "freq_bias": 35.241,
         "ets": 0.007
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 200,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 7.0,
+        "ets": 0.013
        }
       },
       "autumn": {
@@ -2128,7 +2614,7 @@
         "freq_bias": 4.903,
         "ets": 0.149
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 223667,
         "observed": 3009,
         "hits": 2415,
@@ -2137,6 +2623,16 @@
         "pod": 0.803,
         "freq_bias": 4.646,
         "ets": 0.155
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 2034,
+        "false_alarms": 6679,
+        "misses": 975,
+        "pod": 0.676,
+        "freq_bias": 2.896,
+        "ets": 0.2
        }
       }
      },
@@ -2172,7 +2668,7 @@
         "freq_bias": 6.952,
         "ets": 0.112
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 36838,
         "observed": 167,
         "hits": 134,
@@ -2181,6 +2677,16 @@
         "pod": 0.802,
         "freq_bias": 6.766,
         "ets": 0.111
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 118,
+        "false_alarms": 622,
+        "misses": 49,
+        "pod": 0.707,
+        "freq_bias": 4.431,
+        "ets": 0.146
        }
       },
       "Coastal plain": {
@@ -2214,7 +2720,7 @@
         "freq_bias": 3.986,
         "ets": 0.188
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 127577,
         "observed": 3566,
         "hits": 3071,
@@ -2223,6 +2729,16 @@
         "pod": 0.861,
         "freq_bias": 3.865,
         "ets": 0.193
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2815,
+        "false_alarms": 6957,
+        "misses": 751,
+        "pod": 0.789,
+        "freq_bias": 2.74,
+        "ets": 0.248
        }
       },
       "Dead Sea and Judean Desert": {
@@ -2256,7 +2772,7 @@
         "freq_bias": 4.661,
         "ets": 0.156
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 31503,
         "observed": 327,
         "hits": 259,
@@ -2265,6 +2781,16 @@
         "pod": 0.792,
         "freq_bias": 4.498,
         "ets": 0.16
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 238,
+        "false_alarms": 858,
+        "misses": 89,
+        "pod": 0.728,
+        "freq_bias": 3.352,
+        "ets": 0.193
        }
       },
       "Golan and Hermon": {
@@ -2298,7 +2824,7 @@
         "freq_bias": 3.421,
         "ets": 0.234
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 27506,
         "observed": 1025,
         "hits": 940,
@@ -2307,6 +2833,16 @@
         "pod": 0.917,
         "freq_bias": 3.354,
         "ets": 0.239
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 899,
+        "false_alarms": 1829,
+        "misses": 126,
+        "pod": 0.877,
+        "freq_bias": 2.661,
+        "ets": 0.29
        }
       },
       "Jordan Valley": {
@@ -2340,7 +2876,7 @@
         "freq_bias": 4.17,
         "ets": 0.185
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 73441,
         "observed": 1782,
         "hits": 1546,
@@ -2349,6 +2885,16 @@
         "pod": 0.868,
         "freq_bias": 3.989,
         "ets": 0.191
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1447,
+        "false_alarms": 3824,
+        "misses": 335,
+        "pod": 0.812,
+        "freq_bias": 2.958,
+        "ets": 0.241
        }
       },
       "Lowlands, valleys and inland": {
@@ -2382,7 +2928,7 @@
         "freq_bias": 3.552,
         "ets": 0.213
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 235786,
         "observed": 8011,
         "hits": 6975,
@@ -2391,6 +2937,16 @@
         "pod": 0.871,
         "freq_bias": 3.441,
         "ets": 0.218
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6546,
+        "false_alarms": 13624,
+        "misses": 1465,
+        "pod": 0.817,
+        "freq_bias": 2.518,
+        "ets": 0.28
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -2424,7 +2980,7 @@
         "freq_bias": 3.17,
         "ets": 0.242
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 130567,
         "observed": 4336,
         "hits": 3776,
@@ -2433,6 +2989,16 @@
         "pod": 0.871,
         "freq_bias": 3.089,
         "ets": 0.247
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3515,
+        "false_alarms": 6321,
+        "misses": 821,
+        "pod": 0.811,
+        "freq_bias": 2.268,
+        "ets": 0.309
        }
       },
       "Negev": {
@@ -2466,7 +3032,7 @@
         "freq_bias": 4.039,
         "ets": 0.193
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 99171,
         "observed": 1220,
         "hits": 1035,
@@ -2475,6 +3041,16 @@
         "pod": 0.848,
         "freq_bias": 3.989,
         "ets": 0.195
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 949,
+        "false_alarms": 2504,
+        "misses": 271,
+        "pod": 0.778,
+        "freq_bias": 2.83,
+        "ets": 0.246
        }
       }
      }
@@ -2511,7 +3087,7 @@
        "freq_bias": 2.816,
        "ets": 0.257
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
        "n": 762389,
        "observed": 26617,
        "hits": 22171,
@@ -2520,6 +3096,16 @@
        "pod": 0.833,
        "freq_bias": 2.734,
        "ets": 0.263
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 20432,
+       "false_alarms": 32634,
+       "misses": 6185,
+       "pod": 0.768,
+       "freq_bias": 1.994,
+       "ets": 0.324
       }
      }
     }
@@ -2543,7 +3129,7 @@
       "added": 0
      }
     },
-    "app now: 50 % / 0.5 mm/h": {
+    "29 Nov: 50 % / 0.5 mm/h": {
      "label": {
       "hours": 12805,
       "dry (< 0.1 mm)": 11622,
@@ -2560,7 +3146,33 @@
       ">= 1 mm": 200,
       "added": 0
      }
+    },
+    "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+     "label": {
+      "hours": 12805,
+      "dry (< 0.1 mm)": 11622,
+      "0.1 mm": 331,
+      "0.2-1 mm": 565,
+      ">= 1 mm": 287,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 38133,
+      "dry (< 0.1 mm)": 35510,
+      "0.1 mm": 792,
+      "0.2-1 mm": 1180,
+      ">= 1 mm": 651,
+      "added": 0
+     }
     }
+   },
+   "removed_by_drawing": {
+    "hours": 19695,
+    "dry (< 0.1 mm)": 17956,
+    "0.1 mm": 530,
+    "0.2-1 mm": 758,
+    ">= 1 mm": 451,
+    "added": 0
    },
    "day": {
     ">= 0.2 mm": {
@@ -2681,7 +3293,17 @@
        "freq_bias": 2.625,
        "ets": 0.269
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16224,
+       "false_alarms": 33601,
+       "misses": 4210,
+       "pod": 0.794,
+       "freq_bias": 2.438,
+       "ets": 0.283
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
        "n": 762389,
        "observed": 20434,
        "hits": 16224,
@@ -2724,7 +3346,17 @@
         "freq_bias": 1.942,
         "ets": 0.348
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 9936,
+        "false_alarms": 13074,
+        "misses": 2279,
+        "pod": 0.813,
+        "freq_bias": 1.884,
+        "ets": 0.352
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 177312,
         "observed": 12215,
         "hits": 9936,
@@ -2766,7 +3398,17 @@
         "freq_bias": 3.747,
         "ets": 0.192
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4293,
+        "false_alarms": 13644,
+        "misses": 888,
+        "pod": 0.829,
+        "freq_bias": 3.462,
+        "ets": 0.206
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 180646,
         "observed": 5181,
         "hits": 4293,
@@ -2808,7 +3450,17 @@
         "freq_bias": 17.379,
         "ets": 0.006
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 261,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 9.103,
+        "ets": 0.01
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 180764,
         "observed": 29,
         "hits": 3,
@@ -2850,7 +3502,17 @@
         "freq_bias": 3.321,
         "ets": 0.185
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 1992,
+        "false_alarms": 6622,
+        "misses": 1017,
+        "pod": 0.662,
+        "freq_bias": 2.863,
+        "ets": 0.197
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 223667,
         "observed": 3009,
         "hits": 1992,
@@ -2894,7 +3556,17 @@
         "freq_bias": 4.353,
         "ets": 0.16
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 119,
+        "false_alarms": 562,
+        "misses": 48,
+        "pod": 0.713,
+        "freq_bias": 4.078,
+        "ets": 0.16
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 36838,
         "observed": 167,
         "hits": 119,
@@ -2936,7 +3608,17 @@
         "freq_bias": 2.841,
         "ets": 0.243
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2795,
+        "false_alarms": 6594,
+        "misses": 771,
+        "pod": 0.784,
+        "freq_bias": 2.633,
+        "ets": 0.256
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 127577,
         "observed": 3566,
         "hits": 2795,
@@ -2978,7 +3660,17 @@
         "freq_bias": 3.468,
         "ets": 0.193
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 240,
+        "false_alarms": 824,
+        "misses": 87,
+        "pod": 0.734,
+        "freq_bias": 3.254,
+        "ets": 0.201
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 31503,
         "observed": 327,
         "hits": 240,
@@ -3020,7 +3712,17 @@
         "freq_bias": 2.577,
         "ets": 0.294
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 880,
+        "false_alarms": 1621,
+        "misses": 145,
+        "pod": 0.859,
+        "freq_bias": 2.44,
+        "ets": 0.308
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 27506,
         "observed": 1025,
         "hits": 880,
@@ -3062,7 +3764,17 @@
         "freq_bias": 3.117,
         "ets": 0.229
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1427,
+        "false_alarms": 3666,
+        "misses": 355,
+        "pod": 0.801,
+        "freq_bias": 2.858,
+        "ets": 0.245
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 73441,
         "observed": 1782,
         "hits": 1427,
@@ -3104,7 +3816,17 @@
         "freq_bias": 2.546,
         "ets": 0.277
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6419,
+        "false_alarms": 12430,
+        "misses": 1592,
+        "pod": 0.801,
+        "freq_bias": 2.353,
+        "ets": 0.292
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 235786,
         "observed": 8011,
         "hits": 6419,
@@ -3146,7 +3868,17 @@
         "freq_bias": 2.286,
         "ets": 0.305
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3433,
+        "false_alarms": 5805,
+        "misses": 903,
+        "pod": 0.792,
+        "freq_bias": 2.131,
+        "ets": 0.318
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 130567,
         "observed": 4336,
         "hits": 3433,
@@ -3188,7 +3920,17 @@
         "freq_bias": 2.57,
         "ets": 0.26
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 911,
+        "false_alarms": 2099,
+        "misses": 309,
+        "pod": 0.747,
+        "freq_bias": 2.467,
+        "ets": 0.266
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
         "n": 99171,
         "observed": 1220,
         "hits": 911,
@@ -3233,7 +3975,17 @@
        "freq_bias": 2.015,
        "ets": 0.319
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 19931,
+       "false_alarms": 29894,
+       "misses": 6686,
+       "pod": 0.749,
+       "freq_bias": 1.872,
+       "ets": 0.332
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
        "n": 762389,
        "observed": 26617,
        "hits": 19931,
@@ -3279,7 +4031,7 @@
        "freq_bias": 3.517,
        "ets": 0.217
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
        "n": 762389,
        "observed": 20434,
        "hits": 17529,
@@ -3288,6 +4040,16 @@
        "pod": 0.858,
        "freq_bias": 3.394,
        "ets": 0.223
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+       "n": 762389,
+       "observed": 20434,
+       "hits": 16049,
+       "false_alarms": 32114,
+       "misses": 4385,
+       "pod": 0.785,
+       "freq_bias": 2.357,
+       "ets": 0.288
       }
      },
      "season": {
@@ -3322,7 +4084,7 @@
         "freq_bias": 2.549,
         "ets": 0.28
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 177312,
         "observed": 12215,
         "hits": 10619,
@@ -3331,6 +4093,16 @@
         "pod": 0.869,
         "freq_bias": 2.517,
         "ets": 0.281
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 177312,
+        "observed": 12215,
+        "hits": 9843,
+        "false_alarms": 12723,
+        "misses": 2372,
+        "pod": 0.806,
+        "freq_bias": 1.847,
+        "ets": 0.354
        }
       },
       "spring": {
@@ -3364,7 +4136,7 @@
         "freq_bias": 4.979,
         "ets": 0.151
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 180646,
         "observed": 5181,
         "hits": 4572,
@@ -3373,6 +4145,16 @@
         "pod": 0.882,
         "freq_bias": 4.788,
         "ets": 0.156
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 180646,
+        "observed": 5181,
+        "hits": 4260,
+        "false_alarms": 13118,
+        "misses": 921,
+        "pod": 0.822,
+        "freq_bias": 3.354,
+        "ets": 0.211
        }
       },
       "summer": {
@@ -3406,7 +4188,7 @@
         "freq_bias": 40.897,
         "ets": 0.006
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 180764,
         "observed": 29,
         "hits": 7,
@@ -3415,6 +4197,16 @@
         "pod": 0.241,
         "freq_bias": 33.345,
         "ets": 0.007
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 180764,
+        "observed": 29,
+        "hits": 3,
+        "false_alarms": 161,
+        "misses": 26,
+        "pod": 0.103,
+        "freq_bias": 5.655,
+        "ets": 0.016
        }
       },
       "autumn": {
@@ -3448,7 +4240,7 @@
         "freq_bias": 4.566,
         "ets": 0.155
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 223667,
         "observed": 3009,
         "hits": 2331,
@@ -3457,6 +4249,16 @@
         "pod": 0.775,
         "freq_bias": 4.269,
         "ets": 0.162
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 223667,
+        "observed": 3009,
+        "hits": 1943,
+        "false_alarms": 6112,
+        "misses": 1066,
+        "pod": 0.646,
+        "freq_bias": 2.677,
+        "ets": 0.204
        }
       }
      },
@@ -3492,7 +4294,7 @@
         "freq_bias": 6.683,
         "ets": 0.116
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 36838,
         "observed": 167,
         "hits": 134,
@@ -3501,6 +4303,16 @@
         "pod": 0.802,
         "freq_bias": 6.515,
         "ets": 0.116
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 36838,
+        "observed": 167,
+        "hits": 116,
+        "false_alarms": 530,
+        "misses": 51,
+        "pod": 0.695,
+        "freq_bias": 3.868,
+        "ets": 0.163
        }
       },
       "Coastal plain": {
@@ -3534,7 +4346,7 @@
         "freq_bias": 3.731,
         "ets": 0.198
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 127577,
         "observed": 3566,
         "hits": 3003,
@@ -3543,6 +4355,16 @@
         "pod": 0.842,
         "freq_bias": 3.583,
         "ets": 0.204
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 127577,
+        "observed": 3566,
+        "hits": 2771,
+        "false_alarms": 6289,
+        "misses": 795,
+        "pod": 0.777,
+        "freq_bias": 2.541,
+        "ets": 0.262
        }
       },
       "Dead Sea and Judean Desert": {
@@ -3576,7 +4398,7 @@
         "freq_bias": 4.535,
         "ets": 0.158
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 31503,
         "observed": 327,
         "hits": 255,
@@ -3585,6 +4407,16 @@
         "pod": 0.78,
         "freq_bias": 4.364,
         "ets": 0.162
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 31503,
+        "observed": 327,
+        "hits": 232,
+        "false_alarms": 779,
+        "misses": 95,
+        "pod": 0.709,
+        "freq_bias": 3.092,
+        "ets": 0.202
        }
       },
       "Golan and Hermon": {
@@ -3618,7 +4450,7 @@
         "freq_bias": 3.306,
         "ets": 0.242
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 27506,
         "observed": 1025,
         "hits": 933,
@@ -3627,6 +4459,16 @@
         "pod": 0.91,
         "freq_bias": 3.228,
         "ets": 0.247
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 27506,
+        "observed": 1025,
+        "hits": 879,
+        "false_alarms": 1568,
+        "misses": 146,
+        "pod": 0.858,
+        "freq_bias": 2.387,
+        "ets": 0.315
        }
       },
       "Jordan Valley": {
@@ -3660,7 +4502,7 @@
         "freq_bias": 4.054,
         "ets": 0.189
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 73441,
         "observed": 1782,
         "hits": 1538,
@@ -3669,6 +4511,16 @@
         "pod": 0.863,
         "freq_bias": 3.865,
         "ets": 0.197
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 73441,
+        "observed": 1782,
+        "hits": 1392,
+        "false_alarms": 3446,
+        "misses": 390,
+        "pod": 0.781,
+        "freq_bias": 2.715,
+        "ets": 0.249
        }
       },
       "Lowlands, valleys and inland": {
@@ -3702,7 +4554,7 @@
         "freq_bias": 3.406,
         "ets": 0.22
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 235786,
         "observed": 8011,
         "hits": 6904,
@@ -3711,6 +4563,16 @@
         "pod": 0.862,
         "freq_bias": 3.28,
         "ets": 0.227
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 235786,
+        "observed": 8011,
+        "hits": 6351,
+        "false_alarms": 11898,
+        "misses": 1660,
+        "pod": 0.793,
+        "freq_bias": 2.278,
+        "ets": 0.297
        }
       },
       "Mountains (Jerusalem, Samaria, Galilee)": {
@@ -3744,7 +4606,7 @@
         "freq_bias": 3.086,
         "ets": 0.247
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 130567,
         "observed": 4336,
         "hits": 3744,
@@ -3753,6 +4615,16 @@
         "pod": 0.863,
         "freq_bias": 2.995,
         "ets": 0.252
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 130567,
+        "observed": 4336,
+        "hits": 3403,
+        "false_alarms": 5561,
+        "misses": 933,
+        "pod": 0.785,
+        "freq_bias": 2.067,
+        "ets": 0.323
        }
       },
       "Negev": {
@@ -3786,7 +4658,7 @@
         "freq_bias": 3.833,
         "ets": 0.2
        },
-       "app now: 50 % / 0.5 mm/h": {
+       "29 Nov: 50 % / 0.5 mm/h": {
         "n": 99171,
         "observed": 1220,
         "hits": 1018,
@@ -3795,6 +4667,16 @@
         "pod": 0.834,
         "freq_bias": 3.774,
         "ets": 0.202
+       },
+       "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+        "n": 99171,
+        "observed": 1220,
+        "hits": 905,
+        "false_alarms": 2043,
+        "misses": 315,
+        "pod": 0.742,
+        "freq_bias": 2.416,
+        "ets": 0.269
        }
       }
      }
@@ -3831,7 +4713,7 @@
        "freq_bias": 2.7,
        "ets": 0.264
       },
-      "app now: 50 % / 0.5 mm/h": {
+      "29 Nov: 50 % / 0.5 mm/h": {
        "n": 762389,
        "observed": 26617,
        "hits": 21855,
@@ -3840,6 +4722,16 @@
        "pod": 0.821,
        "freq_bias": 2.606,
        "ets": 0.271
+      },
+      "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+       "n": 762389,
+       "observed": 26617,
+       "hits": 19711,
+       "false_alarms": 28452,
+       "misses": 6906,
+       "pod": 0.741,
+       "freq_bias": 1.809,
+       "ets": 0.338
       }
      }
     }
@@ -3863,7 +4755,7 @@
       "added": 0
      }
     },
-    "app now: 50 % / 0.5 mm/h": {
+    "29 Nov: 50 % / 0.5 mm/h": {
      "label": {
       "hours": 15167,
       "dry (< 0.1 mm)": 13478,
@@ -3880,7 +4772,33 @@
       ">= 1 mm": 290,
       "added": 0
      }
+    },
+    "app now: 50 % / 0.5 mm/h, drawn under a rain code": {
+     "label": {
+      "hours": 15167,
+      "dry (< 0.1 mm)": 13478,
+      "0.1 mm": 469,
+      "0.2-1 mm": 788,
+      ">= 1 mm": 432,
+      "added": 0
+     },
+     "drawn": {
+      "hours": 43036,
+      "dry (< 0.1 mm)": 39692,
+      "0.1 mm": 1035,
+      "0.2-1 mm": 1509,
+      ">= 1 mm": 800,
+      "added": 0
+     }
     }
+   },
+   "removed_by_drawing": {
+    "hours": 21195,
+    "dry (< 0.1 mm)": 19051,
+    "0.1 mm": 664,
+    "0.2-1 mm": 970,
+    ">= 1 mm": 510,
+    "added": 0
    },
    "day": {
     ">= 0.2 mm": {
@@ -4231,13 +5149,499 @@
    }
   }
  },
+ "drawing_by_version": {
+  "ICON wet from 0.3 mm/h": {
+   "picks": [
+    "rain code, thin sky from T, T = 0.5 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h"
+   ],
+   "held_out": {
+    "floor drawing (29 Nov)": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17527,
+      "false_alarms": 51785,
+      "misses": 2907,
+      "pod": 0.858,
+      "freq_bias": 3.392,
+      "ets": 0.223
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 21852,
+      "false_alarms": 47460,
+      "misses": 4765,
+      "pod": 0.821,
+      "freq_bias": 2.604,
+      "ets": 0.271
+     }
+    },
+    "b: rain code only": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16222,
+      "false_alarms": 33556,
+      "misses": 4212,
+      "pod": 0.794,
+      "freq_bias": 2.436,
+      "ets": 0.283
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19928,
+      "false_alarms": 29850,
+      "misses": 6689,
+      "pod": 0.749,
+      "freq_bias": 1.87,
+      "ets": 0.332
+     }
+    },
+    "chosen per fold": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 15952,
+      "false_alarms": 31313,
+      "misses": 4482,
+      "pod": 0.781,
+      "freq_bias": 2.313,
+      "ets": 0.291
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19579,
+      "false_alarms": 27686,
+      "misses": 7038,
+      "pod": 0.736,
+      "freq_bias": 1.776,
+      "ets": 0.341
+     }
+    },
+    "app now": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 15907,
+      "false_alarms": 31079,
+      "misses": 4527,
+      "pod": 0.778,
+      "freq_bias": 2.299,
+      "ets": 0.291
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19519,
+      "false_alarms": 27467,
+      "misses": 7098,
+      "pod": 0.733,
+      "freq_bias": 1.765,
+      "ets": 0.341
+     }
+    },
+    "rain code, thin sky from T, T = 0.3 mm/h": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16064,
+      "false_alarms": 31951,
+      "misses": 4370,
+      "pod": 0.786,
+      "freq_bias": 2.35,
+      "ets": 0.289
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19726,
+      "false_alarms": 28289,
+      "misses": 6891,
+      "pod": 0.741,
+      "freq_bias": 1.804,
+      "ets": 0.339
+     }
+    },
+    "rain code, thin sky from T, T = 0.4 mm/h": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 15966,
+      "false_alarms": 31380,
+      "misses": 4468,
+      "pod": 0.781,
+      "freq_bias": 2.317,
+      "ets": 0.291
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19597,
+      "false_alarms": 27749,
+      "misses": 7020,
+      "pod": 0.736,
+      "freq_bias": 1.779,
+      "ets": 0.34
+     }
+    }
+   },
+   "ci": {
+    "b − floor": [
+     0.0486,
+     0.0709
+    ],
+    "app now − floor": [
+     0.0557,
+     0.0806
+    ],
+    "app now − b": [
+     0.0051,
+     0.0123
+    ],
+    "chosen − floor": [
+     0.0554,
+     0.08
+    ]
+   }
+  },
+  "ICON wet from 0.1 mm/h": {
+   "picks": [
+    "rain code, thin sky from T, T = 0.5 mm/h",
+    "rain code, under T only showers, T = 0.2 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h",
+    "rain code, under T only showers, T = 0.2 mm/h"
+   ],
+   "held_out": {
+    "floor drawing (29 Nov)": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17736,
+      "false_alarms": 55025,
+      "misses": 2698,
+      "pod": 0.868,
+      "freq_bias": 3.561,
+      "ets": 0.215
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 22171,
+      "false_alarms": 50590,
+      "misses": 4446,
+      "pod": 0.833,
+      "freq_bias": 2.734,
+      "ets": 0.263
+     }
+    },
+    "b: rain code only": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17051,
+      "false_alarms": 42256,
+      "misses": 3383,
+      "pod": 0.834,
+      "freq_bias": 2.902,
+      "ets": 0.253
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 21160,
+      "false_alarms": 38147,
+      "misses": 5457,
+      "pod": 0.795,
+      "freq_bias": 2.228,
+      "ets": 0.304
+     }
+    },
+    "chosen per fold": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 15193,
+      "false_alarms": 30821,
+      "misses": 5241,
+      "pod": 0.744,
+      "freq_bias": 2.252,
+      "ets": 0.279
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 18605,
+      "false_alarms": 27409,
+      "misses": 8012,
+      "pod": 0.699,
+      "freq_bias": 1.729,
+      "ets": 0.324
+     }
+    },
+    "app now": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16527,
+      "false_alarms": 36539,
+      "misses": 3907,
+      "pod": 0.809,
+      "freq_bias": 2.597,
+      "ets": 0.272
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 20432,
+      "false_alarms": 32634,
+      "misses": 6185,
+      "pod": 0.768,
+      "freq_bias": 1.994,
+      "ets": 0.324
+     }
+    },
+    "rain code, thin sky from T, T = 0.3 mm/h": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16685,
+      "false_alarms": 37415,
+      "misses": 3749,
+      "pod": 0.817,
+      "freq_bias": 2.648,
+      "ets": 0.27
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 20640,
+      "false_alarms": 33460,
+      "misses": 5977,
+      "pod": 0.775,
+      "freq_bias": 2.033,
+      "ets": 0.322
+     }
+    },
+    "rain code, thin sky from T, T = 0.4 mm/h": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16586,
+      "false_alarms": 36840,
+      "misses": 3848,
+      "pod": 0.812,
+      "freq_bias": 2.615,
+      "ets": 0.271
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 20510,
+      "false_alarms": 32916,
+      "misses": 6107,
+      "pod": 0.771,
+      "freq_bias": 2.007,
+      "ets": 0.323
+     }
+    }
+   },
+   "ci": {
+    "b − floor": [
+     0.0307,
+     0.0455
+    ],
+    "app now − floor": [
+     0.0463,
+     0.0667
+    ],
+    "app now − b": [
+     0.0134,
+     0.0245
+    ],
+    "chosen − floor": [
+     0.0505,
+     0.0762
+    ]
+   }
+  },
+  "ICON wet from 0.3 mm/h, all showers": {
+   "picks": [
+    "rain code, thin sky from T, T = 0.5 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h",
+    "rain code, thin sky from T, T = 0.4 mm/h",
+    "rain code, thin sky from T, T = 0.6 mm/h"
+   ],
+   "held_out": {
+    "floor drawing (29 Nov)": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 17529,
+      "false_alarms": 51829,
+      "misses": 2905,
+      "pod": 0.858,
+      "freq_bias": 3.394,
+      "ets": 0.223
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 21855,
+      "false_alarms": 47503,
+      "misses": 4762,
+      "pod": 0.821,
+      "freq_bias": 2.606,
+      "ets": 0.271
+     }
+    },
+    "b: rain code only": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16224,
+      "false_alarms": 33601,
+      "misses": 4210,
+      "pod": 0.794,
+      "freq_bias": 2.438,
+      "ets": 0.283
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19931,
+      "false_alarms": 29894,
+      "misses": 6686,
+      "pod": 0.749,
+      "freq_bias": 1.872,
+      "ets": 0.332
+     }
+    },
+    "chosen per fold": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16049,
+      "false_alarms": 32165,
+      "misses": 4385,
+      "pod": 0.785,
+      "freq_bias": 2.359,
+      "ets": 0.288
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19714,
+      "false_alarms": 28500,
+      "misses": 6903,
+      "pod": 0.741,
+      "freq_bias": 1.811,
+      "ets": 0.337
+     }
+    },
+    "app now": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16049,
+      "false_alarms": 32114,
+      "misses": 4385,
+      "pod": 0.785,
+      "freq_bias": 2.357,
+      "ets": 0.288
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19711,
+      "false_alarms": 28452,
+      "misses": 6906,
+      "pod": 0.741,
+      "freq_bias": 1.809,
+      "ets": 0.338
+     }
+    },
+    "rain code, thin sky from T, T = 0.3 mm/h": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16123,
+      "false_alarms": 32510,
+      "misses": 4311,
+      "pod": 0.789,
+      "freq_bias": 2.38,
+      "ets": 0.287
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19804,
+      "false_alarms": 28829,
+      "misses": 6813,
+      "pod": 0.744,
+      "freq_bias": 1.827,
+      "ets": 0.337
+     }
+    },
+    "rain code, thin sky from T, T = 0.4 mm/h": {
+     ">= 0.2 mm": {
+      "n": 762389,
+      "observed": 20434,
+      "hits": 16067,
+      "false_alarms": 32230,
+      "misses": 4367,
+      "pod": 0.786,
+      "freq_bias": 2.364,
+      "ets": 0.288
+     },
+     ">= 0.1 mm": {
+      "n": 762389,
+      "observed": 26617,
+      "hits": 19734,
+      "false_alarms": 28563,
+      "misses": 6883,
+      "pod": 0.741,
+      "freq_bias": 1.815,
+      "ets": 0.337
+     }
+    }
+   },
+   "ci": {
+    "b − floor": [
+     0.0485,
+     0.0708
+    ],
+    "app now − floor": [
+     0.0533,
+     0.0766
+    ],
+    "app now − b": [
+     0.0032,
+     0.0076
+    ],
+    "chosen − floor": [
+     0.0529,
+     0.0762
+    ]
+   }
+  }
+ },
  "check": {
   "rows": 4000,
   "disagreements": {
    "label before": 0,
    "label after": 0,
-   "drawn before": 0,
-   "drawn after": 0
+   "drawn": 0,
+   "drawn rate": 0,
+   "drawn through weatherEffects": 0
   }
  },
  "tuning": {
@@ -5240,6 +6644,658 @@
     0.0477
    ]
   }
+ },
+ "drawing": {
+  "picks": [
+   "rain code, thin sky from T, T = 0.5 mm/h",
+   "rain code, thin sky from T, T = 0.4 mm/h",
+   "rain code, thin sky from T, T = 0.4 mm/h",
+   "rain code, thin sky from T, T = 0.4 mm/h",
+   "rain code, thin sky from T, T = 0.4 mm/h"
+  ],
+  "train": {
+   "floor drawing (29 Nov)": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8728,
+    "false_alarms": 23997,
+    "misses": 3833,
+    "pod": 0.695,
+    "freq_bias": 2.605,
+    "ets": 0.23
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.05 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8724,
+    "false_alarms": 23960,
+    "misses": 3837,
+    "pod": 0.695,
+    "freq_bias": 2.602,
+    "ets": 0.231
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.1 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8722,
+    "false_alarms": 23941,
+    "misses": 3839,
+    "pod": 0.694,
+    "freq_bias": 2.6,
+    "ets": 0.231
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.15 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8720,
+    "false_alarms": 23940,
+    "misses": 3841,
+    "pod": 0.694,
+    "freq_bias": 2.6,
+    "ets": 0.231
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.2 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8694,
+    "false_alarms": 23770,
+    "misses": 3867,
+    "pod": 0.692,
+    "freq_bias": 2.585,
+    "ets": 0.231
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.25 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8551,
+    "false_alarms": 22826,
+    "misses": 4010,
+    "pod": 0.681,
+    "freq_bias": 2.498,
+    "ets": 0.233
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.3 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8459,
+    "false_alarms": 22366,
+    "misses": 4102,
+    "pod": 0.673,
+    "freq_bias": 2.454,
+    "ets": 0.234
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.4 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8299,
+    "false_alarms": 21544,
+    "misses": 4262,
+    "pod": 0.661,
+    "freq_bias": 2.376,
+    "ets": 0.235
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.5 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8149,
+    "false_alarms": 21049,
+    "misses": 4412,
+    "pod": 0.649,
+    "freq_bias": 2.324,
+    "ets": 0.234
+   },
+   "a: under T not drawn, unless shower or deck, T = 0.6 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8022,
+    "false_alarms": 20713,
+    "misses": 4539,
+    "pod": 0.639,
+    "freq_bias": 2.288,
+    "ets": 0.233
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.05 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 8278,
+    "false_alarms": 19291,
+    "misses": 4283,
+    "pod": 0.659,
+    "freq_bias": 2.195,
+    "ets": 0.252
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.1 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7933,
+    "false_alarms": 16444,
+    "misses": 4628,
+    "pod": 0.632,
+    "freq_bias": 1.941,
+    "ets": 0.266
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.15 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7555,
+    "false_alarms": 14527,
+    "misses": 5006,
+    "pod": 0.601,
+    "freq_bias": 1.758,
+    "ets": 0.272
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.2 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7301,
+    "false_alarms": 13538,
+    "misses": 5260,
+    "pod": 0.581,
+    "freq_bias": 1.659,
+    "ets": 0.273
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.25 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7039,
+    "false_alarms": 12241,
+    "misses": 5522,
+    "pod": 0.56,
+    "freq_bias": 1.535,
+    "ets": 0.277
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.3 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6929,
+    "false_alarms": 11727,
+    "misses": 5632,
+    "pod": 0.552,
+    "freq_bias": 1.485,
+    "ets": 0.279
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.4 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6767,
+    "false_alarms": 10880,
+    "misses": 5794,
+    "pod": 0.539,
+    "freq_bias": 1.405,
+    "ets": 0.282
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.5 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6614,
+    "false_alarms": 10372,
+    "misses": 5947,
+    "pod": 0.527,
+    "freq_bias": 1.352,
+    "ets": 0.282
+   },
+   "a: under T not drawn, unless shower or rain code under a deck, T = 0.6 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6486,
+    "false_alarms": 10024,
+    "misses": 6075,
+    "pod": 0.516,
+    "freq_bias": 1.314,
+    "ets": 0.281
+   },
+   "a: under T not drawn, unless shower, T = 0.05 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7970,
+    "false_alarms": 17979,
+    "misses": 4591,
+    "pod": 0.635,
+    "freq_bias": 2.066,
+    "ets": 0.253
+   },
+   "a: under T not drawn, unless shower, T = 0.1 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7391,
+    "false_alarms": 14350,
+    "misses": 5170,
+    "pod": 0.588,
+    "freq_bias": 1.731,
+    "ets": 0.268
+   },
+   "a: under T not drawn, unless shower, T = 0.15 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6655,
+    "false_alarms": 11573,
+    "misses": 5906,
+    "pod": 0.53,
+    "freq_bias": 1.451,
+    "ets": 0.269
+   },
+   "a: under T not drawn, unless shower, T = 0.2 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6119,
+    "false_alarms": 9875,
+    "misses": 6442,
+    "pod": 0.487,
+    "freq_bias": 1.273,
+    "ets": 0.266
+   },
+   "a: under T not drawn, unless shower, T = 0.25 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 5398,
+    "false_alarms": 7488,
+    "misses": 7163,
+    "pod": 0.43,
+    "freq_bias": 1.026,
+    "ets": 0.264
+   },
+   "a: under T not drawn, unless shower, T = 0.3 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 4981,
+    "false_alarms": 6459,
+    "misses": 7580,
+    "pod": 0.397,
+    "freq_bias": 0.911,
+    "ets": 0.257
+   },
+   "a: under T not drawn, unless shower, T = 0.4 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 4128,
+    "false_alarms": 4585,
+    "misses": 8433,
+    "pod": 0.329,
+    "freq_bias": 0.694,
+    "ets": 0.236
+   },
+   "a: under T not drawn, unless shower, T = 0.5 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 3396,
+    "false_alarms": 3303,
+    "misses": 9165,
+    "pod": 0.27,
+    "freq_bias": 0.533,
+    "ets": 0.21
+   },
+   "a: under T not drawn, unless shower, T = 0.6 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 2796,
+    "false_alarms": 2442,
+    "misses": 9765,
+    "pod": 0.223,
+    "freq_bias": 0.417,
+    "ets": 0.183
+   },
+   "b: rain code only": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7189,
+    "false_alarms": 13267,
+    "misses": 5372,
+    "pod": 0.572,
+    "freq_bias": 1.629,
+    "ets": 0.271
+   },
+   "rain code, thin sky from T, T = 0.05 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7185,
+    "false_alarms": 13230,
+    "misses": 5376,
+    "pod": 0.572,
+    "freq_bias": 1.625,
+    "ets": 0.272
+   },
+   "rain code, thin sky from T, T = 0.1 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7183,
+    "false_alarms": 13211,
+    "misses": 5378,
+    "pod": 0.572,
+    "freq_bias": 1.624,
+    "ets": 0.272
+   },
+   "rain code, thin sky from T, T = 0.15 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7181,
+    "false_alarms": 13210,
+    "misses": 5380,
+    "pod": 0.572,
+    "freq_bias": 1.623,
+    "ets": 0.272
+   },
+   "rain code, thin sky from T, T = 0.2 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7155,
+    "false_alarms": 13040,
+    "misses": 5406,
+    "pod": 0.57,
+    "freq_bias": 1.608,
+    "ets": 0.273
+   },
+   "rain code, thin sky from T, T = 0.25 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 7012,
+    "false_alarms": 12096,
+    "misses": 5549,
+    "pod": 0.558,
+    "freq_bias": 1.521,
+    "ets": 0.278
+   },
+   "rain code, thin sky from T, T = 0.3 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6920,
+    "false_alarms": 11636,
+    "misses": 5641,
+    "pod": 0.551,
+    "freq_bias": 1.477,
+    "ets": 0.279
+   },
+   "rain code, thin sky from T, T = 0.4 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6760,
+    "false_alarms": 10814,
+    "misses": 5801,
+    "pod": 0.538,
+    "freq_bias": 1.399,
+    "ets": 0.283
+   },
+   "rain code, thin sky from T, T = 0.5 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6610,
+    "false_alarms": 10319,
+    "misses": 5951,
+    "pod": 0.526,
+    "freq_bias": 1.348,
+    "ets": 0.283
+   },
+   "rain code, thin sky from T, T = 0.6 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6486,
+    "false_alarms": 9999,
+    "misses": 6075,
+    "pod": 0.516,
+    "freq_bias": 1.312,
+    "ets": 0.281
+   },
+   "rain code, under T only showers, T = 0.05 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6877,
+    "false_alarms": 11918,
+    "misses": 5684,
+    "pod": 0.547,
+    "freq_bias": 1.496,
+    "ets": 0.274
+   },
+   "rain code, under T only showers, T = 0.1 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6641,
+    "false_alarms": 11117,
+    "misses": 5920,
+    "pod": 0.529,
+    "freq_bias": 1.414,
+    "ets": 0.274
+   },
+   "rain code, under T only showers, T = 0.15 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 6281,
+    "false_alarms": 10256,
+    "misses": 6280,
+    "pod": 0.5,
+    "freq_bias": 1.317,
+    "ets": 0.269
+   },
+   "rain code, under T only showers, T = 0.2 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 5973,
+    "false_alarms": 9377,
+    "misses": 6588,
+    "pod": 0.476,
+    "freq_bias": 1.222,
+    "ets": 0.266
+   },
+   "rain code, under T only showers, T = 0.25 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 5371,
+    "false_alarms": 7343,
+    "misses": 7190,
+    "pod": 0.428,
+    "freq_bias": 1.012,
+    "ets": 0.264
+   },
+   "rain code, under T only showers, T = 0.3 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 4972,
+    "false_alarms": 6368,
+    "misses": 7589,
+    "pod": 0.396,
+    "freq_bias": 0.903,
+    "ets": 0.257
+   },
+   "rain code, under T only showers, T = 0.4 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 4121,
+    "false_alarms": 4519,
+    "misses": 8440,
+    "pod": 0.328,
+    "freq_bias": 0.688,
+    "ets": 0.237
+   },
+   "rain code, under T only showers, T = 0.5 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 3392,
+    "false_alarms": 3250,
+    "misses": 9169,
+    "pod": 0.27,
+    "freq_bias": 0.529,
+    "ets": 0.211
+   },
+   "rain code, under T only showers, T = 0.6 mm/h": {
+    "n": 1046381,
+    "observed": 12561,
+    "hits": 2796,
+    "false_alarms": 2417,
+    "misses": 9765,
+    "pod": 0.223,
+    "freq_bias": 0.415,
+    "ets": 0.183
+   }
+  },
+  "held_out": {
+   "floor drawing (29 Nov)": {
+    ">= 0.2 mm": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 17527,
+     "false_alarms": 51785,
+     "misses": 2907,
+     "pod": 0.858,
+     "freq_bias": 3.392,
+     "ets": 0.223
+    },
+    ">= 0.1 mm": {
+     "n": 762389,
+     "observed": 26617,
+     "hits": 21852,
+     "false_alarms": 47460,
+     "misses": 4765,
+     "pod": 0.821,
+     "freq_bias": 2.604,
+     "ets": 0.271
+    }
+   },
+   "b: rain code only": {
+    ">= 0.2 mm": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 16222,
+     "false_alarms": 33556,
+     "misses": 4212,
+     "pod": 0.794,
+     "freq_bias": 2.436,
+     "ets": 0.283
+    },
+    ">= 0.1 mm": {
+     "n": 762389,
+     "observed": 26617,
+     "hits": 19928,
+     "false_alarms": 29850,
+     "misses": 6689,
+     "pod": 0.749,
+     "freq_bias": 1.87,
+     "ets": 0.332
+    }
+   },
+   "chosen per fold": {
+    ">= 0.2 mm": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 15952,
+     "false_alarms": 31313,
+     "misses": 4482,
+     "pod": 0.781,
+     "freq_bias": 2.313,
+     "ets": 0.291
+    },
+    ">= 0.1 mm": {
+     "n": 762389,
+     "observed": 26617,
+     "hits": 19579,
+     "false_alarms": 27686,
+     "misses": 7038,
+     "pod": 0.736,
+     "freq_bias": 1.776,
+     "ets": 0.341
+    }
+   },
+   "app now": {
+    ">= 0.2 mm": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 15907,
+     "false_alarms": 31079,
+     "misses": 4527,
+     "pod": 0.778,
+     "freq_bias": 2.299,
+     "ets": 0.291
+    },
+    ">= 0.1 mm": {
+     "n": 762389,
+     "observed": 26617,
+     "hits": 19519,
+     "false_alarms": 27467,
+     "misses": 7098,
+     "pod": 0.733,
+     "freq_bias": 1.765,
+     "ets": 0.341
+    }
+   },
+   "rain code, thin sky from T, T = 0.3 mm/h": {
+    ">= 0.2 mm": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 16064,
+     "false_alarms": 31951,
+     "misses": 4370,
+     "pod": 0.786,
+     "freq_bias": 2.35,
+     "ets": 0.289
+    },
+    ">= 0.1 mm": {
+     "n": 762389,
+     "observed": 26617,
+     "hits": 19726,
+     "false_alarms": 28289,
+     "misses": 6891,
+     "pod": 0.741,
+     "freq_bias": 1.804,
+     "ets": 0.339
+    }
+   },
+   "rain code, thin sky from T, T = 0.4 mm/h": {
+    ">= 0.2 mm": {
+     "n": 762389,
+     "observed": 20434,
+     "hits": 15966,
+     "false_alarms": 31380,
+     "misses": 4468,
+     "pod": 0.781,
+     "freq_bias": 2.317,
+     "ets": 0.291
+    },
+    ">= 0.1 mm": {
+     "n": 762389,
+     "observed": 26617,
+     "hits": 19597,
+     "false_alarms": 27749,
+     "misses": 7020,
+     "pod": 0.736,
+     "freq_bias": 1.779,
+     "ets": 0.34
+    }
+   }
+  },
+  "ci": {
+   "b − floor": [
+    0.0486,
+    0.0709
+   ],
+   "app now − floor": [
+    0.0557,
+    0.0806
+   ],
+   "app now − b": [
+    0.0051,
+    0.0123
+   ],
+   "chosen − floor": [
+    0.0554,
+    0.08
+   ]
+  },
+  "removed": {
+   "b: rain code only": {
+    "hours": 19534,
+    "dry (< 0.1 mm)": 17610,
+    "0.1 mm": 619,
+    "0.2-1 mm": 866,
+    ">= 1 mm": 439,
+    "added": 0
+   },
+   "app now": {
+    "hours": 22326,
+    "dry (< 0.1 mm)": 19993,
+    "0.1 mm": 713,
+    "0.2-1 mm": 1036,
+    ">= 1 mm": 584,
+    "added": 0
+   }
+  },
+  "same_rate_where_both_draw": true
  },
  "deck_check": {
   "trace hours": 10360,

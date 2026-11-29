@@ -10,7 +10,8 @@ export const lerp = (a: number, b: number, t: number) => a + (b - a) * clamp(t)
 const ramp = (v: number, from: number, to: number) => clamp((v - from) / (to - from))
 const NONE: Particles = { count: 0, speed: 0, length: 0, alpha: 0 }
 
-const RAIN_CODES = (c: number) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95
+/** Rain, drizzle, freezing rain, showers or thunder: the codes whose word is rain. */
+export const isRainCode = (c: number) => (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95
 
 /**
  * −1…1 on-screen drift of a wind from `direction`, + left → right: where it goes, through the camera, as the world's
@@ -40,17 +41,25 @@ export function streaks(kmh: number, u: number): Particles {
 export const RAIN_DECK = 50
 
 /**
- * Current rain rate. A rain code with a near-zero rate still shows drizzle (0.2 mm/h), but only from a cloud that can
- * rain: a deck of low and mid cloud (`RAIN_DECK`), a shower or thunder code, or an unknown deck (the old behaviour).
- * Under a thin sky the rate is drawn as the model gave it, and a light-drizzle trace (under `LIGHT_DRIZZLE_MM_H`, 0.5 mm/h) with a dry code
- * is not drawn at all: neither the code nor the cloud says rain.
+ * Current rain rate, drawn only where the hour's word is rain: a rain or drizzle code (the strip's and card's word), so
+ * the picture never rains under a dry word, nor a dry picture under a rain word with a cloud to fall from.
+ * - A rain code with a near-zero rate still shows drizzle (0.2 mm/h), but only from a cloud that can rain: a deck of low
+ *   and mid cloud (`RAIN_DECK`), a shower or thunder code, or an unknown deck (the old behaviour).
+ * - Under a thin sky, a rate under light drizzle's `LIGHT_DRIZZLE_MM_H` (0.5 mm/h, the bound the code check uses) is
+ *   not drawn: it is the two models' disagreement (one model's drizzle code, the other's dry hour), not rain at the place.
+ * - A dry code draws nothing: the blended rate under it is mostly a trace one model gave (from 0.04 mm/h, ECMWF's
+ *   0.1 mm at its 0.4 share) that the blend's code did not take as rain (domain/blend.ts `blendWeatherCode`).
+ * Where rain is drawn, it is drawn at the blended rate. Scored against IMS gauges on a held-out year at unseen stations
+ * (research/verification/rain_rules_score.py, "Drawing"): drawn hours 3.4 → 2.3 times the gauges' rain hours, ETS
+ * 0.223 → 0.291, for 1,620 more missed rain hours (+56 %).
  */
 export function rainRate(i: Pick<AirInput, 'weatherCode' | 'precipitation' | 'snowfall' | 'temperature' | 'rainMmH' | 'thickCloud'>): number {
   if (i.rainMmH !== undefined) return i.rainMmH
   if (isSnowCode(i.weatherCode) || (i.snowfall > 0 && i.temperature <= SNOW_TEMP)) return 0
+  if (!isRainCode(i.weatherCode)) return 0
   const deck = i.weatherCode >= 80 || i.thickCloud == null || i.thickCloud >= RAIN_DECK
-  if (RAIN_CODES(i.weatherCode)) return i.precipitation < 0.1 && deck ? 0.2 : i.precipitation
-  return !deck && i.precipitation < LIGHT_DRIZZLE_MM_H ? 0 : i.precipitation
+  if (!deck) return i.precipitation < LIGHT_DRIZZLE_MM_H ? 0 : i.precipitation
+  return i.precipitation < 0.1 ? 0.2 : i.precipitation
 }
 
 export function rain(r: number, kmh: number, u: number, showerWeight: number): AirState['rain'] {

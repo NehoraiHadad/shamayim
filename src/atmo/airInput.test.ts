@@ -91,6 +91,17 @@ describe('airInput at a moved minute', () => {
     expect(sample('14:01')).toMatchObject({ humidity: 80, pm10: 64 })
     expect(sample('14:59')).toMatchObject({ humidity: 80, pm10: 64 })
   })
+
+  it('draws a forced rate over the forecast’s dry hours and thin sky, and a forced code’s rain at its rate', () => {
+    const dry = makeForecast([{ max: 20, min: 12 }, { max: 20, min: 12, hour: () => ({ cloudCover: 10, thickCloud: 5 }) },
+      { max: 20, min: 12 }])
+    const at = `${TODAY}T11:20`
+    expect(airInput(dry, at, SITE, at).rainMmH).toBe(0)
+    expect(airInput(dry, at, SITE, at, { precipitation: 12 }).rainMmH).toBeCloseTo(12)
+    expect(airInput(dry, at, SITE, at, { precipitation: 0.3 }).rainMmH).toBeCloseTo(0.3)
+    expect(airInput(dry, at, SITE, at, { precipitation: 4, weatherCode: 63, thickCloud: 90 }).rainMmH).toBeCloseTo(4)
+    expect(airInput(dry, at, SITE, at, { precipitation: 0, weatherCode: 51 }).rainMmH).toBeCloseTo(0.2)
+  })
 })
 
 describe('airInput satellite cover', () => {
