@@ -193,7 +193,7 @@ and the radar for recent hours.
 7. **Scorecard items** that are not this plan's: ICON weight, the near-term fit, b4432a3. These wait for the scorecard
    brief.
 
-## Open questions for the owner
+## Owner decisions
 
 Decided 29 Nov 2026:
 - Through the Worker.
