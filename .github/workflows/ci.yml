@@ -87,7 +87,6 @@ jobs:
       - run: npm ci
       - id: browser
         run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
-      - run: npm run test:land-light
       - name: Built app still
         if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         run: |
@@ -106,6 +105,19 @@ jobs:
           name: stills-${{ github.sha }}
           path: ci-stills/
           retention-days: 14
+
+  # The land, building and sky-base light checks in a browser, beside the stills (they took most of that job's time).
+  land-light:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm i --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: npm run test:land-light
 
   # Both styles against a base commit, byte for byte in one browser (only when a run asks for it). Red on a difference.
   identity:
@@ -148,8 +160,10 @@ jobs:
   # The scene's perf budgets, on a quiet machine; reported, never blocking (shared runners are noisy).
   # One job per hand, side by side: the real one (style '') and the drawn one, which must not cost more than the real
   # one (until the styles' vote decides).
+  # Not on a push to a work branch (claude/**): there it held every run's end; it runs on main, on pull requests and by hand.
   perf:
     name: perf (${{ matrix.style || 'real' }})
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     continue-on-error: true
     strategy:
