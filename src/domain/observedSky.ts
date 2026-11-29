@@ -1,3 +1,4 @@
+import { modelsSky, type ModelsBase } from './modelsMap'
 import { smoothstep } from './smoothstep'
 
 /*
@@ -38,7 +39,7 @@ export interface SkyAt {
   mid: Float32Array
   high: Float32Array
   total: Float32Array
-  /** The model's covers, which stand beyond the grids. */
+  /** The model's covers, which stand beyond the grids (with the models' map, its cover beyond the grid). */
   model: SkyCoversTotal
   /** The covers as seen from the place: the grids weighted by solid angle over the dome (`domeCover`). */
   dome: SkyCoversTotal
@@ -51,6 +52,9 @@ export interface SkyAt {
   /** Says which map, motion and minute these grids are of (for the cloud field's caches). */
   key: string
 }
+
+/** The observed map's grid as the Worker sends it (`/v1/sky-now`): the models' map takes the same nodes without one. */
+export const SKY_GRID = { size: 64, kmPerCell: 2.5 } as const
 
 /** The replay moved the map at three quarters of the measured speed. */
 export const SPEED_FACTOR = 0.75
@@ -211,19 +215,23 @@ function bilinear(v: Float32Array, n: number, u: number, w: number): number {
 
 /**
  * The observed sky at a minute (`atMs`, UTC), from the map and the model's covers at that minute. Null when the map has
- * nothing to say then: a minute well before its slot (the past is the model's), or one it has faded out by.
+ * nothing to say then: a minute well before its slot (the past is the model's), or one it has faded out by; with the
+ * models' map, that map alone then.
  * - Moved by the measured motion at 0.75 of its speed, by day only; held still with the sun under 14° at the minute.
  * - Trusted by its age: moved, full until 105 min; still, by day until 30, at night until 75; none at 360.
  * - At night a departure from the model beyond 70–90 points of the dome cover is held to 40 points.
+ * - With the models' map (`base`, `modelsMap.ts`, on the same nodes), the map fades into it rather than into the one
+ *   model cover, and it stands alone once the map has faded out.
  */
-export function skyAt(map: SkyMap, atMs: number, model: SkyCoversTotal): SkyAt | null {
+export function skyAt(map: SkyMap, atMs: number, model: SkyCoversTotal, base?: ModelsBase | null): SkyAt | null {
   const ageMin = (atMs - map.slot) / 60_000
   const sun = map.sunAt(atMs)
   const moved = map.motion ? movingWeight(sun) : 0
   const baseTrust = mapTrust(ageMin, moved, dayWeight(sun))
-  if (baseTrust <= 0) return null
-  const blurred = blurMap(map)
   const n = map.size, step = map.kmPerCell
+  if (base && (base.n !== n || base.stepKm !== step)) base = null
+  if (baseTrust <= 0) return base ? modelsSky(base) : null
+  const blurred = blurMap(map)
   const hours = Math.max(0, ageMin) / 60
   const shiftKm: [number, number] = map.motion
     ? [SPEED_FACTOR * map.motion.vx * hours * moved, SPEED_FACTOR * map.motion.vy * hours * moved] : [0, 0]
@@ -242,34 +250,43 @@ export function skyAt(map: SkyMap, atMs: number, model: SkyCoversTotal): SkyAt |
     const unknown = weight ? bilinear(blurred.unknown, n, u, w) : 0
     for (const layer of layers) {
       const seen = weight ? Math.min(1, bilinear(blurred[layer], n, u, w) + unknown * split[layer]) : 0
-      raw[layer][k] = model[layer] + (seen - model[layer]) * weight
+      const m = base ? base[layer][k] : model[layer]
+      raw[layer][k] = m + (seen - m) * weight
     }
     const seenTotal = weight ? bilinear(blurred.total, n, u, w) : 0
-    raw.total[k] = model.total + (seenTotal - model.total) * weight
+    const m = base ? base.total[k] : model.total
+    raw.total[k] = m + (seenTotal - m) * weight
   }
+  // Where the map does not speak, the models' map stands (its cover beyond the grid), else the one model cover.
+  const beyond = base ? base.outside : model
+  const under = base ? base.dome : model
   const rawDome: SkyCoversTotal = {
-    low: domeCover(raw.low, n, step, DOME_HEIGHT_KM.low, model.low),
-    mid: domeCover(raw.mid, n, step, DOME_HEIGHT_KM.mid, model.mid),
-    high: domeCover(raw.high, n, step, DOME_HEIGHT_KM.high, model.high),
-    total: domeCover(raw.total, n, step, DOME_HEIGHT_KM.total, model.total),
+    low: domeCover(raw.low, n, step, DOME_HEIGHT_KM.low, beyond.low),
+    mid: domeCover(raw.mid, n, step, DOME_HEIGHT_KM.mid, beyond.mid),
+    high: domeCover(raw.high, n, step, DOME_HEIGHT_KM.high, beyond.high),
+    total: domeCover(raw.total, n, step, DOME_HEIGHT_KM.total, beyond.total),
   }
   // Every node is the model plus the map's departure times the trust, so the dome is too: the night cap scales it once.
-  const error = 100 * Math.abs(rawDome.total - model.total)
+  const error = 100 * Math.abs(rawDome.total - under.total)
   const doubt = (1 - daylight(map.sunAt(map.slot))) * smoothstep(...NIGHT_DOUBT, error)
   const trust = baseTrust + (Math.min(baseTrust, NIGHT_CAP / Math.max(error, 1e-9)) - baseTrust) * doubt
-  const blend = (v: Float32Array, m: number) => {
-    if (trust < 1) for (let k = 0; k < v.length; k++) v[k] = m + (v[k] - m) * trust
+  // The hand-over: w · observed + (1 − w) · models' map, node by node (the one model cover without that map).
+  const blend = (v: Float32Array, layer: keyof SkyCoversTotal) => {
+    if (trust < 1) {
+      if (base) { const b = base[layer]; for (let k = 0; k < v.length; k++) v[k] = b[k] + (v[k] - b[k]) * trust }
+      else { const m = model[layer]; for (let k = 0; k < v.length; k++) v[k] = m + (v[k] - m) * trust }
+    }
     return v
   }
-  const dome = (name: keyof SkyCoversTotal) => clamp01(model[name] + (rawDome[name] - model[name]) * trust)
+  const dome = (name: keyof SkyCoversTotal) => clamp01(under[name] + (rawDome[name] - under[name]) * trust)
   const round = (v: number) => Math.round(v * 1e4) / 1e4
   return {
     n, stepKm: step,
-    low: blend(raw.low, model.low), mid: blend(raw.mid, model.mid), high: blend(raw.high, model.high),
-    total: blend(raw.total, model.total),
-    model, trust, ageMin, shiftKm,
+    low: blend(raw.low, 'low'), mid: blend(raw.mid, 'mid'), high: blend(raw.high, 'high'),
+    total: blend(raw.total, 'total'),
+    model: beyond, trust, ageMin, shiftKm,
     dome: { low: dome('low'), mid: dome('mid'), high: dome('high'), total: dome('total') },
     key: `${map.slot}:${map.offsetKm.east},${map.offsetKm.north}:${map.motion ? `${map.motion.vx},${map.motion.vy}` : '-'}:${atMs}:`
-      + [model.low, model.mid, model.high, model.total].map(round).join(','),
+      + [model.low, model.mid, model.high, model.total].map(round).join(',') + (base ? `:${base.key}` : ''),
   }
 }

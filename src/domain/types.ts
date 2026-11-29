@@ -1,3 +1,4 @@
+import type { SkyAhead } from './modelsMap'
 /** Local wall-clock timestamp in the place's timezone, e.g. "2026-11-16T14:00". */
 export type LocalTime = string
 /** Local date, e.g. "2026-11-16". */
@@ -148,6 +149,8 @@ export interface Forecast {
   models: string[]
   /** The IMS city forecasts and INCA were blended into some hours (the footer then credits them). */
   imsBlend?: boolean
+  /** The models' own cloud covers on a ring round the place (`/v1/sky-ahead`, `domain/modelsMap.ts`); asked behind a flag. */
+  skyAhead?: SkyAhead
 }
 
 /** mm in the 15 minutes ending at time (local wall clock). */

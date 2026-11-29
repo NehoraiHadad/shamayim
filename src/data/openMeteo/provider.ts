@@ -5,6 +5,7 @@ import { applyImsBlend } from '../../domain/correction/imsBlend'
 import { applyLive } from '../../domain/correction/live'
 import { fetchIms } from '../imsForecast'
 import { fetchLive } from '../live'
+import { asksSkyAhead, fetchSkyAhead } from '../skyAhead'
 import { fetchNormals, normalsFor } from '../normals'
 import { isInIsrael } from '../region/israelRegion'
 import type { WeatherProvider } from '../WeatherProvider'
@@ -58,12 +59,14 @@ export const openMeteoIcon: WeatherProvider = {
   id: 'open-meteo-icon',
   async getForecast(place: Place, signal?: AbortSignal): Promise<Forecast> {
     const inIsrael = isInIsrael(place.lat, place.lon)
-    const [forecastRes, airRes, normalsRes, liveRes, imsRes] = await Promise.allSettled([
+    const [forecastRes, airRes, normalsRes, liveRes, imsRes, aheadRes] = await Promise.allSettled([
       getJsonRetry(forecastUrl(place), signal),
       getJson(airUrl(place), signal),
       fetchNormals(place, signal),
       fetchLive(place, signal),
       inIsrael ? fetchIms(place, signal) : Promise.resolve(null),
+      // The models' map round the place (B2), behind its flag; the Worker serves it only in the satellite's area.
+      inIsrael && asksSkyAhead() ? fetchSkyAhead(place, signal) : Promise.resolve(null),
     ])
     if (forecastRes.status === 'rejected') throw forecastRes.reason
     const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael })
@@ -75,6 +78,7 @@ export const openMeteoIcon: WeatherProvider = {
       now: base.current.time, utcOffsetSeconds, elevation: Number.isFinite(base.elevation) ? base.elevation : null,
     })
     const mapped = { ...corrected, hours: ims.hours, days: ims.days }
+    const skyAhead = aheadRes.status === 'fulfilled' ? aheadRes.value : null
     let air = null
     if (airRes.status === 'fulfilled') {
       try {
@@ -93,6 +97,7 @@ export const openMeteoIcon: WeatherProvider = {
       source: 'Open-Meteo · DWD ICON + ECMWF',
       models: ['icon_seamless', 'ecmwf_ifs025'],
       ...(ims.used ? { imsBlend: true } : {}),
+      ...(skyAhead ? { skyAhead } : {}),
     }
   },
 }

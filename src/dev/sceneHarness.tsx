@@ -34,6 +34,7 @@ import { withVisibleSun } from '../world/visibleSun'
 import { makeWorldBuilder } from '../world/world'
 import { UNKNOWN_EYE_Y } from '../world/terrain'
 import { harnessPlace, fixturePanorama } from './sceneFixture'
+import { aheadFixture } from './aheadFixture'
 import { skyFixture } from './skyFixture'
 import { WearCanvas } from '../scene/react/WearCanvas'
 import { isDarkPaper, sheetLight } from '../theme/sheetLight'
@@ -49,6 +50,9 @@ import type { ThemeId } from '../theme/skyThemes'
  * `land=loading|offline|arrive` (C8): the land not known yet (the mist with the line forming, from phase 0), offline with
  * none (the quiet mist), or arriving (its reveal begun at phase 0, after a mist shown for 3.5 s): with `phase`, a still of
  * that moment.
+ *
+ * `sky=<name>` feeds a recorded `/v1/sky-now` answer (`skyFixture.ts`); `ahead=band-north` a synthetic models' map for
+ * the day ahead (`aheadFixture.ts`).
  *
  * `wear=tee,umbrella` (the wear card): only the card's clothesline, drawn from the same world on the sheet's paper for the
  * hour (its light or dark paper by the sun, as the app's), in a 335 px box at (20, 24); `phase` lays it at that moment.
@@ -148,7 +152,11 @@ export async function loadInput(place: Place, at: LocalTime, weather: string): P
   // calibration (domain/correction/cloud) is a forecast change, tested with mapForecast, not a drawing one.
   const base: Forecast = { ...mapForecast(raw, { calibrateClouds: false }), elevation: panorama.groundM, placeId: place.id, air: null, nowcast: null, normals: null, fetchedAt: 0,
     source: 'fixture', models: [] }
-  const forecast = withVisibleSun(rollForward(base, at), terrain, place)
+  const rolled = withVisibleSun(rollForward(base, at), terrain, place)
+  // `ahead=band-north|flat`: a synthetic models' map on the forecast's own hours (`aheadFixture.ts`), as if
+  // `ASK_SKY_AHEAD` were on. Without it the forecast has none, as the app's has while the flag is off.
+  const skyAhead = aheadFixture(new URLSearchParams(location.search).get('ahead'), rolled, place)
+  const forecast = skyAhead ? { ...rolled, skyAhead } : rolled
   return { place, forecast, now: at, selected: null, terrain, landmarks: withPlaceHomes(place, source.sceneMarks),
     seatCandidates: source.seatCandidates, cropAreas: source.cropAreas, city, far, forced: WEATHER[weather] ?? null,
     forcedLayers: LAYERS[weather] ?? null, waterMask: mask, bounds, cover, village, observedCloud }

@@ -19,7 +19,7 @@ export type ParamSpec =
   | { kind: 'timezone' }
 
 export interface Route {
-  name: 'forecast' | 'land-weather' | 'air-quality' | 'elevation' | 'normals'
+  name: 'forecast' | 'land-weather' | 'air-quality' | 'elevation' | 'normals' | 'sky-ahead'
   upstream: string
   upstreamQuery?: (canonical: string) => string
   transform?: (body: string) => string

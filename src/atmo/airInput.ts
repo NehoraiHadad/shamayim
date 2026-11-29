@@ -2,7 +2,8 @@ import { sunPosition } from '../astro/sun'
 import { utcOf } from '../astro/utc'
 import { blendForecast } from '../domain/forecastRefresh'
 import { blendObservations, correctCloudCover, type CloudObservation } from '../domain/observedCloud'
-import { skyAt, type SkyAt, type SkyCovers } from '../domain/observedSky'
+import { modelsBaseAt, modelsSky, type ModelsBase } from '../domain/modelsMap'
+import { SKY_GRID, skyAt, type SkyAt, type SkyCovers, type SkyCoversTotal } from '../domain/observedSky'
 import { datePart } from '../domain/time'
 import type { Forecast, LocalTime } from '../domain/types'
 import { layerCovers, unionOf } from '../world/clouds'
@@ -37,12 +38,13 @@ interface ObservedCovers { covers: SkyCovers; total: number; sky: SkyAt | null }
  * eases in over the one before it, as the corrected cover does; the map's grids are the newest one's.
  */
 function observedCovers(obs: CloudObservation, at: LocalTime, atMs: number, nowMs: number, weather: Weather,
-  modelCoverAt: (minute: LocalTime) => number): ObservedCovers | null {
-  const model = { ...weather.covers, total: weather.cloudCover / 100 }
-  const modelOnly: ObservedCovers = { covers: weather.covers, total: model.total, sky: null }
+  modelCoverAt: (minute: LocalTime) => number, base: ModelsBase | null): ObservedCovers | null {
+  const model = modelCoversOf(weather)
+  // Without an observation that speaks, the models' map (B2) where there is one, else the one model cover.
+  const modelOnly: ObservedCovers = base ? aheadCovers(base) : { covers: weather.covers, total: model.total, sky: null }
   const result = blendObservations<ObservedCovers>(obs, nowMs, modelOnly, (sample) => {
     if (sample.map) {
-      const sky = skyAt(sample.map, atMs, model)
+      const sky = skyAt(sample.map, atMs, model, base)
       return sky ? { covers: sky.dome, total: sky.dome.total, sky } : modelOnly
     }
     const cover = correctCloudCover({ ...sample, previous: undefined, receivedAt: undefined }, at, nowMs, weather.cloudCover,
@@ -54,6 +56,15 @@ function observedCovers(obs: CloudObservation, at: LocalTime, atMs: number, nowM
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+/** The shown minute's covers at the place (0–1): what the models' map and the observed map depart from. */
+const modelCoversOf = (weather: Weather): SkyCoversTotal => ({ ...weather.covers, total: weather.cloudCover / 100 })
+
+/** The covers the models' map alone gives: as seen from the place. */
+function aheadCovers(base: ModelsBase): ObservedCovers {
+  const sky = modelsSky(base)
+  return { covers: { low: sky.dome.low, mid: sky.dome.mid, high: sky.dome.high }, total: sky.dome.total, sky }
+}
 
 /** The shown weather with the covers the map gave: by layer as seen from the place, and their total. */
 function mappedWeather(weather: Weather, { covers, total }: ObservedCovers): Weather {
@@ -101,9 +112,14 @@ export function airInput(forecast: Forecast, now: LocalTime, site: SkySite, sele
     observationModels.set(minute, cover)
     return cover
   }
+  // The models' own map round the place (`/v1/sky-ahead`, B2), on the observed map's nodes; none for a chosen sky.
+  const grid = observedCloud?.map ?? { size: SKY_GRID.size, kmPerCell: SKY_GRID.kmPerCell }
+  const base = forecast.skyAhead && !forcedCloud && (!observedCloud || observedCloud.map)
+    ? modelsBaseAt(forecast.skyAhead, at, modelCoversOf(weather), grid.size, grid.kmPerCell) : null
   // A map (`/v1/sky-now`) replaces the one corrected number; a chosen sky (`?wx=cloud:`) is never mapped.
-  const mapped = observedCloud?.map && !forcedCloud
-    ? observedCovers(observedCloud, at, instant.getTime(), nowMs, weather, modelCoverAt) : null
+  const mapped = (observedCloud?.map && !forcedCloud
+    ? observedCovers(observedCloud, at, instant.getTime(), nowMs, weather, modelCoverAt, base) : null)
+    ?? (base ? aheadCovers(base) : null)
   const cover = mapped || !observedCloud
     ? weather.cloudCover : correctCloudCover(observedCloud, at, nowMs, weather.cloudCover, modelCoverAt)
   const shown = {

@@ -41,7 +41,22 @@ north, and the app drew a uniform 56 % with "drizzle".
         by +60 min; card, strip and scene
   - [ ] Gauges: `/v1/live` carries temperature only; station rain would need the Worker to read it
   - [ ] Thresholds fitted on IMS gauge hours (scorecard): false-drizzle hours before and after (E3)
-- [ ] The models' map for the day ahead: a ring of points around the place, hand-over from the observed map
+- [~] The models' map for the day ahead (B2, branch `sky-ahead`): built behind `ASK_SKY_AHEAD = false` (`request.ts`)
+  - [x] Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`): snapped to a 0.1° grid point,
+        one multi-location `/v1/forecast` call for it and 8 directions × 10/25/50 km (25 points), hourly total/low/mid/high
+        of both models, 2 days; compact answer (a row a point per model and layer, whole %); proxy cache fresh 1 h,
+        stale-if-error 12 h, coalesced; satellite area only. ~25 Open-Meteo calls a refresh, ≤ 600 a day per grid cell
+  - [x] `domain/modelsMap.ts`: models blended as for cloud (0.4/0.6), hours straight, points bilinear in radius and
+        bearing, 50 km ring held beyond; each node is the app's corrected cover at the place plus w (1) × the ring's
+        departure from the place, so the place keeps its corrected value
+  - [x] Hand-over: `skyAt` fades the observed map into the models' map node by node (w · observed + (1 − w) · models);
+        it stands alone once the map has faded, and with no observation for every hour it covers (scene, scrub, card)
+  - [x] Dev: `?skyAhead=1` in the app asks for it; `scene.html?ahead=band-north|flat` feeds a synthetic ring
+  - [ ] Replay `research/verification/verify_models_map.py` (models' map vs uniform cover against the mask, sector ×
+        ring and dome MAE, leads 1–24 h, holdout by date): written, not run (Open-Meteo quota, 429 on 29 Nov)
+  - [ ] Then switch `ASK_SKY_AHEAD` on, with w from the replay; the Worker must be deployed first
+  - Left: an observation without a map (`/v1/sky-now` down) keeps the one corrected cover, not the models' map; the
+    calibration of the models' map against the satellite (shift or bias carried on) is not built
 - [x] Scene (branch `scene-sky-now`): `domain/observedSky.ts` turns the map into cover grids per layer at the minute shown
       (2-cell blur, 'c' split by the model's layers, '?' and beyond the box the model; moved ×0.75 by day, still under a
       14° sun; trust 105/30/75 → 360 min; night cap on big departures). `FieldInput.coverAt` → per-lattice Q, g and
@@ -56,7 +71,7 @@ north, and the app drew a uniform 56 % with "drizzle".
   place it); the low-sun anchor is used only for the sightings, not the map; the map's 2-cell blur can carry a patch
   just north of the place over it (29 Nov: a small cumulus 2 km south from a 'c' pixel 1 km north); the scene views
   55°–305°, so the 29 Nov band in the north is out of view (it weighs in the covers and the light); the fade goes to the
-  uniform model cover, not yet the models' map (B2); motion is one vector for all layers; the arrival ease mixes the
+  uniform model cover until `ASK_SKY_AHEAD` is on (then the models' map, B2); motion is one vector for all layers; the arrival ease mixes the
   scalar covers only, the grids switch to the new map at once
 
 ## Style switch and vote (branch `claude/style-vote`, temporary)

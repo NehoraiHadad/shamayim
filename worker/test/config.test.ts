@@ -3,6 +3,7 @@ import config from '../wrangler.toml?raw'
 import { COMETS_HOUR_UTC, COMETS_PATH, isCometRun } from '../src/comets'
 import { FORECAST_LOG_CRON } from '../src/forecastLog'
 import { ROUTES } from '../src/routes'
+import { SKY_AHEAD_PATH } from '../src/skyAhead'
 import { TOTALS_PATH, VOTE_PATH } from '../src/styleVote'
 
 /** The value of `key = …` in wrangler.toml (one line), as written. */
@@ -11,7 +12,7 @@ const valueOf = (key: string) => config.match(new RegExp(`^${key} = (.+)$`, 'm')
 describe('wrangler.toml', () => {
   it('runs the Worker first only on /v1/*, and every path the Worker serves is under it', () => {
     expect(valueOf('run_worker_first')).toBe('["/v1/*"]')
-    for (const path of [...Object.keys(ROUTES), '/v1/live', '/v1/ims', COMETS_PATH, VOTE_PATH, TOTALS_PATH]) {
+    for (const path of [...Object.keys(ROUTES), '/v1/live', '/v1/ims', SKY_AHEAD_PATH, COMETS_PATH, VOTE_PATH, TOTALS_PATH]) {
       expect(path.startsWith('/v1/')).toBe(true)
     }
   })
