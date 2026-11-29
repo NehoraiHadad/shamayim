@@ -700,6 +700,73 @@ shows the calibrated number per hour in Israel (`src/domain/correction/rain.ts`,
 fair (daily skill 0.65), and the per-hour chances would understate it. Open-Meteo keeps the probability for the latest
 run only, so this is verified for today; later days use the same map unverified.
 
+## Rain codes and the drizzle floor
+
+Two rules keep a trace of drizzle under a mostly clear sky from labelling the hour (`domain/blend.ts`
+`supportedCode`, `cappedDayCode`) or from being drawn (`world/airParts.ts` `rainRate`, the 0.2 mm/h floor only under
+a deck). `rain_rules_score.py <data repo>` replays the hour's word (rain or drizzle) and the scene's rain, before the
+rules and after, against IMS gauges on the held-out year (`--check` first compares the replay with the app's own
+functions, `rain_rules_check.ts`). Results: `results/rain_rules.md`.
+
+Today (l0), gauge ≥ 0.2 mm in the hour: the label's false alarms fell from 47,548 to 37,091 hours and its misses rose
+from 2,990 to 3,892 (equitable threat score 0.237 → 0.269); drawn rain 72,841 → 54,182 false alarms, misses 2,076 →
+2,755 (0.175 → 0.217). Better in every region and season but summer, with 29 rain hours in all (label 0.007 →
+0.006). The grid search (cover bound × rate bound, chosen on hours
+before 2025-11-01 with one fifth of the stations left out each time) kept the 50 % cover and moved the rate bound
+from 0.3 to 0.5 mm/h, below which Open-Meteo's ECMWF code is 51 (light drizzle). On the year after, at stations the
+choice did not see: label ETS 0.269 → 0.283 (95 % interval, days resampled: +0.010 … +0.018), drawn 0.217 → 0.223,
+and 334 more missed rain hours (+9 %) for 3,653 fewer false ones. The umbrella advice reads the chance of rain, not
+the code, so it is not affected (`text/wearRain.ts`).
+
+### What the scene draws (rule 3)
+
+How a minute's drawn rate is formed: each hour row carries the two models' blended rate (ICON 0.6, ECMWF 0.4 today and
+for the next four days; `mapHours.ts`) and the blended code (`blendWeatherCode`, after the code rule). `rainRate`
+(`world/airParts.ts`) turns each hour into a drawn rate (`atmo/weatherEffects.ts`); `mixPrecedingHour`
+(`atmo/weatherMix.ts`) interpolates the two hours around the minute (an hour's sum is centred 30 minutes before its
+stamp); the provider's reading (ICON's 15-minute rate × 4 and its own code, through the same `rainRate`) weighs 1
+within 15 minutes of its time and 0 by 45 (`readingWeight`); `blendForecast` eases between arrivals. Why traces were
+drawn: `rainRate` drew any rate above 0 under a deck (the stand-in here: total cover ≥ 50 %) whatever the code, and
+the code takes ECMWF's wet code only at its chance of 40 % or more (otherwise ICON's own). ECMWF's lone 0.1 mm is
+0.04 mm/h blended. That is how the scene drew rain in 3.4 times as many hours as the gauges measured it (4.5 before the code rule).
+
+Candidates, on top of the code rule: (a) a blended rate under T is not drawn unless a shower or thunder code or a deck
+(three versions of the exceptions), (b) draw only under a rain code, (c) both. Chosen per station fold by drawn ETS on
+hours before 2025-11-01: every fold chose (c), rain code with a thin-sky bound, T = 0.4 (four folds) or 0.5 (one);
+their training ETS differ by under 0.0005, and the app takes 0.5, the code rule's own `LIGHT_DRIZZLE_MM_H`, so no new
+constant. Literal (a), with the deck exception, barely acts: the traces are under a deck. Held-out year, unseen
+stations, gauge ≥ 0.2 mm:
+
+| drawing | hits | false alarms | misses | freq. bias | ETS |
+|---|---:|---:|---:|---:|---:|
+| before the code rule (37828c45) | 18,358 | 72,841 | 2,076 | 4.46 | 0.175 |
+| floor drawing (29 Nov, bounds 50 % / 0.5 mm/h) | 17,527 | 51,785 | 2,907 | 3.39 | 0.223 |
+| (b) rain code only | 16,222 | 33,556 | 4,212 | 2.44 | 0.283 |
+| app now: (c), T = 0.5 mm/h | 15,907 | 31,079 | 4,527 | 2.30 | 0.291 |
+
+ETS app now − floor drawing +0.056 … +0.081 (95 %, days resampled), app now − (b) +0.005 … +0.012. The cost is
+misses: of the 22,326 hours no longer drawn, 19,993 were dry at the gauge, 713 had 0.1 mm, 1,036 had 0.2–1 mm and 584
+had 1 mm or more (1,620 more missed rain hours, +56 %). Where rain is drawn, the rate is the same as before (the
+blended rate, the 0.2 mm/h floor under a deck; the replay checks it against the app). The result held under the three
+ICON code versions (app now − floor +0.046 … +0.081). Not replayed: the reading (ICON's current code is not archived),
+the interpolation between hours (the score is per hour), and the deck exactly (stood in by total cover: in the app a
+thinner real deck removes more hours, both false and true). Dev weather: a forced rate (`?wx=rain:`) brings a rain code
+and a deck of its own (`atmo/weatherAt.ts`), so it is drawn as forced.
+
+What the replay cannot see, and what was put in its place:
+- `weather_code` is not in the archive. ECMWF's is a function of its rate in every fixture, so it is rebuilt exactly.
+  ICON's is the DWD's own and is bounded by versions (wet from 0.3 mm/h, the fixtures' best fit; wet from 0.1; wet
+  codes all showers). The rate bound came out at 0.4–0.6 mm/h in all of them; the extra hours it removes are almost
+  all ECMWF's.
+- The deck (low and mid cloud) is not archived at the stations; the total cover stands in, so the drawing rule's
+  effect is a lower bound. To score it exactly, and other leads than today, add `weather_code`, `cloud_cover_low` and
+  `cloud_cover_mid` to an `om_fetch.mjs` pass, and `cloud_cover`, `cloud_cover_low`, `cloud_cover_mid` and
+  `weather_code` to the Worker's forecast log (`OM_HOURLY` in `worker/src/forecastLog.ts`).
+- Open-Meteo keeps cover and the chance of rain for the latest run only: tomorrow and later cannot be replayed.
+- The forecast log keeps no cover or code, so neither rule can be replayed on it; its "rain yes/no" (4 hits, 105
+  false alarms today in Nov 2026) is the blended rate ≥ 0.2 mm, which the rules do not change.
+- The radar veto (`domain/observedRain.ts`): there is no radar archive.
+
 ## The monthly scorecard on the forecast log
 
 `scorecard.py` rebuilds past forecasts from Open-Meteo's archive, which keeps no history of the chance of rain and only

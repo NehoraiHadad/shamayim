@@ -48,6 +48,18 @@ describe('handle', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('routes the models\' map, with CORS, and checks its place before calling upstream', async () => {
+    const res = await call('https://w.test/v1/sky-ahead?latitude=32.35&longitude=35.53', { headers: { Origin: 'https://app.test' } })
+    // The stubbed upstream answers one object, not one a point: refused as invalid.
+    expect(res.status).toBe(502)
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('https://app.test')
+    expect(String(vi.mocked(fetch).mock.calls[0][0])).toContain('https://api.open-meteo.com/v1/forecast?latitude=32.4%2C')
+    vi.mocked(fetch).mockClear()
+    expect((await call('https://w.test/v1/sky-ahead?latitude=32.35')).status).toBe(400)
+    expect((await call('https://w.test/v1/sky-ahead?latitude=40.7&longitude=-74')).status).toBe(400)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('routes the sky map, with CORS, and checks its place first', async () => {
     const res = await call('https://w.test/v1/sky-now?latitude=32.35&longitude=35.53', { headers: { Origin: 'https://app.test' } })
     // The stubbed upstream answers JSON, never an image: no slot is out.

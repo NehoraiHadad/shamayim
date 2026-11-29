@@ -31,17 +31,46 @@ north, and the app drew a uniform 56 % with "drizzle".
       in low sun. Trust: moved map whole to 105 min, gone by 360. Not scored: the models' map and wind (Open-Meteo
       quota refused)
 - [~] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour (plan §D, "Built")
-  - [x] A model's steady wet code needs its own cloud: under 50 % of its own cover and under 0.3 mm/h it gives way to
+  - [x] A model's steady wet code needs its own cloud: under 50 % of its own cover and under 0.5 mm/h it gives way to
         its dry sky code, hourly and in the day's code (`blend.ts` `supportedCode`, `cappedDayCode`). 29 Nov fixture:
         no daytime hour is 51 any more
   - [x] Scene: the 0.2 mm/h drizzle floor only under a deck (`thickCloud` ≥ 50), a shower/thunder code or an unknown
         deck; a dry code's trace under a thin sky is not drawn (`airParts.ts` `rainRate`)
+  - [x] Scene draws rain only under a rain code, and under a thin sky only from 0.5 mm/h (`LIGHT_DRIZZLE_MM_H`), at the
+        blended rate (`rainRate`); a forced `?wx=rain:` brings its own code and deck (`weatherAt.ts`). Held-out year,
+        unseen stations: drawn false alarms 51,785 → 31,079, misses 2,907 → 4,527 (+56 %; 584 of the removed hours had
+        ≥ 1 mm), frequency bias 3.39 → 2.30, ETS 0.223 → 0.291 (95 % +0.056 … +0.081). Every fold chose this form, at
+        0.4 or 0.5 mm/h (`rain_rules_score.py`, "Drawing")
   - [x] Radar veto for now (`domain/observedRain.ts` `withObservedRain`, App): fresh (≤ 20 min), covering (RainViewer
         coverage map, `radarCoverage.ts`), no echo within 15 km, none due in the hour: now dry, fading to the models
         by +60 min; card, strip and scene
   - [ ] Gauges: `/v1/live` carries temperature only; station rain would need the Worker to read it
-  - [ ] Thresholds fitted on IMS gauge hours (scorecard): false-drizzle hours before and after (E3)
-- [ ] The models' map for the day ahead: a ring of points around the place, hand-over from the observed map
+  - [x] Scored on IMS gauge hours, today, held-out year (`rain_rules_score.py`, `results/rain_rules.md`): label false
+        alarms 47,548 → 37,091, misses 2,990 → 3,892 (ETS 0.237 → 0.269); drawn 72,841 → 54,182, misses 2,076 →
+        2,755. Grid kept 50 %, moved 0.3 → 0.5 mm/h (held-out ETS +0.014, 95 % +0.010 … +0.018; misses +9 %)
+  - [x] The Worker's forecast log keeps each model's `weather_code`, `cloud_cover`, low and mid cloud from 29 Nov 2026
+        (`forecastLog.ts` `OM_HOURLY`, ten variables: still one Open-Meteo call a point). Live once main deploys
+  - [ ] When a month of it is logged: pass code and covers through `scorecard_log_app.ts` and score the rain label and
+        drawn rain at today, tomorrow and the day after in `scorecard_log.py`
+  - [ ] The archive for past years: `weather_code` and the low/mid layers in an `om_fetch.mjs` pass (quota allowing);
+        the radar veto has no archive
+- [~] The models' map for the day ahead (B2, branch `sky-ahead`): built behind `ASK_SKY_AHEAD = false` (`request.ts`)
+  - [x] Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`): snapped to a 0.2° grid point,
+        one multi-location `/v1/forecast` call for it and 8 directions × 15/40 km (17 points), hourly total/low/mid/high
+        of both models, 2 days; compact answer (a row a point per model and layer, whole %); proxy cache fresh 3 h,
+        stale-if-error 12 h, coalesced; satellite area only. 17 Open-Meteo calls a refresh, ≤ 136 a day per grid cell,
+        and a daily budget of 3000 for the whole route (past it: stale copy, else 429 and the app's own cover)
+  - [x] `domain/modelsMap.ts`: models blended as for cloud (0.4/0.6), hours straight, points bilinear in radius and
+        bearing, 40 km ring held beyond; each node is the app's corrected cover at the place plus w (1) × the ring's
+        departure from the place, so the place keeps its corrected value
+  - [x] Hand-over: `skyAt` fades the observed map into the models' map node by node (w · observed + (1 − w) · models);
+        it stands alone once the map has faded, and with no observation for every hour it covers (scene, scrub, card)
+  - [x] Dev: `?skyAhead=1` in the app asks for it; `scene.html?ahead=band-north|flat` feeds a synthetic ring
+  - [ ] Replay `research/verification/verify_models_map.py` (models' map vs uniform cover against the mask, sector ×
+        ring and dome MAE, leads 1–24 h, holdout by date): written, not run (Open-Meteo quota, 429 on 29 Nov)
+  - [ ] Then switch `ASK_SKY_AHEAD` on, with w from the replay; the Worker must be deployed first
+  - Left: an observation without a map (`/v1/sky-now` down) keeps the one corrected cover, not the models' map; the
+    calibration of the models' map against the satellite (shift or bias carried on) is not built
 - [x] Scene (branch `scene-sky-now`): `domain/observedSky.ts` turns the map into cover grids per layer at the minute shown
       (2-cell blur, 'c' split by the model's layers, '?' and beyond the box the model; moved ×0.75 by day, still under a
       14° sun; trust 105/30/75 → 360 min; night cap on big departures). `FieldInput.coverAt` → per-lattice Q, g and
@@ -56,7 +85,7 @@ north, and the app drew a uniform 56 % with "drizzle".
   place it); the low-sun anchor is used only for the sightings, not the map; the map's 2-cell blur can carry a patch
   just north of the place over it (29 Nov: a small cumulus 2 km south from a 'c' pixel 1 km north); the scene views
   55°–305°, so the 29 Nov band in the north is out of view (it weighs in the covers and the light); the fade goes to the
-  uniform model cover, not yet the models' map (B2); motion is one vector for all layers; the arrival ease mixes the
+  uniform model cover until `ASK_SKY_AHEAD` is on (then the models' map, B2); motion is one vector for all layers; the arrival ease mixes the
   scalar covers only, the grids switch to the new map at once
 
 ## Style switch and vote (branch `claude/style-vote`, temporary)

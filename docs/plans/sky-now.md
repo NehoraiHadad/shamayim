@@ -134,6 +134,30 @@ the 24 h, the scene takes the models' cover **by place**, not one number:
 - **Calibrating the models' map:** before trust has faded, measure how far the models' map is off from the satellite
   (a band forecast too far south, say). Carry that shift or bias on, decaying with lead. Keep it only if the replay
   shows it beats the plain models' map.
+- **Built (29 Nov 2026, branch `sky-ahead`), behind `ASK_SKY_AHEAD = false` in `request.ts`:**
+  - Worker `GET /v1/sky-ahead?latitude&longitude&timezone` (`worker/src/skyAhead.ts`). The place is snapped to a 0.2°
+    grid point, so nearby users share one answer. One multi-location call asks for that point and 8 directions at 15
+    and 40 km (17 points), hourly total, low, mid and high cover of both models, 2 days, in the app's time zone.
+    The answer is compact: the hours, and per model and layer a row a point. The models are blended in the app, where
+    the cloud weights live. Cached like the forecast (Cache API and memory, coalesced), fresh 3 h (the models run every 3–6 h),
+    stale-if-error 12 h, served only in the satellite area. Cost: 17 Open-Meteo calls a refresh, at most 136 a day per
+    grid cell in use, and a daily budget of 3000 calls for the whole route (counted in the shared cache). Past it no
+    refresh goes upstream: a stale copy, else a 429 and the app's own cover. The app's forecast, which draws on the
+    same free 10 000 calls a day, is never starved by it. (First built with 0.1°, 25 points and 1 h: up to 600 a day
+    per cell; cut on the owner's word, 29 Nov.)
+  - `domain/modelsMap.ts`: **spatial differences only.** `cover(x, y) = clamp(appCover + w · (ring(x, y) −
+    ring(place)))` with w = 1: the two models blended as for cloud (0.4/0.6), hours linear, points bilinear in radius
+    and bearing round the grid point, the 40 km ring held beyond it. The place keeps the app's corrected cover (fit,
+    IMS blend and the rest); the ring only moves cloud to where the models put it.
+  - Hand-over: `skyAt` takes the models' map on the observed map's nodes and blends node by node,
+    `w · observed + (1 − w) · models' map`, the night cap measured against it. Once the observed map has faded, or with
+    no observation, the models' map stands alone for every hour it covers: `airInput` (scene, scrub) and
+    `withObservedCloud` (card, strip) plug it in at the same seam, so the dome-weighted covers and the field follow.
+  - Dev: `?skyAhead=1` in a dev build asks for it; `scene.html?ahead=band-north|flat` feeds a synthetic ring.
+  - Waits: the replay `research/verification/verify_models_map.py` (models' map vs the uniform model cover against
+    the mask, sector × ring and dome MAE, leads 1–24 h, holdout by date) needs Open-Meteo's previous-runs archive,
+    refused for the quota on 29 Nov. The flag goes on only if the models' map wins there, with w from it; the Worker
+    must be deployed first. The calibration above is not built.
 
 ### C. Text, card and labels
 
@@ -171,6 +195,26 @@ the 24 h, the scene takes the models' cover **by place**, not one number:
     scene's observed map).
   - Waits for the scorecard: the 50 %, 0.3 mm/h, 15 km and 60 min, fitted on IMS gauge hours (E3: false drizzle hours
     before and after).
+- **Verified (29 Nov 2026, `research/verification/rain_rules_score.py`, `results/rain_rules.md`).** Today (l0) against
+  IMS gauges (≥ 0.2 mm in the hour), held-out year from 2025-11-01, 86 stations:
+  - Label (rain or drizzle): false alarms 47,548 → 37,091 hours, misses 2,990 → 3,892, ETS 0.237 → 0.269. Drawn rain:
+    false alarms 72,841 → 54,182, misses 2,076 → 2,755, ETS 0.175 → 0.217. Day codes: ETS 0.470 → 0.503.
+  - Fitted: the cover bound stays 50 %; the rate bound moved to 0.5 mm/h (`LIGHT_DRIZZLE_MM_H`). It gained label ETS
+    +0.014 (95 % +0.010 … +0.018, days resampled) at stations the choice did not see, for about 9 % more missed rain
+    hours. The deck bound stays 50 (tied to the cover bound; not archived, so only bounded).
+  - Not verified: the deck rule exactly (no low/mid layers at the stations; total cover stood in), leads after today
+    (no older runs of cover or chance), the forecast log (it keeps no cover or code), and the radar veto's 15 km and
+    60 min (no radar archive). ICON's code is not archived; the result held under three versions of it.
+- **Drawing tied to the word (29 Nov 2026, scored the same way).** The scene drew any blended rate above 0 under a deck
+  whatever the code, down to 0.04 mm/h (ECMWF's lone 0.1 mm at its 0.4 share): 3.4 times as many hours as the gauges'
+  rain hours. Now `rainRate` draws only under a rain code, so the picture never rains under a dry word, and under a thin
+  sky only from 0.5 mm/h (`LIGHT_DRIZZLE_MM_H`, the code check's bound; no new constant). Candidates were a rate
+  threshold with shower and deck exceptions, the code alone, and both; every station fold chose both, at 0.4 or
+  0.5 mm/h (training ETS within 0.0005). Held-out year, unseen stations, gauge ≥ 0.2 mm: false alarms 51,785 → 31,079,
+  misses 2,907 → 4,527 (+56 %), frequency bias 3.39 → 2.30, ETS 0.223 → 0.291 (95 % +0.056 … +0.081). Of the hours no
+  longer drawn, 1,036 had 0.2–1 mm at the gauge and 584 had 1 mm or more. Where rain is drawn its rate is unchanged.
+  A forced rate (`?wx=rain:`) brings its own rain code and deck, so dev weather draws what it forces. Not replayed: the
+  provider's reading (its code is not archived), the minutes between hours, and the real deck.
 
 ### E. Verification (before anything ships)
 
@@ -201,7 +245,8 @@ and the radar for recent hours.
 2. **Replay:** step E1 and E3 on the archive, written up in `research/verification/README.md`. Decision point: what
    ships, with which constants.
 3. **Rain now and the drizzle fix** (D), with E3's numbers.
-4. **The models' map** (B2): ring of points through the Worker, hand-over from the observed map.
+4. **The models' map** (B2): ring of points through the Worker, hand-over from the observed map. *Built 29 Nov 2026
+   behind `ASK_SKY_AHEAD = false`*; waits for its replay (`verify_models_map.py`), then the flag.
 5. **Scene:** `coverAt` in the field, dome-weighted covers for the scalar consumers, cache keys, scrub, the 29 Nov
    still. *Done 29 Nov 2026* (`domain/observedSky.ts`, `world/field/coverGrid.ts`; what is left is in `TASKS.md`).
 6. **Card and labels** (C). *Done 29 Nov 2026*: now and the trusted hours read the dome-weighted total.

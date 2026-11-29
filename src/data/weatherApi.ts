@@ -56,6 +56,15 @@ export function skyNowUrl(query: URLSearchParams, base = import.meta.env.VITE_WE
   return root === null ? null : `${root}/v1/sky-now?${query}`
 }
 
+/**
+ * The models' own cloud covers on a ring round a place (`data/skyAhead.ts`) exist only through the Worker: one call
+ * there is 17 points, cached per 0.2° for everyone near.
+ */
+export function skyAheadUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
+  const root = rootOf(base)
+  return root === null ? null : `${root}/v1/sky-ahead?${query}`
+}
+
 /** Where a style vote goes; only the Worker keeps them. */
 export function styleVoteUrl(base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)

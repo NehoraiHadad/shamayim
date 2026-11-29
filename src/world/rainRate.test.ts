@@ -4,7 +4,7 @@ import { rainRate } from './airParts'
 
 const air = { weatherCode: 51, precipitation: 0, snowfall: 0, temperature: 15 }
 
-describe('rainRate: drizzle is drawn from a cloud that can rain', () => {
+describe('rainRate: rain is drawn under a rain word, from a cloud that can rain', () => {
   it('floors a rain code’s trace at 0.2 mm/h under a deck of low and mid cloud', () => {
     expect(rainRate({ ...air, thickCloud: 50 })).toBe(0.2)
     expect(rainRate({ ...air, thickCloud: 90, precipitation: 0.05 })).toBe(0.2)
@@ -17,17 +17,27 @@ describe('rainRate: drizzle is drawn from a cloud that can rain', () => {
     expect(rainRate(air)).toBe(0.2)
   })
 
-  it('draws a rain code under a thin sky at the model’s own rate: 0 stays 0', () => {
+  it('draws a rain code under a thin sky only from light drizzle up (0.5 mm/h), at the model’s own rate', () => {
     expect(rainRate({ ...air, thickCloud: 40 })).toBe(0)
-    expect(rainRate({ ...air, thickCloud: 40, precipitation: 0.1 })).toBe(0.1)
+    expect(rainRate({ ...air, thickCloud: 40, precipitation: 0.1 })).toBe(0)
+    expect(rainRate({ ...air, weatherCode: 61, thickCloud: 40, precipitation: 0.4 })).toBe(0)
+    expect(rainRate({ ...air, weatherCode: 61, thickCloud: 40, precipitation: 0.5 })).toBe(0.5)
     expect(rainRate({ ...air, weatherCode: 61, thickCloud: 20, precipitation: 1.5 })).toBe(1.5)
   })
 
-  it('draws no light-drizzle trace with a dry code under a thin sky, and real rates as given', () => {
-    expect(rainRate({ ...air, weatherCode: 2, thickCloud: 40, precipitation: 0.2 })).toBe(0)
-    expect(rainRate({ ...air, weatherCode: 2, thickCloud: 40, precipitation: 0.3 })).toBe(0.3)
-    expect(rainRate({ ...air, weatherCode: 3, thickCloud: 70, precipitation: 0.1 })).toBe(0.1)
-    expect(rainRate({ ...air, weatherCode: 2, precipitation: 0.1 })).toBe(0.1)
+  it('draws a rain code under a deck at its rate, the floor below 0.1 mm/h', () => {
+    expect(rainRate({ ...air, thickCloud: 60, precipitation: 0.04 })).toBe(0.2)
+    expect(rainRate({ ...air, thickCloud: 60, precipitation: 0.3 })).toBe(0.3)
+    expect(rainRate({ ...air, weatherCode: 63, thickCloud: 90, precipitation: 4 })).toBe(4)
+  })
+
+  it('draws nothing under a dry code, whatever the rate and the cloud: the word and the picture agree', () => {
+    expect(rainRate({ ...air, weatherCode: 2, thickCloud: 40, precipitation: 0.04 })).toBe(0)
+    expect(rainRate({ ...air, weatherCode: 2, thickCloud: 40, precipitation: 0.5 })).toBe(0)
+    expect(rainRate({ ...air, weatherCode: 3, thickCloud: 70, precipitation: 0.1 })).toBe(0)
+    expect(rainRate({ ...air, weatherCode: 3, thickCloud: 100, precipitation: 1.2 })).toBe(0)
+    expect(rainRate({ ...air, weatherCode: 2, precipitation: 0.1 })).toBe(0)
+    expect(rainRate({ ...air, weatherCode: 45, precipitation: 0.2 })).toBe(0)
   })
 
   it('passes the hour’s deck through the scene’s weather effects', () => {

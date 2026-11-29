@@ -23,10 +23,12 @@ describe('multi-model blending', () => {
     // Without support given, as before.
     expect(blendWeatherCode({ icon: 2, ecmwf: 51 }, prob, 0.6)).toBe(51)
   })
-  it('keeps real rain: a rate from 0.3 mm/h, a cover from half, showers and thunder, unknowns', () => {
+  it('keeps real rain: a rate from 0.5 mm/h, a cover from half, showers and thunder, unknowns', () => {
     expect(supportedCode(51, 49, 0.2)).toBe(2)
+    expect(supportedCode(51, 49, 0.4)).toBe(2)
     expect(supportedCode(51, 50, 0.2)).toBe(51)
-    expect(supportedCode(61, 20, 0.3)).toBe(61)
+    expect(supportedCode(53, 20, 0.5)).toBe(53)
+    expect(supportedCode(61, 20, 1.5)).toBe(61)
     expect(supportedCode(80, 10, 0.1)).toBe(80)
     expect(supportedCode(95, 10, 0)).toBe(95)
     expect(supportedCode(51, null, 0.1)).toBe(51)

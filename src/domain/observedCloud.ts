@@ -4,7 +4,8 @@ import { arrivalWeight, forecastObservation, readingWeight } from './forecastRef
 import { minutesBetweenLocal } from './minutes'
 import { smoothstep } from './smoothstep'
 import type { CloudSighting } from './cloudSightings'
-import { skyAt, type SkyCoversTotal, type SkyMap } from './observedSky'
+import { modelsBaseAt, modelsSky } from './modelsMap'
+import { SKY_GRID, skyAt, type SkyCoversTotal, type SkyMap } from './observedSky'
 import type { Forecast, HourPoint, LocalTime } from './types'
 
 /** What the satellite saw around the place: the cloudy share of pixels (0–100) at a wall-clock time. */
@@ -134,16 +135,25 @@ function hourCovers(hour: Pick<HourPoint, 'cloudCover' | 'cloudLow' | 'cloudMid'
 
 /**
  * The card and the strip from the map (`obs.map`): now, and each hour while the map is trusted, the cover as seen from
- * the place (`observedSky.ts`), the same the scene draws; the model's beyond. The weather code is re-coded for the cover.
+ * the place (`observedSky.ts`), the same the scene draws; the model's beyond. With the models' map (`forecast.skyAhead`)
+ * the observed map fades into it, and it alone stands for the hours it covers when there is no observation. The weather
+ * code is re-coded for the cover.
  */
-function withObservedMap(forecast: Forecast, obs: CloudObservation & { map: SkyMap }, now: LocalTime): Forecast {
-  const msOf = (at: LocalTime) => obs.map.slot + minutesBetweenLocal(obs.at, at) * 60_000
+function withObservedMap(forecast: Forecast, obs: (CloudObservation & { map: SkyMap }) | null, now: LocalTime): Forecast {
+  const ahead = forecast.skyAhead
+  const size = obs?.map.size ?? SKY_GRID.size, step = obs?.map.kmPerCell ?? SKY_GRID.kmPerCell
+  const skyOf = (at: LocalTime, model: SkyCoversTotal) => {
+    // The models' map (B2) the observed one fades into, and stands alone without it.
+    const base = ahead ? modelsBaseAt(ahead, at, model, size, step) : null
+    if (!obs) return base ? modelsSky(base) : null
+    return skyAt(obs.map, obs.map.slot + minutesBetweenLocal(obs.at, at) * 60_000, model, base)
+  }
   const nowHour = bracketAt(forecast.hours, now).before
-  const sky = skyAt(obs.map, msOf(now), hourCovers(nowHour ?? forecast.current, modelCover(forecast, now)))
+  const sky = skyOf(now, hourCovers(nowHour ?? forecast.current, modelCover(forecast, now)))
   const coverNow = sky ? clamp(100 * sky.dome.total, 0, 100) : forecast.current.cloudCover
   let changed = coverNow !== forecast.current.cloudCover
   const hours = forecast.hours.map((h) => {
-    const seen = skyAt(obs.map, msOf(h.time), hourCovers(h))
+    const seen = skyOf(h.time, hourCovers(h))
     if (!seen) return h
     const cover = clamp(100 * seen.dome.total, 0, 100)
     if (cover === h.cloudCover) return h
@@ -163,7 +173,7 @@ function withObservedMap(forecast: Forecast, obs: CloudObservation & { map: SkyM
  * (`obs.map`) the covers are read by place (`withObservedMap`); without one, the middle 30 km corrects the model.
  */
 export function withObservedCloud(forecast: Forecast, obs: CloudObservation | null, now: LocalTime, nowMs?: number): Forecast {
-  if (!obs) return forecast
+  if (!obs) return forecast.skyAhead ? withObservedMap(forecast, null, now) : forecast
   if (obs.map) return withObservedMap(forecast, { ...obs, map: obs.map }, now)
   const modelCovers = new Map<LocalTime, number>()
   const modelCoverAt = (at: LocalTime) => {

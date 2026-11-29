@@ -14,6 +14,9 @@ export function pinnedTime(): LocalTime | null {
   return at && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(at) ? at : null
 }
 
+/** `?skyAhead=1` asks the Worker for the models' map (`ASK_SKY_AHEAD`) while it is off. */
+export const forcedSkyAhead = (): boolean => typeof window !== 'undefined' && devParam('skyAhead') === '1'
+
 /** `?theme=rain` forces a sky theme. */
 export function forcedTheme(): ThemeId | null {
   const id = devParam('theme')

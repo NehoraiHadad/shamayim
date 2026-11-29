@@ -41,6 +41,10 @@ describe('forecast log', () => {
     const entry = JSON.parse(await gunzip(data.get(key)!))
     expect(entry.cities.points).toHaveLength(1)
     expect(entry.openMeteo.c2).toMatchObject({ time0: '2026-11-23T00:00', temperature_2m_icon_seamless: [15] })
+    // The rain-code rules' inputs are asked for too, in the same one call a point (ten variables).
+    const asked = new URL(String(fetch.mock.calls.find(([u]) => String(u).includes('open-meteo'))![0])).searchParams.get('hourly')!.split(',')
+    expect(asked).toEqual(expect.arrayContaining(['weather_code', 'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'precipitation']))
+    expect(asked).toHaveLength(10)
     expect(entry.errors[0]).toContain('IMS_001.xml')
     expect(fetch.mock.calls.length).toBeLessThanOrEqual(3)
   })

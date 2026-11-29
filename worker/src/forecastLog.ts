@@ -7,6 +7,10 @@
  *    way to learn whether they beat the corrected Open-Meteo blend and deserve a place in it.
  *  - Open-Meteo at the same points: both models' hourly temperature, rain, rain probability, humidity, wind and gusts,
  *    3 days. The rain probability is the number the app shows; logging it is how its calibration can be checked.
+ *    Since 29 Nov 2026 also each model's weather code, total, low and mid cloud: the app's rain-code rules and drizzle
+ *    floor (`src/domain/blend.ts`, `src/world/airParts.ts`) read them, and Open-Meteo's archive keeps none of them
+ *    beyond the latest run, so only this log lets the monthly scorecard verify those rules at every lead
+ *    (research/verification/README.md, "Rain codes and the drizzle floor"). Ten variables: still one call a point.
  * Stored in Workers KV under `log:<UTC issue hour>`, gzipped JSON, kept 13 months (a full year of seasons plus time to
  * copy it out with research/verification/fetch_forecast_log.sh).
  */
@@ -24,7 +28,7 @@ export const FORECAST_LOG_CRON = '40 */6 * * *'
 export const LOG_TTL_SECONDS = 395 * 24 * 3600
 
 const OM_HOURLY = ['temperature_2m', 'precipitation', 'precipitation_probability', 'relative_humidity_2m',
-  'wind_speed_10m', 'wind_gusts_10m']
+  'wind_speed_10m', 'wind_gusts_10m', 'weather_code', 'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid']
 
 export interface LogPoint { id: string; name: string; lat: number; lon: number }
 
