@@ -36,6 +36,11 @@ north, and the app drew a uniform 56 % with "drizzle".
         no daytime hour is 51 any more
   - [x] Scene: the 0.2 mm/h drizzle floor only under a deck (`thickCloud` ≥ 50), a shower/thunder code or an unknown
         deck; a dry code's trace under a thin sky is not drawn (`airParts.ts` `rainRate`)
+  - [x] Scene draws rain only under a rain code, and under a thin sky only from 0.5 mm/h (`LIGHT_DRIZZLE_MM_H`), at the
+        blended rate (`rainRate`); a forced `?wx=rain:` brings its own code and deck (`weatherAt.ts`). Held-out year,
+        unseen stations: drawn false alarms 51,785 → 31,079, misses 2,907 → 4,527 (+56 %; 584 of the removed hours had
+        ≥ 1 mm), frequency bias 3.39 → 2.30, ETS 0.223 → 0.291 (95 % +0.056 … +0.081). Every fold chose this form, at
+        0.4 or 0.5 mm/h (`rain_rules_score.py`, "Drawing")
   - [x] Radar veto for now (`domain/observedRain.ts` `withObservedRain`, App): fresh (≤ 20 min), covering (RainViewer
         coverage map, `radarCoverage.ts`), no echo within 15 km, none due in the hour: now dry, fading to the models
         by +60 min; card, strip and scene

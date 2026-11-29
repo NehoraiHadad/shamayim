@@ -205,6 +205,16 @@ the 24 h, the scene takes the models' cover **by place**, not one number:
   - Not verified: the deck rule exactly (no low/mid layers at the stations; total cover stood in), leads after today
     (no older runs of cover or chance), the forecast log (it keeps no cover or code), and the radar veto's 15 km and
     60 min (no radar archive). ICON's code is not archived; the result held under three versions of it.
+- **Drawing tied to the word (29 Nov 2026, scored the same way).** The scene drew any blended rate above 0 under a deck
+  whatever the code, down to 0.04 mm/h (ECMWF's lone 0.1 mm at its 0.4 share): 3.4 times as many hours as the gauges'
+  rain hours. Now `rainRate` draws only under a rain code, so the picture never rains under a dry word, and under a thin
+  sky only from 0.5 mm/h (`LIGHT_DRIZZLE_MM_H`, the code check's bound; no new constant). Candidates were a rate
+  threshold with shower and deck exceptions, the code alone, and both; every station fold chose both, at 0.4 or
+  0.5 mm/h (training ETS within 0.0005). Held-out year, unseen stations, gauge ≥ 0.2 mm: false alarms 51,785 → 31,079,
+  misses 2,907 → 4,527 (+56 %), frequency bias 3.39 → 2.30, ETS 0.223 → 0.291 (95 % +0.056 … +0.081). Of the hours no
+  longer drawn, 1,036 had 0.2–1 mm at the gauge and 584 had 1 mm or more. Where rain is drawn its rate is unchanged.
+  A forced rate (`?wx=rain:`) brings its own rain code and deck, so dev weather draws what it forces. Not replayed: the
+  provider's reading (its code is not archived), the minutes between hours, and the real deck.
 
 ### E. Verification (before anything ships)
 
