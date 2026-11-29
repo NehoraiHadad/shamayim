@@ -28,7 +28,17 @@ north, and the app drew a uniform 56 % with "drizzle".
       to 120 min (day, sectors at +30: 20.3 vs 26.8 pp). Motion: the agreement shift ×0.75 by day; still at night and
       in low sun. Trust: moved map whole to 105 min, gone by 360. Not scored: the models' map and wind (Open-Meteo
       quota refused)
-- [ ] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour
+- [~] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour (plan §D, "Built")
+  - [x] A model's steady wet code needs its own cloud: under 50 % of its own cover and under 0.3 mm/h it gives way to
+        its dry sky code, hourly and in the day's code (`blend.ts` `supportedCode`, `cappedDayCode`). 29 Nov fixture:
+        no daytime hour is 51 any more
+  - [x] Scene: the 0.2 mm/h drizzle floor only under a deck (`thickCloud` ≥ 50), a shower/thunder code or an unknown
+        deck; a dry code's trace under a thin sky is not drawn (`airParts.ts` `rainRate`)
+  - [x] Radar veto for now (`domain/observedRain.ts` `withObservedRain`, App): fresh (≤ 20 min), covering (RainViewer
+        coverage map, `radarCoverage.ts`), no echo within 15 km, none due in the hour: now dry, fading to the models
+        by +60 min; card, strip and scene
+  - [ ] Gauges: `/v1/live` carries temperature only; station rain would need the Worker to read it
+  - [ ] Thresholds fitted on IMS gauge hours (scorecard): false-drizzle hours before and after (E3)
 - [ ] The models' map for the day ahead: a ring of points around the place, hand-over from the observed map
 - [ ] Scene: `coverAt` in the field, dome-weighted covers for light/stars/mist, scrub, the 29 Nov still
 - [ ] Card and labels on the same dome-weighted cover
