@@ -77,10 +77,18 @@ The satellite sectors match what the owner saw. The forecast number cannot tell 
   curve fitted on the archive (step E), toward the model's own field. Start from today's 150 min.
 - **Night and low sun:** keep the existing doubt rules (`daylight`, `slotBeforeLowSun`, `NIGHT_DOUBT`). The night mask
   misses fog and takes cold ground for cloud.
-- **Where it runs:** in the client, as today. EUMETView is CORS-open, and the Worker has no PNG decoder. Moving it to
-  the Worker (shared cache, one fetch per area for all users) is a later step, if traffic calls for it.
-- **Requests:** about 3 to 5 small PNGs every 15 min per open app (mask and height for the newest slot, plus the
-  earlier slots already fetched). Check EUMETView's terms and rate limits before release.
+- **Where it runs: the Worker** (owner, 29 Nov 2026).
+  - Each slot, one upstream fetch of one image over all of Israel and the area around it (~2.5 km a pixel), per
+    product. Decode it once, with a small pure-JS PNG decoder; the Worker has no canvas. Keep the decoded grid in the
+    Cache API.
+  - A route, say `/v1/sky-now?lat&lon`, cuts the place's box from it and adds the measured motion. It answers with a
+    small JSON: the per-layer map, the slot time and the motion.
+  - So EUMETView sees a few requests per slot in all, whatever the user count. The client stops fetching masks itself
+    once the route is live.
+  - Mind the Workers CPU limit: decode once per slot, never per request.
+- **Night:** the mask is weakest where low cloud or fog is as cold as the ground. Add the night low-cloud test from
+  the IR 3.9 µm − 10.8 µm difference (the "Fog / Low Clouds" product, MSG and MTG). Cloud-top height works at night as
+  well. The replay scores night separately, and the night trust comes from it.
 
 ### B. The scene
 
@@ -110,6 +118,22 @@ The satellite sectors match what the owner saw. The forecast number cannot tell 
   slot and motion.
 - **Scrub:** a picked future minute gets the map moved and faded by lead, the same as live. That replaces "sightings
   only in the live view". The past stays the model.
+
+### B2. The day ahead: the models' own map
+
+The observed map holds for about 1–2 h; after that, cloud forms and dies faster than motion explains. For the rest of
+the 24 h, the scene takes the models' cover **by place**, not one number:
+- The Worker asks Open-Meteo for the hourly layer covers on a ring of points around the place. For example 8
+  directions × 2–3 distances (10, 25, 50 km), plus the place itself. ICON-EU is ~7 km and IFS ~25 km, so a finer
+  ring adds nothing.
+- The call is cached per area, like the forecast. Open-Meteo counts each point, so mind the daily quota; this
+  environment was refused for the quota on 29 Nov.
+- The field interpolates `coverAt(x, y)` from those points for each hour.
+- **Hand-over:** at the minute shown, the observed map (moved, with its trust) sets the near hours. Its trust fades
+  into the models' map, never into a uniform cover.
+- **Calibrating the models' map:** before trust has faded, measure how far the models' map is off from the satellite
+  (a band forecast too far south, say). Carry that shift or bias on, decaying with lead. Keep it only if the replay
+  shows it beats the plain models' map.
 
 ### C. Text, card and labels
 
@@ -162,15 +186,16 @@ and the radar for recent hours.
 2. **Replay:** step E1 and E3 on the archive, written up in `research/verification/README.md`. Decision point: what
    ships, with which constants.
 3. **Rain now and the drizzle fix** (D), with E3's numbers.
-4. **Scene:** `coverAt` in the field, dome-weighted covers for the scalar consumers, cache keys, scrub, the 29 Nov
+4. **The models' map** (B2): ring of points through the Worker, hand-over from the observed map.
+5. **Scene:** `coverAt` in the field, dome-weighted covers for the scalar consumers, cache keys, scrub, the 29 Nov
    still.
-5. **Card and labels** (C).
-6. **Scorecard items** that are not this plan's: ICON weight, the near-term fit, b4432a3. These wait for the scorecard
+6. **Card and labels** (C).
+7. **Scorecard items** that are not this plan's: ICON weight, the near-term fit, b4432a3. These wait for the scorecard
    brief.
 
 ## Open questions for the owner
 
-- EUMETView traffic: about 5 small images per user per 15 min straight from the browser. Is that acceptable at the
-  expected user count, or should it go through the Worker cache from the start?
-- Accept that at night the map is weaker and the scene leans on the model?
-- Should the label ever say "clear overhead, cloud to the north"? Today the text has no directions.
+Decided 29 Nov 2026:
+- Through the Worker.
+- At night the map is weaker; use the IR low-cloud test and lean on the model where the replay says so.
+- The text names no directions.

@@ -9,9 +9,10 @@ Owner, 29 Nov 2026: the scene should show the sky as it is. That means where the
 the satellite's lag, and rain only where it rains. The trigger was Shadmot Mehola, 16:30: clear south, a band to the
 north, and the app drew a uniform 56 % with "drizzle".
 - [x] Plan, with what exists and what each change touches
-- [ ] Data: wide mask (160 km), cloud-top height per layer, motion
+- [ ] Data in the Worker: one Israel-wide image per slot, cloud-top height per layer, IR night test, motion, `/v1/sky-now`
 - [ ] Replay on the EUMETView archive: placement by sector against model, today's method and a still map (decides what ships)
 - [ ] Rain now from radar and gauges; one model's trace drizzle no longer labels the hour
+- [ ] The models' map for the day ahead: a ring of points around the place, hand-over from the observed map
 - [ ] Scene: `coverAt` in the field, dome-weighted covers for light/stars/mist, scrub, the 29 Nov still
 - [ ] Card and labels on the same dome-weighted cover
 
