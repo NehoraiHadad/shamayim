@@ -1,6 +1,6 @@
 # Plan: blend the IMS forecasts into the app
 
-Status 2026-11-29: decided, not started. The owner asked for it ("do what you think is right"). Work on branch
+Status 2026-11-29: decided; step 1 (offline measurements) done. The owner asked for it ("do what you think is right"). Work on branch
 `claude/brave-ritchie-pdqqq2` (shamayim and shamayim-data). No PR without the owner asking.
 
 ## Why
@@ -47,11 +47,21 @@ let the monthly scorecard move them.
 | wind (mean) | 0.4 | 0.4 |
 | humidity | 0.2 | 0 |
 
-- **Where:** taper the weight linearly to 0 at 15 km from the nearest IMS point. Also cut it where the place's height
-  differs much from the point's; pick the limit from the data, for example a 150 m difference gives 0.
+- **Where** (measured, `results/ims_blend_choices.md`): the full weight up to 3 km from the IMS point, then linearly
+  to 0 at a distance per variable. The gain falls off fast, and far points make things worse:
+  - temperature: 0 at 7 km (the city forecast gains +0.09 °C under 3 km, nothing at 3–7, −0.06 to −0.13 beyond; INCA
+    is already worse at 7–12);
+  - humidity and wind: 0 at 12 km (the city forecast still gains +0.06 % and +0.14 km/h at 7–12, loses beyond).
+  - Height, temperature only: the full weight up to 100 m of difference, 0 at 300 m (points over 250–400 m higher or
+    lower lose 0.2–0.4 °C). Humidity and wind show no height effect.
+- **Order** (measured): blending after the live correction and before it score the same (0.814 and 0.813 °C in the
+  first 18 h, with a strong own-station stand-in for the live anomaly). Blend after it, as planned: the live shift then
+  touches only the Open-Meteo share, and INCA is already station-corrected. The blend still helps with the live
+  correction on (0.898 → 0.814).
 - **When:** today to the day after only (INCA covers 72 h; the forecaster writes the first 3 days).
-- **INCA and a city together:** where both are near, use INCA for the hours it covers and the city forecast elsewhere.
-  Or average the two; decide by the log.
+- **INCA and a city together** (measured, 7 stations near both): average the two, then blend the average at the
+  same weight. The mean of both beats either alone for temperature (0.85 against 1.01 and 1.09 °C), humidity and
+  wind; blended into the app it is best or near-best for each. Where only one is near, use it.
 - **City forecast times:** the 6-hourly steps are interpolated linearly to hours. The steps are local time; check the
   file. INCA is UTC.
 - **Not blended for now:** gusts, rain and sky. The city file's rain is a 6-hour amount, and nothing in it is a chance
@@ -63,7 +73,7 @@ let the monthly scorecard move them.
 1. **Worker, `worker/src/imsForecast.ts` with route `/v1/ims?latitude=&longitude=`.**
    - Fetch the two XML files, reusing `parseCities` and `parseInca` from `forecastLog.ts`, at most once an hour.
      Cache in KV or the Cache API.
-   - Answer with the points within 15 km (id, lat, lon, height if known, steps) and the issue times.
+   - Answer with the points within 12 km (id, lat, lon, height if known, steps) and the issue times.
    - Empty when none are near.
    - Add tests like the other Worker modules.
 2. **App, `src/data/imsForecast.ts`.** Fetch alongside the forecast, the same way as `live.ts`. A failure or timeout
@@ -96,7 +106,7 @@ let the monthly scorecard move them.
 
 ## Order of work
 
-1. Measure the remaining choices on the log, offline:
+1. Done (`ims_blend_choices.py`). Measure the remaining choices on the log, offline:
    - the distance and height tapers;
    - INCA against the city forecast where both exist;
    - blend before or after the live anomaly.
@@ -107,14 +117,13 @@ let the monthly scorecard move them.
 
 ## State of things elsewhere (2026-11-29)
 
-- **PR [NehoraiHadad/shamayim#15](https://github.com/NehoraiHadad/shamayim/pull/15)** is open, CI green, waiting for
-  the owner to merge. It contains:
+- **PR [NehoraiHadad/shamayim#15](https://github.com/NehoraiHadad/shamayim/pull/15)** was merged on 2026-11-29. It contained:
   - "rain within three hours" read from the calibrated chance (≥ 30 %);
   - "רוחות חזקות" ("strong winds") from a forecast of 30 km/h;
   - the scene-harness fix for the red 06:20 land-light check;
   - `scorecard_log.py` and its scripts;
   - research files: `weaknesses.py`, `rain_wording.py`.
-  This session is subscribed to its activity.
+
 - **Rejected, do not retry without new data:**
   - regional temperature or humidity switches;
   - wind speed scaling for the displayed number;
