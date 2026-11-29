@@ -111,8 +111,10 @@ export function worldInput(loaded: LoadedPlace, now: LocalTime, selected: LocalT
 export function placeBuilders(): (input: WorldInput) => WorldState {
   const builders = new Map<string, (input: WorldInput) => WorldState>()
   return (input) => {
-    let build = builders.get(input.place.id)
-    if (!build) builders.set(input.place.id, build = makeWorldBuilder())
+    // The land known or not (loading, offline) apart, so a suite that alternates them keeps each one's parts.
+    const key = `${input.place.id}:${input.terrain.status ?? 'ready'}`
+    let build = builders.get(key)
+    if (!build) builders.set(key, build = makeWorldBuilder())
     return build(input)
   }
 }

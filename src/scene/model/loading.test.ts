@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { unknownLand } from '../../data/terrain/terrain'
 import type { LocalTime } from '../../domain/types'
-import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
+import { loadPlaces, placeBuilders, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import { SCENE_PLACES } from '../../test/scenePlaces'
 import { UNKNOWN_EYE_Y } from '../../world/terrain'
 import type { WorldInput, WorldState } from '../../world/types'
-import { buildWorld } from '../../world/world'
 import type { LayerCanvas } from '../compose/layerCache'
 import { makeLoop } from '../compose/loop'
 import { Surface } from '../compose/surface'
@@ -15,6 +14,9 @@ import { sceneModel } from '.'
 import { driftAt, fadeAt, glideAt, revealAt, settleEnd } from './anim'
 import { ARRIVAL_END, GUESS, guessLine } from './loading'
 import type { LandClock, LayerDesc, LayerOf, SceneBox, SceneModel } from './types'
+
+// One builder per place, as the app's (sharedBuild.test.ts: the same worlds as a fresh build).
+const buildWorld = placeBuilders()
 
 /**
  * Stage C8 (docs/design/CANVAS-SCENE-PLAN.md §4): loading as an animation. While the land is not known the sky and the

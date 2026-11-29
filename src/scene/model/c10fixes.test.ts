@@ -4,10 +4,9 @@ import { horizontalPosition } from '../../astro/sun'
 import { utcOf } from '../../astro/utc'
 import type { AirInput } from '../../atmo/airTypes'
 import type { LocalTime } from '../../domain/types'
-import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
+import { loadPlaces, placeBuilders, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import { SCENE_PLACES } from '../../test/scenePlaces'
 import { BOW, HALO_DEG, onCircle, separation } from '../../world/optics'
-import { buildWorld } from '../../world/world'
 import { rainbowStops, RED, SHADE, VIOLET, type Stop } from '../paint/shared/sky/optics'
 import { sceneModel } from './index'
 import { trackAt } from './anim'
@@ -17,6 +16,9 @@ import { haloFrame, haloLayer, rainbowFrame } from './optics'
 import { skyGeom } from './sky'
 import { gnomonic } from './tangent'
 import type { LayerDesc, LayerOf, Pt, SceneBox } from './types'
+
+// One builder per place, as the app's (sharedBuild.test.ts: the same worlds as a fresh build).
+const buildWorld = placeBuilders()
 
 /*
  * The C10 fixes (halo, contrails, Milky Way, rainbow): their geometry, as general rules over the baseline places.

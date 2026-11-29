@@ -2,19 +2,21 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { SKYLINE_TO_KM } from '../../data/city/outsideView'
 import { offsetKm } from '../../data/landmarks/project'
 import type { LocalTime } from '../../domain/types'
-import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
+import { loadPlaces, placeBuilders, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import { assertTownScale, QUALIFYING_TOWN_ROOFS } from '../../test/worshipAssertions'
 import { SCENE_PLACES, SKYLINE_STUDY_PLACES, STILL_PLACES } from '../../test/scenePlaces'
 import { cloudLight } from '../../world/lightCloud'
 import { airDim } from '../../world/livingLight'
 import type { OutsideView, WorldInput, WorldState } from '../../world/types'
-import { buildWorld } from '../../world/world'
 import { sceneModel } from '.'
 import { beamThrough, rayStrengths } from './rays'
 import { coversOf, skyGeom } from './sky'
 import { mixLight, mixRgb, lightness } from './tone'
 import type { LayerKind, LayerOf, SceneBox } from './types'
 import { fresnel } from './water'
+
+// One builder per place, as the app's (sharedBuild.test.ts: the same worlds as a fresh build).
+const buildWorld = placeBuilders()
 
 /**
  * The C9 review's defects (docs/design/CANVAS-SCENE-PLAN.md §6, C9 pack), each fixed by a general rule: the sun behind a

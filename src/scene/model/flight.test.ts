@@ -16,8 +16,8 @@ import type { LayerDesc, SceneBox } from './types'
 
 /*
  * Where birds and planes fly (the owner's report of 2026-11-20: "pay attention to where they fly, so that they don't
- * suddenly fly into the mountain"). At every harness place (the 8 base places and the places below sea level), every minute of a
- * day, through one world builder as the app's scrub:
+ * suddenly fly into the mountain"). At every harness place (the 8 base places and the places below sea level), every other
+ * minute of a day (`STEP`), through one world builder as the app's scrub:
  * - every flock keeps its kind's least clearance over the ground under it;
  * - a flock nearer than the land drawn at its x, with no ground truly in its line of sight, is never hidden;
  * - whatever is hidden (a flock or an airport movement) is hidden by land nearer than it: the ground truly in its line of
@@ -31,6 +31,12 @@ const PLACES = [...SCENE_PLACES, ...BELOW_SEA_PLACES]
 const DAY = '2026-11-17'
 /** Doubt (m) between the world's sight lines (heights between the rays) and the panorama's own (angles between them). */
 const SLACK_M = 5
+/**
+ * Minutes between the checked minutes; the places alternate odd and even minutes. Measured 2026-11-29 by breaking the
+ * code: a least clearance at 0.8 or 0.97 of the kind's, or flocks never laid in front of the far land, fail the same
+ * places at 2 as at every minute (10, 9 and 10 of 12); at 3 one place fewer. Every minute took 60 s of the suite.
+ */
+const STEP = 2
 
 let places: Map<string, LoadedPlace>
 beforeAll(async () => {
@@ -80,14 +86,14 @@ function laid(world: WorldState, land: LayerDesc[]): Laid[] {
 }
 
 describe('flight over the real land', () => {
-  it.each(PLACES.map((p) => p.id))('%s: clearance, depth and the airport traffic, every minute of a day', (id) => {
+  it.each(PLACES.map((p) => p.id))('%s: clearance, depth and the airport traffic, every other minute of a day', (id) => {
     const loaded = places.get(id)!
     const build = makeWorldBuilder()
     const input = worldInput(loaded, `${DAY}T00:00`, `${DAY}T00:00`)
     const field = flightTerrain(loaded.terrain, input.forecast.elevation)
     const land = sceneModel(build(input), BOX).layers.filter((l) => l.surface === 'land')
     let flocks = 0, hidden = 0, inFront = 0, movements = 0
-    for (let m = 0; m < 24 * 60; m++) {
+    for (let m = PLACES.findIndex((p) => p.id === id) % STEP; m < 24 * 60; m += STEP) {
       const at = addMinutes(`${DAY}T00:00`, m)
       const world = build({ ...input, selected: at })
       const geom = skyGeom(world, BOX)

@@ -1,13 +1,15 @@
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import type { AirInput } from '../../atmo/airTypes'
 import type { LocalTime } from '../../domain/types'
-import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
+import { loadPlaces, placeBuilders, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import { outsideItemKm } from '../../world/outsideDepth'
 import type { OutsideView } from '../../world/types'
-import { buildWorld } from '../../world/world'
 import { linearLuminance, srgbRgbToLinear } from './landRadiance'
 import { outsideLayer } from './outside'
 import type { OutsideItem, SceneBox } from './types'
+
+// One builder per place, as the app's (sharedBuild.test.ts: the same worlds as a fresh build).
+const buildWorld = placeBuilders()
 
 const BOX: SceneBox = { width: 375, skyHeight: 428, landTop: 300, landHeight: 128, dpr: 2 }
 const PLACES = ['jerusalem', 'haifa', 'tiberias', 'tel-aviv', 'rosh-pina']
