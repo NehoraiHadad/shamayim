@@ -107,14 +107,16 @@ gate in step 4.
   This was reported once; it was not reproduced here.
 - Verify after deploy: `X-Cache: STALE` with `X-Stale-Reason` during the next outage, and objects in the bucket.
 
-### 1. MET Norway fallback in the Worker: built (worker side, not deployed)
+### 1. MET Norway fallback: built, Worker and app (not deployed)
 
-Built on 1 Dec 2026 on top of step 0; the app side (status line, credit) is built separately against the contract in
-"Mark it" below. The original plan follows this summary.
+Built on 1 Dec 2026 on top of step 0, Worker and app; checked end to end under `wrangler dev` with `FORCE_FALLBACK`
+(MET + Bet Shean, 90 % chance for 2 Dec 12:00). The original plan follows this summary.
 
 - `worker/src/metno.ts`: the route's last resort (`lastResort: 'metno'` in `routes.ts`), asked by `proxy.ts` only when
   Open-Meteo failed (429, 5xx, timeout, unreachable, invalid) and neither the Cache API copy nor the R2 backup is usable.
-  - `locationforecast/2.0/complete`, the place rounded to 4 decimals, the User-Agent below, a 5 s limit.
+  - `locationforecast/2.0/complete`, the place rounded to 4 decimals, the User-Agent below, a 3 s limit (MET and the
+    IMS page together). The forecast route's own Open-Meteo timeout is 4 s, so a fallback after a timeout still lands
+    inside the app's 8 s.
   - The raw answer is kept in the Cache API per point until its `Expires` (at least 10 min), then revalidated with
     `If-Modified-Since`; kept 6 h past that, and served if MET itself fails. One MET request per place per window.
   - Any failure gives null and the refusal passes through as before. Nothing of the fallback is written to the
@@ -131,7 +133,9 @@ Built on 1 Dec 2026 on top of step 0; the app side (status line, credit) is buil
     `is_day` from the sun's elevation; no visibility. The app requires a gust: the IMS gust of the hour, never below
     the mean wind, or the mean wind itself when there is no IMS city (a stand-in, said so in the code).
 - `worker/src/imsCityPortal.ts` and `imsCities.ts` (the 175 cities, copied from one fetch): the nearest city within
-  20 km and 300 m of MET's height, inside a box round Israel; its page is kept an hour in the Cache API. Gusts are read
+  20 km and 300 m of MET's height, inside a box round Israel. It reads `full_forecast_data/<lid>` (the same days as
+  `city_portal/<lid>` without the page: ~1.2 s and 70 KB against ~2 s and 180 KB, which timed out under 3 s), asked
+  for alongside MET, and kept an hour in the Cache API. Gusts are read
   as km/h (the page marks wind km/h, and gusts run 1.5–3 times it); an IMS gust below MET's mean wind is raised to it.
 - Marked: body `"source":"met-norway"` and, with IMS, `"sourceIms":{"id","name","km"}`; headers `X-Source: met-norway`
   (exposed to CORS), `X-Cache: FALLBACK`, `X-Fetched-At` = MET's `updated_at`, `Cache-Control: public, max-age=300`.
@@ -141,7 +145,19 @@ Built on 1 Dec 2026 on top of step 0; the app side (status line, credit) is buil
   adapter's output for them is `src/test/fixtures/forecast-fallback-*.json`, read by the app's `mapForecast` and
   provider in `src/data/openMeteo/fallbackContract.test.ts`.
 
-**What differs from the plan, and what the app loses.**
+**The app side** (`src/data/openMeteo/mapFallback.ts`, `provider.ts`, `StatusLine.tsx`, `Attribution.tsx` and others):
+- A pill "מקור חלופי" in the status line ("MET Norway" is read aloud and in the footer, not in the pill, which
+  squeezed the place name at 390 px); the footer credits "נתונים: MET Norway (ECMWF, CC BY 4.0)" and, with an IMS city,
+  the IMS credit, with a note on what the backup gives.
+- Data 3 h old or more says so in the warning colour ("עודכן לפני 9 שעות"), for the R2 copy too.
+- One model: the confidence line is hidden for days 0–4, not "תחזית יציבה".
+- Unknown chance and gusts show as unknown ("· גשם" without a number, "?" in the strip, "אין נתון על המשבים"); rain
+  the model forecasts still reads as "ייתכן גשם".
+- The IMS chance is shown as given, not through the calibration fitted on Open-Meteo's blend.
+- Stills: `docs/design/qa/fallback/`.
+
+**What differs from the plan, and what the app loses** (as found by the Worker build; the app side above answers the
+confidence, gusts and chance points, and the timeouts were fitted after).
 - No past day, and today starts at the current hour: MET has nothing earlier. Today's max/min cover only the rest of
   the day. The morning "warmer/cooler than yesterday" sentence and the night sky's dusk of the evening before are
   missing; the app already tolerates both.
@@ -187,18 +203,48 @@ the Cache API for an hour, so one request per city an hour at most. Outside that
 - In the app at `?forceFallback=1` (dev-only Worker header), with stills of the main screen and of a day's sheet.
 - After deploy, one real outage: the status line and the data.
 
-### 2. Score the new sources before trusting them further
+### 2. Score the sources against the IMS stations: ranking done, logging of the new sources built
 
-- Extend `forecastLog.ts`: every 6 h, also keep MET Norway, and IMS `city_portal` for hourly rain chance and gusts.
-- Keep the points at stations the scorecard already uses, about 30.
-- Free Workers allow 50 subrequests per invocation; confirm this limit before choosing the count.
-- Add both to `research/verification/scorecard_log.py`, scored on the same hours as the app:
-  - rain chance: Brier score and reliability;
-  - temperature, cloud and gusts.
-- First read after a month with rain (December).
-- Decide then:
-  - whether the IMS hourly rain chance should join the main blend, as the next step of `ims-blend.md`;
-  - whether MET's later run should outweigh Open-Meteo's ECMWF.
+**Ranking, 1 Dec** (`research/verification/results/source_ranking.md`, `source_ranking.py`).
+- **Data:** 23 Nov – 1 Dec 2026, 33 log issues, 32 stations, every source on the same station-hours.
+- **"Consistent" means both:** the 95 % interval from resampling days excludes zero, and both halves of the period
+  agree.
+
+| variable | who is best | how sure |
+|---|---|---|
+| wind | **IMS** (city and INCA): 0.5–1.1 km/h better than the app, and still better after removing the app's too-weak bias | consistent |
+| temperature | **50/50 app and IMS** (−0.11 to −0.17 °C); IMS alone only ties the app | consistent |
+| humidity | **50/50 app and IMS city** (−0.7 to −0.9 %); INCA alone is worse | consistent |
+| gusts | **the app**; no IMS gust was logged before 1 Dec | consistent, but IMS untested |
+| chance of rain | **the app's calibrated number**; it still overstates 40–60 % hours | about 4 rain days: low |
+| cloud | no ground truth for the period; long-term, the app's blend | unknown |
+
+ECMWF alone is last on every variable, and ICON alone is a little behind the app; both orders match the long-term
+held-out scores. The owner's guess (IMS closest to the truth) holds for wind, ties for temperature and humidity (where
+the average of the two is best), and cannot be judged yet for rain.
+
+**Logging, built 1 Dec** (`worker/src/logExtras.ts`). It covers the 39 IMS cities within 3 km of a station:
+- IMS `full_forecast_data` (hourly chance of rain, gusts, temperature, humidity, wind, rain, code and each row's
+  `created`), on the 06 and 18 UTC issues;
+- MET Norway, on the 00 and 12 UTC issues.
+
+Each issue makes at most 42 requests, within 50.
+
+**Next, on or after 8 Dec 2026** (once the 2–7 Dec storm is in the station data):
+- run `research/verification/monthly_log_scorecard.sh <data> 2026-12`, then `source_ranking.py`;
+- add `imsCity` and `metno` to `scorecard_log.py`;
+- check whether IMS still wins on wind in the storm.
+
+**Then, on the 2 Jan run, move the IMS shares in `imsBlend.ts`** (proposed, only if the held-out half agrees):
+
+| variable | city | INCA |
+|---|---|---|
+| wind | 0.4 → 0.7 | 0.4 → 0.7 |
+| temperature | 0.3 → 0.5 | 0.3 → 0.6 |
+| humidity | 0.2 → 0.4 | stays 0 |
+
+Rain needs about 20 rain days: mid-to-late January 2027. Decide then whether the IMS hourly chance joins the main
+blend.
 
 ### 3. Know how often each layer answers
 
