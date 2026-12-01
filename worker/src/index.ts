@@ -14,9 +14,10 @@ import { routeFor } from './routes'
 import { SKY_AHEAD_PATH, skyAhead } from './skyAhead'
 import { SKY_NOW_PATH, skyNow } from './skyNow'
 import { r2Backup } from './backup'
+import { FEEDBACK_PATH, takeFeedback } from './feedback'
 import { castVote, TOTALS_PATH, VOTE_PATH, voteTotals } from './styleVote'
 import { canonicalQuery } from './validate'
-import { overVoteLimit, overVotesOfAll, type VoteLimits } from './voteLimit'
+import { overFeedbackLimit, overVoteLimit, overVotesOfAll, type VoteLimits } from './voteLimit'
 
 /** VoteLimits is temporary (`wrangler.toml` [[ratelimits]]). */
 export interface Env extends VoteLimits {
@@ -152,7 +153,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   const origin = request.headers.get('Origin')
   const check = checkOrigin(origin, parseOrigins(env.ALLOWED_ORIGINS))
   const url = new URL(request.url)
-  const method = url.pathname === VOTE_PATH ? 'POST' : 'GET'
+  const method = url.pathname === VOTE_PATH || url.pathname === FEEDBACK_PATH ? 'POST' : 'GET'
   if (request.method === 'OPTIONS') return preflight(origin, check, method)
   const cors = corsHeaders(origin, check)
   // A disallowed site's browser would still send a simple GET; refuse it before it spends upstream quota.
@@ -166,6 +167,13 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
     // Only the app's own pages vote: unlike the reads, a request without an Origin is refused.
     const answer = check === 'allowed' ? await castVote(request, env.LIVE, Date.now(), () => overVotesOfAll(env)) : plain(403, 'Origin not allowed')
     return withHeaders(answer, cors)
+  }
+  if (url.pathname === FEEDBACK_PATH) {
+    // As the vote: only the app's own pages, and a few reports a minute from one address.
+    if (check !== 'allowed') return withHeaders(plain(403, 'Origin not allowed'), cors)
+    if (await overFeedbackLimit(request, env)) return withHeaders(plain(429, 'Too many requests'), cors)
+    const country = (request as Request & { cf?: { country?: string } }).cf?.country ?? null
+    return withHeaders(await takeFeedback(request, env.LIVE, Date.now(), country), cors)
   }
   if (url.pathname === TOTALS_PATH) return withHeaders(await voteTotals(env.LIVE, Date.now()), cors)
   if (url.pathname === '/v1/live') return withHeaders(await live(url, env), cors)

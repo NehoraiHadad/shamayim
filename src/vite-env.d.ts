@@ -8,3 +8,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** The commit the build came from (vite.config.ts `define`), or "dev". */
+declare const __APP_BUILD__: string

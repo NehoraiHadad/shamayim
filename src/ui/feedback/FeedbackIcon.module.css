@@ -1,0 +1,85 @@
+/* The guests keep their own colours on every paper; the cloud follows the text. */
+.icon {
+  --ladybug: #D8442E;
+  --sunny: #E6A321;
+  flex: none;
+  overflow: visible;
+}
+
+.cloud {
+  fill: color-mix(in srgb, currentColor 7%, transparent);
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.legs {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: .8;
+  stroke-linecap: round;
+}
+
+.head { fill: currentColor; }
+.shell { fill: var(--ladybug); }
+.spot { fill: #1C1A17; }
+
+.seam {
+  stroke: #1C1A17;
+  stroke-width: .55;
+}
+
+.sun { fill: var(--sunny); }
+
+.rays path {
+  fill: none;
+  stroke: var(--sunny);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+/* Turns: the ladybug walks in and out, then the sun rises in its place. 10 s for both, a soft overlap between. */
+.bug { animation: bugTurn 10s var(--ease-in-out) infinite; }
+.idea { animation: ideaTurn 10s var(--ease-in-out) infinite; }
+.crawl { animation: crawl 10s linear infinite; transform-box: fill-box; }
+.rays { transform-origin: 16.2px 16.3px; animation: spin 10s linear infinite; }
+
+@keyframes bugTurn {
+  0%, 44% { opacity: 1; }
+  50%, 94% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes ideaTurn {
+  0%, 44% { opacity: 0; transform: scale(.6); }
+  50%, 94% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(.6); }
+}
+
+.idea { transform-origin: 16.2px 16.3px; }
+
+/* A few small steps forward and a pause, as a ladybug walks. */
+@keyframes crawl {
+  0% { transform: translateX(-1.2px); }
+  12% { transform: translateX(-.4px) rotate(-4deg); }
+  20% { transform: translateX(-.4px) rotate(-4deg); }
+  32% { transform: translateX(.6px) rotate(3deg); }
+  44%, 100% { transform: translateX(1px); }
+}
+
+@keyframes spin { to { transform: rotate(45deg); } }
+
+.icon[data-only='bug'] .idea,
+.icon[data-only='idea'] .bug { display: none; }
+.icon[data-only] .bug,
+.icon[data-only] .idea { animation: none; opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bug, .crawl, .rays { animation: none; }
+  .icon:not([data-only]) .idea { display: none; }
+}
+
+@media (forced-colors: active) {
+  .shell, .sun, .head, .spot { fill: CanvasText; }
+  .rays path, .seam { stroke: CanvasText; }
+}

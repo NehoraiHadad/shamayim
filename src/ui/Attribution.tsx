@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ForecastFallback } from '../domain/types'
 import styles from './Attribution.module.css'
 import { SceneFacts } from './SceneFacts'
@@ -25,7 +26,9 @@ function PieceView({ piece }: { piece: Piece }) {
  * The footer: the scene's line, the credit of every source in use (`credits.ts`: each provider's required wording),
  * and how the forecast is made.
  */
-export function Attribution({ facts, use, withIms = false, fallback = null }: {
+export function Attribution({ facts, use, withIms = false, fallback = null, feedback }: {
+  /** The feedback button, first in the footer. */
+  feedback?: ReactNode
   /** The line about the scene (`text/sceneFacts`). */
   facts: string | null
   /** Which sources the screen shows something from. */
@@ -38,6 +41,7 @@ export function Attribution({ facts, use, withIms = false, fallback = null }: {
   const chips = chipsFor(use)
   return (
     <footer className={styles.attribution}>
+      {feedback}
       <SceneFacts text={facts} />
       <h2 className={styles.heading}>מקורות המידע</h2>
       {use.ims.length > 0 && (
