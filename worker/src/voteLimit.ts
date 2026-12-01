@@ -24,6 +24,8 @@ export interface VoteLimits {
   VOTE_LIMIT?: RateLimit
   /** Votes of everyone, the well-formed ones. */
   VOTE_LIMIT_ALL?: RateLimit
+  /** Feedback reports of one address (feedback.ts); not temporary, unlike the two above. */
+  FEEDBACK_LIMIT?: RateLimit
 }
 
 /** One address asks too often. It is a key in Cloudflare's own short-lived counter; nothing of it is kept or logged. */
@@ -32,3 +34,7 @@ export const overVoteLimit = (request: Request, { VOTE_LIMIT }: VoteLimits) =>
 
 /** Everyone votes too often. */
 export const overVotesOfAll = ({ VOTE_LIMIT_ALL }: VoteLimits) => over(VOTE_LIMIT_ALL, 'all')
+
+/** One address sends too many feedback reports. */
+export const overFeedbackLimit = (request: Request, { FEEDBACK_LIMIT }: VoteLimits) =>
+  over(FEEDBACK_LIMIT, network(request.headers.get('CF-Connecting-IP')))

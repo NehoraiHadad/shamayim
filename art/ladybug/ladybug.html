@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ספרו לנו · פרת משה רבנו</title>
+<style>
+  body { margin: 0; background: #f1f0ec; color: #2b2a28; font: 16px/1.5 system-ui, sans-serif; }
+  form { margin: 0 auto; padding: 12px 20px 28px; display: grid; gap: 12px; }
+  ani-doodle { display: block; border-radius: 16px; overflow: hidden; }
+  .kinds { display: flex; gap: 8px; }
+  textarea, input { font: inherit; padding: 10px 12px; border: 1px solid #bbb; border-radius: 16px; }
+  textarea { min-height: 7em; }
+  button { font: inherit; font-weight: 700; min-height: 48px; border-radius: 16px; border: 0; background: #1c1a17; color: #fff; }
+</style>
+</head>
+<body>
+  <form id="f">
+    <ani-doodle piece="ladybug"></ani-doodle>
+    <div class="kinds">
+      <label><input type="radio" name="k" value="bug" checked> משהו לא עובד</label>
+      <label><input type="radio" name="k" value="idea"> יש לי רעיון</label>
+      <label><input type="radio" name="k" value="other"> אחר</label>
+    </div>
+    <textarea data-anidoodle="text" placeholder="מה קרה?"></textarea>
+    <input data-anidoodle="contact" placeholder="שם או מייל (לא חובה)">
+    <button data-anidoodle="send" type="submit">שליחה</button>
+    <label><input type="checkbox" id="fail"> לדמות כישלון</label>
+  </form>
+  <!--anidoodle-->
+  <script type="module">
+    const el = document.querySelector("ani-doodle"), f = document.getElementById("f");
+    const kind = () => f.querySelector("input[name=k]:checked").value;
+    const set = (s) => el.setState?.(s);
+    f.addEventListener("change", (e) => { if (e.target.name === "k") set(kind()); });
+    f.querySelector("textarea").addEventListener("input", () => { if (el.getAttribute("state") === "error") set(kind()); });
+    f.addEventListener("submit", (e) => { e.preventDefault(); set("busy"); if (window.__vt === undefined) setTimeout(() => set(document.getElementById("fail").checked ? "error" : "success"), 900); });
+  </script>
+</body>
+</html>

@@ -56,6 +56,8 @@ import { useSpecialEvent } from './ui/useSpecialEvent'
 import { useThemeChrome } from './ui/useThemeChrome'
 import { WearCard } from './ui/WearCard'
 import { WeekList } from './ui/WeekList'
+import type { AppState } from './data/feedbackContext'
+import { FeedbackButton } from './ui/feedback/FeedbackButton'
 
 /**
  * The valley scene, drawn on canvas (docs/design/CANVAS-SCENE-PLAN.md): its world, model, painters and compositor load as
@@ -146,6 +148,11 @@ export default function App() {
   const onWaters = useCallback((placeId: string, names: string[]) => setWaters({ placeId, names }), [])
   const facts = forecast ? sceneFacts(place.nameHe, forecast.elevation, waters?.placeId === place.id ? waters.names : []) : null
 
+  // Read when a report is written, so it carries the screen as it was then.
+  const source = forecast?.fallback ? 'met-norway' : forecast ? 'open-meteo' : 'none'
+  const appState = useCallback((): AppState => ({ place, now, sceneAt: selected ?? null, status, freshness, source, theme: themeId,
+    sceneStyle: styleVote.style }), [place, now, selected, status, freshness, source, themeId, styleVote.style])
+
   const classes = ['app', darkSheet ? 'dark-sheet' : '', intro ? 'intro' : ''].join(' ')
   const statusLine = (
     <StatusLine
@@ -200,7 +207,7 @@ export default function App() {
                 <SpecialLine text={special} />
                 <WeekList forecast={forecast} now={now} />
               </Sheet>
-              <Attribution facts={facts} withIms={Boolean(forecast.imsBlend)} fallback={forecast.fallback} use={{
+              <Attribution feedback={<FeedbackButton appState={appState} />} facts={facts} withIms={Boolean(forecast.imsBlend)} fallback={forecast.fallback} use={{
                 year: new Date(arrivalMs).getFullYear(),
                 forecast: forecast.fallback ? 'met-norway' : 'open-meteo',
                 ims: [

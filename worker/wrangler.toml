@@ -54,6 +54,12 @@ name = "VOTE_LIMIT_ALL"
 namespace_id = "1002"
 simple = { limit = 40, period = 60 }
 
+# The feedback button (src/feedback.ts): reports from one address, per location. Kept after the vote is removed.
+[[ratelimits]]
+name = "FEEDBACK_LIMIT"
+namespace_id = "1003"
+simple = { limit = 5, period = 60 }
+
 # The durable copy of each place's last good forecast (src/backup.ts): served for up to 48 h when Open-Meteo is down
 # and the Cache API has nothing left. R2, not KV: KV's free plan allows 1,000 writes a day for the account.
 # Created 2026-12-01 (`npx wrangler r2 bucket create shamayim-backup`). One object per place, replaced in place (~100 KB).

@@ -37,7 +37,7 @@ export function corsHeaders(origin: string | null, check: OriginCheck): Record<s
   return headers
 }
 
-/** The one POST route (the style vote) takes JSON, so its preflight also allows the Content-Type header. */
+/** The POST routes (the style vote, feedback) take JSON, so its preflight also allows the Content-Type header. */
 export function preflight(origin: string | null, check: OriginCheck, method: 'GET' | 'POST' = 'GET'): Response {
   if (check !== 'allowed') return new Response(null, { status: 403, headers: { Vary: 'Origin' } })
   return new Response(null, {

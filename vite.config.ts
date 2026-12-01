@@ -24,6 +24,8 @@ const compileHint = (): Plugin => ({
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
+  // The build a feedback report came from (src/data/feedbackContext.ts): the commit Workers Builds deploys, else "dev".
+  define: { __APP_BUILD__: JSON.stringify(process.env.WORKERS_CI_COMMIT_SHA?.slice(0, 7) ?? 'dev') },
   plugins: [
     compileHint(),
     react(),
