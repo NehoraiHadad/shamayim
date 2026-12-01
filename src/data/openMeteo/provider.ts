@@ -70,7 +70,10 @@ export const openMeteoIcon: WeatherProvider = {
       inIsrael && asksSkyAhead() ? fetchSkyAhead(place, signal) : Promise.resolve(null),
     ])
     if (forecastRes.status === 'rejected') throw forecastRes.reason
-    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael })
+    // The Worker's backup source when Open-Meteo is down: MET Norway, ECMWF alone, in the same shape.
+    const fallback = mapFallback(forecastRes.value.body)
+    // A fallback's chance is the IMS city forecast's own: shown as given, not through Open-Meteo's calibration.
+    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael, calibrateRain: !fallback })
     // The IMS stations' current anomaly around the place, on "now" and the next hours (domain/correction/live).
     const live = liveRes.status === 'fulfilled' ? liveRes.value : null
     const corrected = { ...base, ...applyLive(base.current, base.hours, live, utcOffsetSeconds) }
@@ -79,8 +82,6 @@ export const openMeteoIcon: WeatherProvider = {
       now: base.current.time, utcOffsetSeconds, elevation: Number.isFinite(base.elevation) ? base.elevation : null,
     })
     const mapped = { ...corrected, hours: ims.hours, days: ims.days }
-    // The Worker's backup source when Open-Meteo is down: MET Norway, ECMWF alone, in the same shape.
-    const fallback = mapFallback(forecastRes.value.body)
     const skyAhead = aheadRes.status === 'fulfilled' ? aheadRes.value : null
     let air = null
     if (airRes.status === 'fulfilled') {

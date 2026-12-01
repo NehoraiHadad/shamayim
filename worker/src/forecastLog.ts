@@ -11,10 +11,13 @@
  *    floor (`src/domain/blend.ts`, `src/world/airParts.ts`) read them, and Open-Meteo's archive keeps none of them
  *    beyond the latest run, so only this log lets the monthly scorecard verify those rules at every lead
  *    (research/verification/README.md, "Rain codes and the drizzle floor"). Ten variables: still one call a point.
+ *  - Since 1 Dec 2026, at the 39 IMS cities within 3 km of a station (logExtras.ts): the IMS site's hourly city forecast
+ *    (`imsCity`: chance of rain and gusts by hour) on the 06 and 18 UTC issues, and MET Norway (`metno`) on 00 and 12.
  * Stored in Workers KV under `log:<UTC issue hour>`, gzipped JSON, kept 13 months (a full year of seasons plus time to
  * copy it out with research/verification/fetch_forecast_log.sh).
  */
 import type { KV } from './live'
+import { extrasAt, imsCitiesLog, metLog } from './logExtras'
 
 const XML = 'https://ims.gov.il/sites/default/files/ims_data/xml_files'
 const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast'
@@ -123,6 +126,10 @@ export async function writeForecastLog(deps: { kv: KV; fetch: typeof fetch; now:
       entry.openMeteo = Object.fromEntries(points.map((p, i) => [p.id, om[i]]))
     } catch (err) { errors.push(String(err)) }
   }
+  // Since 1 Dec 2026 (logExtras.ts): the IMS hourly city forecast on the 06/18 UTC issues, MET Norway on 00/12.
+  const extras = extrasAt(at.getUTCHours())
+  if (extras.ims) entry.imsCity = await imsCitiesLog(deps.fetch, deps.now(), errors)
+  if (extras.met) entry.metno = await metLog(deps.fetch, errors)
   await deps.kv.put(key, await gzip(JSON.stringify(entry)), { expirationTtl: LOG_TTL_SECONDS })
   return key
 }

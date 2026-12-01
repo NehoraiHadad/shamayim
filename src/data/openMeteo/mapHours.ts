@@ -33,7 +33,8 @@ function fillNeighbours(stamps: readonly LocalTime[], values: readonly (number |
  * `now` (the response's current time) and `utcOffsetSeconds` place each hour's lead and standard-time hour for the
  * national temperature correction (domain/correction/temperature).
  */
-export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds: number, calibrateClouds: boolean) {
+export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds: number, calibrateClouds: boolean,
+  calibrateRain = true) {
   const hourly = obj(raw.hourly, 'hourly')
   const time = hourly.time
   if (!Array.isArray(time)) throw new DataError('hourly.time: missing')
@@ -113,7 +114,8 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
       modelTemperature: roundTemperature(modelTemperatures[index] ?? blendedTemp),
       precipProb: probabilities[index],
       // Calibrated against IMS gauges, so only inside Israel (the same region as the cloud calibration).
-      ...(calibrateClouds ? { rainChance: probabilities[index] === null ? null : hourlyRainChance(probabilities[index], stamp) } : {}),
+      ...(calibrateClouds ? { rainChance: probabilities[index] === null ? null
+        : calibrateRain ? hourlyRainChance(probabilities[index], stamp) : Math.round(probabilities[index]) } : {}),
       precipitation: rain[index] ?? 0,
       weatherCode: skyCodeForCover(code, cloud),
       cloudCover: cloud,

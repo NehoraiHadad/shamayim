@@ -91,3 +91,15 @@ describe('openMeteoIcon provider with the backup answer', () => {
     expect(f.fallback).toBeUndefined()
   })
 })
+
+describe('fallback rain chance', () => {
+  it('shows the IMS chance as given, while a normal answer is calibrated', async () => {
+    const { mapForecast } = await import('./mapForecast')
+    const { readFileSync } = await import('node:fs')
+    const body = JSON.parse(readFileSync(new URL('../../test/fixtures/forecast-fallback-shadmot-mehola.json', import.meta.url), 'utf8'))
+    const raw = mapForecast(body, { calibrateRain: false }).hours.find((h) => (h.precipProb ?? 0) >= 80)!
+    expect(raw.rainChance).toBe(Math.round(raw.precipProb!))
+    const calibrated = mapForecast(body).hours.find((h) => h.time === raw.time)!
+    expect(calibrated.rainChance).not.toBe(raw.rainChance)
+  })
+})

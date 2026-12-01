@@ -46,6 +46,7 @@ describe('forecast log', () => {
     expect(asked).toEqual(expect.arrayContaining(['weather_code', 'cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'precipitation']))
     expect(asked).toHaveLength(10)
     expect(entry.errors[0]).toContain('IMS_001.xml')
-    expect(fetch.mock.calls.length).toBeLessThanOrEqual(3)
+    // The XML files and Open-Meteo: three requests; the 06 UTC issue adds the IMS city pages (logExtras.test.ts).
+    expect(fetch.mock.calls.filter(([u]) => !String(u).includes('full_forecast_data')).length).toBeLessThanOrEqual(3)
   })
 })
