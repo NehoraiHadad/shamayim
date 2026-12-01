@@ -23,6 +23,7 @@ describe('mapGeocodingResult', () => {
       lon: 35.22,
       elevation: 754,
       timezone: 'Asia/Jerusalem',
+      usesGeoNames: true,
     })
   })
 

@@ -43,7 +43,7 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 
 | Route | Upstream | Shared cache | Stale-if-error |
 |---|---|---|---|
-| `GET /v1/forecast` | `api.open-meteo.com/v1/forecast` | 15 min | up to 12 h |
+| `GET /v1/forecast` | `api.open-meteo.com/v1/forecast` | 15 min | up to 12 h, then a durable copy (R2) up to 48 h, then MET Norway |
 | `GET /v1/air-quality` | `air-quality-api.open-meteo.com/v1/air-quality` | 60 min | up to 12 h |
 | `GET /v1/elevation` | `api.open-meteo.com/v1/elevation` (no longer called by the app since the horizon panorama; kept for older clients) | 30 days | any age |
 | `GET /v1/live` | IMS stations (hourly cron, KV), see below | 5 min | 3 h |
@@ -51,8 +51,10 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 | `GET /v1/sky-now` | EUMETView WMS, Meteosat cloud mask and cloud-top height (on demand, one image per product and 15-min slot), see below | 5 min (slot images: 6 h) | the newest slot that can be read |
 
 - Only the query parameters the app sends are forwarded (per-route allowlist, coordinates checked and rounded to 4 decimals, at most 50 elevation points); anything else is a 400, unknown paths 404, non-GET 405.
-- `X-Fetched-At` (epoch ms) says when the data left Open-Meteo; the app uses it as `fetchedAt`, so a shared copy is not shown as "updated now". `X-Cache` is `HIT`, `MISS` or `STALE`.
+- `X-Fetched-At` (epoch ms) says when the data left Open-Meteo; the app uses it as `fetchedAt`, so a shared copy is not shown as "updated now". `X-Cache` is `HIT`, `MISS`, `STALE` or `FALLBACK` (MET Norway, below; then `X-Fetched-At` is MET's update time).
 - Upstream refusals with no cached copy are passed through unchanged (status + `{"error":true,"reason":…}`), so the app can still tell a daily/hourly limit from a busy minute.
+- The Cache API is per data centre and may evict rarely asked keys, so `/v1/forecast` also keeps each place's last good answer in R2 (`worker/src/backup.ts`, bucket `shamayim-backup`, at most one write per place an hour) and serves it, marked `STALE`, when the Cache API has nothing usable. Added after Open-Meteo answered mostly 503 "The service is overloaded" on 2026-11-30 and 12-01.
+- When neither copy is left, `/v1/forecast` answers from MET Norway Locationforecast (ECMWF, "Data from MET Norway", CC BY 4.0) in Open-Meteo's shape, ECMWF columns only, with rain chance and gusts from the nearest IMS city page within 20 km and 300 m (`worker/src/metno.ts`, `metnoAdapter.ts`, `imsCityPortal.ts`; [plan](docs/plans/forecast-fallback.md) step 1). It is marked `"source":"met-norway"`, `X-Source: met-norway`, `X-Cache: FALLBACK`, and never cached as the forecast or backed up. Only if MET fails too is the refusal passed through. Each fallback logs `[fallback] stale|backup|metno|none /v1/<route>` (dashboard → shamayim-weather → Logs). To see it locally: `FORCE_FALLBACK=1` in `worker/.dev.vars`, then `npx wrangler dev` (honoured only on localhost).
 - Concurrent misses for the same key within one Worker isolate share one upstream request.
 - CORS: browser origins must be in the `ALLOWED_ORIGINS` variable (`worker/wrangler.toml`); others get 403. The app's own domains stay listed even though its calls are now same-origin, because a browser sends `Origin` on a same-origin POST (the style vote, which needs it).
 - Served on the app's own domains and at `https://shamayim-api.nehoraihadad.com` (custom domains, so the Cache API works; on `*.workers.dev` it would not, and only a per-isolate memory cache would remain). Installed copies of the app from before 2026-11-29 still call `shamayim-api`.

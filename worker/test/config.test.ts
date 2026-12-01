@@ -27,6 +27,10 @@ describe('wrangler.toml', () => {
     }
   })
 
+  it('never sets FORCE_FALLBACK (local development only, worker/.dev.vars)', () => {
+    expect(config).not.toMatch(/^\s*FORCE_FALLBACK\s*=/m)
+  })
+
   it('serves the Vite build as a single-page app', () => {
     expect(valueOf('directory')).toBe('"../dist"')
     expect(valueOf('not_found_handling')).toBe('"single-page-application"')

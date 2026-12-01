@@ -15,7 +15,11 @@ export interface MappedForecast {
   utcOffsetSeconds: number
 }
 
-export function mapForecast(input: unknown, { calibrateClouds = true } = {}): MappedForecast {
+/**
+ * `calibrateRain: false` shows the hourly chance as given: for the MET Norway fallback, whose chance is the IMS city
+ * forecast's own, not Open-Meteo's overconfident blend that the calibration table was fitted on (domain/correction/rain).
+ */
+export function mapForecast(input: unknown, { calibrateClouds = true, calibrateRain = true } = {}): MappedForecast {
   const raw = obj(input, 'forecast')
   const elevation = num(raw.elevation, 'elevation')
   const time = str(obj(raw.current, 'current').time, 'current.time')
@@ -28,7 +32,7 @@ export function mapForecast(input: unknown, { calibrateClouds = true } = {}): Ma
   // Israel: +2 h in winter, +3 h in summer. Absent (an older cached copy), assume standard time.
   const utcOffsetSeconds = numOrNull(raw.utc_offset_seconds) ?? 7200
   const { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent, dayCeilings } =
-    mapHours(raw, today, time, utcOffsetSeconds, calibrateClouds)
+    mapHours(raw, today, time, utcOffsetSeconds, calibrateClouds, calibrateRain)
   const current = mapCurrent(raw, observedDirections, ecmwfCloud, adjustmentAtCurrent)
   return {
     elevation, current, hours, days: mapDays(raw, today, dayCeilings), nowcast: mapNowcast(raw),

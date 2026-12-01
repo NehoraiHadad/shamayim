@@ -7,11 +7,13 @@ import { COMETS_PATH, cometsResponse, isCometRun, refreshComets } from './comets
 import { FORECAST_LOG_CRON, writeForecastLog } from './forecastLog'
 import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
 import { liveFor, refreshLive, type LiveRun } from './live'
+import { metnoForecast } from './metno'
 import { plain } from './plain'
 import { cacheKey, proxy, type ProxyDeps } from './proxy'
 import { routeFor } from './routes'
 import { SKY_AHEAD_PATH, skyAhead } from './skyAhead'
 import { SKY_NOW_PATH, skyNow } from './skyNow'
+import { r2Backup } from './backup'
 import { castVote, TOTALS_PATH, VOTE_PATH, voteTotals } from './styleVote'
 import { canonicalQuery } from './validate'
 import { overVoteLimit, overVotesOfAll, type VoteLimits } from './voteLimit'
@@ -24,6 +26,14 @@ export interface Env extends VoteLimits {
   IMS_TOKEN?: string
   /** Where the hourly live-correction run is kept (`wrangler.toml` [[kv_namespaces]]). */
   LIVE?: KVNamespace
+  /** The durable copy of each place's last good forecast (`wrangler.toml` [[r2_buckets]], backup.ts). */
+  BACKUP?: R2Bucket
+  /**
+   * Local development only: any value makes `/v1/forecast` skip Open-Meteo and its copies and answer from the MET Norway
+   * fallback (metno.ts), to see it in the app. Set it in `worker/.dev.vars` (`FORCE_FALLBACK=1`), never in
+   * wrangler.toml; it is honoured only for requests to localhost, so a stray dashboard variable cannot turn it on.
+   */
+  FORCE_FALLBACK?: string
 }
 
 /** The latest live run, kept per isolate for a few minutes so `/v1/live` does not read KV on every request. */
@@ -92,6 +102,8 @@ async function ims(url: URL, env: Env): Promise<Response> {
 }
 
 const UPSTREAM_TIMEOUT_MS = 10_000
+/** MET Norway and the IMS city page, after Open-Meteo has already failed: short, the app waits 8 s in all. */
+const FALLBACK_TIMEOUT_MS = 3_000
 /** EUMETView answers in about a second; a slot that takes longer is left for the next request. */
 const SATELLITE_TIMEOUT_MS = 6_000
 
@@ -109,13 +121,23 @@ async function sky(url: URL, ctx: ExecutionContext, cache: Cache): Promise<Respo
   })
 }
 
-/** The shared cache, upstream and clock every Open-Meteo route is proxied with. */
-function proxyDeps(ctx: ExecutionContext, cache: Cache): ProxyDeps {
-  return {
-    cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
-    fetch: (input, init) => fetch(input, init),
+const isLocalHost = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
+
+/** The shared cache, upstream and clock every Open-Meteo route is proxied with; with `url`, also the fallback layers. */
+function proxyDeps(ctx: ExecutionContext, cache: Cache, env?: Env, url?: URL): ProxyDeps {
+  const shared = {
+    cache: { match: (key: string) => cache.match(key), put: (key: string, res: Response) => cache.put(key, res) },
+    fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
     now: Date.now,
-    waitUntil: (promise) => ctx.waitUntil(promise),
+    waitUntil: (promise: Promise<unknown>) => ctx.waitUntil(promise),
+  }
+  return {
+    ...shared,
+    ...(env?.BACKUP ? { backup: r2Backup(env.BACKUP) } : {}),
+    ...(url ? {
+      lastResort: (query: string) => metnoForecast(query, { ...shared, timeoutMs: FALLBACK_TIMEOUT_MS, origin: url.origin }),
+      forceFallback: Boolean(env?.FORCE_FALLBACK) && isLocalHost(url.hostname),
+    } : {}),
     timeoutMs: UPSTREAM_TIMEOUT_MS,
   }
 }
@@ -158,7 +180,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   const checked = canonicalQuery(route, url.searchParams)
   if (!checked.ok) return withHeaders(plain(400, checked.reason), cors)
 
-  const response = await proxy(route, checked.query, cacheKey(url.origin, url.pathname, checked.query), proxyDeps(ctx, cache))
+  const response = await proxy(route, checked.query, cacheKey(url.origin, url.pathname, checked.query), proxyDeps(ctx, cache, env, url))
   return withHeaders(response, cors)
 }
 

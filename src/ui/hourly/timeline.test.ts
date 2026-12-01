@@ -2,7 +2,23 @@ import { describe, expect, it } from 'vitest'
 import { makeForecast, TODAY } from '../../test/makeForecast'
 import { buildTimeline, next24h } from './timeline'
 import { fillGaps, smoothPath } from './curve'
-import { layoutStrip } from './stripLayout'
+import { describeHour, layoutStrip } from './stripLayout'
+
+describe('an hour with no rain chance in the data (the backup source far from any IMS city)', () => {
+  const day = { max: 15, min: 10, hour: (h: number) => ({ precipProb: null, rainChance: null,
+    weatherCode: h >= 12 ? 63 : 3, precipitation: h >= 12 ? 1.2 : 0 }) }
+  const wet = makeForecast([day, day])
+  const hours = buildTimeline(wet, `${TODAY}T00:00`, `${TODAY}T23:59`, `${TODAY}T08:00`).filter((s) => s.type === 'hour')
+
+  it('marks a raining hour as unknown, not as no chance, and leaves dry hours alone', () => {
+    const rainy = hours.find((s) => s.time === `${TODAY}T14:00`)!
+    const dry = hours.find((s) => s.time === `${TODAY}T09:00`)!
+    expect(rainy).toMatchObject({ prob: null, probUnknown: true })
+    expect(dry.type === 'hour' && dry.probUnknown).toBeFalsy()
+    expect(layoutStrip(hours).hasProb).toBe(true)
+    if (rainy.type === 'hour') expect(describeHour(rainy)).toContain('אין נתון על הסיכוי')
+  })
+})
 
 const f = makeForecast([{ max: 30, min: 20 }, { max: 30, min: 20 }, { max: 31, min: 21 }, { max: 31, min: 21 }])
 

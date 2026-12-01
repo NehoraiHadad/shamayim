@@ -45,6 +45,7 @@ export function mapGeocodingResult(result: GeocodingResult): Place {
     lon: result.longitude,
     timezone: result.timezone ?? deviceTimezone(),
     elevation: result.elevation,
+    usesGeoNames: true,
     ...(result.population == null ? {} : { population: result.population }),
     ...(result.feature_code == null ? {} : { featureCode: result.feature_code }),
   })

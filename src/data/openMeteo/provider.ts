@@ -11,6 +11,7 @@ import { isInIsrael } from '../region/israelRegion'
 import type { WeatherProvider } from '../WeatherProvider'
 import { fetchedAtOf } from '../weatherApi'
 import { mapAir } from './mapAir'
+import { mapFallback } from './mapFallback'
 import { mapForecast } from './mapForecast'
 import { airUrl, forecastUrl } from './request'
 
@@ -69,7 +70,10 @@ export const openMeteoIcon: WeatherProvider = {
       inIsrael && asksSkyAhead() ? fetchSkyAhead(place, signal) : Promise.resolve(null),
     ])
     if (forecastRes.status === 'rejected') throw forecastRes.reason
-    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael })
+    // The Worker's backup source when Open-Meteo is down: MET Norway, ECMWF alone, in the same shape.
+    const fallback = mapFallback(forecastRes.value.body)
+    // A fallback's chance is the IMS city forecast's own: shown as given, not through Open-Meteo's calibration.
+    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael, calibrateRain: !fallback })
     // The IMS stations' current anomaly around the place, on "now" and the next hours (domain/correction/live).
     const live = liveRes.status === 'fulfilled' ? liveRes.value : null
     const corrected = { ...base, ...applyLive(base.current, base.hours, live, utcOffsetSeconds) }
@@ -94,9 +98,11 @@ export const openMeteoIcon: WeatherProvider = {
       normals: normalsRes.status === 'fulfilled' && normalsRes.value
         ? normalsFor(normalsRes.value, mapped.days.map((d) => d.date)) : null,
       fetchedAt: forecastRes.value.fetchedAt,
-      source: 'Open-Meteo · DWD ICON + ECMWF',
-      models: ['icon_seamless', 'ecmwf_ifs025'],
+      ...(fallback
+        ? { source: 'MET Norway · ECMWF', models: ['ecmwf_ifs025'], fallback }
+        : { source: 'Open-Meteo · DWD ICON + ECMWF', models: ['icon_seamless', 'ecmwf_ifs025'] }),
       ...(ims.used ? { imsBlend: true } : {}),
+      ...(live ? { imsLive: true } : {}),
       ...(skyAhead ? { skyAhead } : {}),
     }
   },

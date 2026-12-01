@@ -118,10 +118,13 @@ function OverheadContent({ place, rain, title, heading, onClose }: {
         <p className={styles.status} role="status">{status}</p>
       </div>
       <footer className={styles.attribution}>
-        מכ״ם: <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">RainViewer</a>{', '}
-        לוויין: <a href="https://www.eumetsat.int/" target="_blank" rel="noreferrer">© EUMETSAT 2026</a>{', '}
-        מפה: <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>{', '}
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
+        {/* Each provider's required wording (src/ui/credits.ts, docs/credits.md). */}
+        מכ״ם: <a href="https://www.rainviewer.com/" target="_blank" rel="noreferrer">Weather data by RainViewer</a>{', '}
+        לוויין: <a href="https://www.eumetsat.int/" target="_blank" rel="noreferrer">Contains modified EUMETSAT Meteosat product {new Date(now).getFullYear()}</a>
+        {' ('}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>{'), '}
+        מפה: <a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a>{' '}
+        <a href="https://openmaptiles.org/" target="_blank" rel="noreferrer">© OpenMapTiles</a>{' '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Data from OpenStreetMap</a>
       </footer>
     </div>
   )

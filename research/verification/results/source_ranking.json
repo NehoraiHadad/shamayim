@@ -1,0 +1,4902 @@
+{
+ "info": {
+  "entries": 33,
+  "first": "2026-11-23 13:00",
+  "last": "2026-12-01 13:00",
+  "stations": 32,
+  "hours": 47520
+ },
+ "continuous": {
+  "temperature": {
+   "city hours": {
+    "today": {
+     "n": 1170,
+     "stations": 30,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 1.198,
+       "bias": -0.218,
+       "halves": [
+        1.168,
+        1.247
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 1.095,
+       "bias": -0.282,
+       "halves": [
+        1.075,
+        1.129
+       ],
+       "minus_ref": -0.103,
+       "ci95": [
+        -0.139,
+        -0.075
+       ],
+       "halves_minus_ref": [
+        -0.093,
+        -0.119
+       ],
+       "stations_better": "23/30",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.226,
+       "bias": -0.32,
+       "halves": [
+        1.207,
+        1.256
+       ],
+       "minus_ref": 0.028,
+       "ci95": [
+        0.005,
+        0.05
+       ],
+       "halves_minus_ref": [
+        0.039,
+        0.009
+       ],
+       "stations_better": "11/30",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.559,
+       "bias": -0.741,
+       "halves": [
+        1.465,
+        1.709
+       ],
+       "minus_ref": 0.36,
+       "ci95": [
+        0.259,
+        0.457
+       ],
+       "halves_minus_ref": [
+        0.297,
+        0.461
+       ],
+       "stations_better": "3/30",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 1.196,
+       "bias": -0.492,
+       "halves": [
+        1.185,
+        1.214
+       ],
+       "minus_ref": -0.002,
+       "ci95": [
+        -0.189,
+        0.146
+       ],
+       "halves_minus_ref": [
+        0.017,
+        -0.033
+       ],
+       "stations_better": "16/30",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & city": {
+       "mae": 1.083,
+       "bias": -0.355,
+       "halves": [
+        1.08,
+        1.089
+       ],
+       "minus_ref": -0.115,
+       "ci95": [
+        -0.196,
+        -0.058
+       ],
+       "halves_minus_ref": [
+        -0.088,
+        -0.158
+       ],
+       "stations_better": "19/30",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & city",
+      "app + IMS blend (shipped)",
+      "IMS city",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 3150,
+     "stations": 30,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 1.288,
+       "bias": -0.196,
+       "halves": [
+        1.238,
+        1.346
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 1.189,
+       "bias": -0.241,
+       "halves": [
+        1.143,
+        1.242
+       ],
+       "minus_ref": -0.099,
+       "ci95": [
+        -0.127,
+        -0.073
+       ],
+       "halves_minus_ref": [
+        -0.095,
+        -0.104
+       ],
+       "stations_better": "24/30",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.369,
+       "bias": -0.459,
+       "halves": [
+        1.308,
+        1.439
+       ],
+       "minus_ref": 0.08,
+       "ci95": [
+        0.049,
+        0.109
+       ],
+       "halves_minus_ref": [
+        0.07,
+        0.092
+       ],
+       "stations_better": "8/30",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.697,
+       "bias": -0.76,
+       "halves": [
+        1.624,
+        1.779
+       ],
+       "minus_ref": 0.408,
+       "ci95": [
+        0.346,
+        0.467
+       ],
+       "halves_minus_ref": [
+        0.386,
+        0.433
+       ],
+       "stations_better": "4/30",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 1.273,
+       "bias": -0.394,
+       "halves": [
+        1.279,
+        1.267
+       ],
+       "minus_ref": -0.015,
+       "ci95": [
+        -0.122,
+        0.065
+       ],
+       "halves_minus_ref": [
+        0.041,
+        -0.08
+       ],
+       "stations_better": "16/30",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & city": {
+       "mae": 1.18,
+       "bias": -0.295,
+       "halves": [
+        1.152,
+        1.211
+       ],
+       "minus_ref": -0.109,
+       "ci95": [
+        -0.163,
+        -0.065
+       ],
+       "halves_minus_ref": [
+        -0.086,
+        -0.135
+       ],
+       "stations_better": "20/30",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & city",
+      "app + IMS blend (shipped)",
+      "IMS city",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 2760,
+     "stations": 30,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 1.311,
+       "bias": -0.161,
+       "halves": [
+        1.419,
+        1.145
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 1.215,
+       "bias": -0.219,
+       "halves": [
+        1.31,
+        1.068
+       ],
+       "minus_ref": -0.096,
+       "ci95": [
+        -0.132,
+        -0.064
+       ],
+       "halves_minus_ref": [
+        -0.109,
+        -0.077
+       ],
+       "stations_better": "24/30",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.413,
+       "bias": -0.521,
+       "halves": [
+        1.51,
+        1.261
+       ],
+       "minus_ref": 0.101,
+       "ci95": [
+        0.087,
+        0.119
+       ],
+       "halves_minus_ref": [
+        0.091,
+        0.117
+       ],
+       "stations_better": "7/30",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.769,
+       "bias": -0.906,
+       "halves": [
+        1.908,
+        1.552
+       ],
+       "minus_ref": 0.457,
+       "ci95": [
+        0.397,
+        0.512
+       ],
+       "halves_minus_ref": [
+        0.489,
+        0.407
+       ],
+       "stations_better": "2/30",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 1.293,
+       "bias": -0.399,
+       "halves": [
+        1.396,
+        1.133
+       ],
+       "minus_ref": -0.018,
+       "ci95": [
+        -0.172,
+        0.102
+       ],
+       "halves_minus_ref": [
+        -0.022,
+        -0.011
+       ],
+       "stations_better": "17/30",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & city": {
+       "mae": 1.206,
+       "bias": -0.28,
+       "halves": [
+        1.307,
+        1.049
+       ],
+       "minus_ref": -0.105,
+       "ci95": [
+        -0.179,
+        -0.036
+       ],
+       "halves_minus_ref": [
+        -0.112,
+        -0.095
+       ],
+       "stations_better": "20/30",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & city",
+      "app + IMS blend (shipped)",
+      "IMS city",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    }
+   },
+   "INCA hours": {
+    "today": {
+     "n": 2536,
+     "stations": 8,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 1.054,
+       "bias": -0.32,
+       "halves": [
+        1.028,
+        1.094
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 0.966,
+       "bias": -0.356,
+       "halves": [
+        0.944,
+        1.002
+       ],
+       "minus_ref": -0.087,
+       "ci95": [
+        -0.103,
+        -0.068
+       ],
+       "halves_minus_ref": [
+        -0.084,
+        -0.092
+       ],
+       "stations_better": "7/8",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.086,
+       "bias": -0.41,
+       "halves": [
+        1.072,
+        1.11
+       ],
+       "minus_ref": 0.033,
+       "ci95": [
+        0.016,
+        0.048
+       ],
+       "halves_minus_ref": [
+        0.043,
+        0.015
+       ],
+       "stations_better": "3/8",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.496,
+       "bias": -0.806,
+       "halves": [
+        1.43,
+        1.601
+       ],
+       "minus_ref": 0.442,
+       "ci95": [
+        0.36,
+        0.545
+       ],
+       "halves_minus_ref": [
+        0.402,
+        0.507
+       ],
+       "stations_better": "0/8",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 0.978,
+       "bias": -0.272,
+       "halves": [
+        0.878,
+        1.138
+       ],
+       "minus_ref": -0.076,
+       "ci95": [
+        -0.171,
+        0.043
+       ],
+       "halves_minus_ref": [
+        -0.15,
+        0.044
+       ],
+       "stations_better": "3/8",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & INCA": {
+       "mae": 0.888,
+       "bias": -0.296,
+       "halves": [
+        0.829,
+        0.983
+       ],
+       "minus_ref": -0.165,
+       "ci95": [
+        -0.218,
+        -0.099
+       ],
+       "halves_minus_ref": [
+        -0.199,
+        -0.111
+       ],
+       "stations_better": "7/8",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & INCA",
+      "app + IMS blend (shipped)",
+      "IMS INCA",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 4992,
+     "stations": 8,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 1.111,
+       "bias": -0.262,
+       "halves": [
+        1.093,
+        1.133
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 1.044,
+       "bias": -0.318,
+       "halves": [
+        1.009,
+        1.086
+       ],
+       "minus_ref": -0.067,
+       "ci95": [
+        -0.093,
+        -0.035
+       ],
+       "halves_minus_ref": [
+        -0.084,
+        -0.047
+       ],
+       "stations_better": "5/8",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.167,
+       "bias": -0.495,
+       "halves": [
+        1.129,
+        1.21
+       ],
+       "minus_ref": 0.055,
+       "ci95": [
+        0.026,
+        0.084
+       ],
+       "halves_minus_ref": [
+        0.037,
+        0.078
+       ],
+       "stations_better": "3/8",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.614,
+       "bias": -0.802,
+       "halves": [
+        1.589,
+        1.642
+       ],
+       "minus_ref": 0.502,
+       "ci95": [
+        0.438,
+        0.574
+       ],
+       "halves_minus_ref": [
+        0.496,
+        0.509
+       ],
+       "stations_better": "0/8",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 1.081,
+       "bias": -0.406,
+       "halves": [
+        0.966,
+        1.215
+       ],
+       "minus_ref": -0.03,
+       "ci95": [
+        -0.134,
+        0.087
+       ],
+       "halves_minus_ref": [
+        -0.127,
+        0.082
+       ],
+       "stations_better": "5/8",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & INCA": {
+       "mae": 0.99,
+       "bias": -0.334,
+       "halves": [
+        0.915,
+        1.077
+       ],
+       "minus_ref": -0.121,
+       "ci95": [
+        -0.178,
+        -0.053
+       ],
+       "halves_minus_ref": [
+        -0.178,
+        -0.056
+       ],
+       "stations_better": "7/8",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & INCA",
+      "app + IMS blend (shipped)",
+      "IMS INCA",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 4352,
+     "stations": 8,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 1.176,
+       "bias": -0.27,
+       "halves": [
+        1.192,
+        1.15
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 1.101,
+       "bias": -0.336,
+       "halves": [
+        1.096,
+        1.11
+       ],
+       "minus_ref": -0.075,
+       "ci95": [
+        -0.106,
+        -0.048
+       ],
+       "halves_minus_ref": [
+        -0.096,
+        -0.041
+       ],
+       "stations_better": "6/8",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.25,
+       "bias": -0.583,
+       "halves": [
+        1.256,
+        1.241
+       ],
+       "minus_ref": 0.074,
+       "ci95": [
+        0.041,
+        0.108
+       ],
+       "halves_minus_ref": [
+        0.064,
+        0.091
+       ],
+       "stations_better": "3/8",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.723,
+       "bias": -0.967,
+       "halves": [
+        1.823,
+        1.561
+       ],
+       "minus_ref": 0.547,
+       "ci95": [
+        0.417,
+        0.655
+       ],
+       "halves_minus_ref": [
+        0.631,
+        0.41
+       ],
+       "stations_better": "0/8",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 1.147,
+       "bias": -0.467,
+       "halves": [
+        1.085,
+        1.246
+       ],
+       "minus_ref": -0.029,
+       "ci95": [
+        -0.171,
+        0.116
+       ],
+       "halves_minus_ref": [
+        -0.107,
+        0.096
+       ],
+       "stations_better": "4/8",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & INCA": {
+       "mae": 1.046,
+       "bias": -0.368,
+       "halves": [
+        1.013,
+        1.098
+       ],
+       "minus_ref": -0.13,
+       "ci95": [
+        -0.194,
+        -0.054
+       ],
+       "halves_minus_ref": [
+        -0.179,
+        -0.052
+       ],
+       "stations_better": "7/8",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & INCA",
+      "app + IMS blend (shipped)",
+      "IMS INCA",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    }
+   },
+   "city and INCA hours": {
+    "today": {
+     "n": 234,
+     "stations": 6,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 0.991,
+       "bias": -0.19,
+       "halves": [
+        0.915,
+        1.114
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 0.912,
+       "bias": -0.248,
+       "halves": [
+        0.855,
+        1.003
+       ],
+       "minus_ref": -0.079,
+       "ci95": [
+        -0.111,
+        -0.05
+       ],
+       "halves_minus_ref": [
+        -0.06,
+        -0.111
+       ],
+       "stations_better": "5/6",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.051,
+       "bias": -0.332,
+       "halves": [
+        0.99,
+        1.149
+       ],
+       "minus_ref": 0.06,
+       "ci95": [
+        0.034,
+        0.079
+       ],
+       "halves_minus_ref": [
+        0.076,
+        0.035
+       ],
+       "stations_better": "2/6",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.305,
+       "bias": -0.55,
+       "halves": [
+        1.153,
+        1.549
+       ],
+       "minus_ref": 0.314,
+       "ci95": [
+        0.213,
+        0.434
+       ],
+       "halves_minus_ref": [
+        0.238,
+        0.435
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 1.148,
+       "bias": -0.589,
+       "halves": [
+        1.128,
+        1.181
+       ],
+       "minus_ref": 0.157,
+       "ci95": [
+        -0.017,
+        0.314
+       ],
+       "halves_minus_ref": [
+        0.213,
+        0.067
+       ],
+       "stations_better": "2/6",
+       "verdict": "no clear difference"
+      },
+      "IMS INCA": {
+       "mae": 1.083,
+       "bias": -0.206,
+       "halves": [
+        0.953,
+        1.292
+       ],
+       "minus_ref": 0.092,
+       "ci95": [
+        -0.002,
+        0.199
+       ],
+       "halves_minus_ref": [
+        0.038,
+        0.178
+       ],
+       "stations_better": "1/6",
+       "verdict": "no clear difference"
+      },
+      "mean of city & INCA": {
+       "mae": 0.916,
+       "bias": -0.398,
+       "halves": [
+        0.86,
+        1.007
+       ],
+       "minus_ref": -0.075,
+       "ci95": [
+        -0.159,
+        0.005
+       ],
+       "halves_minus_ref": [
+        -0.055,
+        -0.107
+       ],
+       "stations_better": "3/6",
+       "verdict": "no clear difference"
+      }
+     },
+     "order": [
+      "app + IMS blend (shipped)",
+      "mean of city & INCA",
+      "app",
+      "ICON",
+      "IMS INCA",
+      "IMS city",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 630,
+     "stations": 6,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 1.095,
+       "bias": -0.105,
+       "halves": [
+        1.073,
+        1.119
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 1.001,
+       "bias": -0.176,
+       "halves": [
+        0.959,
+        1.048
+       ],
+       "minus_ref": -0.094,
+       "ci95": [
+        -0.123,
+        -0.067
+       ],
+       "halves_minus_ref": [
+        -0.114,
+        -0.071
+       ],
+       "stations_better": "5/6",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.16,
+       "bias": -0.422,
+       "halves": [
+        1.108,
+        1.219
+       ],
+       "minus_ref": 0.065,
+       "ci95": [
+        0.021,
+        0.102
+       ],
+       "halves_minus_ref": [
+        0.035,
+        0.1
+       ],
+       "stations_better": "3/6",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.492,
+       "bias": -0.449,
+       "halves": [
+        1.445,
+        1.547
+       ],
+       "minus_ref": 0.398,
+       "ci95": [
+        0.304,
+        0.492
+       ],
+       "halves_minus_ref": [
+        0.372,
+        0.427
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 1.181,
+       "bias": -0.475,
+       "halves": [
+        1.203,
+        1.157
+       ],
+       "minus_ref": 0.087,
+       "ci95": [
+        -0.011,
+        0.169
+       ],
+       "halves_minus_ref": [
+        0.13,
+        0.037
+       ],
+       "stations_better": "2/6",
+       "verdict": "no clear difference"
+      },
+      "IMS INCA": {
+       "mae": 1.052,
+       "bias": -0.216,
+       "halves": [
+        0.858,
+        1.273
+       ],
+       "minus_ref": -0.043,
+       "ci95": [
+        -0.192,
+        0.11
+       ],
+       "halves_minus_ref": [
+        -0.215,
+        0.153
+       ],
+       "stations_better": "4/6",
+       "verdict": "no clear difference"
+      },
+      "mean of city & INCA": {
+       "mae": 0.956,
+       "bias": -0.345,
+       "halves": [
+        0.878,
+        1.045
+       ],
+       "minus_ref": -0.139,
+       "ci95": [
+        -0.204,
+        -0.065
+       ],
+       "halves_minus_ref": [
+        -0.195,
+        -0.074
+       ],
+       "stations_better": "4/6",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "mean of city & INCA",
+      "app + IMS blend (shipped)",
+      "IMS INCA",
+      "app",
+      "ICON",
+      "IMS city",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 552,
+     "stations": 6,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 1.151,
+       "bias": -0.06,
+       "halves": [
+        1.131,
+        1.181
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 1.053,
+       "bias": -0.136,
+       "halves": [
+        1.013,
+        1.115
+       ],
+       "minus_ref": -0.098,
+       "ci95": [
+        -0.119,
+        -0.075
+       ],
+       "halves_minus_ref": [
+        -0.118,
+        -0.066
+       ],
+       "stations_better": "5/6",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 1.238,
+       "bias": -0.475,
+       "halves": [
+        1.201,
+        1.297
+       ],
+       "minus_ref": 0.088,
+       "ci95": [
+        0.029,
+        0.137
+       ],
+       "halves_minus_ref": [
+        0.069,
+        0.116
+       ],
+       "stations_better": "3/6",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 1.55,
+       "bias": -0.582,
+       "halves": [
+        1.631,
+        1.424
+       ],
+       "minus_ref": 0.399,
+       "ci95": [
+        0.28,
+        0.532
+       ],
+       "halves_minus_ref": [
+        0.5,
+        0.243
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 1.182,
+       "bias": -0.442,
+       "halves": [
+        1.179,
+        1.188
+       ],
+       "minus_ref": 0.032,
+       "ci95": [
+        -0.073,
+        0.144
+       ],
+       "halves_minus_ref": [
+        0.048,
+        0.006
+       ],
+       "stations_better": "3/6",
+       "verdict": "no clear difference"
+      },
+      "IMS INCA": {
+       "mae": 1.086,
+       "bias": -0.206,
+       "halves": [
+        0.968,
+        1.271
+       ],
+       "minus_ref": -0.064,
+       "ci95": [
+        -0.191,
+        0.085
+       ],
+       "halves_minus_ref": [
+        -0.163,
+        0.09
+       ],
+       "stations_better": "4/6",
+       "verdict": "no clear difference"
+      },
+      "mean of city & INCA": {
+       "mae": 0.949,
+       "bias": -0.324,
+       "halves": [
+        0.882,
+        1.053
+       ],
+       "minus_ref": -0.202,
+       "ci95": [
+        -0.277,
+        -0.124
+       ],
+       "halves_minus_ref": [
+        -0.249,
+        -0.128
+       ],
+       "stations_better": "4/6",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "mean of city & INCA",
+      "app + IMS blend (shipped)",
+      "IMS INCA",
+      "app",
+      "IMS city",
+      "ICON",
+      "ECMWF"
+     ]
+    }
+   }
+  },
+  "humidity": {
+   "city hours": {
+    "today": {
+     "n": 1170,
+     "stations": 30,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 6.978,
+       "bias": 1.603,
+       "halves": [
+        5.766,
+        8.916
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 6.379,
+       "bias": 2.114,
+       "halves": [
+        5.422,
+        7.909
+       ],
+       "minus_ref": -0.599,
+       "ci95": [
+        -1.016,
+        -0.239
+       ],
+       "halves_minus_ref": [
+        -0.344,
+        -1.007
+       ],
+       "stations_better": "26/30",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 7.217,
+       "bias": 0.778,
+       "halves": [
+        6.081,
+        9.036
+       ],
+       "minus_ref": 0.239,
+       "ci95": [
+        0.008,
+        0.454
+       ],
+       "halves_minus_ref": [
+        0.314,
+        0.12
+       ],
+       "stations_better": "10/30",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 9.678,
+       "bias": 3.968,
+       "halves": [
+        8.34,
+        11.818
+       ],
+       "minus_ref": 2.7,
+       "ci95": [
+        1.743,
+        3.464
+       ],
+       "halves_minus_ref": [
+        2.574,
+        2.902
+       ],
+       "stations_better": "3/30",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 6.995,
+       "bias": 4.169,
+       "halves": [
+        6.347,
+        8.031
+       ],
+       "minus_ref": 0.017,
+       "ci95": [
+        -1.799,
+        1.518
+       ],
+       "halves_minus_ref": [
+        0.581,
+        -0.885
+       ],
+       "stations_better": "14/30",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & city": {
+       "mae": 6.09,
+       "bias": 2.886,
+       "halves": [
+        5.412,
+        7.174
+       ],
+       "minus_ref": -0.888,
+       "ci95": [
+        -1.905,
+        -0.03
+       ],
+       "halves_minus_ref": [
+        -0.354,
+        -1.742
+       ],
+       "stations_better": "21/30",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & city",
+      "app + IMS blend (shipped)",
+      "app",
+      "IMS city",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 3150,
+     "stations": 30,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 7.659,
+       "bias": 1.961,
+       "halves": [
+        6.589,
+        8.881
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 7.17,
+       "bias": 2.241,
+       "halves": [
+        6.154,
+        8.33
+       ],
+       "minus_ref": -0.489,
+       "ci95": [
+        -0.668,
+        -0.317
+       ],
+       "halves_minus_ref": [
+        -0.435,
+        -0.551
+       ],
+       "stations_better": "29/30",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 7.968,
+       "bias": 2.125,
+       "halves": [
+        6.848,
+        9.248
+       ],
+       "minus_ref": 0.31,
+       "ci95": [
+        0.189,
+        0.449
+       ],
+       "halves_minus_ref": [
+        0.259,
+        0.368
+       ],
+       "stations_better": "8/30",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 9.867,
+       "bias": 3.659,
+       "halves": [
+        8.811,
+        11.074
+       ],
+       "minus_ref": 2.208,
+       "ci95": [
+        1.203,
+        2.975
+       ],
+       "halves_minus_ref": [
+        2.221,
+        2.194
+       ],
+       "stations_better": "3/30",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 7.442,
+       "bias": 3.368,
+       "halves": [
+        6.503,
+        8.516
+       ],
+       "minus_ref": -0.216,
+       "ci95": [
+        -1.041,
+        0.46
+       ],
+       "halves_minus_ref": [
+        -0.086,
+        -0.365
+       ],
+       "stations_better": "13/30",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & city": {
+       "mae": 6.846,
+       "bias": 2.664,
+       "halves": [
+        5.906,
+        7.92
+       ],
+       "minus_ref": -0.813,
+       "ci95": [
+        -1.316,
+        -0.39
+       ],
+       "halves_minus_ref": [
+        -0.684,
+        -0.961
+       ],
+       "stations_better": "21/30",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & city",
+      "app + IMS blend (shipped)",
+      "IMS city",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 2760,
+     "stations": 30,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 8.025,
+       "bias": 1.578,
+       "halves": [
+        7.555,
+        8.757
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 7.602,
+       "bias": 1.821,
+       "halves": [
+        7.17,
+        8.274
+       ],
+       "minus_ref": -0.424,
+       "ci95": [
+        -0.608,
+        -0.246
+       ],
+       "halves_minus_ref": [
+        -0.385,
+        -0.483
+       ],
+       "stations_better": "25/30",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 8.537,
+       "bias": 2.126,
+       "halves": [
+        7.911,
+        9.512
+       ],
+       "minus_ref": 0.512,
+       "ci95": [
+        0.359,
+        0.709
+       ],
+       "halves_minus_ref": [
+        0.356,
+        0.755
+       ],
+       "stations_better": "5/30",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 10.159,
+       "bias": 3.51,
+       "halves": [
+        10.321,
+        9.907
+       ],
+       "minus_ref": 2.134,
+       "ci95": [
+        1.014,
+        3.045
+       ],
+       "halves_minus_ref": [
+        2.766,
+        1.15
+       ],
+       "stations_better": "1/30",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 7.875,
+       "bias": 2.79,
+       "halves": [
+        7.458,
+        8.523
+       ],
+       "minus_ref": -0.15,
+       "ci95": [
+        -0.846,
+        0.515
+       ],
+       "halves_minus_ref": [
+        -0.096,
+        -0.234
+       ],
+       "stations_better": "14/30",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & city": {
+       "mae": 7.356,
+       "bias": 2.184,
+       "halves": [
+        6.975,
+        7.948
+       ],
+       "minus_ref": -0.67,
+       "ci95": [
+        -1.134,
+        -0.233
+       ],
+       "halves_minus_ref": [
+        -0.58,
+        -0.809
+       ],
+       "stations_better": "22/30",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & city",
+      "app + IMS blend (shipped)",
+      "IMS city",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    }
+   },
+   "INCA hours": {
+    "today": {
+     "n": 2536,
+     "stations": 8,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 5.903,
+       "bias": 1.4,
+       "halves": [
+        4.8,
+        7.666
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 5.686,
+       "bias": 2.104,
+       "halves": [
+        4.763,
+        7.161
+       ],
+       "minus_ref": -0.217,
+       "ci95": [
+        -0.495,
+        0.067
+       ],
+       "halves_minus_ref": [
+        -0.038,
+        -0.505
+       ],
+       "stations_better": "6/8",
+       "verdict": "no clear difference"
+      },
+      "ICON": {
+       "mae": 6.261,
+       "bias": 0.66,
+       "halves": [
+        5.223,
+        7.921
+       ],
+       "minus_ref": 0.358,
+       "ci95": [
+        0.145,
+        0.574
+       ],
+       "halves_minus_ref": [
+        0.423,
+        0.255
+       ],
+       "stations_better": "3/8",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 8.178,
+       "bias": 3.587,
+       "halves": [
+        6.971,
+        10.109
+       ],
+       "minus_ref": 2.275,
+       "ci95": [
+        1.37,
+        3.437
+       ],
+       "halves_minus_ref": [
+        2.17,
+        2.443
+       ],
+       "stations_better": "0/8",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 7.385,
+       "bias": -0.734,
+       "halves": [
+        6.712,
+        8.462
+       ],
+       "minus_ref": 1.482,
+       "ci95": [
+        0.827,
+        2.266
+       ],
+       "halves_minus_ref": [
+        1.911,
+        0.796
+       ],
+       "stations_better": "1/8",
+       "verdict": "worse, consistent"
+      },
+      "50/50 app & INCA": {
+       "mae": 5.864,
+       "bias": 0.333,
+       "halves": [
+        4.977,
+        7.282
+       ],
+       "minus_ref": -0.039,
+       "ci95": [
+        -0.433,
+        0.41
+       ],
+       "halves_minus_ref": [
+        0.176,
+        -0.384
+       ],
+       "stations_better": "4/8",
+       "verdict": "no clear difference"
+      }
+     },
+     "order": [
+      "app + IMS blend (shipped)",
+      "50/50 app & INCA",
+      "app",
+      "ICON",
+      "IMS INCA",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 4992,
+     "stations": 8,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 6.367,
+       "bias": 1.58,
+       "halves": [
+        5.533,
+        7.34
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 6.217,
+       "bias": 2.064,
+       "halves": [
+        5.39,
+        7.182
+       ],
+       "minus_ref": -0.15,
+       "ci95": [
+        -0.318,
+        0.001
+       ],
+       "halves_minus_ref": [
+        -0.144,
+        -0.157
+       ],
+       "stations_better": "6/8",
+       "verdict": "no clear difference"
+      },
+      "ICON": {
+       "mae": 6.76,
+       "bias": 1.779,
+       "halves": [
+        5.836,
+        7.839
+       ],
+       "minus_ref": 0.394,
+       "ci95": [
+        0.291,
+        0.492
+       ],
+       "halves_minus_ref": [
+        0.303,
+        0.5
+       ],
+       "stations_better": "1/8",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 8.588,
+       "bias": 3.349,
+       "halves": [
+        7.578,
+        9.767
+       ],
+       "minus_ref": 2.221,
+       "ci95": [
+        1.454,
+        3.004
+       ],
+       "halves_minus_ref": [
+        2.045,
+        2.427
+       ],
+       "stations_better": "0/8",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 8.449,
+       "bias": -0.862,
+       "halves": [
+        8.201,
+        8.738
+       ],
+       "minus_ref": 2.082,
+       "ci95": [
+        1.385,
+        2.684
+       ],
+       "halves_minus_ref": [
+        2.667,
+        1.399
+       ],
+       "stations_better": "1/8",
+       "verdict": "worse, consistent"
+      },
+      "50/50 app & INCA": {
+       "mae": 6.691,
+       "bias": 0.359,
+       "halves": [
+        6.18,
+        7.287
+       ],
+       "minus_ref": 0.324,
+       "ci95": [
+        -0.022,
+        0.62
+       ],
+       "halves_minus_ref": [
+        0.647,
+        -0.052
+       ],
+       "stations_better": "3/8",
+       "verdict": "no clear difference"
+      }
+     },
+     "order": [
+      "app + IMS blend (shipped)",
+      "app",
+      "50/50 app & INCA",
+      "ICON",
+      "IMS INCA",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 4352,
+     "stations": 8,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 7.264,
+       "bias": 1.509,
+       "halves": [
+        6.458,
+        8.565
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 7.173,
+       "bias": 1.939,
+       "halves": [
+        6.44,
+        8.357
+       ],
+       "minus_ref": -0.09,
+       "ci95": [
+        -0.3,
+        0.073
+       ],
+       "halves_minus_ref": [
+        -0.018,
+        -0.208
+       ],
+       "stations_better": "6/8",
+       "verdict": "no clear difference"
+      },
+      "ICON": {
+       "mae": 7.806,
+       "bias": 2.097,
+       "halves": [
+        6.89,
+        9.285
+       ],
+       "minus_ref": 0.542,
+       "ci95": [
+        0.368,
+        0.713
+       ],
+       "halves_minus_ref": [
+        0.432,
+        0.721
+       ],
+       "stations_better": "1/8",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 9.36,
+       "bias": 3.338,
+       "halves": [
+        9.056,
+        9.85
+       ],
+       "minus_ref": 2.096,
+       "ci95": [
+        1.08,
+        3.061
+       ],
+       "halves_minus_ref": [
+        2.598,
+        1.285
+       ],
+       "stations_better": "0/8",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 9.092,
+       "bias": -1.396,
+       "halves": [
+        8.843,
+        9.495
+       ],
+       "minus_ref": 1.829,
+       "ci95": [
+        0.76,
+        2.735
+       ],
+       "halves_minus_ref": [
+        2.385,
+        0.931
+       ],
+       "stations_better": "1/8",
+       "verdict": "worse, consistent"
+      },
+      "50/50 app & INCA": {
+       "mae": 7.418,
+       "bias": 0.056,
+       "halves": [
+        6.939,
+        8.191
+       ],
+       "minus_ref": 0.155,
+       "ci95": [
+        -0.378,
+        0.617
+       ],
+       "halves_minus_ref": [
+        0.481,
+        -0.373
+       ],
+       "stations_better": "4/8",
+       "verdict": "no clear difference"
+      }
+     },
+     "order": [
+      "app + IMS blend (shipped)",
+      "app",
+      "50/50 app & INCA",
+      "ICON",
+      "IMS INCA",
+      "ECMWF"
+     ]
+    }
+   },
+   "city and INCA hours": {
+    "today": {
+     "n": 234,
+     "stations": 6,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 5.556,
+       "bias": 0.714,
+       "halves": [
+        4.19,
+        7.742
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 5.252,
+       "bias": 1.56,
+       "halves": [
+        4.208,
+        6.922
+       ],
+       "minus_ref": -0.304,
+       "ci95": [
+        -0.751,
+        0.175
+       ],
+       "halves_minus_ref": [
+        0.019,
+        -0.819
+       ],
+       "stations_better": "4/6",
+       "verdict": "no clear difference"
+      },
+      "ICON": {
+       "mae": 6.0,
+       "bias": -0.171,
+       "halves": [
+        4.778,
+        7.956
+       ],
+       "minus_ref": 0.444,
+       "ci95": [
+        0.078,
+        0.782
+       ],
+       "halves_minus_ref": [
+        0.588,
+        0.214
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 7.821,
+       "bias": 3.316,
+       "halves": [
+        6.368,
+        10.144
+       ],
+       "minus_ref": 2.265,
+       "ci95": [
+        0.747,
+        4.018
+       ],
+       "halves_minus_ref": [
+        2.178,
+        2.403
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 7.244,
+       "bias": 4.876,
+       "halves": [
+        6.444,
+        8.522
+       ],
+       "minus_ref": 1.688,
+       "ci95": [
+        0.271,
+        2.989
+       ],
+       "halves_minus_ref": [
+        2.255,
+        0.781
+       ],
+       "stations_better": "2/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 8.115,
+       "bias": -2.013,
+       "halves": [
+        7.403,
+        9.256
+       ],
+       "minus_ref": 2.56,
+       "ci95": [
+        1.212,
+        3.833
+       ],
+       "halves_minus_ref": [
+        3.213,
+        1.514
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "mean of city & INCA": {
+       "mae": 6.171,
+       "bias": 1.432,
+       "halves": [
+        5.674,
+        6.967
+       ],
+       "minus_ref": 0.615,
+       "ci95": [
+        -0.297,
+        1.336
+       ],
+       "halves_minus_ref": [
+        1.484,
+        -0.775
+       ],
+       "stations_better": "3/6",
+       "verdict": "no clear difference"
+      }
+     },
+     "order": [
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "mean of city & INCA",
+      "IMS city",
+      "ECMWF",
+      "IMS INCA"
+     ]
+    },
+    "tomorrow": {
+     "n": 630,
+     "stations": 6,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 5.907,
+       "bias": 0.853,
+       "halves": [
+        5.204,
+        6.71
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 5.622,
+       "bias": 1.441,
+       "halves": [
+        4.833,
+        6.524
+       ],
+       "minus_ref": -0.285,
+       "ci95": [
+        -0.482,
+        -0.096
+       ],
+       "halves_minus_ref": [
+        -0.371,
+        -0.186
+       ],
+       "stations_better": "6/6",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 6.311,
+       "bias": 1.041,
+       "halves": [
+        5.512,
+        7.224
+       ],
+       "minus_ref": 0.404,
+       "ci95": [
+        0.287,
+        0.552
+       ],
+       "halves_minus_ref": [
+        0.308,
+        0.515
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 8.13,
+       "bias": 2.454,
+       "halves": [
+        7.0,
+        9.422
+       ],
+       "minus_ref": 2.223,
+       "ci95": [
+        1.26,
+        3.146
+       ],
+       "halves_minus_ref": [
+        1.796,
+        2.712
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 7.011,
+       "bias": 3.808,
+       "halves": [
+        6.244,
+        7.888
+       ],
+       "minus_ref": 1.104,
+       "ci95": [
+        0.013,
+        2.084
+       ],
+       "halves_minus_ref": [
+        1.04,
+        1.178
+       ],
+       "stations_better": "1/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 8.548,
+       "bias": -2.979,
+       "halves": [
+        8.28,
+        8.854
+       ],
+       "minus_ref": 2.641,
+       "ci95": [
+        1.49,
+        3.657
+       ],
+       "halves_minus_ref": [
+        3.075,
+        2.144
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "mean of city & INCA": {
+       "mae": 6.421,
+       "bias": 0.414,
+       "halves": [
+        5.89,
+        7.027
+       ],
+       "minus_ref": 0.514,
+       "ci95": [
+        0.034,
+        0.869
+       ],
+       "halves_minus_ref": [
+        0.686,
+        0.317
+       ],
+       "stations_better": "2/6",
+       "verdict": "worse, consistent"
+      }
+     },
+     "order": [
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "mean of city & INCA",
+      "IMS city",
+      "ECMWF",
+      "IMS INCA"
+     ]
+    },
+    "day after": {
+     "n": 552,
+     "stations": 6,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 6.659,
+       "bias": 0.638,
+       "halves": [
+        5.555,
+        8.376
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 6.482,
+       "bias": 1.134,
+       "halves": [
+        5.446,
+        8.093
+       ],
+       "minus_ref": -0.177,
+       "ci95": [
+        -0.449,
+        0.047
+       ],
+       "halves_minus_ref": [
+        -0.108,
+        -0.284
+       ],
+       "stations_better": "5/6",
+       "verdict": "no clear difference"
+      },
+      "ICON": {
+       "mae": 7.219,
+       "bias": 1.292,
+       "halves": [
+        6.086,
+        8.981
+       ],
+       "minus_ref": 0.56,
+       "ci95": [
+        0.27,
+        0.866
+       ],
+       "halves_minus_ref": [
+        0.532,
+        0.605
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 8.736,
+       "bias": 2.149,
+       "halves": [
+        8.065,
+        9.778
+       ],
+       "minus_ref": 2.077,
+       "ci95": [
+        0.772,
+        3.17
+       ],
+       "halves_minus_ref": [
+        2.511,
+        1.401
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 7.832,
+       "bias": 3.147,
+       "halves": [
+        6.943,
+        9.213
+       ],
+       "minus_ref": 1.173,
+       "ci95": [
+        0.03,
+        2.142
+       ],
+       "halves_minus_ref": [
+        1.389,
+        0.836
+       ],
+       "stations_better": "1/6",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 8.982,
+       "bias": -4.062,
+       "halves": [
+        8.384,
+        9.912
+       ],
+       "minus_ref": 2.323,
+       "ci95": [
+        0.718,
+        3.926
+       ],
+       "halves_minus_ref": [
+        2.829,
+        1.536
+       ],
+       "stations_better": "0/6",
+       "verdict": "worse, consistent"
+      },
+      "mean of city & INCA": {
+       "mae": 6.941,
+       "bias": -0.457,
+       "halves": [
+        6.101,
+        8.248
+       ],
+       "minus_ref": 0.282,
+       "ci95": [
+        -0.385,
+        0.841
+       ],
+       "halves_minus_ref": [
+        0.546,
+        -0.129
+       ],
+       "stations_better": "4/6",
+       "verdict": "no clear difference"
+      }
+     },
+     "order": [
+      "app + IMS blend (shipped)",
+      "app",
+      "mean of city & INCA",
+      "ICON",
+      "IMS city",
+      "ECMWF",
+      "IMS INCA"
+     ]
+    }
+   }
+  },
+  "wind": {
+   "city hours": {
+    "today": {
+     "n": 1014,
+     "stations": 26,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 4.297,
+       "bias": -1.338,
+       "halves": [
+        4.419,
+        4.101
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 3.825,
+       "bias": -0.91,
+       "halves": [
+        3.78,
+        3.897
+       ],
+       "minus_ref": -0.472,
+       "ci95": [
+        -0.738,
+        -0.244
+       ],
+       "halves_minus_ref": [
+        -0.639,
+        -0.204
+       ],
+       "stations_better": "23/26",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 4.484,
+       "bias": -0.831,
+       "halves": [
+        4.536,
+        4.401
+       ],
+       "minus_ref": 0.188,
+       "ci95": [
+        -0.009,
+        0.376
+       ],
+       "halves_minus_ref": [
+        0.118,
+        0.3
+       ],
+       "stations_better": "8/26",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 4.946,
+       "bias": -2.099,
+       "halves": [
+        5.152,
+        4.618
+       ],
+       "minus_ref": 0.65,
+       "ci95": [
+        0.352,
+        1.008
+       ],
+       "halves_minus_ref": [
+        0.733,
+        0.518
+       ],
+       "stations_better": "7/26",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 3.789,
+       "bias": 0.01,
+       "halves": [
+        3.544,
+        4.181
+       ],
+       "minus_ref": -0.508,
+       "ci95": [
+        -1.142,
+        0.006
+       ],
+       "halves_minus_ref": [
+        -0.875,
+        0.08
+       ],
+       "stations_better": "15/26",
+       "verdict": "no clear difference"
+      },
+      "50/50 app & city": {
+       "mae": 3.754,
+       "bias": -0.664,
+       "halves": [
+        3.678,
+        3.875
+       ],
+       "minus_ref": -0.543,
+       "ci95": [
+        -0.907,
+        -0.234
+       ],
+       "halves_minus_ref": [
+        -0.741,
+        -0.226
+       ],
+       "stations_better": "20/26",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "50/50 app & city",
+      "IMS city",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 2730,
+     "stations": 26,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 4.672,
+       "bias": -1.77,
+       "halves": [
+        4.749,
+        4.583
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 4.121,
+       "bias": -1.276,
+       "halves": [
+        4.071,
+        4.178
+       ],
+       "minus_ref": -0.551,
+       "ci95": [
+        -0.745,
+        -0.38
+       ],
+       "halves_minus_ref": [
+        -0.678,
+        -0.406
+       ],
+       "stations_better": "23/26",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 4.84,
+       "bias": -1.402,
+       "halves": [
+        4.814,
+        4.87
+       ],
+       "minus_ref": 0.169,
+       "ci95": [
+        -0.033,
+        0.342
+       ],
+       "halves_minus_ref": [
+        0.065,
+        0.287
+       ],
+       "stations_better": "11/26",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 5.199,
+       "bias": -2.321,
+       "halves": [
+        5.47,
+        4.89
+       ],
+       "minus_ref": 0.528,
+       "ci95": [
+        0.261,
+        0.795
+       ],
+       "halves_minus_ref": [
+        0.721,
+        0.306
+       ],
+       "stations_better": "6/26",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 4.025,
+       "bias": -0.277,
+       "halves": [
+        3.792,
+        4.292
+       ],
+       "minus_ref": -0.646,
+       "ci95": [
+        -1.171,
+        -0.17
+       ],
+       "halves_minus_ref": [
+        -0.957,
+        -0.291
+       ],
+       "stations_better": "17/26",
+       "verdict": "better, consistent"
+      },
+      "50/50 app & city": {
+       "mae": 4.047,
+       "bias": -1.023,
+       "halves": [
+        3.948,
+        4.161
+       ],
+       "minus_ref": -0.624,
+       "ci95": [
+        -0.883,
+        -0.374
+       ],
+       "halves_minus_ref": [
+        -0.801,
+        -0.422
+       ],
+       "stations_better": "23/26",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "IMS city",
+      "50/50 app & city",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 2392,
+     "stations": 26,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 4.881,
+       "bias": -2.114,
+       "halves": [
+        4.916,
+        4.827
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 4.339,
+       "bias": -1.585,
+       "halves": [
+        4.242,
+        4.49
+       ],
+       "minus_ref": -0.542,
+       "ci95": [
+        -0.757,
+        -0.32
+       ],
+       "halves_minus_ref": [
+        -0.674,
+        -0.337
+       ],
+       "stations_better": "22/26",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 5.014,
+       "bias": -1.815,
+       "halves": [
+        4.914,
+        5.17
+       ],
+       "minus_ref": 0.133,
+       "ci95": [
+        -0.061,
+        0.343
+       ],
+       "halves_minus_ref": [
+        -0.002,
+        0.343
+       ],
+       "stations_better": "10/26",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 5.408,
+       "bias": -2.561,
+       "halves": [
+        5.651,
+        5.031
+       ],
+       "minus_ref": 0.527,
+       "ci95": [
+        0.214,
+        0.887
+       ],
+       "halves_minus_ref": [
+        0.735,
+        0.204
+       ],
+       "stations_better": "7/26",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 4.204,
+       "bias": -0.559,
+       "halves": [
+        3.872,
+        4.72
+       ],
+       "minus_ref": -0.677,
+       "ci95": [
+        -1.189,
+        -0.106
+       ],
+       "halves_minus_ref": [
+        -1.044,
+        -0.107
+       ],
+       "stations_better": "17/26",
+       "verdict": "better, consistent"
+      },
+      "50/50 app & city": {
+       "mae": 4.261,
+       "bias": -1.336,
+       "halves": [
+        4.106,
+        4.501
+       ],
+       "minus_ref": -0.62,
+       "ci95": [
+        -0.909,
+        -0.309
+       ],
+       "halves_minus_ref": [
+        -0.81,
+        -0.326
+       ],
+       "stations_better": "23/26",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "IMS city",
+      "50/50 app & city",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    }
+   },
+   "INCA hours": {
+    "today": {
+     "n": 2219,
+     "stations": 7,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 5.065,
+       "bias": -3.511,
+       "halves": [
+        4.973,
+        5.213
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 4.393,
+       "bias": -3.037,
+       "halves": [
+        4.235,
+        4.646
+       ],
+       "minus_ref": -0.672,
+       "ci95": [
+        -0.867,
+        -0.497
+       ],
+       "halves_minus_ref": [
+        -0.738,
+        -0.566
+       ],
+       "stations_better": "6/7",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 5.106,
+       "bias": -2.857,
+       "halves": [
+        4.967,
+        5.327
+       ],
+       "minus_ref": 0.041,
+       "ci95": [
+        -0.107,
+        0.188
+       ],
+       "halves_minus_ref": [
+        -0.006,
+        0.115
+       ],
+       "stations_better": "3/7",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 5.747,
+       "bias": -4.492,
+       "halves": [
+        5.767,
+        5.716
+       ],
+       "minus_ref": 0.682,
+       "ci95": [
+        0.496,
+        0.873
+       ],
+       "halves_minus_ref": [
+        0.794,
+        0.503
+       ],
+       "stations_better": "2/7",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 3.964,
+       "bias": -2.105,
+       "halves": [
+        3.703,
+        4.38
+       ],
+       "minus_ref": -1.101,
+       "ci95": [
+        -1.412,
+        -0.732
+       ],
+       "halves_minus_ref": [
+        -1.269,
+        -0.833
+       ],
+       "stations_better": "5/7",
+       "verdict": "better, consistent"
+      },
+      "50/50 app & INCA": {
+       "mae": 4.154,
+       "bias": -2.808,
+       "halves": [
+        3.96,
+        4.463
+       ],
+       "minus_ref": -0.912,
+       "ci95": [
+        -1.101,
+        -0.667
+       ],
+       "halves_minus_ref": [
+        -1.013,
+        -0.75
+       ],
+       "stations_better": "6/7",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "IMS INCA",
+      "50/50 app & INCA",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 4368,
+     "stations": 7,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 5.312,
+       "bias": -3.744,
+       "halves": [
+        5.431,
+        5.174
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 4.669,
+       "bias": -3.247,
+       "halves": [
+        4.709,
+        4.623
+       ],
+       "minus_ref": -0.643,
+       "ci95": [
+        -0.798,
+        -0.498
+       ],
+       "halves_minus_ref": [
+        -0.722,
+        -0.551
+       ],
+       "stations_better": "6/7",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 5.342,
+       "bias": -3.176,
+       "halves": [
+        5.326,
+        5.36
+       ],
+       "minus_ref": 0.03,
+       "ci95": [
+        -0.159,
+        0.245
+       ],
+       "halves_minus_ref": [
+        -0.105,
+        0.186
+       ],
+       "stations_better": "4/7",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 5.929,
+       "bias": -4.596,
+       "halves": [
+        6.242,
+        5.564
+       ],
+       "minus_ref": 0.617,
+       "ci95": [
+        0.377,
+        0.793
+       ],
+       "halves_minus_ref": [
+        0.811,
+        0.39
+       ],
+       "stations_better": "2/7",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 4.396,
+       "bias": -2.403,
+       "halves": [
+        4.301,
+        4.508
+       ],
+       "minus_ref": -0.916,
+       "ci95": [
+        -1.123,
+        -0.672
+       ],
+       "halves_minus_ref": [
+        -1.13,
+        -0.666
+       ],
+       "stations_better": "5/7",
+       "verdict": "better, consistent"
+      },
+      "50/50 app & INCA": {
+       "mae": 4.539,
+       "bias": -3.073,
+       "halves": [
+        4.548,
+        4.528
+       ],
+       "minus_ref": -0.774,
+       "ci95": [
+        -0.892,
+        -0.644
+       ],
+       "halves_minus_ref": [
+        -0.883,
+        -0.646
+       ],
+       "stations_better": "5/7",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "IMS INCA",
+      "50/50 app & INCA",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 3808,
+     "stations": 7,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 5.498,
+       "bias": -3.984,
+       "halves": [
+        5.643,
+        5.264
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 4.879,
+       "bias": -3.472,
+       "halves": [
+        4.941,
+        4.78
+       ],
+       "minus_ref": -0.618,
+       "ci95": [
+        -0.778,
+        -0.469
+       ],
+       "halves_minus_ref": [
+        -0.702,
+        -0.484
+       ],
+       "stations_better": "6/7",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 5.508,
+       "bias": -3.445,
+       "halves": [
+        5.474,
+        5.562
+       ],
+       "minus_ref": 0.01,
+       "ci95": [
+        -0.2,
+        0.3
+       ],
+       "halves_minus_ref": [
+        -0.168,
+        0.298
+       ],
+       "stations_better": "3/7",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 6.128,
+       "bias": -4.793,
+       "halves": [
+        6.5,
+        5.527
+       ],
+       "minus_ref": 0.63,
+       "ci95": [
+        0.257,
+        0.9
+       ],
+       "halves_minus_ref": [
+        0.857,
+        0.263
+       ],
+       "stations_better": "2/7",
+       "verdict": "worse, consistent"
+      },
+      "IMS INCA": {
+       "mae": 4.571,
+       "bias": -2.545,
+       "halves": [
+        4.508,
+        4.673
+       ],
+       "minus_ref": -0.927,
+       "ci95": [
+        -1.191,
+        -0.595
+       ],
+       "halves_minus_ref": [
+        -1.135,
+        -0.591
+       ],
+       "stations_better": "5/7",
+       "verdict": "better, consistent"
+      },
+      "50/50 app & INCA": {
+       "mae": 4.748,
+       "bias": -3.265,
+       "halves": [
+        4.822,
+        4.628
+       ],
+       "minus_ref": -0.75,
+       "ci95": [
+        -0.948,
+        -0.533
+       ],
+       "halves_minus_ref": [
+        -0.82,
+        -0.635
+       ],
+       "stations_better": "5/7",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "IMS INCA",
+      "50/50 app & INCA",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    }
+   },
+   "city and INCA hours": {
+    "today": {
+     "n": 195,
+     "stations": 5,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 4.991,
+       "bias": -2.883,
+       "halves": [
+        4.937,
+        5.077
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 4.293,
+       "bias": -2.65,
+       "halves": [
+        4.177,
+        4.477
+       ],
+       "minus_ref": -0.698,
+       "ci95": [
+        -0.977,
+        -0.459
+       ],
+       "halves_minus_ref": [
+        -0.76,
+        -0.599
+       ],
+       "stations_better": "5/5",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 5.047,
+       "bias": -2.219,
+       "halves": [
+        4.974,
+        5.166
+       ],
+       "minus_ref": 0.057,
+       "ci95": [
+        -0.233,
+        0.331
+       ],
+       "halves_minus_ref": [
+        0.036,
+        0.089
+       ],
+       "stations_better": "3/5",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 5.767,
+       "bias": -3.879,
+       "halves": [
+        5.867,
+        5.607
+       ],
+       "minus_ref": 0.776,
+       "ci95": [
+        0.405,
+        1.226
+       ],
+       "halves_minus_ref": [
+        0.93,
+        0.531
+       ],
+       "stations_better": "2/5",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 3.903,
+       "bias": -1.797,
+       "halves": [
+        3.762,
+        4.128
+       ],
+       "minus_ref": -1.088,
+       "ci95": [
+        -1.918,
+        -0.221
+       ],
+       "halves_minus_ref": [
+        -1.175,
+        -0.949
+       ],
+       "stations_better": "4/5",
+       "verdict": "better, consistent"
+      },
+      "IMS INCA": {
+       "mae": 3.816,
+       "bias": -2.801,
+       "halves": [
+        3.489,
+        4.339
+       ],
+       "minus_ref": -1.175,
+       "ci95": [
+        -1.716,
+        -0.548
+       ],
+       "halves_minus_ref": [
+        -1.448,
+        -0.738
+       ],
+       "stations_better": "4/5",
+       "verdict": "better, consistent"
+      },
+      "mean of city & INCA": {
+       "mae": 3.512,
+       "bias": -2.299,
+       "halves": [
+        3.298,
+        3.855
+       ],
+       "minus_ref": -1.479,
+       "ci95": [
+        -2.069,
+        -0.948
+       ],
+       "halves_minus_ref": [
+        -1.64,
+        -1.222
+       ],
+       "stations_better": "5/5",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "mean of city & INCA",
+      "IMS INCA",
+      "IMS city",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 525,
+     "stations": 5,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 5.423,
+       "bias": -3.274,
+       "halves": [
+        5.757,
+        5.041
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 4.726,
+       "bias": -2.875,
+       "halves": [
+        5.014,
+        4.398
+       ],
+       "minus_ref": -0.696,
+       "ci95": [
+        -0.87,
+        -0.523
+       ],
+       "halves_minus_ref": [
+        -0.743,
+        -0.644
+       ],
+       "stations_better": "5/5",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 5.454,
+       "bias": -2.788,
+       "halves": [
+        5.561,
+        5.333
+       ],
+       "minus_ref": 0.032,
+       "ci95": [
+        -0.334,
+        0.303
+       ],
+       "halves_minus_ref": [
+        -0.196,
+        0.292
+       ],
+       "stations_better": "3/5",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 6.111,
+       "bias": -4.004,
+       "halves": [
+        6.762,
+        5.366
+       ],
+       "minus_ref": 0.688,
+       "ci95": [
+        0.327,
+        1.032
+       ],
+       "halves_minus_ref": [
+        1.006,
+        0.325
+       ],
+       "stations_better": "1/5",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 4.358,
+       "bias": -1.878,
+       "halves": [
+        4.373,
+        4.341
+       ],
+       "minus_ref": -1.065,
+       "ci95": [
+        -1.709,
+        -0.413
+       ],
+       "halves_minus_ref": [
+        -1.384,
+        -0.7
+       ],
+       "stations_better": "4/5",
+       "verdict": "better, consistent"
+      },
+      "IMS INCA": {
+       "mae": 4.079,
+       "bias": -2.677,
+       "halves": [
+        4.253,
+        3.879
+       ],
+       "minus_ref": -1.344,
+       "ci95": [
+        -1.613,
+        -1.034
+       ],
+       "halves_minus_ref": [
+        -1.503,
+        -1.162
+       ],
+       "stations_better": "4/5",
+       "verdict": "better, consistent"
+      },
+      "mean of city & INCA": {
+       "mae": 3.957,
+       "bias": -2.278,
+       "halves": [
+        4.095,
+        3.799
+       ],
+       "minus_ref": -1.466,
+       "ci95": [
+        -1.853,
+        -1.031
+       ],
+       "halves_minus_ref": [
+        -1.662,
+        -1.242
+       ],
+       "stations_better": "4/5",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "mean of city & INCA",
+      "IMS INCA",
+      "IMS city",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 460,
+     "stations": 5,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 5.589,
+       "bias": -3.548,
+       "halves": [
+        5.853,
+        5.177
+       ]
+      },
+      "app + IMS blend (shipped)": {
+       "mae": 4.896,
+       "bias": -3.061,
+       "halves": [
+        5.062,
+        4.638
+       ],
+       "minus_ref": -0.692,
+       "ci95": [
+        -0.854,
+        -0.527
+       ],
+       "halves_minus_ref": [
+        -0.791,
+        -0.538
+       ],
+       "stations_better": "5/5",
+       "verdict": "better, consistent"
+      },
+      "ICON": {
+       "mae": 5.59,
+       "bias": -3.116,
+       "halves": [
+        5.649,
+        5.498
+       ],
+       "minus_ref": 0.001,
+       "ci95": [
+        -0.399,
+        0.384
+       ],
+       "halves_minus_ref": [
+        -0.204,
+        0.321
+       ],
+       "stations_better": "2/5",
+       "verdict": "no clear difference"
+      },
+      "ECMWF": {
+       "mae": 6.195,
+       "bias": -4.196,
+       "halves": [
+        6.758,
+        5.318
+       ],
+       "minus_ref": 0.606,
+       "ci95": [
+        0.194,
+        1.036
+       ],
+       "halves_minus_ref": [
+        0.905,
+        0.141
+       ],
+       "stations_better": "1/5",
+       "verdict": "worse, consistent"
+      },
+      "IMS city": {
+       "mae": 4.493,
+       "bias": -1.981,
+       "halves": [
+        4.281,
+        4.823
+       ],
+       "minus_ref": -1.096,
+       "ci95": [
+        -1.723,
+        -0.445
+       ],
+       "halves_minus_ref": [
+        -1.573,
+        -0.353
+       ],
+       "stations_better": "3/5",
+       "verdict": "better, consistent"
+      },
+      "IMS INCA": {
+       "mae": 4.262,
+       "bias": -2.675,
+       "halves": [
+        4.32,
+        4.172
+       ],
+       "minus_ref": -1.326,
+       "ci95": [
+        -1.692,
+        -0.82
+       ],
+       "halves_minus_ref": [
+        -1.533,
+        -1.005
+       ],
+       "stations_better": "4/5",
+       "verdict": "better, consistent"
+      },
+      "mean of city & INCA": {
+       "mae": 4.118,
+       "bias": -2.328,
+       "halves": [
+        4.117,
+        4.118
+       ],
+       "minus_ref": -1.471,
+       "ci95": [
+        -1.856,
+        -1.058
+       ],
+       "halves_minus_ref": [
+        -1.736,
+        -1.059
+       ],
+       "stations_better": "5/5",
+       "verdict": "better, consistent"
+      }
+     },
+     "order": [
+      "mean of city & INCA",
+      "IMS INCA",
+      "IMS city",
+      "app + IMS blend (shipped)",
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    }
+   }
+  },
+  "gust": {
+   "all logged hours": {
+    "today": {
+     "n": 8876,
+     "stations": 28,
+     "days": 9,
+     "sources": {
+      "app": {
+       "mae": 5.284,
+       "bias": -0.514,
+       "halves": [
+        5.109,
+        5.563
+       ]
+      },
+      "ICON": {
+       "mae": 5.964,
+       "bias": 0.999,
+       "halves": [
+        5.67,
+        6.433
+       ],
+       "minus_ref": 0.68,
+       "ci95": [
+        0.49,
+        0.903
+       ],
+       "halves_minus_ref": [
+        0.561,
+        0.87
+       ],
+       "stations_better": "6/28",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 6.811,
+       "bias": -0.346,
+       "halves": [
+        6.739,
+        6.927
+       ],
+       "minus_ref": 1.528,
+       "ci95": [
+        1.134,
+        1.992
+       ],
+       "halves_minus_ref": [
+        1.63,
+        1.364
+       ],
+       "stations_better": "3/28",
+       "verdict": "worse, consistent"
+      }
+     },
+     "order": [
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "tomorrow": {
+     "n": 17472,
+     "stations": 28,
+     "days": 8,
+     "sources": {
+      "app": {
+       "mae": 5.767,
+       "bias": -0.758,
+       "halves": [
+        5.472,
+        6.112
+       ]
+      },
+      "ICON": {
+       "mae": 6.398,
+       "bias": 0.278,
+       "halves": [
+        5.99,
+        6.874
+       ],
+       "minus_ref": 0.631,
+       "ci95": [
+        0.409,
+        0.863
+       ],
+       "halves_minus_ref": [
+        0.518,
+        0.762
+       ],
+       "stations_better": "6/28",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 7.115,
+       "bias": -1.208,
+       "halves": [
+        7.066,
+        7.172
+       ],
+       "minus_ref": 1.348,
+       "ci95": [
+        0.916,
+        1.777
+       ],
+       "halves_minus_ref": [
+        1.594,
+        1.06
+       ],
+       "stations_better": "6/28",
+       "verdict": "worse, consistent"
+      }
+     },
+     "order": [
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    },
+    "day after": {
+     "n": 15232,
+     "stations": 28,
+     "days": 7,
+     "sources": {
+      "app": {
+       "mae": 6.044,
+       "bias": -1.27,
+       "halves": [
+        5.735,
+        6.544
+       ]
+      },
+      "ICON": {
+       "mae": 6.599,
+       "bias": -0.325,
+       "halves": [
+        6.105,
+        7.399
+       ],
+       "minus_ref": 0.555,
+       "ci95": [
+        0.242,
+        0.879
+       ],
+       "halves_minus_ref": [
+        0.37,
+        0.855
+       ],
+       "stations_better": "7/28",
+       "verdict": "worse, consistent"
+      },
+      "ECMWF": {
+       "mae": 7.522,
+       "bias": -1.852,
+       "halves": [
+        7.3,
+        7.881
+       ],
+       "minus_ref": 1.478,
+       "ci95": [
+        0.945,
+        1.989
+       ],
+       "halves_minus_ref": [
+        1.566,
+        1.337
+       ],
+       "stations_better": "4/28",
+       "verdict": "worse, consistent"
+      }
+     },
+     "order": [
+      "app",
+      "ICON",
+      "ECMWF"
+     ]
+    }
+   }
+  }
+ },
+ "beyond_bias": {
+  "temperature": {
+   "city": {
+    "today": {
+     "n_test": 600,
+     "app": 1.277,
+     "app debiased": 1.267,
+     "IMS": 1.263,
+     "50/50": 1.129,
+     "50/50 with debiased app": 1.119
+    },
+    "tomorrow": {
+     "n_test": 1950,
+     "app": 1.38,
+     "app debiased": 1.397,
+     "IMS": 1.334,
+     "50/50": 1.253,
+     "50/50 with debiased app": 1.263
+    },
+    "day after": {
+     "n_test": 2040,
+     "app": 1.386,
+     "app debiased": 1.421,
+     "IMS": 1.333,
+     "50/50": 1.264,
+     "50/50 with debiased app": 1.285
+    }
+   },
+   "inca": {
+    "today": {
+     "n_test": 1288,
+     "app": 1.123,
+     "app debiased": 1.076,
+     "IMS": 1.101,
+     "50/50": 0.981,
+     "50/50 with debiased app": 0.951
+    },
+    "tomorrow": {
+     "n_test": 3072,
+     "app": 1.15,
+     "app debiased": 1.147,
+     "IMS": 1.219,
+     "50/50": 1.077,
+     "50/50 with debiased app": 1.074
+    },
+    "day after": {
+     "n_test": 3200,
+     "app": 1.203,
+     "app debiased": 1.221,
+     "IMS": 1.25,
+     "50/50": 1.112,
+     "50/50 with debiased app": 1.122
+    }
+   }
+  },
+  "humidity": {
+   "city": {
+    "today": {
+     "n_test": 600,
+     "app": 8.315,
+     "app debiased": 8.463,
+     "IMS": 8.237,
+     "50/50": 7.197,
+     "50/50 with debiased app": 7.317
+    },
+    "tomorrow": {
+     "n_test": 1950,
+     "app": 8.693,
+     "app debiased": 8.997,
+     "IMS": 8.625,
+     "50/50": 7.967,
+     "50/50 with debiased app": 8.133
+    },
+    "day after": {
+     "n_test": 2040,
+     "app": 8.807,
+     "app debiased": 9.342,
+     "IMS": 8.773,
+     "50/50": 8.248,
+     "50/50 with debiased app": 8.507
+    }
+   },
+   "inca": {
+    "today": {
+     "n_test": 1288,
+     "app": 7.08,
+     "app debiased": 7.054,
+     "IMS": 7.941,
+     "50/50": 6.758,
+     "50/50 with debiased app": 6.75
+    },
+    "tomorrow": {
+     "n_test": 3072,
+     "app": 7.252,
+     "app debiased": 7.42,
+     "IMS": 8.689,
+     "50/50": 7.296,
+     "50/50 with debiased app": 7.339
+    },
+    "day after": {
+     "n_test": 3200,
+     "app": 8.042,
+     "app debiased": 8.375,
+     "IMS": 9.39,
+     "50/50": 7.955,
+     "50/50 with debiased app": 8.032
+    }
+   }
+  },
+  "wind": {
+   "city": {
+    "today": {
+     "n_test": 520,
+     "app": 4.251,
+     "app debiased": 4.372,
+     "IMS": 4.151,
+     "50/50": 3.93,
+     "50/50 with debiased app": 4.01
+    },
+    "tomorrow": {
+     "n_test": 1690,
+     "app": 4.869,
+     "app debiased": 4.829,
+     "IMS": 4.336,
+     "50/50": 4.302,
+     "50/50 with debiased app": 4.316
+    },
+    "day after": {
+     "n_test": 1768,
+     "app": 4.911,
+     "app debiased": 4.857,
+     "IMS": 4.382,
+     "50/50": 4.38,
+     "50/50 with debiased app": 4.353
+    }
+   },
+   "inca": {
+    "today": {
+     "n_test": 1127,
+     "app": 5.207,
+     "app debiased": 4.881,
+     "IMS": 4.394,
+     "50/50": 4.493,
+     "50/50 with debiased app": 4.078
+    },
+    "tomorrow": {
+     "n_test": 2688,
+     "app": 5.467,
+     "app debiased": 4.943,
+     "IMS": 4.633,
+     "50/50": 4.762,
+     "50/50 with debiased app": 4.335
+    },
+    "day after": {
+     "n_test": 2800,
+     "app": 5.494,
+     "app debiased": 4.862,
+     "IMS": 4.716,
+     "50/50": 4.857,
+     "50/50 with debiased app": 4.3
+    }
+   }
+  }
+ },
+ "chance": {
+  "today": {
+   "n": 10097,
+   "stations": 32,
+   "days": 9,
+   "sources": {
+    "app (calibrated, shown)": {
+     "mae": 0.02393,
+     "bias": 4.64,
+     "halves": [
+      0.00193,
+      0.05952
+     ],
+     "reliability": [
+      [
+       "0-20%",
+       9121,
+       1.2,
+       0.7
+      ],
+      [
+       "20-40%",
+       504,
+       29.4,
+       14.9
+      ],
+      [
+       "40-60%",
+       472,
+       45.3,
+       13.8
+      ]
+     ],
+     "skill": -0.209
+    },
+    "raw blend": {
+     "mae": 0.04123,
+     "bias": 7.47,
+     "halves": [
+      0.00272,
+      0.10353
+     ],
+     "minus_ref": 0.0173,
+     "ci95": [
+      7e-05,
+      0.0448
+     ],
+     "halves_minus_ref": [
+      0.00079,
+      0.04401
+     ],
+     "stations_better": "1/32",
+     "verdict": "worse, consistent",
+     "reliability": [
+      [
+       "0-20%",
+       8748,
+       0.9,
+       0.2
+      ],
+      [
+       "20-40%",
+       523,
+       29.8,
+       12.8
+      ],
+      [
+       "40-60%",
+       361,
+       49.5,
+       14.4
+      ],
+      [
+       "60-80%",
+       363,
+       70.4,
+       14.9
+      ],
+      [
+       "80-100%",
+       102,
+       84.1,
+       9.8
+      ]
+     ],
+     "skill": -1.083
+    },
+    "ICON": {
+     "mae": 0.03272,
+     "bias": 5.237,
+     "halves": [
+      0.00215,
+      0.08216
+     ],
+     "minus_ref": 0.00879,
+     "ci95": [
+      2e-05,
+      0.02126
+     ],
+     "halves_minus_ref": [
+      0.00023,
+      0.02264
+     ],
+     "stations_better": "2/32",
+     "verdict": "worse, consistent",
+     "reliability": [
+      [
+       "0-20%",
+       9081,
+       0.7,
+       0.8
+      ],
+      [
+       "20-40%",
+       436,
+       28.6,
+       11.2
+      ],
+      [
+       "40-60%",
+       306,
+       49.3,
+       16.0
+      ],
+      [
+       "60-80%",
+       237,
+       68.6,
+       14.3
+      ],
+      [
+       "80-100%",
+       37,
+       82.7,
+       5.4
+      ]
+     ],
+     "skill": -0.653
+    },
+    "ECMWF": {
+     "mae": 0.07147,
+     "bias": 10.82,
+     "halves": [
+      0.00588,
+      0.17757
+     ],
+     "minus_ref": 0.04754,
+     "ci95": [
+      0.00212,
+      0.12077
+     ],
+     "halves_minus_ref": [
+      0.00396,
+      0.11805
+     ],
+     "stations_better": "1/32",
+     "verdict": "worse, consistent",
+     "reliability": [
+      [
+       "0-20%",
+       8512,
+       0.6,
+       0.2
+      ],
+      [
+       "20-40%",
+       346,
+       28.9,
+       5.2
+      ],
+      [
+       "40-60%",
+       310,
+       50.0,
+       9.0
+      ],
+      [
+       "60-80%",
+       301,
+       69.3,
+       15.3
+      ],
+      [
+       "80-100%",
+       628,
+       91.9,
+       14.8
+      ]
+     ],
+     "skill": -2.61
+    }
+   },
+   "order": [
+    "app (calibrated, shown)",
+    "ICON",
+    "raw blend",
+    "ECMWF"
+   ],
+   "rained_hours": 204,
+   "rained_pct": 2.02,
+   "rain_days": 4
+  },
+  "tomorrow": {
+   "n": 19828,
+   "stations": 32,
+   "days": 8,
+   "sources": {
+    "app (calibrated, shown)": {
+     "mae": 0.02601,
+     "bias": 3.936,
+     "halves": [
+      0.00354,
+      0.05263
+     ],
+     "reliability": [
+      [
+       "0-20%",
+       18457,
+       1.7,
+       1.5
+      ],
+      [
+       "20-40%",
+       936,
+       29.8,
+       23.6
+      ],
+      [
+       "40-60%",
+       435,
+       44.1,
+       23.2
+      ]
+     ],
+     "skill": 0.106
+    },
+    "raw blend": {
+     "mae": 0.03353,
+     "bias": 6.292,
+     "halves": [
+      0.00496,
+      0.06736
+     ],
+     "minus_ref": 0.00752,
+     "ci95": [
+      -0.00153,
+      0.02158
+     ],
+     "halves_minus_ref": [
+      0.00142,
+      0.01473
+     ],
+     "stations_better": "2/32",
+     "verdict": "no clear difference",
+     "reliability": [
+      [
+       "0-20%",
+       17478,
+       1.5,
+       0.9
+      ],
+      [
+       "20-40%",
+       1225,
+       28.4,
+       13.4
+      ],
+      [
+       "40-60%",
+       697,
+       49.5,
+       25.1
+      ],
+      [
+       "60-80%",
+       381,
+       68.3,
+       23.4
+      ],
+      [
+       "80-100%",
+       47,
+       82.9,
+       21.3
+      ]
+     ],
+     "skill": -0.152
+    },
+    "ICON": {
+     "mae": 0.03198,
+     "bias": 4.891,
+     "halves": [
+      0.00401,
+      0.06512
+     ],
+     "minus_ref": 0.00597,
+     "ci95": [
+      0.00038,
+      0.01496
+     ],
+     "halves_minus_ref": [
+      0.00047,
+      0.01249
+     ],
+     "stations_better": "3/32",
+     "verdict": "worse, consistent",
+     "reliability": [
+      [
+       "0-20%",
+       17846,
+       1.1,
+       1.3
+      ],
+      [
+       "20-40%",
+       1141,
+       27.9,
+       16.6
+      ],
+      [
+       "40-60%",
+       575,
+       47.4,
+       20.5
+      ],
+      [
+       "60-80%",
+       247,
+       67.0,
+       19.8
+      ]
+     ],
+     "skill": -0.099
+    },
+    "ECMWF": {
+     "mae": 0.04707,
+     "bias": 8.394,
+     "halves": [
+      0.01012,
+      0.09084
+     ],
+     "minus_ref": 0.02106,
+     "ci95": [
+      0.002,
+      0.05011
+     ],
+     "halves_minus_ref": [
+      0.00658,
+      0.03821
+     ],
+     "stations_better": "4/32",
+     "verdict": "worse, consistent",
+     "reliability": [
+      [
+       "0-20%",
+       16972,
+       1.0,
+       0.6
+      ],
+      [
+       "20-40%",
+       1118,
+       28.7,
+       9.1
+      ],
+      [
+       "40-60%",
+       637,
+       49.6,
+       16.0
+      ],
+      [
+       "60-80%",
+       590,
+       69.6,
+       23.4
+      ],
+      [
+       "80-100%",
+       511,
+       88.2,
+       28.0
+      ]
+     ],
+     "skill": -0.617
+    }
+   },
+   "order": [
+    "app (calibrated, shown)",
+    "ICON",
+    "raw blend",
+    "ECMWF"
+   ],
+   "rained_hours": 595,
+   "rained_pct": 3.0,
+   "rain_days": 4
+  },
+  "day after": {
+   "n": 17275,
+   "stations": 32,
+   "days": 7,
+   "sources": {
+    "app (calibrated, shown)": {
+     "mae": 0.02943,
+     "bias": 3.429,
+     "halves": [
+      0.00184,
+      0.07491
+     ],
+     "reliability": [
+      [
+       "0-20%",
+       16279,
+       1.8,
+       2.0
+      ],
+      [
+       "20-40%",
+       854,
+       29.1,
+       33.0
+      ],
+      [
+       "40-60%",
+       142,
+       42.8,
+       14.8
+      ]
+     ],
+     "skill": 0.157
+    },
+    "raw blend": {
+     "mae": 0.03243,
+     "bias": 5.372,
+     "halves": [
+      0.00258,
+      0.08162
+     ],
+     "minus_ref": 0.003,
+     "ci95": [
+      -0.005,
+      0.01163
+     ],
+     "halves_minus_ref": [
+      0.00074,
+      0.00671
+     ],
+     "stations_better": "11/32",
+     "verdict": "no clear difference",
+     "reliability": [
+      [
+       "0-20%",
+       15480,
+       1.6,
+       1.2
+      ],
+      [
+       "20-40%",
+       1049,
+       29.1,
+       19.3
+      ],
+      [
+       "40-60%",
+       606,
+       48.4,
+       35.8
+      ],
+      [
+       "60-80%",
+       139,
+       66.6,
+       15.1
+      ]
+     ],
+     "skill": 0.072
+    },
+    "ICON": {
+     "mae": 0.03623,
+     "bias": 4.833,
+     "halves": [
+      0.00223,
+      0.09226
+     ],
+     "minus_ref": 0.0068,
+     "ci95": [
+      0.00073,
+      0.01708
+     ],
+     "halves_minus_ref": [
+      0.0004,
+      0.01735
+     ],
+     "stations_better": "4/32",
+     "verdict": "worse, consistent",
+     "reliability": [
+      [
+       "0-20%",
+       15606,
+       1.3,
+       1.8
+      ],
+      [
+       "20-40%",
+       993,
+       28.4,
+       22.7
+      ],
+      [
+       "40-60%",
+       517,
+       47.6,
+       22.2
+      ],
+      [
+       "60-80%",
+       157,
+       66.6,
+       6.4
+      ]
+     ],
+     "skill": -0.037
+    },
+    "ECMWF": {
+     "mae": 0.03363,
+     "bias": 6.18,
+     "halves": [
+      0.00453,
+      0.0816
+     ],
+     "minus_ref": 0.0042,
+     "ci95": [
+      -0.00633,
+      0.01525
+     ],
+     "halves_minus_ref": [
+      0.00269,
+      0.00669
+     ],
+     "stations_better": "6/32",
+     "verdict": "no clear difference",
+     "reliability": [
+      [
+       "0-20%",
+       15284,
+       1.2,
+       1.0
+      ],
+      [
+       "20-40%",
+       967,
+       28.7,
+       12.8
+      ],
+      [
+       "40-60%",
+       544,
+       49.4,
+       26.8
+      ],
+      [
+       "60-80%",
+       388,
+       68.7,
+       40.7
+      ],
+      [
+       "80-100%",
+       92,
+       85.5,
+       46.7
+      ]
+     ],
+     "skill": 0.037
+    }
+   },
+   "order": [
+    "app (calibrated, shown)",
+    "raw blend",
+    "ECMWF",
+    "ICON"
+   ],
+   "rained_hours": 626,
+   "rained_pct": 3.62,
+   "rain_days": 4
+  }
+ },
+ "rain6": {
+  "ending": {
+   "corr_city_obs": 0.13,
+   "today": {
+    ">= 0.2 mm": {
+     "app": {
+      "n": 1164,
+      "events": 53,
+      "hits": 47,
+      "false_alarms": 136,
+      "misses": 6,
+      "frequency_bias": 3.45,
+      "ets": 0.214
+     },
+     "ICON": {
+      "n": 1164,
+      "events": 53,
+      "hits": 35,
+      "false_alarms": 96,
+      "misses": 18,
+      "frequency_bias": 2.47,
+      "ets": 0.203
+     },
+     "ECMWF": {
+      "n": 1164,
+      "events": 53,
+      "hits": 50,
+      "false_alarms": 155,
+      "misses": 3,
+      "frequency_bias": 3.87,
+      "ets": 0.205
+     },
+     "IMS city amount": {
+      "n": 1164,
+      "events": 53,
+      "hits": 6,
+      "false_alarms": 26,
+      "misses": 47,
+      "frequency_bias": 0.6,
+      "ets": 0.059
+     }
+    },
+    ">= 1.0 mm": {
+     "app": {
+      "n": 1164,
+      "events": 22,
+      "hits": 9,
+      "false_alarms": 76,
+      "misses": 13,
+      "frequency_bias": 3.86,
+      "ets": 0.077
+     },
+     "ICON": {
+      "n": 1164,
+      "events": 22,
+      "hits": 6,
+      "false_alarms": 64,
+      "misses": 16,
+      "frequency_bias": 3.18,
+      "ets": 0.055
+     },
+     "ECMWF": {
+      "n": 1164,
+      "events": 22,
+      "hits": 17,
+      "false_alarms": 82,
+      "misses": 5,
+      "frequency_bias": 4.5,
+      "ets": 0.148
+     },
+     "IMS city amount": {
+      "n": 1164,
+      "events": 22,
+      "hits": 1,
+      "false_alarms": 10,
+      "misses": 21,
+      "frequency_bias": 0.5,
+      "ets": 0.025
+     }
+    },
+    "IMS city rain code vs >= 0.2 mm": {
+     "n": 1164,
+     "events": 53,
+     "hits": 15,
+     "false_alarms": 54,
+     "misses": 38,
+     "frequency_bias": 1.3,
+     "ets": 0.114
+    },
+    "amount MAE (mm)": {
+     "app": 0.273,
+     "ICON": 0.248,
+     "ECMWF": 0.316,
+     "IMS city amount": 0.112
+    },
+    "observed total (mm)": 97.8
+   },
+   "tomorrow": {
+    ">= 0.2 mm": {
+     "app": {
+      "n": 3125,
+      "events": 205,
+      "hits": 157,
+      "false_alarms": 306,
+      "misses": 48,
+      "frequency_bias": 2.26,
+      "ets": 0.263
+     },
+     "ICON": {
+      "n": 3125,
+      "events": 205,
+      "hits": 130,
+      "false_alarms": 245,
+      "misses": 75,
+      "frequency_bias": 1.83,
+      "ets": 0.248
+     },
+     "ECMWF": {
+      "n": 3125,
+      "events": 205,
+      "hits": 159,
+      "false_alarms": 339,
+      "misses": 46,
+      "frequency_bias": 2.43,
+      "ets": 0.247
+     },
+     "IMS city amount": {
+      "n": 3125,
+      "events": 205,
+      "hits": 31,
+      "false_alarms": 36,
+      "misses": 174,
+      "frequency_bias": 0.33,
+      "ets": 0.112
+     }
+    },
+    ">= 1.0 mm": {
+     "app": {
+      "n": 3125,
+      "events": 105,
+      "hits": 39,
+      "false_alarms": 139,
+      "misses": 66,
+      "frequency_bias": 1.7,
+      "ets": 0.139
+     },
+     "ICON": {
+      "n": 3125,
+      "events": 105,
+      "hits": 35,
+      "false_alarms": 126,
+      "misses": 70,
+      "frequency_bias": 1.53,
+      "ets": 0.131
+     },
+     "ECMWF": {
+      "n": 3125,
+      "events": 105,
+      "hits": 41,
+      "false_alarms": 150,
+      "misses": 64,
+      "frequency_bias": 1.82,
+      "ets": 0.139
+     },
+     "IMS city amount": {
+      "n": 3125,
+      "events": 105,
+      "hits": 9,
+      "false_alarms": 19,
+      "misses": 96,
+      "frequency_bias": 0.27,
+      "ets": 0.065
+     }
+    },
+    "IMS city rain code vs >= 0.2 mm": {
+     "n": 3125,
+     "events": 205,
+     "hits": 59,
+     "false_alarms": 85,
+     "misses": 146,
+     "frequency_bias": 0.7,
+     "ets": 0.177
+    },
+    "amount MAE (mm)": {
+     "app": 0.287,
+     "ICON": 0.307,
+     "ECMWF": 0.276,
+     "IMS city amount": 0.196
+    },
+    "observed total (mm)": 591.6
+   },
+   "day after": {
+    ">= 0.2 mm": {
+     "app": {
+      "n": 2736,
+      "events": 222,
+      "hits": 141,
+      "false_alarms": 236,
+      "misses": 81,
+      "frequency_bias": 1.7,
+      "ets": 0.258
+     },
+     "ICON": {
+      "n": 2736,
+      "events": 222,
+      "hits": 107,
+      "false_alarms": 223,
+      "misses": 115,
+      "frequency_bias": 1.49,
+      "ets": 0.192
+     },
+     "ECMWF": {
+      "n": 2736,
+      "events": 222,
+      "hits": 150,
+      "false_alarms": 230,
+      "misses": 72,
+      "frequency_bias": 1.71,
+      "ets": 0.283
+     },
+     "IMS city amount": {
+      "n": 2736,
+      "events": 222,
+      "hits": 22,
+      "false_alarms": 37,
+      "misses": 200,
+      "frequency_bias": 0.27,
+      "ets": 0.068
+     }
+    },
+    ">= 1.0 mm": {
+     "app": {
+      "n": 2736,
+      "events": 132,
+      "hits": 36,
+      "false_alarms": 106,
+      "misses": 96,
+      "frequency_bias": 1.08,
+      "ets": 0.126
+     },
+     "ICON": {
+      "n": 2736,
+      "events": 132,
+      "hits": 23,
+      "false_alarms": 110,
+      "misses": 109,
+      "frequency_bias": 1.01,
+      "ets": 0.07
+     },
+     "ECMWF": {
+      "n": 2736,
+      "events": 132,
+      "hits": 46,
+      "false_alarms": 67,
+      "misses": 86,
+      "frequency_bias": 0.86,
+      "ets": 0.209
+     },
+     "IMS city amount": {
+      "n": 2736,
+      "events": 132,
+      "hits": 9,
+      "false_alarms": 10,
+      "misses": 123,
+      "frequency_bias": 0.14,
+      "ets": 0.057
+     }
+    },
+    "IMS city rain code vs >= 0.2 mm": {
+     "n": 2736,
+     "events": 222,
+     "hits": 52,
+     "false_alarms": 61,
+     "misses": 170,
+     "frequency_bias": 0.51,
+     "ets": 0.156
+    },
+    "amount MAE (mm)": {
+     "app": 0.333,
+     "ICON": 0.363,
+     "ECMWF": 0.301,
+     "IMS city amount": 0.284
+    },
+    "observed total (mm)": 737.5
+   }
+  },
+  "starting": {
+   "corr_city_obs": 0.207,
+   "today": {
+    ">= 0.2 mm": {
+     "app": {
+      "n": 1132,
+      "events": 64,
+      "hits": 53,
+      "false_alarms": 125,
+      "misses": 11,
+      "frequency_bias": 2.78,
+      "ets": 0.24
+     },
+     "ICON": {
+      "n": 1132,
+      "events": 64,
+      "hits": 44,
+      "false_alarms": 78,
+      "misses": 20,
+      "frequency_bias": 1.91,
+      "ets": 0.275
+     },
+     "ECMWF": {
+      "n": 1132,
+      "events": 64,
+      "hits": 53,
+      "false_alarms": 135,
+      "misses": 11,
+      "frequency_bias": 2.94,
+      "ets": 0.225
+     },
+     "IMS city amount": {
+      "n": 1132,
+      "events": 64,
+      "hits": 23,
+      "false_alarms": 8,
+      "misses": 41,
+      "frequency_bias": 0.48,
+      "ets": 0.302
+     }
+    },
+    ">= 1.0 mm": {
+     "app": {
+      "n": 1132,
+      "events": 40,
+      "hits": 19,
+      "false_alarms": 43,
+      "misses": 21,
+      "frequency_bias": 1.55,
+      "ets": 0.208
+     },
+     "ICON": {
+      "n": 1132,
+      "events": 40,
+      "hits": 16,
+      "false_alarms": 35,
+      "misses": 24,
+      "frequency_bias": 1.27,
+      "ets": 0.194
+     },
+     "ECMWF": {
+      "n": 1132,
+      "events": 40,
+      "hits": 25,
+      "false_alarms": 58,
+      "misses": 15,
+      "frequency_bias": 2.08,
+      "ets": 0.232
+     },
+     "IMS city amount": {
+      "n": 1132,
+      "events": 40,
+      "hits": 5,
+      "false_alarms": 5,
+      "misses": 35,
+      "frequency_bias": 0.25,
+      "ets": 0.104
+     }
+    },
+    "IMS city rain code vs >= 0.2 mm": {
+     "n": 1132,
+     "events": 64,
+     "hits": 39,
+     "false_alarms": 23,
+     "misses": 25,
+     "frequency_bias": 0.97,
+     "ets": 0.425
+    },
+    "amount MAE (mm)": {
+     "app": 0.323,
+     "ICON": 0.306,
+     "ECMWF": 0.35,
+     "IMS city amount": 0.217
+    },
+    "observed total (mm)": 247.6
+   },
+   "tomorrow": {
+    ">= 0.2 mm": {
+     "app": {
+      "n": 3035,
+      "events": 223,
+      "hits": 174,
+      "false_alarms": 291,
+      "misses": 49,
+      "frequency_bias": 2.09,
+      "ets": 0.291
+     },
+     "ICON": {
+      "n": 3035,
+      "events": 223,
+      "hits": 128,
+      "false_alarms": 247,
+      "misses": 95,
+      "frequency_bias": 1.68,
+      "ets": 0.227
+     },
+     "ECMWF": {
+      "n": 3035,
+      "events": 223,
+      "hits": 180,
+      "false_alarms": 314,
+      "misses": 43,
+      "frequency_bias": 2.22,
+      "ets": 0.287
+     },
+     "IMS city amount": {
+      "n": 3035,
+      "events": 223,
+      "hits": 50,
+      "false_alarms": 17,
+      "misses": 173,
+      "frequency_bias": 0.3,
+      "ets": 0.192
+     }
+    },
+    ">= 1.0 mm": {
+     "app": {
+      "n": 3035,
+      "events": 119,
+      "hits": 38,
+      "false_alarms": 136,
+      "misses": 81,
+      "frequency_bias": 1.46,
+      "ets": 0.126
+     },
+     "ICON": {
+      "n": 3035,
+      "events": 119,
+      "hits": 24,
+      "false_alarms": 124,
+      "misses": 95,
+      "frequency_bias": 1.24,
+      "ets": 0.077
+     },
+     "ECMWF": {
+      "n": 3035,
+      "events": 119,
+      "hits": 56,
+      "false_alarms": 138,
+      "misses": 63,
+      "frequency_bias": 1.63,
+      "ets": 0.194
+     },
+     "IMS city amount": {
+      "n": 3035,
+      "events": 119,
+      "hits": 19,
+      "false_alarms": 9,
+      "misses": 100,
+      "frequency_bias": 0.24,
+      "ets": 0.141
+     }
+    },
+    "IMS city rain code vs >= 0.2 mm": {
+     "n": 3035,
+     "events": 223,
+     "hits": 81,
+     "false_alarms": 63,
+     "misses": 142,
+     "frequency_bias": 0.65,
+     "ets": 0.256
+    },
+    "amount MAE (mm)": {
+     "app": 0.323,
+     "ICON": 0.352,
+     "ECMWF": 0.294,
+     "IMS city amount": 0.224
+    },
+    "observed total (mm)": 686.8
+   },
+   "day after": {
+    ">= 0.2 mm": {
+     "app": {
+      "n": 2023,
+      "events": 144,
+      "hits": 77,
+      "false_alarms": 200,
+      "misses": 67,
+      "frequency_bias": 1.92,
+      "ets": 0.177
+     },
+     "ICON": {
+      "n": 2023,
+      "events": 144,
+      "hits": 64,
+      "false_alarms": 190,
+      "misses": 80,
+      "frequency_bias": 1.76,
+      "ets": 0.145
+     },
+     "ECMWF": {
+      "n": 2023,
+      "events": 144,
+      "hits": 82,
+      "false_alarms": 195,
+      "misses": 62,
+      "frequency_bias": 1.92,
+      "ets": 0.195
+     },
+     "IMS city amount": {
+      "n": 2023,
+      "events": 144,
+      "hits": 21,
+      "false_alarms": 8,
+      "misses": 123,
+      "frequency_bias": 0.2,
+      "ets": 0.126
+     }
+    },
+    ">= 1.0 mm": {
+     "app": {
+      "n": 2023,
+      "events": 76,
+      "hits": 8,
+      "false_alarms": 99,
+      "misses": 68,
+      "frequency_bias": 1.41,
+      "ets": 0.023
+     },
+     "ICON": {
+      "n": 2023,
+      "events": 76,
+      "hits": 8,
+      "false_alarms": 102,
+      "misses": 68,
+      "frequency_bias": 1.45,
+      "ets": 0.022
+     },
+     "ECMWF": {
+      "n": 2023,
+      "events": 76,
+      "hits": 5,
+      "false_alarms": 62,
+      "misses": 71,
+      "frequency_bias": 0.88,
+      "ets": 0.018
+     },
+     "IMS city amount": {
+      "n": 2023,
+      "events": 76,
+      "hits": 12,
+      "false_alarms": 5,
+      "misses": 64,
+      "frequency_bias": 0.22,
+      "ets": 0.141
+     }
+    },
+    "IMS city rain code vs >= 0.2 mm": {
+     "n": 2023,
+     "events": 144,
+     "hits": 41,
+     "false_alarms": 26,
+     "misses": 103,
+     "frequency_bias": 0.47,
+     "ets": 0.219
+    },
+    "amount MAE (mm)": {
+     "app": 0.277,
+     "ICON": 0.303,
+     "ECMWF": 0.249,
+     "IMS city amount": 0.173
+    },
+    "observed total (mm)": 353.1
+   }
+  }
+ }
+}

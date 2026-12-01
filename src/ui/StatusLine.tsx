@@ -12,6 +12,8 @@ interface Props {
   fetchedAt: number | null
   /** Why the last update failed, if it did. */
   failure: FailureCause | null
+  /** The forecast came from the Worker's backup source (MET Norway) because Open-Meteo was down. */
+  fallback?: boolean
   onRefresh: () => void
 }
 
@@ -82,12 +84,12 @@ function usePhase(busy: boolean, failed: boolean, fetchedAt: number | null, onRe
   return [phase, start]
 }
 
-export function StatusLine({ status, freshness, fetchedAt, failure, onRefresh }: Props) {
+export function StatusLine({ status, freshness, fetchedAt, failure, fallback = false, onRefresh }: Props) {
   const online = useOnline()
   const problem = deriveProblem(online, failure)
-  const warn = problem !== null || freshness === 'stale'
   const [phase, start] = usePhase(status === 'refreshing' || status === 'loading', Boolean(failure), fetchedAt, onRefresh)
-  const fresh = fetchedAt ? freshnessText(fetchedAt, problem) : { text: '', spoken: '' }
+  const fresh = fetchedAt ? freshnessText(fetchedAt, problem, undefined, fallback) : { text: '', spoken: '' }
+  const warn = problem !== null || freshness === 'stale' || Boolean(fresh.warn)
   const busy = phase === 'busy'
   /** What the refresh itself is doing, for screen readers; the spinner and the check say it visually. */
   const update = busy ? 'מעדכן…' : phase === 'done' ? 'עודכן עכשיו' : ''

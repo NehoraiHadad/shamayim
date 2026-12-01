@@ -71,7 +71,7 @@ export function makeForecast(
     nowcast: optional.nowcast ?? null,
     fetchedAt: 0,
     source: 'test',
-    models: ['test'],
+    models: ['icon_seamless', 'ecmwf_ifs025'],
   }
 }
 

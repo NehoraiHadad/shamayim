@@ -800,3 +800,19 @@ numbers with the blend as shipped (`scorecard_log_ims.ts`). The measurements beh
   and the order with the live correction.
 - `ims_point_heights.py` writes `worker/src/imsHeights.ts`, the IMS points' ground heights for the height cut. Run it
   again if the IMS adds forecast points.
+
+### Which source is closest (`source_ranking.py`)
+
+`source_ranking.py --log <data>/forecast_log` ranks the app, ICON, ECMWF, the IMS city forecast, INCA and their
+blends on the same station-hours. Each difference against the app comes with:
+- a 95 % interval from resampling valid days;
+- the sign in each half of the days;
+- the share of stations where the source wins.
+
+It also scores rain per 6 hours at the city file's steps and the chance of rain. Results and conclusions are in
+`results/source_ranking.md`. Its written part, above the marker line, is kept when the tables are regenerated.
+
+First run, 23 Nov – 1 Dec 2026:
+- **Wind:** the IMS forecasts beat the app.
+- **Temperature and humidity:** they tie the app alone, and the 50/50 blend beats both.
+- **Rain and cloud:** not decided yet. Rerun after the 2–7 Dec rain.

@@ -4,6 +4,9 @@ declare module 'node:fs' {
   export function writeFileSync(path: URL | string, data: string): void
 }
 
+/** Only to regenerate fixtures on demand (metnoFixtures.test.ts). */
+declare const process: { env: Record<string, string | undefined> }
+
 /** Vitest runs the tests as ES modules under Node, where `import.meta.url` is the test file's URL. */
 interface ImportMeta {
   readonly url: string

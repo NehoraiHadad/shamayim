@@ -12,6 +12,11 @@ export interface HourSlot {
   isDay: boolean
   /** Rain chance worth showing (≥ showRainProb), otherwise null. */
   prob: number | null
+  /**
+   * The hour rains in the model but its chance is not known (the backup source far from any IMS city): shown as "?",
+   * not as no chance.
+   */
+  probUnknown?: true
   /** Mean wind, km/h. */
   wind: number
   isNow: boolean
@@ -50,9 +55,11 @@ export function buildTimeline(
   )
   const slots: TimelineSlot[] = hours.map((h) => {
     // The hour's own (calibrated) chance; older cached answers have only the blended value.
-    const prob = h.rainChance ?? h.precipProb ?? 0
+    const known = h.rainChance ?? h.precipProb
+    const prob = known ?? 0
     const isNow = h.time === nowKey
     const weather = isNow ? f.current : h
+    const unknown = known == null && h.weatherCode >= 51 && h.precipitation >= T.nowcast.wetMm
     return {
       type: 'hour',
       time: h.time,
@@ -60,6 +67,7 @@ export function buildTimeline(
       kind: conditionOf(weather.weatherCode, weather.cloudCover),
       isDay: isDaylight(h.time, f.days),
       prob: prob >= T.showRainProb ? prob : null,
+      ...(unknown ? { probUnknown: true as const } : {}),
       wind: weather.windSpeed,
       isNow,
     }

@@ -14,6 +14,58 @@
 
 .attribution a { color: inherit; }
 
+/* "מקורות המידע": a quiet label over the list. */
+.heading {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--sheet-ink);
+}
+
+/* The IMS terms ask for a prominent, visible credit: above the sources, in the ink colour, never folded. */
+.prominent {
+  margin: 0 0 var(--space-2);
+  color: var(--sheet-ink);
+}
+
+/* One row of source names, wrapping; each a quiet pill. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.chips a {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--sheet-ink) 14%, transparent);
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.chips a:hover, .chips a:focus-visible { border-color: color-mix(in srgb, var(--sheet-ink) 40%, transparent); }
+
+/* The full wording each source's terms ask for, one tap away. */
+.details { margin: 0 0 var(--space-2); }
+
+.details summary {
+  cursor: pointer;
+  color: var(--sheet-ink);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.details summary::after { content: '▾'; margin-inline-start: 6px; transition: transform var(--d4); }
+.details[open] summary::after { transform: rotate(180deg); }
+
+.details .sources { margin-top: var(--space-1); }
+
 /* Each source on its own line, so a label never wraps away from its value. */
 .sources {
   margin: 0 0 var(--space-2);

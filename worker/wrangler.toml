@@ -28,6 +28,8 @@ run_worker_first = ["/v1/*"]
 # Browser origins allowed to call the Worker (comma-separated); "https://*.host" allows one subdomain level
 # (for preview builds, should they return). Add any new production origin of the app here.
 ALLOWED_ORIGINS = "https://shamayim.nehoraihadad.com,https://sky.nehoraihadad.com,http://localhost:5173"
+# FORCE_FALLBACK is never set here: local development puts FORCE_FALLBACK=1 in worker/.dev.vars (git-ignored) to see the
+# MET Norway fallback of /v1/forecast (src/metno.ts); the Worker honours it only for requests to localhost.
 
 [observability]
 enabled = true
@@ -51,6 +53,13 @@ simple = { limit = 20, period = 60 }
 name = "VOTE_LIMIT_ALL"
 namespace_id = "1002"
 simple = { limit = 40, period = 60 }
+
+# The durable copy of each place's last good forecast (src/backup.ts): served for up to 48 h when Open-Meteo is down
+# and the Cache API has nothing left. R2, not KV: KV's free plan allows 1,000 writes a day for the account.
+# Created 2026-12-01 (`npx wrangler r2 bucket create shamayim-backup`). One object per place, replaced in place (~100 KB).
+[[r2_buckets]]
+binding = "BACKUP"
+bucket_name = "shamayim-backup"
 
 # Create once with `npx wrangler kv namespace create LIVE` and paste the id it prints.
 [[kv_namespaces]]

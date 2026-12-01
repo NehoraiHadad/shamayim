@@ -1,4 +1,5 @@
 import { THRESHOLDS as T } from '../../config/thresholds'
+import { shownConfidence } from '../../domain/confidence'
 import { clockOf } from '../../domain/time'
 import type { DayPoint, Forecast, LocalTime } from '../../domain/types'
 import { airLabel, formatProb, uvLabel } from '../../text/format'
@@ -32,10 +33,11 @@ export function DayDetail({ day, forecast, now, nextDate, precipitation = dailyP
   const amount = precipitation === 'גשם' && day.precipSum >= T.rain.quoteMm ? `, כ־${mm(day.precipSum)}` : ''
   const chance = prob == null ? 'אין נתון על הסיכוי'
     : prob >= T.showRainProb || precipitation !== 'משקעים' || day.precipSum >= T.rain.quoteMm ? formatProb(prob) : 'לא צפויים'
-  const confidence = day.confidence ?? (day.lowConfidence ? 'low' : 'high')
+  const confidence = shownConfidence(day, forecast.models ?? [])
   const facts = [
     { label: precipitation, value: `${chance}${amount}` },
-    { label: 'רוח', value: `משבים עד ${Math.round(day.windGustsMax)} קמ״ש` },
+    // The backup source has no gusts unless an IMS city forecast is near: unknown, not "up to 0".
+    { label: 'רוח', value: forecast.fallback?.noGusts ? 'אין נתון על המשבים' : `משבים עד ${Math.round(day.windGustsMax)} קמ״ש` },
     { label: 'אור יום', value: clockRange(clockOf(day.sunrise), clockOf(day.sunset)) },
   ]
   const air = (forecast.air ?? []).filter((a) => a.time.startsWith(day.date))
@@ -56,12 +58,14 @@ export function DayDetail({ day, forecast, now, nextDate, precipitation = dailyP
           </div>
         ))}
       </dl>
-      <p className={`${styles.confidence} ${styles[confidence]}`}>
-        <span className={styles.meter} aria-hidden="true">
-          <i /><i /><i />
-        </span>
-        {CONFIDENCE_TEXT[confidence]}
-      </p>
+      {confidence && (
+        <p className={`${styles.confidence} ${styles[confidence]}`}>
+          <span className={styles.meter} aria-hidden="true">
+            <i /><i /><i />
+          </span>
+          {CONFIDENCE_TEXT[confidence]}
+        </p>
+      )}
     </div>
   )
 }
