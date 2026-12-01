@@ -29,6 +29,11 @@ export interface Route {
   freshMs: number
   /** On an upstream failure, a cached copy up to this age is served instead (stale-if-error). */
   staleMs: number
+  /**
+   * Also keep a durable copy (backup.ts, R2) and serve it up to this age when the Cache API has nothing usable left.
+   * Only where the app cannot work without the answer.
+   */
+  backupMs?: number
 }
 
 const FORECAST_MODELS = ['icon_seamless', 'ecmwf_ifs025']
@@ -100,6 +105,8 @@ export const ROUTES: Record<string, Route> = {
     required: ['latitude', 'longitude'],
     freshMs: 15 * MINUTE,
     staleMs: 12 * HOUR,
+    // Open-Meteo answered mostly 503 for over a day (2026-11-30 to 12-01); the app says how old the data is.
+    backupMs: 48 * HOUR,
   },
   /** Narrow living-land route: past 60d daily precip + current soil moisture only (never hourly). */
   '/v1/land-weather': {

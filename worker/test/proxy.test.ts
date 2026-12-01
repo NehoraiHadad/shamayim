@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { backupName, clearBackupMemory, type Backup } from '../src/backup'
 import { cacheKey, proxy, type ProxyDeps } from '../src/proxy'
 import { ROUTES } from '../src/routes'
-import { clearMemory, type SharedCache } from '../src/store'
+import { clearMemory, type SharedCache, type Stored } from '../src/store'
 
 const route = ROUTES['/v1/forecast']
 const query = 'latitude=32.348&longitude=35.5'
@@ -128,5 +129,108 @@ describe('proxy', () => {
     t.fetchMock.mockImplementation(() => Promise.resolve(new Response('', { status: 503 })))
     t.advance(400 * 24 * 60 * MIN)
     expect((await proxy(elevation, 'latitude=1&longitude=1', 'k', t.deps)).headers.get('X-Cache')).toBe('STALE')
+  })
+})
+
+describe('durable backup', () => {
+  const HOUR = 60 * MIN
+  const fail503 = () => Promise.resolve(new Response('{"error":true,"reason":"The service is overloaded"}', { status: 503 }))
+
+  /** A Map-backed Backup that counts writes. */
+  function fakeBackup(): Backup & { objects: Map<string, Stored>; puts: number } {
+    const objects = new Map<string, Stored>()
+    const b = {
+      objects, puts: 0,
+      get: async (n: string) => objects.get(n) ?? null,
+      storedAt: async (n: string) => objects.get(n)?.fetchedAt ?? null,
+      put: async (n: string, s: Stored) => { b.puts++; objects.set(n, s) },
+    }
+    return b
+  }
+
+  function withBackup(upstream: () => Promise<Response>) {
+    const t = setup(upstream)
+    const backup = fakeBackup()
+    t.deps.backup = backup
+    /** Another data centre: an empty Cache API and a new isolate, the same R2 bucket. */
+    const elsewhere = () => {
+      clearMemory()
+      clearBackupMemory()
+      t.deps.cache = { match: async () => undefined, put: async () => undefined }
+    }
+    return { ...t, backup, elsewhere }
+  }
+
+  beforeEach(() => clearBackupMemory())
+
+  it('keeps a copy of a good answer, at most once an hour', async () => {
+    const t = withBackup(ok)
+    await t.call(); await t.settle()
+    for (let i = 0; i < 3; i++) { t.advance(15 * MIN); await t.call(); await t.settle() }
+    expect(t.backup.puts).toBe(1)
+    t.advance(15 * MIN) // 60 min after the first
+    clearBackupMemory() // a new isolate asks R2 when the copy was written
+    await t.call(); await t.settle()
+    expect(t.backup.puts).toBe(2)
+  })
+
+  it('serves the backup when upstream fails and the Cache API has nothing', async () => {
+    const t = withBackup(ok)
+    const first = await t.call(); await t.settle()
+    t.fetchMock.mockImplementation(fail503)
+    t.advance(20 * HOUR)
+    t.elsewhere()
+    const res = await t.call()
+    expect(res.status).toBe(200)
+    expect(res.headers.get('X-Cache')).toBe('STALE')
+    expect(res.headers.get('X-Stale-Reason')).toBe('upstream 503')
+    expect(res.headers.get('X-Fetched-At')).toBe(first.headers.get('X-Fetched-At'))
+    expect(await res.text()).toBe('{"t":1}')
+  })
+
+  it('also covers timeouts and unreachable upstreams', async () => {
+    const t = withBackup(ok)
+    await t.call(); await t.settle()
+    t.fetchMock.mockImplementation(() => Promise.reject(new TypeError('network')))
+    t.elsewhere()
+    const res = await t.call()
+    expect(res.headers.get('X-Cache')).toBe('STALE')
+    expect(res.headers.get('X-Stale-Reason')).toBe('upstream unreachable')
+  })
+
+  it('passes the refusal through once the backup is older than the route allows', async () => {
+    const t = withBackup(ok)
+    await t.call(); await t.settle()
+    t.fetchMock.mockImplementation(fail503)
+    t.advance(48 * HOUR + 1)
+    t.elsewhere()
+    const res = await t.call()
+    expect(res.status).toBe(503)
+    expect(await res.json()).toEqual({ error: true, reason: 'The service is overloaded' })
+  })
+
+  it('does not read the backup for a refusal that a copy should not cover (400)', async () => {
+    const t = withBackup(ok)
+    await t.call(); await t.settle()
+    t.fetchMock.mockImplementation(() => Promise.resolve(new Response('{"error":true,"reason":"bad"}', { status: 400 })))
+    t.elsewhere()
+    expect((await t.call()).status).toBe(400)
+  })
+
+  it('a failing backup never breaks the answer', async () => {
+    const t = withBackup(ok)
+    t.backup.put = async () => { throw new Error('R2 down') }
+    t.backup.get = async () => { throw new Error('R2 down') }
+    expect((await t.call()).status).toBe(200)
+    await t.settle()
+    t.fetchMock.mockImplementation(fail503)
+    t.elsewhere()
+    expect((await t.call()).status).toBe(503)
+  })
+
+  it('names objects by route and a hash of the query', async () => {
+    const name = await backupName('forecast', query)
+    expect(name).toMatch(/^forecast\/[0-9a-f]{64}$/)
+    expect(await backupName('forecast', query + '&x=1')).not.toBe(name)
   })
 })

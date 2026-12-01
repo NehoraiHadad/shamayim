@@ -43,7 +43,7 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 
 | Route | Upstream | Shared cache | Stale-if-error |
 |---|---|---|---|
-| `GET /v1/forecast` | `api.open-meteo.com/v1/forecast` | 15 min | up to 12 h |
+| `GET /v1/forecast` | `api.open-meteo.com/v1/forecast` | 15 min | up to 12 h, then a durable copy (R2) up to 48 h |
 | `GET /v1/air-quality` | `air-quality-api.open-meteo.com/v1/air-quality` | 60 min | up to 12 h |
 | `GET /v1/elevation` | `api.open-meteo.com/v1/elevation` (no longer called by the app since the horizon panorama; kept for older clients) | 30 days | any age |
 | `GET /v1/live` | IMS stations (hourly cron, KV), see below | 5 min | 3 h |
@@ -53,6 +53,7 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 - Only the query parameters the app sends are forwarded (per-route allowlist, coordinates checked and rounded to 4 decimals, at most 50 elevation points); anything else is a 400, unknown paths 404, non-GET 405.
 - `X-Fetched-At` (epoch ms) says when the data left Open-Meteo; the app uses it as `fetchedAt`, so a shared copy is not shown as "updated now". `X-Cache` is `HIT`, `MISS` or `STALE`.
 - Upstream refusals with no cached copy are passed through unchanged (status + `{"error":true,"reason":…}`), so the app can still tell a daily/hourly limit from a busy minute.
+- The Cache API is per data centre and may evict rarely asked keys, so `/v1/forecast` also keeps each place's last good answer in R2 (`worker/src/backup.ts`, bucket `shamayim-backup`, at most one write per place an hour) and serves it, marked `STALE`, when the Cache API has nothing usable. Added after Open-Meteo answered mostly 503 "The service is overloaded" on 2026-11-30 and 12-01.
 - Concurrent misses for the same key within one Worker isolate share one upstream request.
 - CORS: browser origins must be in the `ALLOWED_ORIGINS` variable (`worker/wrangler.toml`); others get 403. The app's own domains stay listed even though its calls are now same-origin, because a browser sends `Origin` on a same-origin POST (the style vote, which needs it).
 - Served on the app's own domains and at `https://shamayim-api.nehoraihadad.com` (custom domains, so the Cache API works; on `*.workers.dev` it would not, and only a per-isolate memory cache would remain). Installed copies of the app from before 2026-11-29 still call `shamayim-api`.

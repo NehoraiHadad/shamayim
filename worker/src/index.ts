@@ -12,6 +12,7 @@ import { cacheKey, proxy, type ProxyDeps } from './proxy'
 import { routeFor } from './routes'
 import { SKY_AHEAD_PATH, skyAhead } from './skyAhead'
 import { SKY_NOW_PATH, skyNow } from './skyNow'
+import { r2Backup } from './backup'
 import { castVote, TOTALS_PATH, VOTE_PATH, voteTotals } from './styleVote'
 import { canonicalQuery } from './validate'
 import { overVoteLimit, overVotesOfAll, type VoteLimits } from './voteLimit'
@@ -24,6 +25,8 @@ export interface Env extends VoteLimits {
   IMS_TOKEN?: string
   /** Where the hourly live-correction run is kept (`wrangler.toml` [[kv_namespaces]]). */
   LIVE?: KVNamespace
+  /** The durable copy of each place's last good forecast (`wrangler.toml` [[r2_buckets]], backup.ts). */
+  BACKUP?: R2Bucket
 }
 
 /** The latest live run, kept per isolate for a few minutes so `/v1/live` does not read KV on every request. */
@@ -110,8 +113,9 @@ async function sky(url: URL, ctx: ExecutionContext, cache: Cache): Promise<Respo
 }
 
 /** The shared cache, upstream and clock every Open-Meteo route is proxied with. */
-function proxyDeps(ctx: ExecutionContext, cache: Cache): ProxyDeps {
+function proxyDeps(ctx: ExecutionContext, cache: Cache, env?: Env): ProxyDeps {
   return {
+    ...(env?.BACKUP ? { backup: r2Backup(env.BACKUP) } : {}),
     cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
     fetch: (input, init) => fetch(input, init),
     now: Date.now,
@@ -158,7 +162,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   const checked = canonicalQuery(route, url.searchParams)
   if (!checked.ok) return withHeaders(plain(400, checked.reason), cors)
 
-  const response = await proxy(route, checked.query, cacheKey(url.origin, url.pathname, checked.query), proxyDeps(ctx, cache))
+  const response = await proxy(route, checked.query, cacheKey(url.origin, url.pathname, checked.query), proxyDeps(ctx, cache, env))
   return withHeaders(response, cors)
 }
 
