@@ -91,7 +91,7 @@ describe('an old forecast that did update (the Worker can serve a copy up to 48 
 describe('a forecast from the backup source', () => {
   it('says so calmly while fresh, without the warning tint', () => {
     expect(freshnessText(ago(2), null, NOW, true)).toEqual({
-      text: `${FALLBACK_NOTE} · MET Norway`,
+      text: FALLBACK_NOTE,
       spoken: 'השירות הרגיל לא זמין כרגע, והתחזית ממקור חלופי, MET Norway. עודכן לפני שתי דקות',
     })
   })

@@ -107,7 +107,7 @@ export function HourlyStrip({ slots, label, tone = 'sky', selected = null, onSel
                     <span aria-hidden="true" className={`${styles.iconWrap} ${repeat ? styles.repeat : ''}`}>
                       <WeatherIcon kind={h.kind} isDay={h.isDay} size={24} className={styles.icon} />
                     </span>
-                    {hasProb && <span className={styles.prob} aria-hidden="true">{h.prob !== null ? formatProb(h.prob) : ''}</span>}
+                    {hasProb && <span className={styles.prob} aria-hidden="true">{h.prob !== null ? formatProb(h.prob) : h.probUnknown ? '?' : ''}</span>}
                     <span className={styles.temp} aria-hidden="true" style={{ top: `calc(var(--band-top) + var(--band-h) * ${pts[i].y / BAND_H})` }}>
                       <bdi>{formatTemp(h.temp)}</bdi>
                     </span>

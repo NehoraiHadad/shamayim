@@ -52,7 +52,8 @@ export function freshnessText(fetchedAt: number, problem: UpdateProblem, now = D
   // The backup source is calm news, not a fault: named even while fresh, and only tinted when it is also old.
   return {
     ...age,
-    text: `${FALLBACK_NOTE} · ${age.text || 'MET Norway'}`,
+    // "MET Norway" stays in the spoken line and the footer: on a phone the pill would squeeze the place's name.
+    text: age.text ? `${FALLBACK_NOTE} · ${age.text}` : FALLBACK_NOTE,
     spoken: `${FALLBACK_SPOKEN} ${age.spoken}`,
   }
 }

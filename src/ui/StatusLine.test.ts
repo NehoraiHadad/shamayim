@@ -145,7 +145,8 @@ describe('StatusLine rendering', () => {
     const html = renderToStaticMarkup(createElement(StatusLine, {
       status: 'ready', freshness: 'fresh', fetchedAt: Date.now() - 60_000, failure: null, fallback: true, onRefresh: vi.fn(),
     }))
-    expect(html).toContain('מקור חלופי · MET Norway')
+    expect(html).toContain('>מקור חלופי<')
+    expect(html).toContain('ממקור חלופי, MET Norway')
     expect(html).not.toMatch(/class="[^"]*warn/)
   })
 })

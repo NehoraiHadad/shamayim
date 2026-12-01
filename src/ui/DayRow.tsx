@@ -48,6 +48,8 @@ export function DayRow({ day, sky, precipitation, name, index, scaleMin, scaleMa
   const kind = sky.kind
   const prob = day.precipProbMax ?? 0
   const showProb = prob >= T.showRainProb
+  // No chance in the data (the backup source far from any IMS city) on a day the model rains: the kind, without a number.
+  const unknownProb = day.precipProbMax == null && day.precipSum >= T.rain.quoteMm
   const tag = day.lowConfidence ? 'הערכה' : day.confidence === 'low' ? 'עשוי להשתנות' : ''
   const summary = [
     name,
@@ -55,7 +57,7 @@ export function DayRow({ day, sky, precipitation, name, index, scaleMin, scaleMa
     sky.hazy ? 'אובך' : '',
     `מקסימום ${tempText(day.tempMax)}`,
     `מינימום ${tempText(day.tempMin)}`,
-    showProb ? precipitationChance(precipitation, prob) : '',
+    showProb ? precipitationChance(precipitation, prob) : unknownProb ? `${precipitation}, אין נתון על הסיכוי` : '',
     tag,
   ].filter(Boolean).join(', ')
   const detailId = `day-${day.date}`
@@ -79,6 +81,7 @@ export function DayRow({ day, sky, precipitation, name, index, scaleMin, scaleMa
           <span className={styles.date}>
             <bdi>{shortDate(day.date)}</bdi>
             {showProb && <span className={styles.prob}> · {precipitation} <bdi>{formatProb(prob)}</bdi></span>}
+            {unknownProb && <span className={styles.prob}> · {precipitation}</span>}
             {tag && <> · {tag}</>}
           </span>
         </span>
