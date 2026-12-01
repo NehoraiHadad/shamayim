@@ -1,5 +1,6 @@
 /**
- * Hourly rain chance and gusts from the IMS site's own city forecast (`https://ims.gov.il/he/city_portal/<lid>`), for
+ * Hourly rain chance and gusts from the IMS site's own city forecast (`https://ims.gov.il/he/full_forecast_data/<lid>`:
+ * the days of `city_portal/<lid>` without the page around them, ~1.2 s and 70 KB against ~2 s and 180 KB), for
  * the MET Norway fallback, which has neither over Israel (docs/plans/forecast-fallback.md step 1).
  *
  * Undocumented JSON: `data.forecast_data[YYYY-MM-DD].hourly["HH:00"]` with `forecast_time` (Israel local time),
@@ -49,10 +50,16 @@ const toNumber = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null
 }
 
-/** [UTC ms of the hour, rain chance, gust km/h] from a city_portal answer; throws when it has no hourly forecast. */
+type Days = Record<string, { hourly?: Record<string, Record<string, unknown>> }>
+
+/**
+ * [UTC ms of the hour, rain chance, gust km/h] from the IMS city forecast; throws when it has no hourly forecast.
+ * Reads `full_forecast_data/<lid>` (`data` = the days, what the Worker fetches) and `city_portal/<lid>`
+ * (`data.forecast_data` = the same days, with the site's page data around them).
+ */
 export function parseCityPortal(json: unknown): [number, number | null, number | null][] {
-  const days = (json as { data?: { forecast_data?: Record<string, { hourly?: Record<string, Record<string, unknown>> }> } })
-    ?.data?.forecast_data
+  const data = (json as { data?: Days & { forecast_data?: Days } })?.data
+  const days = data?.forecast_data ?? data
   if (!days || typeof days !== 'object') throw new Error('IMS: no forecast_data')
   const out: [number, number | null, number | null][] = []
   for (const day of Object.values(days)) {
@@ -83,7 +90,7 @@ export async function imsHours(city: ImsHours['city'], deps: ImsDeps): Promise<I
     let rows: [number, number | null, number | null][] | null = null
     if (hit && deps.now() - Number(hit.headers.get('X-Fetched-At')) < CACHE_MS) rows = await hit.json()
     if (!rows) {
-      const res = await deps.fetch(`https://ims.gov.il/he/city_portal/${city.id}`, {
+      const res = await deps.fetch(`https://ims.gov.il/he/full_forecast_data/${city.id}`, {
         headers: { Accept: 'application/json', 'User-Agent': IMS_UA },
         signal: AbortSignal.timeout(deps.timeoutMs),
       })

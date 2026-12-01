@@ -43,7 +43,7 @@ describe('MET Norway fallback', () => {
     const [url, init] = t.metCalls()[0]
     expect(url).toBe('https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=32.3465&lon=35.5325')
     expect((init as RequestInit).headers).toMatchObject({ 'User-Agent': 'shamayim-weather/1.0 github.com/NehoraiHadad/shamayim' })
-    expect(String(t.imsCalls()[0][0])).toBe('https://ims.gov.il/he/city_portal/75')
+    expect(String(t.imsCalls()[0][0])).toBe('https://ims.gov.il/he/full_forecast_data/75')
     expect(res.status).toBe(200)
     expect(res.headers.get('X-Source')).toBe('met-norway')
     expect(res.headers.get('X-Cache')).toBe('FALLBACK')

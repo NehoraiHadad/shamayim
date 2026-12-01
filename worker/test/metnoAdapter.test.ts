@@ -148,6 +148,13 @@ describe('rain chance and gusts from the nearest IMS city', () => {
     expect(nearestImsCity(29.5577, 34.9519, 19)?.km).toBeLessThan(1)
   })
 
+  it('reads full_forecast_data (what the Worker fetches) the same as city_portal', () => {
+    const portal = jsonFixture('ims-city-portal-75.json') as { data: { forecast_data: unknown } }
+    const full = { data: portal.data.forecast_data }
+    expect(parseCityPortal(full)).toEqual(parseCityPortal(portal))
+    expect(parseCityPortal(full).length).toBeGreaterThan(100)
+  })
+
   it('fills the hourly and daily chance and gusts from the city\'s hours', () => {
     const { hourly, daily, body } = columns('shadmot-mehola')
     const rows = parseCityPortal(jsonFixture('ims-city-portal-75.json'))
