@@ -6,9 +6,13 @@
  *   node scripts/feedback.mjs --days 7 --kind bug               # only bugs of the last week
  *   node scripts/feedback.mjs --json > feedback.json            # everything, one JSON array, for analysis
  *
- * The token needs "Workers KV Storage: Read". The account is the token's only account, or CLOUDFLARE_ACCOUNT_ID.
+ * Credentials: CLOUDFLARE_API_TOKEN if set (it needs "Workers KV Storage: Read"), else the login of the Worker's own
+ * wrangler (`cd worker && npx wrangler login`, read with `wrangler auth token`). The account is the first one the
+ * credentials see, or CLOUDFLARE_ACCOUNT_ID.
  */
+import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const API = 'https://api.cloudflare.com/client/v4'
 const args = process.argv.slice(2)
@@ -22,7 +26,23 @@ const kind = option('kind', null)
 
 const toml = readFileSync(new URL('../worker/wrangler.toml', import.meta.url), 'utf8')
 const namespace = toml.match(/binding = "LIVE"\s*\nid = "([0-9a-f]+)"/)?.[1]
-const headers = process.env.CLOUDFLARE_API_TOKEN ? { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } : {}
+
+/** The request headers: the API token from the environment, else whatever `wrangler login` left (OAuth, or a global key). */
+function credentials() {
+  if (process.env.CLOUDFLARE_API_TOKEN) return { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` }
+  let out
+  try {
+    out = execSync('npx wrangler auth token --json', { cwd: fileURLToPath(new URL('../worker/', import.meta.url)), encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'] })
+  } catch (error) {
+    throw new Error(`No Cloudflare credentials: set CLOUDFLARE_API_TOKEN, or run \`cd worker && npx wrangler login\` first.\n${error.stderr ?? error.message}`)
+  }
+  const auth = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1))
+  if (auth.token) return { Authorization: `Bearer ${auth.token}` }
+  if (auth.key && auth.email) return { 'X-Auth-Key': auth.key, 'X-Auth-Email': auth.email }
+  throw new Error(`wrangler auth token gave no token (type ${auth.type ?? 'unknown'})`)
+}
+const headers = credentials()
 
 async function api(path) {
   const res = await fetch(`${API}${path}`, { headers })
