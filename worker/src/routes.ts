@@ -34,6 +34,11 @@ export interface Route {
    * Only where the app cannot work without the answer.
    */
   backupMs?: number
+  /**
+   * When upstream fails and no copy is left, answer from another source in the same shape (metno.ts: MET Norway, for
+   * the forecast) before passing the refusal through.
+   */
+  lastResort?: 'metno'
 }
 
 const FORECAST_MODELS = ['icon_seamless', 'ecmwf_ifs025']
@@ -107,6 +112,8 @@ export const ROUTES: Record<string, Route> = {
     staleMs: 12 * HOUR,
     // Open-Meteo answered mostly 503 for over a day (2026-11-30 to 12-01); the app says how old the data is.
     backupMs: 48 * HOUR,
+    // Then MET Norway in Open-Meteo's shape (docs/plans/forecast-fallback.md step 1).
+    lastResort: 'metno',
   },
   /** Narrow living-land route: past 60d daily precip + current soil moisture only (never hourly). */
   '/v1/land-weather': {

@@ -1,5 +1,6 @@
 /** Headers the app reads from a response; browsers hide all others from cross-origin scripts. */
-const EXPOSED = 'X-Fetched-At, X-Cache'
+// X-Source: the forecast's fallback source (metno.ts), for the app's status line.
+const EXPOSED = 'X-Fetched-At, X-Cache, X-Source'
 
 /** `ALLOWED_ORIGINS` is a comma-separated list, e.g. "https://app.example,http://localhost:5173". */
 export function parseOrigins(value: string | undefined): Set<string> {

@@ -10,10 +10,20 @@ export interface ProxyDeps {
   timeoutMs: number
   /** The durable copy behind the Cache API (routes with `backupMs`); absent in tests that do not use it. */
   backup?: Backup
+  /** The answer of the route's `lastResort` (metno.ts) for a canonical query, or null; must never throw. */
+  lastResort?: (query: string) => Promise<Response | null>
+  /**
+   * Local development only (`FORCE_FALLBACK` in `.dev.vars`, see index.ts): skip Open-Meteo, the Cache API and the
+   * backup, and answer from the route's last resort straight away.
+   */
+  forceFallback?: boolean
 }
 
-/** HIT: shared copy younger than the route's fresh time. MISS: just fetched. STALE: older copy served on error. */
-export type CacheStatus = 'HIT' | 'MISS' | 'STALE'
+/**
+ * HIT: shared copy younger than the route's fresh time. MISS: just fetched. STALE: older copy served on error.
+ * FALLBACK (set by metno.ts): another source's answer, when upstream failed and no copy was left.
+ */
+export type CacheStatus = 'HIT' | 'MISS' | 'STALE' | 'FALLBACK'
 
 /** One upstream request per key at a time within this isolate; concurrent misses wait for the same answer. */
 const inflight = new Map<string, Promise<Stored>>()
@@ -92,32 +102,65 @@ async function fromBackup(route: Route, query: string, deps: ProxyDeps): Promise
   }
 }
 
+/** Which layer answered a failed request (docs/plans/forecast-fallback.md step 3): one log line each, read in the dashboard. */
+type FallbackLayer = 'stale' | 'backup' | 'metno' | 'none'
+
+function logFallback(layer: FallbackLayer, route: Route): void {
+  console.log(`[fallback] ${layer} /v1/${route.name}`)
+}
+
+/** The route's last resort, if it has one; null when it has none or it failed. */
+async function lastResort(route: Route, query: string, deps: ProxyDeps): Promise<Response | null> {
+  if (!route.lastResort || !deps.lastResort) return null
+  try {
+    return await deps.lastResort(query)
+  } catch (err) {
+    console.warn('[fallback] last resort threw', err)
+    return null
+  }
+}
+
 /**
- * Shared cache → upstream (coalesced) → stale copy on failure (the Cache API's, then the durable backup's) → upstream
- * refusal passed through unchanged.
+ * Shared cache → upstream (coalesced) → on failure: the Cache API's stale copy, then the durable backup, then the
+ * route's last resort (MET Norway for the forecast) → upstream refusal passed through unchanged.
  */
 export async function proxy(route: Route, query: string, key: string, deps: ProxyDeps): Promise<Response> {
+  if (deps.forceFallback && route.lastResort) {
+    const forced = await lastResort(route, query, deps)
+    logFallback(forced ? 'metno' : 'none', route)
+    return forced ?? errorJson(503, 'FORCE_FALLBACK is set and the fallback failed')
+  }
   const age = (s: Stored) => deps.now() - s.fetchedAt
   const cached = await readStored(deps.cache, key, (s) => age(s) < route.freshMs)
   const usable = cached && age(cached) <= route.staleMs ? cached : null
-  /** What a failure can still be answered with: the Cache API's copy, else the durable one (read only on failure). */
-  const fallback = async () => usable ?? await fromBackup(route, query, deps)
   if (cached && age(cached) < route.freshMs) {
     return respond(cached, 'HIT', Math.floor((route.freshMs - age(cached)) / 1000))
+  }
+  /** What a failure is answered with: each layer in turn, read only on failure; `refusal` when none has anything. */
+  const onFailure = async (reason: string, refusal: () => Response): Promise<Response> => {
+    if (usable) {
+      logFallback('stale', route)
+      return respond(usable, 'STALE', 0, reason)
+    }
+    const backup = await fromBackup(route, query, deps)
+    if (backup) {
+      logFallback('backup', route)
+      return respond(backup, 'STALE', 0, reason)
+    }
+    const other = await lastResort(route, query, deps)
+    logFallback(other ? 'metno' : 'none', route)
+    return other ?? refusal()
   }
 
   let result: { stored: Stored; leader: boolean }
   try {
     result = await coalesced(key, () => fetchUpstream(route, query, deps))
   } catch (err) {
-    if (err instanceof InvalidUpstream) {
-      const old = await fallback()
-      return old ? respond(old, 'STALE', 0, 'upstream data invalid') : errorJson(502, 'Upstream data invalid')
-    }
+    if (err instanceof InvalidUpstream) return onFailure('upstream data invalid', () => errorJson(502, 'Upstream data invalid'))
     const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')
-    const old = await fallback()
-    if (old) return respond(old, 'STALE', 0, timedOut ? 'upstream timeout' : 'upstream unreachable')
-    return timedOut ? errorJson(504, 'Upstream timeout') : errorJson(502, 'Upstream unreachable')
+    return timedOut
+      ? onFailure('upstream timeout', () => errorJson(504, 'Upstream timeout'))
+      : onFailure('upstream unreachable', () => errorJson(502, 'Upstream unreachable'))
   }
 
   const { stored, leader } = result
@@ -132,8 +175,7 @@ export async function proxy(route: Route, query: string, key: string, deps: Prox
     }
     return respond(stored, 'MISS', Math.floor(route.freshMs / 1000))
   }
-  const old = isUpstreamFailure(stored.status) ? await fallback() : null
-  if (old) return respond(old, 'STALE', 0, `upstream ${stored.status}`)
   // No copy to fall back on: the app needs Open-Meteo's own status and `reason` to explain the failure.
-  return respond(stored, 'MISS', 0)
+  if (!isUpstreamFailure(stored.status)) return respond(stored, 'MISS', 0)
+  return onFailure(`upstream ${stored.status}`, () => respond(stored, 'MISS', 0))
 }
