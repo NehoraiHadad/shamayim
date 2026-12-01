@@ -11,7 +11,8 @@ function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return files(path)
-    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : []
+    // credits.ts is the registry itself: its links are credits, not fetches.
+    return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) && name !== 'credits.ts' ? [path] : []
   })
 }
 
@@ -32,7 +33,7 @@ function fetchedHosts(): Map<string, string> {
 
 /** Hosts that are not data sources: the app's own, an internal cache key, and licence pages only linked to. */
 const NOT_SOURCES = new Set(['shamayim.nehoraihadad.com', 'synthetic.invalid', 'budget.shamayim',
-  'creativecommons.org', 'opendatacommons.org', 'www.openstreetmap.org'])
+  'creativecommons.org', 'opendatacommons.org'])
 
 describe('every data source has a credit decision', () => {
   it('lists each host the code fetches from in SOURCE_HOSTS (add a credit in credits.ts for a new source)', () => {

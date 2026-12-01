@@ -7,6 +7,11 @@ Checked on 1 Dec 2026 against each provider's own terms page.
 - The rain map's footer is in `src/ui/overhead/OverheadPage.tsx`.
 - Wording that a provider prescribes stays in its own language. The app's own explanations are in Hebrew.
 
+**Footer layout:**
+- The IMS credit and both of its disclaimers are always visible, as its terms ask: "prominent and visible".
+- Below it is a row of source names as linked chips. These are names, not logos: most of these bodies restrict the use of their logos, and a logo can read as endorsement, which the IMS terms forbid.
+- The full wording above is under "פרטים ורישיונות" (`<details>`). OSM's guidelines allow a credit that folds away as long as it is easy to find.
+
 **Rule for a new source:** add its host to `SOURCE_HOSTS` in `src/ui/credits.ts`. If its terms ask for a credit, add the credit there too. `src/ui/credits.test.ts` fails when the code fetches from a host missing from `SOURCE_HOSTS`.
 
 ## Sources

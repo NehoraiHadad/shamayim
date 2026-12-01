@@ -80,3 +80,21 @@ describe('the footer with the backup source', () => {
     expect(render()).toContain('התחזית משלבת שני מודלים אירופיים')
   })
 })
+
+describe('the footer\'s layout', () => {
+  it('shows the source names as linked chips, deduplicated, and folds the full wording into "פרטים ורישיונות"', () => {
+    const html = markup({ ims: ['observations'], air: true, normals: true, sentinelYear: '2026', landmarks: true, footprints: true })
+    expect(html).toContain('<a href="https://open-meteo.com/" target="_blank" rel="noreferrer"><bdi>Open-Meteo.com</bdi></a>')
+    expect(html.match(/<bdi>Copernicus<\/bdi>/g)).toHaveLength(1)
+    expect(html.match(/<bdi>OpenStreetMap<\/bdi>/g)).toHaveLength(1)
+    expect(html).toMatch(/<details[^>]*><summary>פרטים ורישיונות<\/summary>/)
+    expect(html.indexOf('Generated using Copernicus')).toBeGreaterThan(html.indexOf('<details'))
+  })
+
+  it('keeps the IMS credit and its disclaimers visible, outside the folded details', () => {
+    const html = markup({ ims: ['observations'] })
+    const visible = html.slice(0, html.indexOf('<details'))
+    expect(visible).toContain('שאינו נושא באחריות למידע ולשימוש בו ואינו צד לפרסומו')
+    expect(markup().slice(0, markup().indexOf('<details'))).not.toContain('שאינו נושא באחריות')
+  })
+})

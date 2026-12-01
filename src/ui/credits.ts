@@ -146,6 +146,41 @@ export function creditsFor(use: CreditUse): Credit[] {
   return out
 }
 
+export interface Chip { text: string; href: string }
+
+/**
+ * The footer's always-visible row: one short name per source in use, linked (Open-Meteo and RainViewer ask for a
+ * visible link where their data is shown). Names, not logos: most of these bodies restrict the use of their logos, and
+ * a logo can read as endorsement, which the IMS terms forbid. The full wording is under "פרטים ורישיונות".
+ */
+export function chipsFor(use: CreditUse): Chip[] {
+  const chips: Chip[] = []
+  const add = (text: string, href: string) => { if (!chips.some((c) => c.text === text)) chips.push({ text, href }) }
+  if (use.ims.length) add('השירות המטאורולוגי', 'https://ims.gov.il/')
+  if (use.forecast === 'open-meteo') {
+    add('Open-Meteo.com', 'https://open-meteo.com/')
+    add('DWD', 'https://www.dwd.de/')
+    add('ECMWF', 'https://www.ecmwf.int/')
+  }
+  if (use.forecast === 'met-norway') {
+    add('MET Norway', 'https://api.met.no/')
+    add('ECMWF', 'https://www.ecmwf.int/')
+  }
+  if (use.air || use.normals || use.sentinelYear) add('Copernicus', 'https://www.copernicus.eu/')
+  if (use.observedCloud) add('EUMETSAT', 'https://www.eumetsat.int/')
+  if (use.worldCover) add('ESA WorldCover', 'https://esa-worldcover.org/')
+  if (use.gibs) add('NASA GIBS', 'https://www.earthdata.nasa.gov/eosdis/science-system-description/eosdis-components/gibs')
+  if (use.terrain) add('USGS', 'https://registry.opendata.aws/terrain-tiles/')
+  if (use.place === 'geonames') add('GeoNames', 'https://www.geonames.org/')
+  if (use.place === 'osm' || use.landmarks || use.footprints) add('OpenStreetMap', OSM)
+  if (use.footprints) add('Overture Maps', 'https://docs.overturemaps.org/attribution/')
+  if (use.comet) {
+    add('COBS', 'https://cobs.si/')
+    add('NASA/JPL', 'https://ssd.jpl.nasa.gov/')
+  }
+  return chips
+}
+
 /**
  * Every host the app or the Worker fetches data from, and the credit id that covers it (or why none is needed).
  * `credits.test.ts` fails when the code fetches from a host missing here, so a new source cannot ship uncredited.
