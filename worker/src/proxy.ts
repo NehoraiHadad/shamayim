@@ -25,17 +25,25 @@ export function cacheKey(origin: string, path: string, query: string): string {
   return `${origin}${path}?${query}`
 }
 
+/** Open-Meteo's refusal, `{"error":true,"reason":…}` in either key order; a forecast starts with `{"latitude"`. */
+export function isErrorBody(body: string): boolean {
+  return /"error"\s*:\s*true/.test(body.slice(0, 200))
+}
+
 async function fetchUpstream(route: Route, query: string, deps: ProxyDeps): Promise<Stored> {
   const res = await deps.fetch(`${route.upstream}?${route.upstreamQuery?.(query) ?? query}`, {
     headers: { Accept: 'application/json', 'User-Agent': 'shamayim-weather-worker' },
     signal: AbortSignal.timeout(deps.timeoutMs),
   })
   let body = await res.text()
-  if (res.status === 200 && route.transform) {
+  // Open-Meteo has been seen to answer an overload with 200 and its error body (research 2026-12-01): read that as
+  // the 503 it is, so it is neither cached nor written over the durable backup.
+  const status = res.status === 200 && isErrorBody(body) ? 503 : res.status
+  if (status === 200 && route.transform) {
     try { body = route.transform(body) } catch { throw new InvalidUpstream() }
   }
   return {
-    status: res.status,
+    status,
     body,
     contentType: res.headers.get('Content-Type') ?? 'application/json',
     fetchedAt: deps.now(),

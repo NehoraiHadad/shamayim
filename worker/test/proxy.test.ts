@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { backupName, clearBackupMemory, type Backup } from '../src/backup'
-import { cacheKey, proxy, type ProxyDeps } from '../src/proxy'
+import { cacheKey, isErrorBody, proxy, type ProxyDeps } from '../src/proxy'
 import { ROUTES } from '../src/routes'
 import { clearMemory, type SharedCache, type Stored } from '../src/store'
 
@@ -232,5 +232,23 @@ describe('durable backup', () => {
     const name = await backupName('forecast', query)
     expect(name).toMatch(/^forecast\/[0-9a-f]{64}$/)
     expect(await backupName('forecast', query + '&x=1')).not.toBe(name)
+  })
+})
+
+describe('an overload answered with 200', () => {
+  it('is read as a 503: not cached, the stale copy served instead', async () => {
+    const t = setup(ok)
+    await t.call(); await t.settle()
+    t.fetchMock.mockImplementation(() => Promise.resolve(new Response('{"reason":"The service is overloaded","error":true}', { status: 200 })))
+    t.advance(20 * MIN)
+    const res = await t.call()
+    expect(res.headers.get('X-Cache')).toBe('STALE')
+    expect(res.headers.get('X-Stale-Reason')).toBe('upstream 503')
+    expect(await res.text()).toBe('{"t":1}')
+  })
+
+  it('a forecast body is not mistaken for one', () => {
+    expect(isErrorBody('{"latitude":32.1,"longitude":34.8,"hourly":{}}')).toBe(false)
+    expect(isErrorBody('{"error": true, "reason":"x"}')).toBe(true)
   })
 })
