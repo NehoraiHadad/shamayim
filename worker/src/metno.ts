@@ -100,11 +100,15 @@ export async function metnoForecast(query: string, deps: MetDeps): Promise<Respo
   try {
     const q = readQuery(query)
     if (!q) return null
+    // The IMS page (~2 s uncached) is asked for at once, alongside MET, for the nearest city by distance; the height
+    // test needs MET's altitude, so a farther city that passes it where the nearest does not is asked for after.
+    const guess = nearestImsCity(q.lat, q.lon, 'any')
+    const guessed = guess ? imsHours(guess, deps) : null
     const met: unknown = JSON.parse(await metAnswer(q.lat, q.lon, deps))
     const point = metPoint(met)
     // The place's height is MET's own (its model terrain at the point).
     const city = nearestImsCity(q.lat, q.lon, point.altitude)
-    const ims = city ? await imsHours(city, deps) : null
+    const ims = !city ? null : guessed && guess?.id === city.id ? await guessed : await imsHours(city, deps)
     const { body, updatedAt } = adaptMet(met, { now: deps.now(), timeZone: q.timeZone, forecastDays: q.days, ims })
     return new Response(JSON.stringify(body), {
       status: 200,

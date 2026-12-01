@@ -43,7 +43,7 @@ export function isErrorBody(body: string): boolean {
 async function fetchUpstream(route: Route, query: string, deps: ProxyDeps): Promise<Stored> {
   const res = await deps.fetch(`${route.upstream}?${route.upstreamQuery?.(query) ?? query}`, {
     headers: { Accept: 'application/json', 'User-Agent': 'shamayim-weather-worker' },
-    signal: AbortSignal.timeout(deps.timeoutMs),
+    signal: AbortSignal.timeout(route.timeoutMs ?? deps.timeoutMs),
   })
   let body = await res.text()
   // Open-Meteo has been seen to answer an overload with 200 and its error body (research 2026-12-01): read that as

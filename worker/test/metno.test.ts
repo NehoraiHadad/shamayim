@@ -102,6 +102,19 @@ describe('MET Norway fallback', () => {
     expect((await t.call())?.status).toBe(200)
   })
 
+  it('asks the IMS city alongside MET, not after it', async () => {
+    let releaseMet!: () => void
+    const metHeld = new Promise<void>((r) => { releaseMet = r })
+    const t = setup({ met: async () => { await metHeld; return new Response(MET_BODY, { headers: { Expires: EXPIRES } }) } })
+    const answer = t.call()
+    await vi.waitFor(() => expect(t.imsCalls()).toHaveLength(1))
+    expect(t.metCalls()).toHaveLength(1)
+    releaseMet()
+    const body = await (await answer)!.json() as { sourceIms?: { id: string } }
+    expect(body.sourceIms?.id).toBe('75')
+    expect(t.imsCalls()).toHaveLength(1)
+  })
+
   it('a place outside Israel asks no IMS city', async () => {
     const t = setup()
     await t.call('latitude=59.91&longitude=10.75&timezone=Europe%2FOslo&forecast_days=3')

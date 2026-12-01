@@ -103,7 +103,7 @@ async function ims(url: URL, env: Env): Promise<Response> {
 
 const UPSTREAM_TIMEOUT_MS = 10_000
 /** MET Norway and the IMS city page, after Open-Meteo has already failed: short, the app waits 8 s in all. */
-const FALLBACK_TIMEOUT_MS = 5_000
+const FALLBACK_TIMEOUT_MS = 3_000
 /** EUMETView answers in about a second; a slot that takes longer is left for the next request. */
 const SATELLITE_TIMEOUT_MS = 6_000
 

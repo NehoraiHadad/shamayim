@@ -31,12 +31,13 @@ function km(lat1: number, lon1: number, lat2: number, lon2: number): number {
 }
 
 /** The nearest IMS city within IMS_MAX_KM and IMS_MAX_HEIGHT_M of the place, or null (also outside Israel). */
-export function nearestImsCity(lat: number, lon: number, height: number | null): ImsHours['city'] | null {
+/** The nearest IMS city within IMS_MAX_KM and IMS_MAX_HEIGHT_M of the place; `'any'` skips the height test. */
+export function nearestImsCity(lat: number, lon: number, height: number | null | 'any'): ImsHours['city'] | null {
   if (height === null || !inIsraelBox(lat, lon)) return null
   let best: ImsHours['city'] | null = null
   for (const [lid, name, cLat, cLon, cHeight] of IMS_CITIES) {
     const d = km(lat, lon, cLat, cLon)
-    if (d > IMS_MAX_KM || Math.abs(cHeight - height) > IMS_MAX_HEIGHT_M || (best && d >= best.km)) continue
+    if (d > IMS_MAX_KM || (height !== 'any' && Math.abs(cHeight - height) > IMS_MAX_HEIGHT_M) || (best && d >= best.km)) continue
     best = { id: String(lid), name, km: Math.round(d * 10) / 10 }
   }
   return best
