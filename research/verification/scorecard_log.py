@@ -123,7 +123,8 @@ def model_rows(entry, matched):
 
 
 def ims_rows(entry, matched):
-    """IMS city forecasts (local times) and INCA (UTC) at matched points."""
+    """IMS city forecasts (local times) and INCA (UTC) at matched points. The city rows also carry the file's rain
+    amount (rain6, mm; the step's 6 hours) and IMS weather code."""
     at = pd.Timestamp(entry["at"]).tz_convert("UTC")
     local_at = at.tz_convert(TZ)
     rows = []
@@ -140,13 +141,14 @@ def ims_rows(entry, matched):
                     else:
                         t = pd.Timestamp(s[0]).tz_localize(TZ).tz_convert("UTC")
                         wind = s[3]  # km/h in the city file
+                    extra = {"rain6": s[4], "code": s[5]} if src == "IMS city forecast" and len(s) > 5 else {}
                 except (ValueError, TypeError):
                     continue
                 day = (t.tz_convert(TZ).date() - local_at.date()).days
                 if t <= at or day not in LEADS:
                     continue
                 rows.append({"source": src, "issued": at, "time": t, "station_id": sid, "region": reg, "day": day,
-                             "temperature": s[1], "humidity": s[2], "wind": wind})
+                             "temperature": s[1], "humidity": s[2], "wind": wind, **extra})
     return rows
 
 
@@ -371,33 +373,13 @@ def markdown(month, res):
     return "\n".join(L) + "\n"
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--log", type=Path, default=LOG)
-    ap.add_argument("--obs", type=Path, default=OBS)
-    ap.add_argument("--out", type=Path, default=OUT)
-    ap.add_argument("--month", help="YYYY-MM (default: every month in the log)")
-    ap.add_argument("--km", type=float, default=3.0, help="largest distance from a logged point to its station")
-    ap.add_argument("--list-stations", action="store_true", help="print the matched station ids and stop")
-    ap.add_argument("--alarm", type=float, default=0.15, help="flag an error this much above the held-out reference")
-    args = ap.parse_args()
-    files = sorted(args.log.glob("log_*.json.gz"))
-    if args.month:
-        files = [f for f in files if f.name[4:11] == args.month]
-    if not files:
-        raise SystemExit(f"no log entries in {args.log}")
-    st = stations()
-    if args.list_stations:
-        ids = set()
-        for e in read_log(files):
-            pts = {p["id"]: (p["lat"], p["lon"]) for part in ("cities", "inca") for p in (e.get(part) or {}).get("points", [])}
-            ids |= {sid for sid, _ in match(pts, st, args.km).values()}
-        print(" ".join(str(i) for i in sorted(ids)))
-        return
+def load(files, st, obs_path, max_km=3.0):
+    """The log's forecast hours at stations within max_km of a logged point, joined to the IMS hours, with the app's
+    numbers (app_*) and the app with the IMS blend (ims_*); and the IMS forecasts' rows at the same stations."""
     model, ims, near = [], [], {}
     for e in read_log(files):
         pts = {p["id"]: (p["lat"], p["lon"]) for part in ("cities", "inca") for p in (e.get(part) or {}).get("points", [])}
-        m = match(pts, st, args.km)
+        m = match(pts, st, max_km)
         model += model_rows(e, m)
         ims += ims_rows(e, m)
         ims_heights(e)
@@ -405,9 +387,8 @@ def main():
         near.update({(issued, pid): v for pid, v in ims_points(e, {pid: pts[pid] for pid in m}).items()})
     # Two logged points (a city and an INCA station) can share a station: score each issue, hour and station once.
     df = pd.DataFrame(model).drop_duplicates(["issued", "time", "station_id"])
-    print(f"{len(files)} entries, {len(df):,} forecast hours at {df.station_id.nunique()} stations")
     cols = ["time", "station_id", "td", "rh", "ws_at_hour", "ws_gust", "rain"]
-    parts = sorted(args.obs.glob("*.parquet")) if args.obs.is_dir() else [args.obs]
+    parts = sorted(obs_path.glob("*.parquet")) if obs_path.is_dir() else [obs_path]
     obs = pd.concat([pd.read_parquet(f, columns=cols) for f in parts], ignore_index=True)
     obs["time"] = pd.to_datetime(obs.time, utc=True)
     df = df.merge(obs, on=["time", "station_id"], how="inner")
@@ -421,9 +402,41 @@ def main():
     if len(ims):
         ims = ims.drop_duplicates(["source", "issued", "time", "station_id"])
         ims["month"] = ims.time.dt.tz_convert(TZ).dt.strftime("%Y-%m")
+    return df, ims
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--log", type=Path, default=LOG)
+    ap.add_argument("--obs", type=Path, default=OBS)
+    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--month", help="YYYY-MM (default: every month in the log)")
+    ap.add_argument("--km", type=float, default=3.0, help="largest distance from a logged point to its station")
+    ap.add_argument("--list-stations", action="store_true", help="print the matched station ids and stop")
+    ap.add_argument("--alarm", type=float, default=0.15, help="flag an error this much above the held-out reference")
+    args = ap.parse_args()
+    files = sorted(args.log.glob("log_*.json.gz"))
+    if args.month:
+        # Hours valid in the month were also issued in the last days of the month before.
+        prev = (pd.Period(args.month, "M") - 1).strftime("%Y-%m")
+        files = [f for f in files if f.name[4:11] in (prev, args.month)]
+    if not files:
+        raise SystemExit(f"no log entries in {args.log}")
+    st = stations()
+    if args.list_stations:
+        ids = set()
+        for e in read_log(files):
+            pts = {p["id"]: (p["lat"], p["lon"]) for part in ("cities", "inca") for p in (e.get(part) or {}).get("points", [])}
+            ids |= {sid for sid, _ in match(pts, st, args.km).values()}
+        print(" ".join(str(i) for i in sorted(ids)))
+        return
+    df, ims = load(files, st, args.obs, args.km)
+    print(f"{len(files)} entries, {len(df):,} scored forecast hours at {df.station_id.nunique()} stations")
     ref = json.load(open(HERE / "results" / "scorecard.json"))
     args.out.mkdir(parents=True, exist_ok=True)
     for month, d in df.groupby("month"):
+        if args.month and month != args.month:
+            continue
         res = score_month(d, ims[ims.month == month] if len(ims) else ims, ref, args.alarm)
         json.dump(res, open(args.out / f"{month}.json", "w"), indent=1, ensure_ascii=False, default=str)
         (args.out / f"{month}.md").write_text(markdown(month, res))
