@@ -14,6 +14,17 @@
 
 .attribution a { color: inherit; }
 
+/* "מקורות המידע": a quiet label over the list. */
+.heading {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: inherit;
+  font-weight: 600;
+  color: var(--sheet-ink);
+}
+
+/* The IMS terms ask for a prominent, visible credit: first, and in the ink colour. */
+.prominent { color: var(--sheet-ink); }
+
 /* Each source on its own line, so a label never wraps away from its value. */
 .sources {
   margin: 0 0 var(--space-2);

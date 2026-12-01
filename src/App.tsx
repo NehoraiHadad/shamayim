@@ -200,7 +200,24 @@ export default function App() {
                 <SpecialLine text={special} />
                 <WeekList forecast={forecast} now={now} />
               </Sheet>
-              <Attribution facts={facts} withAir={Boolean(forecast.air)} withIms={Boolean(forecast.imsBlend)} fallback={forecast.fallback} withOsm={place.usesOsm} withLandmarks={landmarks.usesOsm} withFootprints={footprints} />
+              <Attribution facts={facts} withIms={Boolean(forecast.imsBlend)} fallback={forecast.fallback} use={{
+                year: new Date(arrivalMs).getFullYear(),
+                forecast: forecast.fallback ? 'met-norway' : 'open-meteo',
+                ims: [
+                  ...(forecast.imsLive ? ['observations' as const] : []),
+                  ...(forecast.imsBlend || forecast.fallback?.ims ? ['city' as const] : []),
+                  ...(forecast.imsBlend ? ['inca' as const] : []),
+                ],
+                air: Boolean(forecast.air), normals: Boolean(forecast.normals),
+                observedCloud: Boolean(observedCloud),
+                sentinelYear: land.near?.date?.slice(0, 4) ?? null,
+                worldCover: Boolean(land.cover || cover), gibs: Boolean(land.far?.source),
+                terrain: Boolean(terrain.sightAt),
+                place: place.usesOsm ? 'osm' : place.usesGeoNames ? 'geonames' : null,
+                landmarks: Boolean(landmarks.usesOsm), footprints,
+                // The comet line already names COBS and JPL (text/specialEvent.ts); their credit follows it here.
+                comet: Boolean(special?.includes('COBS')),
+              }} />
             </div>
           </div>
         )}

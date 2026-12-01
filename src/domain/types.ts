@@ -149,6 +149,8 @@ export interface Forecast {
   models: string[]
   /** The IMS city forecasts and INCA were blended into some hours (the footer then credits them). */
   imsBlend?: boolean
+  /** The IMS stations' live anomaly corrected now and the next hours (domain/correction/live). */
+  imsLive?: boolean
   /** The Worker answered from a backup source because Open-Meteo was down (docs/plans/forecast-fallback.md). */
   fallback?: ForecastFallback
   /** The models' own cloud covers on a ring round the place (`/v1/sky-ahead`, `domain/modelsMap.ts`); asked behind a flag. */

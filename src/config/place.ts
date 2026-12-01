@@ -7,6 +7,8 @@ export interface Place {
   timezone: string
   elevation?: number
   usesOsm?: boolean
+  /** Found through Open-Meteo's geocoding, whose data is GeoNames' (the footer credits it, `ui/credits.ts`). */
+  usesGeoNames?: boolean
   population?: number
   featureCode?: string
   settlementType?: string

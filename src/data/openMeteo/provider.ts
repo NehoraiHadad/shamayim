@@ -102,6 +102,7 @@ export const openMeteoIcon: WeatherProvider = {
         ? { source: 'MET Norway · ECMWF', models: ['ecmwf_ifs025'], fallback }
         : { source: 'Open-Meteo · DWD ICON + ECMWF', models: ['icon_seamless', 'ecmwf_ifs025'] }),
       ...(ims.used ? { imsBlend: true } : {}),
+      ...(live ? { imsLive: true } : {}),
       ...(skyAhead ? { skyAhead } : {}),
     }
   },
