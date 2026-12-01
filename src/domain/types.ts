@@ -149,8 +149,20 @@ export interface Forecast {
   models: string[]
   /** The IMS city forecasts and INCA were blended into some hours (the footer then credits them). */
   imsBlend?: boolean
+  /** The Worker answered from a backup source because Open-Meteo was down (docs/plans/forecast-fallback.md). */
+  fallback?: ForecastFallback
   /** The models' own cloud covers on a ring round the place (`/v1/sky-ahead`, `domain/modelsMap.ts`); asked behind a flag. */
   skyAhead?: SkyAhead
+}
+
+/** A forecast from the Worker's backup source, MET Norway (ECMWF alone), in Open-Meteo's shape. */
+export interface ForecastFallback {
+  kind: 'met-norway'
+  /** The IMS city forecast that gave the hourly rain chance and gusts (Hebrew name, distance in km), when one was near. */
+  ims?: { name: string; km: number }
+  /** The answer had no rain chance / no gusts (no IMS city near): shown as unknown, not as 0. */
+  noRainChance?: true
+  noGusts?: true
 }
 
 /** mm in the 15 minutes ending at time (local wall clock). */

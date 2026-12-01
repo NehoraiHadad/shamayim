@@ -153,6 +153,7 @@ export default function App() {
       freshness={freshness}
       fetchedAt={forecast?.fetchedAt ?? null}
       failure={error?.cause ?? null}
+      fallback={Boolean(forecast?.fallback)}
       onRefresh={refresh}
     />
   )
@@ -199,7 +200,7 @@ export default function App() {
                 <SpecialLine text={special} />
                 <WeekList forecast={forecast} now={now} />
               </Sheet>
-              <Attribution facts={facts} withAir={Boolean(forecast.air)} withIms={Boolean(forecast.imsBlend)} withOsm={place.usesOsm} withLandmarks={landmarks.usesOsm} withFootprints={footprints} />
+              <Attribution facts={facts} withAir={Boolean(forecast.air)} withIms={Boolean(forecast.imsBlend)} fallback={forecast.fallback} withOsm={place.usesOsm} withLandmarks={landmarks.usesOsm} withFootprints={footprints} />
             </div>
           </div>
         )}

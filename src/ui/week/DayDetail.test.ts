@@ -28,3 +28,21 @@ it.each([
 
   expect(markup).toContain(`<dt>${label}</dt><dd>${value}</dd>`)
 })
+
+it('claims no agreement and no gusts it does not have with the backup source’s single model', () => {
+  const normal = makeForecast([{ max: 20, min: 10 }])
+  const day = normal.days[0]
+  const render = (forecast: typeof normal) =>
+    renderToStaticMarkup(createElement(DayDetail, { day, forecast, now: `${day.date}T09:00`, nextDate: undefined }))
+  expect(render(normal)).toContain('תחזית יציבה')
+  expect(render(normal)).toContain('משבים עד')
+
+  const single = { ...normal, models: ['ecmwf_ifs025'], fallback: { kind: 'met-norway' as const, noGusts: true as const } }
+  const html = render(single)
+  expect(html).not.toContain('תחזית יציבה')
+  expect(html).not.toContain('meter')
+  expect(html).toContain('<dt>רוח</dt><dd>אין נתון על המשבים</dd>')
+  // Beyond the horizon the day is still marked as unsteady: that does not rest on two models.
+  expect(renderToStaticMarkup(createElement(DayDetail, { day: { ...day, lowConfidence: true, confidence: 'low' }, forecast: single,
+    now: `${day.date}T09:00`, nextDate: undefined }))).toContain('תחזית לא יציבה')
+})
