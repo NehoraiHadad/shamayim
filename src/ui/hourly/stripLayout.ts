@@ -70,13 +70,14 @@ export function layoutStrip(slots: TimelineSlot[]): StripLayout {
       ? [{ x: centerX(width, i) + SLOT_W / 2, label: weekdayHe(datePart(h.time)).replace(/^יום\s+/, '') }]
       : [],
   )
-  return { hours, width, pts, suns, breaks, hasProb: hours.some((h) => h.prob !== null) }
+  return { hours, width, pts, suns, breaks, hasProb: hours.some((h) => h.prob !== null || h.probUnknown) }
 }
 
 /** "15:00, מעונן, 26°, רוח 14 קמ״ש" (the time first; `at` names a minute inside the hour, for a moved time). */
 export function describeHour(h: HourSlot, at?: LocalTime): string {
   const parts = [at ? clockOf(at) : h.isNow ? 'עכשיו' : clockOf(h.time), conditionLabel(h.kind, h.isDay), tempText(h.temp)]
   if (h.prob !== null) parts.push(precipitationChance(precipitationLabel(h.kind), h.prob))
+  else if (h.probUnknown) parts.push('אין נתון על הסיכוי')
   parts.push(`רוח ${Math.round(h.wind)} קמ״ש`)
   return parts.join(', ')
 }

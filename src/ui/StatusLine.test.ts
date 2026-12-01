@@ -133,8 +133,20 @@ describe('StatusLine rendering', () => {
         onRefresh: vi.fn(),
       }),
     )
-    expect(staleHtml).toContain('נכון ל־\u206612:58\u2069')
+    // Nine hours old (a copy the Worker served while Open-Meteo was down): the age in hours, tinted.
+    expect(staleHtml).toContain('עודכן לפני \u20669\u2069 שעות')
+    expect(staleHtml).toContain('התחזית עודכנה לפני \u20669\u2069 שעות. היא נכונה לשעה \u206612:58\u2069')
+    expect(staleHtml).toMatch(/class="[^"]*warn/)
     expect(staleHtml).not.toContain('אין חיבור')
     expect(staleHtml).toContain('role="status"></span>')
+  })
+
+  it('names the backup source calmly, without the warning tint, while its data is fresh', () => {
+    const html = renderToStaticMarkup(createElement(StatusLine, {
+      status: 'ready', freshness: 'fresh', fetchedAt: Date.now() - 60_000, failure: null, fallback: true, onRefresh: vi.fn(),
+    }))
+    expect(html).toContain('>מקור חלופי<')
+    expect(html).toContain('ממקור חלופי, MET Norway')
+    expect(html).not.toMatch(/class="[^"]*warn/)
   })
 })

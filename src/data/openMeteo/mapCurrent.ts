@@ -25,6 +25,7 @@ export function mapCurrent(raw: Json, hours: readonly Pick<HourPoint, 'time' | '
   const cloudCover = clouds.cover ?? num(current.cloud_cover, 'current.cloud_cover')
 
   const time = str(current.time, 'current.time')
+  const windSpeed = num(current.wind_speed_10m, 'current.wind_speed_10m')
   return {
     time,
     temperature: num(current.temperature_2m, 'current.temperature_2m'),
@@ -36,8 +37,9 @@ export function mapCurrent(raw: Json, hours: readonly Pick<HourPoint, 'time' | '
     cloudLow,
     cloudMid,
     cloudHigh: cloud(numOrNull(current.cloud_cover_high), 'cloudHigh'),
-    windSpeed: num(current.wind_speed_10m, 'current.wind_speed_10m'),
-    windGusts: num(current.wind_gusts_10m, 'current.wind_gusts_10m'),
+    windSpeed,
+    // The backup source (MET Norway) has no gusts unless an IMS city forecast is near; the mean wind stands in.
+    windGusts: numOrNull(current.wind_gusts_10m) ?? windSpeed,
     windDirection: numOrNull(current.wind_direction_10m) ?? nearestWindDirection(hours, time) ?? 0,
     precipitation: numOrNull(current.precipitation) ?? 0,
     snowfall: numOrNull(current.snowfall) ?? 0,

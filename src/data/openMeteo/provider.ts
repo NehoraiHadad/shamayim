@@ -11,6 +11,7 @@ import { isInIsrael } from '../region/israelRegion'
 import type { WeatherProvider } from '../WeatherProvider'
 import { fetchedAtOf } from '../weatherApi'
 import { mapAir } from './mapAir'
+import { mapFallback } from './mapFallback'
 import { mapForecast } from './mapForecast'
 import { airUrl, forecastUrl } from './request'
 
@@ -78,6 +79,8 @@ export const openMeteoIcon: WeatherProvider = {
       now: base.current.time, utcOffsetSeconds, elevation: Number.isFinite(base.elevation) ? base.elevation : null,
     })
     const mapped = { ...corrected, hours: ims.hours, days: ims.days }
+    // The Worker's backup source when Open-Meteo is down: MET Norway, ECMWF alone, in the same shape.
+    const fallback = mapFallback(forecastRes.value.body)
     const skyAhead = aheadRes.status === 'fulfilled' ? aheadRes.value : null
     let air = null
     if (airRes.status === 'fulfilled') {
@@ -94,8 +97,9 @@ export const openMeteoIcon: WeatherProvider = {
       normals: normalsRes.status === 'fulfilled' && normalsRes.value
         ? normalsFor(normalsRes.value, mapped.days.map((d) => d.date)) : null,
       fetchedAt: forecastRes.value.fetchedAt,
-      source: 'Open-Meteo · DWD ICON + ECMWF',
-      models: ['icon_seamless', 'ecmwf_ifs025'],
+      ...(fallback
+        ? { source: 'MET Norway · ECMWF', models: ['ecmwf_ifs025'], fallback }
+        : { source: 'Open-Meteo · DWD ICON + ECMWF', models: ['icon_seamless', 'ecmwf_ifs025'] }),
       ...(ims.used ? { imsBlend: true } : {}),
       ...(skyAhead ? { skyAhead } : {}),
     }

@@ -20,12 +20,24 @@ export function hoursBetween(f: Forecast, from: LocalTime, to: LocalTime): HourP
   return f.hours.filter((h) => h.time >= start && h.time < to)
 }
 
+/**
+ * How to read an hour's rain chance in a window's words. The backup source (MET Norway, docs/plans/forecast-fallback.md)
+ * has no chance when no IMS city forecast is near; when no hour of the window knows one, an hour the model itself rains
+ * in (a wet code and at least 0.1 mm) counts as "possible", never "likely", so a wet day is not described as dry.
+ */
+export function chanceReader(hours: readonly HourPoint[]): (h: HourPoint) => number {
+  const unknown = hours.length > 0 && hours.every((h) => h.precipProb === null)
+  if (!unknown) return (h) => h.precipProb ?? 0
+  return (h) => (h.weatherCode >= 51 && h.precipitation >= T.nowcast.wetMm ? T.rain.possible : 0)
+}
+
 export function windowFacts(f: Forecast, from: LocalTime, to: LocalTime, heatHours: number = T.heatHours): WindowFacts {
   const hours = hoursBetween(f, from, to)
-  const probs = hours.map((h) => h.precipProb ?? 0)
+  const chance = chanceReader(hours)
+  const probs = hours.map(chance)
   const rainProb = probs.length ? Math.max(...probs) : 0
-  const startRow = hours.find((h) => (h.precipProb ?? 0) >= T.rain.startHour)
-    ?? hours.find((h) => (h.precipProb ?? 0) >= T.rain.possible)
+  const startRow = hours.find((h) => chance(h) >= T.rain.startHour)
+    ?? hours.find((h) => chance(h) >= T.rain.possible)
   const rainMm = hours.reduce((s, h) => s + h.precipitation, 0)
   const thunder = hours.some((h) => h.weatherCode >= 95)
   const windiest = hours.reduce<HourPoint | null>(

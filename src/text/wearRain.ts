@@ -2,7 +2,7 @@ import { THRESHOLDS as T } from '../config/thresholds'
 import { conditionOf, isWet } from '../domain/conditions'
 import { clockOf, hourOf } from '../domain/time'
 import type { HourPoint, LocalTime } from '../domain/types'
-import type { WindowFacts } from './facts'
+import { chanceReader, type WindowFacts } from './facts'
 import { ltr } from './isolate'
 import { dayPartOf, DURING } from './phrases'
 import type { Garment } from './wear'
@@ -23,7 +23,8 @@ export function rainGear(facts: WindowFacts, hasCoat: boolean, now?: LocalTime):
   if (facts.rainProb < T.rain.possible) return null
   const likely = facts.rainProb >= T.rain.likely
   const floor = likely ? T.rain.startHour : T.rain.possible
-  const hours = facts.hours.filter((h) => (h.precipProb ?? 0) >= floor)
+  const chance = chanceReader(facts.hours)
+  const hours = facts.hours.filter((h) => chance(h) >= floor)
   const when = partsOf(hours)
   const kinds = hours.map((h) => conditionOf(h.weatherCode))
   if (kinds.includes('snow') && !kinds.some(isWet)) {
