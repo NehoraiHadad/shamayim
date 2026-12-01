@@ -107,7 +107,53 @@ gate in step 4.
   This was reported once; it was not reproduced here.
 - Verify after deploy: `X-Cache: STALE` with `X-Stale-Reason` during the next outage, and objects in the bucket.
 
-### 1. MET Norway fallback in the Worker
+### 1. MET Norway fallback in the Worker: built (worker side, not deployed)
+
+Built on 1 Dec 2026 on top of step 0; the app side (status line, credit) is built separately against the contract in
+"Mark it" below. The original plan follows this summary.
+
+- `worker/src/metno.ts`: the route's last resort (`lastResort: 'metno'` in `routes.ts`), asked by `proxy.ts` only when
+  Open-Meteo failed (429, 5xx, timeout, unreachable, invalid) and neither the Cache API copy nor the R2 backup is usable.
+  - `locationforecast/2.0/complete`, the place rounded to 4 decimals, the User-Agent below, a 5 s limit.
+  - The raw answer is kept in the Cache API per point until its `Expires` (at least 10 min), then revalidated with
+    `If-Modified-Since`; kept 6 h past that, and served if MET itself fails. One MET request per place per window.
+  - Any failure gives null and the refusal passes through as before. Nothing of the fallback is written to the
+    forecast's Cache API key or to R2.
+- `worker/src/metnoAdapter.ts`: Open-Meteo's shape, `_ecmwf_ifs025` columns only, no `_icon_seamless`, no `minutely_15`.
+  - Hourly: temperature, rain, code, cloud and its layers, wind (km/h) and direction, humidity; with an IMS city also
+    rain chance and gusts. Left out: visibility, snow depth, the winds aloft, the 250 hPa air, CAPE, freezing level.
+  - An hour's rain and code are those of the hour ending at it, as in Open-Meteo. The 6-hourly tail is spread over its
+    hours (instants linear in time, directions along the shorter arc).
+  - Daily: the worst hour's code; max/min from the hours and MET's 6-hour extremes inside the day; the sum of the hours;
+    sunrise and sunset from NOAA's formula (`worker/src/sun.ts`, within 2 min of Open-Meteo's on every day of 3
+    recorded answers at 2 places). Chance and gust maxima only with IMS.
+  - `current`: the instants interpolated to now; `apparent_temperature` is MET's own (the BoM formula if absent);
+    `is_day` from the sun's elevation; no visibility. The app requires a gust: the IMS gust of the hour, never below
+    the mean wind, or the mean wind itself when there is no IMS city (a stand-in, said so in the code).
+- `worker/src/imsCityPortal.ts` and `imsCities.ts` (the 175 cities, copied from one fetch): the nearest city within
+  20 km and 300 m of MET's height, inside a box round Israel; its page is kept an hour in the Cache API. Gusts are read
+  as km/h (the page marks wind km/h, and gusts run 1.5–3 times it); an IMS gust below MET's mean wind is raised to it.
+- Marked: body `"source":"met-norway"` and, with IMS, `"sourceIms":{"id","name","km"}`; headers `X-Source: met-norway`
+  (exposed to CORS), `X-Cache: FALLBACK`, `X-Fetched-At` = MET's `updated_at`, `Cache-Control: public, max-age=300`.
+- Local check: `FORCE_FALLBACK=1` in `worker/.dev.vars` makes `/v1/forecast` answer from MET straight away, only for
+  requests to localhost. It is not a request parameter or header, and wrangler.toml must not set it (a test checks).
+- Tests: recorded MET (Shadmot Mehola, Eilat) and IMS (75 Bet Shean, 31 Eilat) answers in `worker/test/fixtures/`. The
+  adapter's output for them is `src/test/fixtures/forecast-fallback-*.json`, read by the app's `mapForecast` and
+  provider in `src/data/openMeteo/fallbackContract.test.ts`.
+
+**What differs from the plan, and what the app loses.**
+- No past day, and today starts at the current hour: MET has nothing earlier. Today's max/min cover only the rest of
+  the day. The morning "warmer/cooler than yesterday" sentence and the night sky's dusk of the evening before are
+  missing; the app already tolerates both.
+- One model: the day's spread is 0, so the confidence tag reads as if the models agreed (`confidenceFor`).
+- Without an IMS city (outside Israel, or none within 20 km and 300 m), hourly and daily gusts read 0 in the app
+  (`windGusts` 0, "משבים עד 0 קמ״ש" in a day's sheet). The chance is unknown: the sheet says "אין נתון על הסיכוי", the
+  row and the hours show none.
+- The app gives up after 8 s, but the Worker waits 10 s for Open-Meteo, so after an upstream timeout MET answers too
+  late. The overloads seen (fast 503s) are covered.
+- `?forceFallback=1` became the `FORCE_FALLBACK` variable, so no request can switch it on.
+
+**Plan as written.**
 
 **Fetch.** In `worker/src/metno.ts`, on `/v1/forecast` when the upstream fails and layers 1–2 have nothing:
 - Fetch `locationforecast/2.0/complete` with the place rounded to 4 decimals.
@@ -156,7 +202,9 @@ the Cache API for an hour, so one request per city an hour at most. Outside that
 
 ### 3. Know how often each layer answers
 
-- Log one line per fallback in the Worker: `[fallback] stale|backup|metno|none <route>`.
+- Built with step 1: `proxy.ts` logs one line per failed upstream request, `[fallback] stale|backup|metno|none /v1/<route>`
+  (`stale` the Cache API copy, `backup` R2, `metno` MET Norway, `none` the refusal passed through). Every proxied route
+  logs; only the forecast has `backup` and `metno`. A 400 is not a fallback and is not logged.
 - The owner can read them in the dashboard: Workers & Pages → shamayim-weather → Logs.
 - Add the counts to the monthly scorecard note. A KV counter would spend the write budget, so the logs are used
   instead.
