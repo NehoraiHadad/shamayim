@@ -24,3 +24,5 @@ export const RESULT: Record<SendResult, string> = {
   failed: 'לא הצלחנו לשלוח. הטקסט נשמר כאן, אפשר לנסות שוב.',
 }
 export const AGAIN = 'לשלוח עוד משהו'
+export const ANIMATION_PAUSE = 'עצירת האנימציה'
+export const ANIMATION_PLAY = 'הפעלת האנימציה'

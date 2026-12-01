@@ -1,0 +1,49 @@
+/* A small watercolour plate on its own paper, at the top of the form, in every light. */
+.strip {
+  position: relative;
+  aspect-ratio: 480 / 150;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sheet-ink) 14%, transparent);
+  border-radius: var(--radius-well);
+  background: #f4f1ea; /* the sheet's paper under the drawing until it has baked */
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* The host's canvas is 100% wide with the piece's aspect ratio. */
+.canvas canvas { border-radius: inherit; }
+
+/* WCAG 2.2.2: anything that moves can be paused. In the top-left corner, over bare sky. */
+.pause {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #3d3437;
+  opacity: .55;
+  cursor: pointer;
+}
+
+.pause::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: rgb(251 248 240 / 70%);
+}
+
+.pause svg { position: relative; }
+
+.pause:hover,
+.pause:focus-visible { opacity: 1; }

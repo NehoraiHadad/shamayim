@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MAX_TEXT, parseFeedback } from './feedback'
+import { ladybugState } from '../ui/feedback/ladybugState'
 import { feedbackContext, type AppState, type DeviceState } from './feedbackContext'
 
 const app: AppState = { place: { id: 'shadmot-mehola', nameHe: 'שדמות מחולה', lat: 32.3465, lon: 35.5325 }, now: '2026-12-01T18:05',
@@ -37,5 +38,15 @@ describe('parseFeedback', () => {
     ['an array', [ok]],
   ])('refuses %s', (_, body) => {
     expect(parseFeedback(body)).toBeNull()
+  })
+})
+
+describe('ladybugState', () => {
+  it('follows the kind while writing, and the send after', () => {
+    expect(ladybugState('edit', 'idea')).toBe('idea')
+    expect(ladybugState('sending', 'idea')).toBe('busy')
+    expect(ladybugState('sent', 'bug')).toBe('success')
+    expect(ladybugState('failed', 'bug')).toBe('error')
+    expect(ladybugState('busy', 'other')).toBe('error')
   })
 })

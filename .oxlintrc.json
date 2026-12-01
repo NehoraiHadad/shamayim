@@ -16,6 +16,8 @@
   },
   "ignorePatterns": [
     "public/vendor/**",
+    "src/ui/feedback/ladybug/*.mjs",
+    "art/**",
     "dist/**"
   ]
 }

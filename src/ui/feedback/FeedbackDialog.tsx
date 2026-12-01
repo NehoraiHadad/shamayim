@@ -6,8 +6,10 @@ import { IconButton } from '../IconButton'
 import { CloseIcon } from '../icons'
 import styles from './FeedbackDialog.module.css'
 import { FeedbackIcon } from './FeedbackIcon'
+import { LadybugStrip } from './LadybugStrip'
+import { ladybugState } from './ladybugState'
 import {
-  AGAIN, ATTACH, ATTACH_HINT, CLOSE, CONTACT_HINT, CONTACT_LABEL, KIND_LABEL, KINDS, RESULT, SEND, SENDING, TEXT_LABEL, TITLE,
+  AGAIN, ANIMATION_PAUSE, ANIMATION_PLAY, ATTACH, ATTACH_HINT, CLOSE, CONTACT_HINT, CONTACT_LABEL, KIND_LABEL, KINDS, RESULT, SEND, SENDING, TEXT_LABEL, TITLE,
   WHAT_IS_SENT,
 } from './feedbackText'
 
@@ -59,6 +61,11 @@ export default function FeedbackDialog({ appState, onClose }: { appState: () => 
     setPhase('edit')
     requestAnimationFrame(() => text.current?.focus())
   }
+  // Writing again after a refused send clears the message (and wakes the ladybird).
+  const edit = (value: string) => {
+    setBody(value)
+    if (phase === 'busy' || phase === 'failed') setPhase('edit')
+  }
   const sent = phase === 'sent'
 
   return (
@@ -67,9 +74,10 @@ export default function FeedbackDialog({ appState, onClose }: { appState: () => 
       onClick={(event) => event.target === event.currentTarget && onClose()}>
       <form className={styles.panel} onSubmit={submit}>
         <div className={styles.heading}>
-          <h2 id={`${ids}-title`}><FeedbackIcon size={30} only={sent ? 'idea' : undefined} />{TITLE}</h2>
+          <h2 id={`${ids}-title`}>{TITLE}</h2>
           <IconButton label={CLOSE} onClick={onClose}><CloseIcon /></IconButton>
         </div>
+        <LadybugStrip state={ladybugState(phase, kind)} pauseLabel={ANIMATION_PAUSE} playLabel={ANIMATION_PLAY} />
 
         {sent ? (
           <div className={styles.thanks}>
@@ -94,12 +102,12 @@ export default function FeedbackDialog({ appState, onClose }: { appState: () => 
             <label className={styles.field}>
               <span className="visually-hidden">{TEXT_LABEL}</span>
               <textarea ref={text} className={styles.text} value={body} rows={4} maxLength={MAX_TEXT} required
-                placeholder={KINDS[kind].prompt} onChange={(event) => setBody(event.target.value)} />
+                data-anidoodle="text" placeholder={KINDS[kind].prompt} onChange={(event) => edit(event.target.value)} />
             </label>
 
             <label className={styles.field}>
               <span className={styles.label}>{CONTACT_LABEL}</span>
-              <input className={styles.input} value={contact} maxLength={MAX_CONTACT} autoComplete="email"
+              <input className={styles.input} value={contact} maxLength={MAX_CONTACT} autoComplete="email" data-anidoodle="contact"
                 aria-describedby={`${ids}-contact`} onChange={(event) => setContact(event.target.value)} />
               <span id={`${ids}-contact`} className={styles.hint}>{CONTACT_HINT}</span>
             </label>
@@ -124,7 +132,7 @@ export default function FeedbackDialog({ appState, onClose }: { appState: () => 
             </div>
 
             <p className={styles.status} role="status">{phase === 'busy' || phase === 'failed' ? RESULT[phase] : ''}</p>
-            <button type="submit" className={styles.send} aria-disabled={!body.trim() || phase === 'sending'}>
+            <button type="submit" className={styles.send} data-anidoodle="send" aria-disabled={!body.trim() || phase === 'sending'}>
               {phase === 'sending' ? SENDING : SEND}
             </button>
           </>
