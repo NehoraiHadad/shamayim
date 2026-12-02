@@ -79,13 +79,15 @@ function composeNight(f: Forecast, now: LocalTime, context: RainContext): string
   const risk = context.hazard(w, 'הלילה') ?? dayRisk
   const first = risk ?? `הלילה ${nightTempWord(low)}, ${around(low)}.`
   const word = dayTempWord(morning.tempMax)
-  const rain = dayRisk ? null : t.rainProb >= T.rain.likely ? 'צפוי גשם' : t.rainProb >= T.rain.possible ? 'ייתכן גשם' : null
-  const body = rain ? `${rain} ו${word}` : skyWith(dominantSky(t.hours, morning.weatherCode), word)
+  // "מחר צפוי גשם ונעים" joined a verb phrase to an adjective, and could follow "צפוי גשם בלילה" with a second "צפוי".
+  const likely = !dayRisk && t.rainProb >= T.rain.likely
+  const possible = !dayRisk && !likely && t.rainProb >= T.rain.possible
+  const body = likely ? `גשום ו${word}` : skyWith(dominantSky(t.hours, morning.weatherCode), word)
   const normal = f.normals?.[morning.date]
   const anomaly = normalClause(morning, normal)
   const contrast = contradictsNormal(word, morning.tempMax, normal)
   const suffix = anomaly && !(word === 'שרב' && contrast) ? `, ${contrast ? 'אבל ' : ''}${anomaly}` : ''
-  return [first, `${label} ${body}, ${upTo(morning.tempMax)}${suffix}.`]
+  return [first, `${label} ${body}, ${upTo(morning.tempMax)}${suffix}${possible ? ', וייתכן גשם' : ''}.`]
 }
 
 /** Up to three short Hebrew sentences, with any imminent rain change first. */

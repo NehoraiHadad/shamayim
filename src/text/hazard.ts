@@ -5,7 +5,10 @@ import { hourOf } from '../domain/time'
 import type { Forecast, LocalTime } from '../domain/types'
 import { windowFacts, type WindowFacts } from './facts'
 import { afterMinutes, nowcastOf } from './nowcast'
-import { dayPartOf, FROM, mm, nowcastPhrase } from './phrases'
+import { dayPartOf, FROM, mm, nowcastPhrase, type DayPart } from './phrases'
+
+/** When rain starts later in the part of the day it already is, "בלילה" reads as if the night were still ahead. */
+const LATER: Partial<Record<DayPart, string>> = { evening: 'בהמשך הערב', night: 'בהמשך הלילה' }
 
 const amountOf = (w: WindowFacts) => w.rainMm >= T.rain.quoteMm ? `, כ־${mm(w.rainMm)}` : ''
 const floodOf = (w: WindowFacts) => w.thunder || w.rainMm >= T.rain.floodMm ? '. חשש לשיטפונות בנחלים' : ''
@@ -38,7 +41,8 @@ export function rainContext(f: Forecast, now: LocalTime) {
       lead = `${nowcastPhrase(change).slice(0, -1)}${amount}${flood}.`
       return null
     }
-    const start = imminent(w, now) ? 'בשעות הקרובות' : FROM[dayPartOf(hourOf(w.rainStart!))]
+    const part = dayPartOf(hourOf(w.rainStart!))
+    const start = imminent(w, now) ? 'בשעות הקרובות' : part === dayPartOf(hourOf(now)) && LATER[part] ? LATER[part] : FROM[part]
     const again = change?.kind === 'stop' ? ' שוב' : ''
     if (w.rainProb >= T.rain.heavy && w.rainMm >= T.rain.heavyMm) return `גשם משמעותי${again} ${start}${amount}${flood}.`
     if (w.rainProb >= T.rain.likely) return `צפוי גשם${again} ${start}${amount}${flood}.`
