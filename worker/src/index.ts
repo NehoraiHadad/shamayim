@@ -14,6 +14,7 @@ import { routeFor } from './routes'
 import { SKY_AHEAD_PATH, skyAhead } from './skyAhead'
 import { SKY_NOW_PATH, skyNow } from './skyNow'
 import { r2Backup } from './backup'
+import { radarCron } from './radarArchive'
 import { FEEDBACK_PATH, takeFeedback } from './feedback'
 import { castVote, TOTALS_PATH, VOTE_PATH, voteTotals } from './styleVote'
 import { canonicalQuery } from './validate'
@@ -200,29 +201,41 @@ export default {
    * wrangler.toml [triggers]: hourly, read the IMS stations and store the live anomalies, and keep the IMS forecasts
    * for `/v1/ims` (imsForecast.ts); every 6 hours, also log the
    * IMS and Open-Meteo forecasts for later verification (forecastLog.ts), and once a day, on the 12:40 UTC run, refresh
-   * the comet evidence (comets.ts).
+   * the comet evidence (comets.ts). The hourly run also archives RainViewer's new radar frames over Israel in R2
+   * (radarArchive.ts), on its own: it never throws, and runs whether or not the rest can.
    */
   scheduled(event, env, ctx) {
-    const kv = env.LIVE
-    if (!kv) {
-      console.warn('[cron] skipped: LIVE KV namespace missing')
-      return
-    }
-    const deps = { kv, fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, init), now: Date.now }
-    if (event.cron === FORECAST_LOG_CRON) {
-      ctx.waitUntil(writeForecastLog(deps).then((key) => console.log(`[log] ${key}`)))
-      if (isCometRun(event.scheduledTime)) {
-        ctx.waitUntil(refreshComets(deps).then((count) => console.log(`[comets] ${count} bright comets`)))
+    try {
+      scheduledRuns(event, env, ctx)
+    } finally {
+      if (event.cron !== FORECAST_LOG_CRON) {
+        ctx.waitUntil(radarCron(env.BACKUP, { fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, init), now: Date.now }))
       }
-      return
     }
-    // The IMS forecast files are public: refreshed hourly whether or not the live correction can run.
-    ctx.waitUntil(refreshImsForecast(deps).then((run) => console.log(`[ims] ${run?.points.length ?? 0} points`)))
-    const token = env.IMS_TOKEN
-    if (!token) {
-      console.warn('[live] skipped: IMS_TOKEN secret missing')
-      return
-    }
-    ctx.waitUntil(refreshLive({ ...deps, token }).then((run) => console.log(`[live] ${run.stations.length} stations`)))
   },
 } satisfies ExportedHandler<Env>
+
+/** The cron's KV jobs: the live correction and IMS forecasts hourly, the forecast log and comets every 6 hours. */
+function scheduledRuns(event: ScheduledController, env: Env, ctx: ExecutionContext): void {
+  const kv = env.LIVE
+  if (!kv) {
+    console.warn('[cron] skipped: LIVE KV namespace missing')
+    return
+  }
+  const deps = { kv, fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, init), now: Date.now }
+  if (event.cron === FORECAST_LOG_CRON) {
+    ctx.waitUntil(writeForecastLog(deps).then((key) => console.log(`[log] ${key}`)))
+    if (isCometRun(event.scheduledTime)) {
+      ctx.waitUntil(refreshComets(deps).then((count) => console.log(`[comets] ${count} bright comets`)))
+    }
+    return
+  }
+  // The IMS forecast files are public: refreshed hourly whether or not the live correction can run.
+  ctx.waitUntil(refreshImsForecast(deps).then((run) => console.log(`[ims] ${run?.points.length ?? 0} points`)))
+  const token = env.IMS_TOKEN
+  if (!token) {
+    console.warn('[live] skipped: IMS_TOKEN secret missing')
+    return
+  }
+  ctx.waitUntil(refreshLive({ ...deps, token }).then((run) => console.log(`[live] ${run.stations.length} stations`)))
+}
