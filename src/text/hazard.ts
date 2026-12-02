@@ -11,11 +11,11 @@ const amountOf = (w: WindowFacts) => w.rainMm >= T.rain.quoteMm ? `, כ־${mm(w.
 const floodOf = (w: WindowFacts) => w.thunder || w.rainMm >= T.rain.floodMm ? '. חשש לשיטפונות בנחלים' : ''
 const imminent = (w: WindowFacts, now: LocalTime) => !w.rainStart || w.rainStart <= afterMinutes(now, 60)
 
-/** Rain the radar sees now (`f.radarRain`), said as seen, marked as the radar's: "יורד עכשיו גשם חזק (מכ״ם)." */
+/** Rain the radar sees now (`f.radarRain`), said as seen: "יורד עכשיו גשם חזק." */
 function observedLead(f: Forecast, now: LocalTime): string | null {
   const r = f.radarRain
   if (!r || radarRainWeight(r, now) < 0.5) return null
-  return `יורד עכשיו ${r.snow ? 'שלג' : bandWord(r.band)} (מכ״ם).`
+  return `יורד עכשיו ${r.snow ? 'שלג' : bandWord(r.band)}.`
 }
 
 export function rainContext(f: Forecast, now: LocalTime) {

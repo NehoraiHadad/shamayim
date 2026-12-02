@@ -72,7 +72,7 @@ describe('replay: Jerusalem, 2 Dec 2026 08:20, heavy rain on the radar', () => {
   })
 
   it('the sentence says it is raining hard now, and that the radar says so', () => {
-    expect(composeSummary(card, now)[0]).toBe('יורד עכשיו גשם חזק (מכ״ם).')
+    expect(composeSummary(card, now)[0]).toBe('יורד עכשיו גשם חזק.')
     // Any amount it quotes is the models' own: the radar gives no millimetres.
     const amounts = (f: Forecast) => composeSummary(f, now).join(' ').match(/[\d.]+⁩? מ״מ/g)
     expect(amounts(card)).toEqual(amounts(raw))
@@ -154,7 +154,7 @@ describe('what the radar does not add', () => {
     expect(withObservedRain(raw, light, now, nowMs).current).toMatchObject({ weatherCode: 61, precipitation: 0.13 })
     const twice = withObservedRain(dryModel, { ...light, before: 1 }, now, nowMs)
     expect(twice.current.weatherCode).toBe(61)
-    expect(composeSummary(twice, now)[0]).toBe('יורד עכשיו גשם קל (מכ״ם).')
+    expect(composeSummary(twice, now)[0]).toBe('יורד עכשיו גשם קל.')
   })
 
   it('keeps a thunder code: radar strength is not lightning', () => {
@@ -166,7 +166,7 @@ describe('what the radar does not add', () => {
     const cold = withObservedRain(model(`${DATE}T08:15`, { temperature: 1 }), { ...heavy, now: 2 }, now, nowMs)
     expect(cold.current.weatherCode).toBe(73)
     expect(cold.current.snowfall).toBeGreaterThan(0)
-    expect(composeSummary(cold, now)[0]).toBe('יורד עכשיו שלג (מכ״ם).')
+    expect(composeSummary(cold, now)[0]).toBe('יורד עכשיו שלג.')
     const shown = airInput(cold, now, JERUSALEM, null, null, { arrivalMs: nowMs })
     expect(rainOf(shown)).toBe(0)
     expect(shown.fallingSnow).toBeGreaterThan(0)
