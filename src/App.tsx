@@ -26,7 +26,7 @@ import { sheetVars, useSheetPaper } from './theme/sheetLight'
 import { skyLight, skyLightVars } from './theme/skyLight'
 import { DARK_SHEET, SKY_THEMES, themeVars } from './theme/skyThemes'
 import { Attribution } from './ui/Attribution'
-import { forcedRainLook, forcedTheme, forcedWeather } from './ui/devParams'
+import { forcedTheme, forcedWeather } from './ui/devParams'
 import { Hero } from './ui/Hero'
 import { HourlyStrip } from './ui/hourly/HourlyStrip'
 import { describeHour } from './ui/hourly/stripLayout'
@@ -117,13 +117,11 @@ export default function App() {
   const { seenClouds, cloudsSeen } = useSceneSightings(weather, observedCloud, now, arrivalMs)
   const shown = useMemo(() => weather ? { ...weather, cloudsSeen } : null, [weather, cloudsSeen])
   const air = useMemo(() => (shown ? mapAir(shown) : null), [shown])
-  // Dev prototype (`?rainLook=b|c`): the scene also gets the radar's echo grid, to draw rain where it is.
-  const rainLook = useMemo(() => { const look = forcedRainLook(); return look ? { look, grid: outlook?.grid ?? null } : null }, [outlook])
   // The scene's world state (`src/world/`): one state, built from the data, drives the sky and the land.
   const worldInput = useMemo(() => (wetness && sceneHasForecast ? { place, forecast: wetness, now, selected, arrivalMs, observedCloud, terrain,
     landmarks: marks, seatCandidates: landmarks.seatCandidates, cropAreas: landmarks.cropAreas, city, seenClouds, forced: forcedWeather(),
-    land, rainLook } : null),
-    [rainLook, place, wetness, sceneHasForecast, now, selected, arrivalMs, observedCloud, terrain, marks, landmarks.seatCandidates, landmarks.cropAreas, city, seenClouds,
+    land } : null),
+    [place, wetness, sceneHasForecast, now, selected, arrivalMs, observedCloud, terrain, marks, landmarks.seatCandidates, landmarks.cropAreas, city, seenClouds,
       land])
   const light = useMemo(() => shown ? skyLight({ altitude: shown.sunElevation, rising: shown.localHour < 12,
     cloudCover: shown.cloudCover, wet: Math.min(1, shown.rainMmH / 0.8), pm10: shown.opticalPm10,

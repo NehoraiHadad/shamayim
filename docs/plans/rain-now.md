@@ -122,9 +122,16 @@ Accept: Worker tests with an IMS fixture holding Rain, and the app's text test f
 - Tune R1's band rule from R0's table.
 - Then decide whether to:
   - widen the drizzle look (shaft opacity ramp 0–1 mm/h instead of 0–0.2);
-  - wire `rainColumns` curtains where echoes are;
+  - ~~wire `rainColumns` curtains where echoes are~~ (dropped, see below);
   - add intermittent rain for future showery hours.
 - These are separate paint tasks, each with one critique round.
+
+### Tried and dropped: rain veils over the land (2 Dec 2026)
+
+Two prototypes were built and shown to the owner as stills: grey veils from the radar over the land, first with softer near
+drops when it rains here, then only for rain elsewhere in view, hanging from drawn cloud. The owner's verdict was that the
+first made rain on the place feel disconnected, and that the veils do not look good. Both were removed. Do not reopen this
+without a new idea from the owner. The near drops when it rains here stay as they are.
 
 ## Other weather types
 

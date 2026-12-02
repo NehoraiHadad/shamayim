@@ -132,7 +132,6 @@ export function makeWorldBuilder() {
       watersShown: placePartResult.watersShown,
       night, ground, env, townLights: m.townLightsPart(place, input.far, env.glow), life, nightSky, optics, land: land.part,
       cropAreas: input.cropAreas ?? mappedCropAreas(input.landmarks),
-      ...(input.rainLook ? { rainLook: input.rainLook } : {}),
       sources: { cloudLayers: cloudSource, rainCloudRaised: raining.raised, windDirection: windSources.windDirection,
         windAloft: windSources.windAloft, visibility: visibilitySource, cruise: life.aircraft.cruise.source, glow: env.sources.glow },
       keys: {

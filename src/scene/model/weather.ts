@@ -11,7 +11,6 @@ import { hazeOf } from './landVeil'
 import { precipLayers } from './precip'
 import { mistLayers } from './mist'
 import { coversOf, skyAt, skyGeom, type SkyGeom } from './sky'
-import { rainVeilLayers, splashLayer } from './rainVeil'
 import { rayLayersOf } from './rays'
 import { smokeLayers } from './smoke'
 import { mixRgb } from './tone'
@@ -133,9 +132,6 @@ export function weatherLayers(world: WorldState, box: SceneBox, clear: readonly 
   geom: SkyGeom = skyGeom(world, box)): LayerDesc[] {
   const rays = rayLayersOf(world, box, geom)
   const sheen = sheenLayer(world, box, clear)
-  // Prototype (`?rainLook=b|c`): the radar's veils over the land, and look C's splash at the near edge.
-  const splash = splashLayer(world, box)
-  const veils = world.rainLook ? [...rainVeilLayers(world, box, geom), ...(splash ? [splash] : [])] : []
-  return [...precipLayers(world, box, geom), ...veils, ...rays, ...mistLayers(world, box), ...grainLayers(world, box, geom),
+  return [...precipLayers(world, box, geom), ...rays, ...mistLayers(world, box), ...grainLayers(world, box, geom),
     ...smokeLayers(world, box), ...(sheen ? [sheen] : [])]
 }
