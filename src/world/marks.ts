@@ -17,6 +17,7 @@ import type { SeatedWorldMark, WorldMark } from './markGeometry'
 import { markPerspective } from './markPerspective'
 import { lookOf } from './outside'
 import { heldToHouses, isOwnLandmark } from './village/landmarks'
+import { oneChurch } from './heritagePolicy'
 import type { VillageLie } from './village/lay'
 
 /**
@@ -80,7 +81,8 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
   const otherMarks = placeMarks(place, terrain, other, width, undefined, false, undefined,
     'landmark', perspective)
   const placed = [...ownMarks, ...otherMarks]
-  let marks = [...fitted(placed), ...seated]
+  // One church in the frame (`heritagePolicy.ts`): the place's own marks come first.
+  let marks = oneChurch([...fitted(placed), ...seated])
   const floor = VISIBLE_BOTTOM - SHEET_CLEAR
   const { isCity, baseKm, village } = outside
   const townLook = lookOf(outside.frame)
@@ -125,5 +127,7 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
   }).filter((mark, i, all) => !mark.portrait || mark.absorbed || GLYPH_SPECS[mark.glyphKind].field
     || all.every((other, j) => j >= i || !other.portrait || GLYPH_SPECS[other.glyphKind].field || Math.abs(other.x - mark.x) >= 6))
   const kept = isCity ? marks.filter((mark) => !(mark.portrait && ownPlaced.has(mark.id) && isGenericHighrise(mark.kind, mark.glyph))) : marks
-  return { marks: kept.filter(inBox), seatPool }
+  const shown = kept.filter(inBox)
+  const churchShown = shown.some((mark) => mark.kind === 'church')
+  return { marks: shown, seatPool: churchShown ? seatPool.filter((mark) => mark.kind !== 'church') : oneChurch(seatPool) }
 }

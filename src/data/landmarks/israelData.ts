@@ -73,7 +73,17 @@ async function getIndex(): Promise<IsraelLandmarkIndex | null> {
   return await indexPromise
 }
 
-function rowToLandmark([kind, lat, lon, heightM, nameHe, fame]: Row, evidence: boolean): Landmark {
+/**
+ * The bundled cells were built before the classifier read a castle with `religion=christian` or `amenity=monastery` as a
+ * church (`overpass.ts`), and they keep no tags: until they are rebuilt, a castle named as a monastery or convent is
+ * read as a church on load.
+ */
+const MONASTERY = /מנזר|monastery|convent|abbey|priory|دير/i
+export const rowKind = (kind: MarkKind, nameHe?: string): MarkKind =>
+  kind === 'castle' && nameHe && MONASTERY.test(nameHe) ? 'church' : kind
+
+function rowToLandmark([rawKind, lat, lon, heightM, nameHe, fame]: Row, evidence: boolean): Landmark {
+  const kind = rowKind(rawKind, nameHe)
   return {
     id: `il-${kind}-${lat}-${lon}`,
     kind, lat, lon,

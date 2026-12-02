@@ -20,9 +20,10 @@ afterAll(() => vi.unstubAllGlobals())
 it('keeps the own portrait set unchanged when extra own settlement candidates are present in the source', async () => {
   const unbuilt = findUnbuiltVisibleSquares(ctx, 30, 8)
   expect(unbuilt.length).toBe(8)
-  // Eight tall marks outside the place fill all 8 shortlist slots; one own synagogue takes the synagogue portrait reserve.
+  // Eight tall marks outside the place fill all 8 shortlist slots (tall enough to outrank a synagogue's heritage bonus);
+  // one own synagogue takes the synagogue portrait reserve.
   const fillers: Landmark[] = unbuilt.map((spot, i) => ({
-    id: `filler-${i}`, kind: 'waterTower', source: 'osm', heightM: 45, nameHe: `מגדל ${i}`, fame: 2, ...spot,
+    id: `filler-${i}`, kind: 'waterTower', source: 'osm', heightM: 100, nameHe: `מגדל ${i}`, fame: 2, ...spot,
   }))
   const ownFirst: Landmark = { id: 'own-syn-1', kind: 'synagogue', source: 'osm', heightM: 16, nameHe: 'בית כנסת א', fame: 2,
     lat: roshPina.lat, lon: roshPina.lon + .001 }

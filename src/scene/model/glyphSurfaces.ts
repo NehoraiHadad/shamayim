@@ -16,6 +16,32 @@ export interface GlyphSurfaces {
   round: RGB[]; roundGlass?: RGB[]
   silver?: RGB
   eave: RGB
+  /** The Western Wall's flag: its white and its blue, in the world's light. */
+  flag?: readonly [RGB, RGB]
+  /** The Western Wall's warm Jerusalem stone: its face, and lit (as `stoneLit`). */
+  jerusalemStone?: readonly [RGB, RGB]
+  /** The Chords Bridge's white pylon: its front, then its two returns. */
+  white?: readonly [RGB, RGB, RGB]
+}
+
+/** Painted white steel (the Chords Bridge) and the flag's cloth, linear albedos. */
+const WHITE_PAINT: RGB = [.78, .78, .76]
+const FLAG_WHITE: RGB = [.8, .8, .78]
+const FLAG_BLUE: RGB = [.012, .05, .33]
+/** Jerusalem limestone, honey to cream (sRGB about .87 .78 .6): warmer than the town's pale stone. */
+const JERUSALEM_STONE: RGB = [.73, .57, .33]
+
+/**
+ * The Wall's stone is known by its warmth: the received colour (haze and sky light included, which greys it under a cool
+ * sky) keeps its light but takes back some of the honey of the stone, and lit, a little more brightness.
+ */
+const warmed = (c: RGB, lift: number): RGB => [Math.min(1, c[0] * 1.1 * lift), Math.min(1, c[1] * 1.02 * lift),
+  Math.min(1, c[2] * .84 * lift)]
+
+/** Painted white reads as the whitest thing in the town: the received colour, its light lifted and its sky's tint eased. */
+const lifted = (c: RGB, lift: number): RGB => {
+  const y = (c[0] + c[1] + c[2]) / 3
+  return c.map(v => Math.min(1, (.35 * v + .65 * y) * lift)) as unknown as RGB
 }
 
 const SECTORS = [-.98, -.75, -.4, 0, .4, .75, .98]
@@ -48,6 +74,11 @@ export function glyphSurfaces(world: WorldState, glyph: GlyphDesc, km: number, t
   if (glyph.kind === 'chordsBridge' || glyph.kind === 'turbine' || glyph.kind === 'mast') {
     surfaces.silver = convert(silverLight(world, km)([0, -.8, .6]))
   }
+  if (glyph.kind === 'chordsBridge') surfaces.white = [receive(WHITE_PAINT, front), ...returns(WHITE_PAINT)].map(c => lifted(c, 1.3)) as [RGB, RGB, RGB]
+  if (glyph.kind === 'westernWall') {
+    surfaces.flag = [receive(FLAG_WHITE, front), receive(FLAG_BLUE, front)]
+    surfaces.jerusalemStone = [warmed(receive(JERUSALEM_STONE, front), 1), warmed(convert(shades.unresolved(JERUSALEM_STONE)), 1.1)]
+  }
   const tones = { ...t,
     wall: receive(wall, front), stone: receive(STONE, front),
     rim: receive(wall, NORMALS.top), lit: convert(shades.unresolved(wall)),
@@ -62,4 +93,5 @@ export function glyphSurfaces(world: WorldState, glyph: GlyphDesc, km: number, t
 /** The lightweight colour signature covers surfaces whose normals don't appear in the base palette. */
 export const glyphSurfaceKey = (s: GlyphSurfaces | undefined) => s && [
   s.wall, s.stone, s.tile, s.glass ?? [], [s.eave], s.band ? [s.band] : [], s.round, s.roundGlass ?? [], s.silver ? [s.silver] : [],
+  s.flag ?? [], s.white ?? [], s.jerusalemStone ?? [],
 ].flat().map(c => colourCode(c, 2))
