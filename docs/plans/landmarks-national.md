@@ -1,108 +1,101 @@
-# Plan: important landmarks are recognisable and in proportion
+# תוכנית: ציוני דרך חשובים ניתנים לזיהוי ושומרים על פרופורציה
 
-## Owner's rules (2 Dec 2026)
+## הכללים של הבעלים (2 בדצמבר 2026)
 
-- **Prefer Jewish and Israeli elements, not Christian or Muslim ones.** "We live in the State of Israel. Other
-  elements being here does not make them the main thing that must be shown."
-- **Integrate important sites properly.** A site must never become a building raised out of proportion, but it must
-  be recognisable.
-  - The Western Wall is barely visible in Jerusalem.
-  - The Chords Bridge is shown but hardly recognised; give it a little emphasis.
-- **Earlier decision (17 Nov 2026):** mosques and minarets are hidden, and the Wall is drawn without the Dome of the
-  Rock.
+- **להעדיף אלמנטים יהודיים וישראליים, לא נוצריים או מוסלמיים.** "אנחנו חיים במדינת ישראל. זה שיש פה כל מיני
+  אלמנטים אחרים לא אומר שהם העיקר וצריכים להיות מוצגים."
+- **לשלב אתרים חשובים נכון.** אתר לא יהפוך למבנה מוגבה בצורה לא פרופורציונלית, אבל צריך לזהות אותו.
+  - הכותל המערבי כמעט לא נראה בירושלים.
+  - גשר המיתרים מוצג אבל כמעט לא מזהים אותו; לתת לו טיפה דגש.
+- **החלטה קודמת (17 בנובמבר 2026):** מסגדים ומינרטים מוסתרים, והכותל מצויר בלי כיפת הסלע.
 
-A second model reviewed this plan before it was written (2 Dec). Each task is sized for one subagent. Keep to one
-critique round and one fix round per glyph.
+התוכנית נבדקה מול מודל נוסף לפני הכתיבה (2 בדצמבר). כל משימה בגודל של סוכן משנה אחד. סבב ביקורת אחד וסבב תיקון
+אחד לכל סמל.
 
-## What the stills show
+## מה התמונות מראות
 
-Stills were taken from Jerusalem centre, from 31.78/35.217, from Talpiot and from the Old City.
+צולמו תמונות ממרכז ירושלים, מ־31.78/35.217, מתלפיות ומהעיר העתיקה.
 
-- **The Wall is always selected:** it is a curated icon (`src/data/landmarks/curated.ts`). The problem is how it is
-  painted:
-  - its box is fixed at 18×9 px (`scene/paint/shared/town/glyphSpecs.ts:41`), lower than the 10–25 px blocks
-    around it;
-  - its fill is pale grey (`icons/westernWall.ts:21`);
-  - vertical joints form a window grid, so it reads as a glazed office block or a car park.
-- **Where the Wall is hidden or missing:**
-  - From Talpiot, the blocks hide it.
-  - From the Old City it is absent, because the viewer stands on it.
-- **The Chords Bridge is drawn about 26 px tall but is not recognisable:**
-  - the pylon uses `t.stone`, the same as every block (`icons/chordsBridge.ts`);
-  - the stays are 0.22 px lines, which vanish.
-- **Ranking:**
-  - The Tower of David is a `castle` with fame 1, so it is not famous. The Monastery of the Cross, a castle with
-    fame 2, is drawn instead.
-  - A church (25 m by default) and a synagogue (9 m) score almost the same (`rank.ts:4-8`). Jerusalem has 9 fame-2
-    churches within 2 km.
-- **Labels:** the scene paints no text labels (there is no `fillText` in `src`). Names go only to the spoken
-  description (`scene/react/sceneLabel.ts`).
+- **הכותל נבחר תמיד:** הוא סמל שנבחר ידנית (`src/data/landmarks/curated.ts`). הבעיה היא איך הוא מצויר:
+  - התיבה שלו קבועה, 18×9 פיקסלים (`scene/paint/shared/town/glyphSpecs.ts:41`), נמוכה מהבלוקים של 10–25
+    פיקסלים שסביבו;
+  - המילוי שלו אפור בהיר (`icons/westernWall.ts:21`);
+  - קווי חיבור אנכיים יוצרים רשת של חלונות, כך שהוא נראה כמו בניין משרדים מזוגג או חניון.
+- **איפה הכותל מוסתר או חסר:**
+  - מתלפיות, הבלוקים מסתירים אותו.
+  - מהעיר העתיקה הוא חסר, כי הצופה עומד עליו.
+- **גשר המיתרים מצויר בגובה של כ־26 פיקסלים אבל לא ניתן לזיהוי:**
+  - העמוד צבוע ב־`t.stone`, כמו כל בלוק (`icons/chordsBridge.ts`);
+  - הכבלים הם קווים של 0.22 פיקסל, שנעלמים.
+- **דירוג:**
+  - מגדל דוד מסומן `castle` עם פרסום 1, ולכן אינו נחשב מפורסם. מנזר המצלבה, `castle` עם פרסום 2, מצויר במקומו.
+  - כנסייה (25 מ׳ כברירת מחדל) ובית כנסת (9 מ׳) מקבלים כמעט אותו ציון (`rank.ts:4-8`). בירושלים יש 9 כנסיות
+    עם פרסום 2 בטווח 2 ק״מ.
+- **תוויות:** הציור לא כותב שמות (אין `fillText` ב־`src`). השמות הולכים רק לתיאור הקולי (`scene/react/sceneLabel.ts`).
 
-## Principles
+## עקרונות
 
-1. **Recognisable through shape, colour and light, not height.** A national icon is never taller than about 3× its
-   true angular height. Beyond that it is dropped: no Wall seen from Tel Aviv.
-2. **No painted labels.** Hebrew at 5–6 px is unreadable. The name goes into `sceneLabel`.
-3. **The national list is curated by coordinates** in `curated.ts`, not keyed by Wikidata. The tiles carry no
-   Wikidata, and most national sites are not in the tiles at all. This also needs no new source credit.
-4. **Jewish and Israeli sites first, in one policy module.** Curated icons are exempt from the religion rules. The Báb
-   shrine is Haifa's sign and the owner kept it; it gets a test.
-5. **Clutter:** curated marks take at most 3 of a place's 4 landmark slots (`placeMarks.ts:80`,
-   `PORTRAIT_LANDMARKS`). Each one pushes out a generic mark; it never adds to the count.
+1. **זיהוי דרך צורה, צבע ואור, לא דרך גובה.** סמל לאומי לעולם לא יהיה גבוה מפי 3 בערך מהגובה הזוויתי האמיתי שלו.
+   מעבר לזה הוא נשמט: אין כותל מתל אביב.
+2. **בלי תוויות מצוירות.** עברית ב־5–6 פיקסלים לא קריאה. השם הולך ל־`sceneLabel`.
+3. **הרשימה הלאומית נבחרת לפי קואורדינטות** ב־`curated.ts`, לא לפי ויקינתונים. באריחים אין ויקינתונים, ורוב האתרים
+   הלאומיים בכלל לא נמצאים באריחים. כך גם אין צורך בקרדיט למקור חדש.
+4. **קודם אתרים יהודיים וישראליים, במודול מדיניות אחד.** הסמלים שנבחרו ידנית פטורים מכללי הדת. מקדש הבאב הוא הסמל
+   של חיפה והבעלים השאיר אותו; יש לו בדיקה.
+5. **עומס:** סמלים שנבחרו ידנית תופסים לכל היותר 3 מתוך 4 המקומות לציוני דרך של מקום (`placeMarks.ts:80`,
+   `PORTRAIT_LANDMARKS`). כל אחד מהם דוחק סמל רגיל, ואף פעם לא מתווסף מעל המספר.
 
-## Tasks
+## משימות
 
-### L1: paint the Wall so it reads as the Wall (highest value)
+### L1: לצייר את הכותל כך שייראה כמו הכותל (הערך הגבוה ביותר)
 
-- Warm lit Jerusalem stone (`stoneLit`), with 3–4 horizontal courses and no vertical joints.
-- A darker plaza strip at its foot, and a small flagpole with a blue-white flag (the cue that survives at 2 px).
-- Box about 18×13 px, no taller than the church glyph (15.5).
-- Seat it on the near edge of its cluster, so the blocks do not hide it. Marks paint back to front by base
+- אבן ירושלמית חמה ומוארת (`stoneLit`), עם 3–4 נדבכים אופקיים ובלי קווים אנכיים.
+- רחבה כהה יותר למרגלותיו, ותורן קטן עם דגל כחול־לבן (הסימן שנשאר גם ב־2 פיקסלים).
+- תיבה של כ־18×13 פיקסלים, לא גבוהה מסמל הכנסייה (15.5).
+- למקם אותו בקצה הקרוב של האשכול, כדי שהבלוקים לא יסתירו אותו. הסמלים נצבעים מאחור לפנים לפי הבסיס שלהם
   (`town/marks.ts:57`).
-- From the Old City viewpoint, an own-place rule offers the icon even at about 0 km.
+- מנקודת המבט של העיר העתיקה, כלל של "המקום עצמו" מציג את הסמל גם במרחק של כ־0 ק״מ.
 
-Accept:
-- In stills from Jerusalem centre, Talpiot and the Old City at 2×, a viewer who does not know the scene names the
-  Wall.
-- Tel Aviv and Haifa are pixel-identical to before.
+קבלה:
+- בתמונות ממרכז ירושלים, מתלפיות ומהעיר העתיקה, בהגדלה של פי 2, צופה שלא מכיר את הסצנה מזהה את הכותל.
+- תל אביב וחיפה זהות לפיקסל למה שהיה.
 
-### L2: make the Chords Bridge read as itself (paint only)
+### L2: לגרום לגשר המיתרים להיראות כמו עצמו (ציור בלבד)
 
-- A white pylon, in a dedicated white tone.
-- The stays as a translucent filled fan (one polygon) plus 3–4 lines at least 0.5 px wide.
-- Height unchanged. Check that it is not seated behind a high-rise.
+- עמוד לבן, בגוון לבן ייעודי.
+- הכבלים כמניפה שקופה למחצה (מצולע אחד), ועוד 3–4 קווים ברוחב של 0.5 פיקסל לפחות.
+- הגובה לא משתנה. לבדוק שהגשר לא ממוקם מאחורי מגדל.
 
-Accept: in the Jerusalem still the bridge is recognisable at 2×, and its height is unchanged.
+קבלה: בתמונה של ירושלים הגשר ניתן לזיהוי בהגדלה של פי 2, והגובה שלו לא השתנה.
 
-### L3: ranking — Jewish and Israeli sites first
+### L3: דירוג — קודם אתרים יהודיים וישראליים
 
-- A policy module next to `neighbourPolicy.ts`, `heritageBonus(mark)`:
-  - synagogue and Jewish heritage: +2;
-  - national curated icons: +2;
-  - church: −3, with at most one church per frame.
-- At build time, `historic=castle` with `religion=christian` or `amenity=monastery` is classified as a church
-  (`overpass.ts` classify), so monasteries stop competing as castles.
-- Add the Tower of David as a curated entry with a generic kind:
-  - allow `icon()` in `curated.ts` to take a kind other than `custom`;
-  - add `replaces` for its OSM twin.
-- Check that "קבר דוד" and yeshivot rising under the bonus do not crowd the 4 slots.
+- מודול מדיניות ליד `neighbourPolicy.ts`, `heritageBonus(mark)`:
+  - בית כנסת ומורשת יהודית: ‎+2;
+  - סמלים לאומיים שנבחרו ידנית: ‎+2;
+  - כנסייה: ‎−3, ולכל היותר כנסייה אחת בפריים.
+- בזמן הבנייה, `historic=castle` עם `religion=christian` או `amenity=monastery` יסווג ככנסייה (בסיווג של
+  `overpass.ts`), כך שמנזרים לא יתחרו יותר כמבצרים.
+- להוסיף את מגדל דוד כרשומה שנבחרה ידנית, עם סוג כללי:
+  - לאפשר ל־`icon()` ב־`curated.ts` לקבל סוג שאינו `custom`;
+  - להוסיף `replaces` לתאום שלו ב־OSM.
+- לבדוק ש"קבר דוד" וישיבות שיעלו בזכות הבונוס לא ממלאים את 4 המקומות.
 
-Accept:
-- Jerusalem centre shows the Wall and the Tower of David, with no monastery ahead of them and at most one church.
-- Haifa still shows the Báb.
-- `landmarkPolicy.test.ts` and `worshipAssertions.ts` are updated.
+קבלה:
+- במרכז ירושלים מוצגים הכותל ומגדל דוד, אף מנזר לא לפניהם, ולכל היותר כנסייה אחת.
+- בחיפה מקדש הבאב עדיין מוצג.
+- `landmarkPolicy.test.ts` ו־`worshipAssertions.ts` מעודכנים.
 
-### L4: optional, one icon at a time
+### L4: אופציונלי, סמל אחד בכל פעם
 
-- Candidates: the Hurva dome (the most far-readable Jewish sign of the Old City), the Montefiore windmill, the
-  Knesset, the Shrine of the Book.
-- Skip Masada, which is terrain rather than a glyph, and Yad Vashem, which is low and has no silhouette.
-- One critique round and one fix round each.
+- מועמדים: כיפת החורבה (הסימן היהודי של העיר העתיקה שנראה הכי רחוק), טחנת הרוח של מונטיפיורי, הכנסת, היכל הספר.
+- לדלג על מצדה, שהיא תוואי שטח ולא סמל, ועל יד ושם, שהוא נמוך ואין לו קו מתאר מזוהה.
+- סבב ביקורת אחד וסבב תיקון אחד לכל אחד.
 
-## Decisions for the owner
+## החלטות של הבעלים
 
-1. **The Tower of David's silhouette.** Its well-known spire is an Ottoman minaret, which collides with the mosque
-   rule. The recommendation is the citadel with crenellations only, without the spire.
-2. **Christian, Druze and Arab towns' own view** (Nazareth, Mi'ilya, Daliyat al-Karmel). With mosques hidden and
-   churches demoted, the place's own portrait can be left bare. The recommendation is to apply the demotion only to
-   the contest between landmarks: a place keeps its own single most important building, unless it is a mosque.
+1. **קו המתאר של מגדל דוד.** הצריח המוכר שלו הוא מינרט עות׳מאני, וזה מתנגש בכלל של המסגדים. ההמלצה: המצודה עם
+   חומות משוננות בלבד, בלי הצריח.
+2. **התצוגה מעיירות נוצריות, דרוזיות וערביות** (נצרת, מעיליא, דאלית אל־כרמל). כשמסגדים מוסתרים וכנסיות מורדות
+   בדירוג, הנוף של המקום עצמו עלול להישאר ריק. ההמלצה: להחיל את ההורדה רק בתחרות בין ציוני דרך, ולתת לכל מקום
+   לשמור את המבנה החשוב ביותר שלו, אלא אם הוא מסגד.
