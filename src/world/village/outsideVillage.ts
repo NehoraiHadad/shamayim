@@ -3,7 +3,7 @@ import { seeded } from '../../data/landmarks/hash'
 import { HOUSE_ROOF_M } from '../fabricHeight'
 import { HOUSE_M } from '../../data/village/cellSource'
 import type { SettlementSource } from '../../data/village/settlement'
-import { drawnCount } from './count'
+import { drawnCount, HOUSE_HIGH } from './count'
 import type { DrawnHouse } from './drawn'
 import { villageFrame, type VillageFrame } from './frame'
 import { housesOfCells } from './fromCells'
@@ -11,8 +11,6 @@ import { housesOfFootprints } from './fromFootprints'
 import { isVillageSpot, mixed } from './share'
 import { standsDry, type WaterAt } from './water'
 
-/** A house of two storeys is drawn this high, share of its width. */
-const HIGH = .72
 /** A wide building is enlarged less, to this many houses' width, and never below its true size: never a slab. */
 const WIDE = 1.6
 
@@ -41,4 +39,4 @@ export function villageCells(village: OutsideVillage, town: readonly FabricCell[
 }
 
 /** How high a two-storey house of it is drawn (px), `town` being the town's smallest. */
-export const villageHouseH = ({ housePx, share }: VillageFrame, town: number) => mixed(town, HIGH * housePx, share)
+export const villageHouseH = ({ housePx, share }: VillageFrame, town: number) => mixed(town, HOUSE_HIGH * housePx, share)
