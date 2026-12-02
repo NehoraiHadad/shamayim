@@ -1,4 +1,14 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import type { Place } from '../../config/place'
+import { ICONS, OPENS_AROUND, withIcons } from '../../data/landmarks/curated'
+import { openedAround } from '../../world/place'
+import { rowKind } from '../../data/landmarks/israelData'
+import { parseOverpass } from '../../data/landmarks/overpass'
+import { baseScore, score } from '../../data/landmarks/rank'
+import { panoramaShortlist } from '../../data/landmarks/shortlist'
+import type { Landmark } from '../../data/landmarks/types'
+import { CHURCH_DEMOTION, heritageBonus, JEWISH_BONUS, NATIONAL_BONUS, oneChurch, ownMainBonus }
+  from '../../world/heritagePolicy'
 import type { WorldMark } from '../../world/markGeometry'
 import type { WorldState } from '../../world/types'
 import { LANDMARK_MIN_PX } from '../../world/neighbourSize'
@@ -103,4 +113,76 @@ it('never carries a town seam allowance onto another terrain line in ridge mode'
   const seated = { ...behindRidge, seatBlockId: 'town', seatRank: 1 } as WorldMark
   const walls = [massAt(68, 136, 90, 1), massAt(259.5, 231, 90, 1)]
   expect(evaluateNeighbour(other, seated, 375, undefined, home, [], walls, 'far').placed).toBeNull()
+})
+
+describe('the heritage policy (owner, 2 Dec 2026)', () => {
+  const at = { lat: 31.77, lon: 35.22 }
+  const osm = (kind: Landmark['kind'], extra: Partial<Landmark> = {}): Landmark =>
+    ({ id: `osm-${kind}`, kind, ...at, heightM: 9, source: 'osm', fame: 2, nameHe: kind, ...extra })
+  it('ranks Jewish and national sites first and demotes churches, in the contest only', () => {
+    expect(heritageBonus(osm('synagogue'))).toBe(JEWISH_BONUS)
+    expect(heritageBonus(osm('church'))).toBe(CHURCH_DEMOTION)
+    expect(heritageBonus(osm('highrise'))).toBe(0)
+    expect(score(osm('church'), 0, 0, 1)).toBe(baseScore(osm('church'), 0, 0, 1) + CHURCH_DEMOTION)
+    // The place's own most important building keeps its standing.
+    expect(ownMainBonus(osm('church'))).toBe(0)
+    expect(ownMainBonus(osm('synagogue'))).toBe(JEWISH_BONUS)
+  })
+  it('exempts the hand-drawn icons from the religion rules: the Báb stays Haifa’s sign', () => {
+    const bab = ICONS.find(({ mark }) => mark.id === 'haifa-bab')!.mark
+    expect(heritageBonus(bab)).toBe(NATIONAL_BONUS)
+    expect(neighbourRule('babShrine', true)).toBe('landmark')
+    const haifa = { id: 'haifa', lat: 32.813, lon: 34.9993 } as Place
+    expect(panoramaShortlist(haifa, withIcons(haifa, [osm('church', { lat: 32.8146, lon: 34.9871 })]), false, 'landmark')
+      .map(mark => mark.id)).toContain('haifa-bab')
+  })
+  it('keeps the mosque veto for neighbours, famous or not', () => {
+    expect(heritageBonus(osm('minaret'))).toBe(0)
+    expect(neighbourRule('minaret', true)).toBe('hidden')
+  })
+  it('keeps one church a frame, the first (the place’s own come first)', () => {
+    expect(oneChurch([{ id: 'a', kind: 'church' }, { id: 'b', kind: 'castle' }, { id: 'c', kind: 'church' }])
+      .map(mark => mark.id)).toEqual(['a', 'b'])
+  })
+  it('reads a monastery mapped as a castle as a church, in the classifier and from the bundled cells', () => {
+    expect(parseOverpass({ elements: [{ id: 1, lat: 31.772, lon: 35.208,
+      tags: { historic: 'castle', amenity: 'monastery', name: 'מנזר המצלבה' } }] })[0].kind).toBe('church')
+    expect(parseOverpass({ elements: [{ id: 2, lat: 31.772, lon: 35.208,
+      tags: { historic: 'castle', religion: 'christian' } }] })[0].kind).toBe('church')
+    expect(parseOverpass({ elements: [{ id: 3, lat: 31.776, lon: 35.228, tags: { historic: 'castle' } }] })[0].kind)
+      .toBe('castle')
+    expect(rowKind('castle', 'מנזר המצלבה')).toBe('church')
+    expect(rowKind('castle', 'מגדל דוד')).toBe('castle')
+  })
+  it('draws the Tower of David as a curated generic castle in place of its mapped twin', () => {
+    const citadel = ICONS.find(({ mark }) => mark.id === 'jerusalem-citadel')!.mark
+    expect(citadel).toMatchObject({ kind: 'castle', source: 'curated', nameHe: 'מגדל דוד' })
+    expect(citadel.glyph).toBeUndefined()
+    const twin = osm('castle', { id: 'il-castle-31.77607-35.22808', lat: 31.77607, lon: 35.22808, fame: 1 })
+    expect(withIcons(at, [twin]).map(mark => mark.id)).not.toContain(twin.id)
+  })
+})
+
+describe('the national icons stand in the city at their true depth (owner, 2 Dec 2026)', () => {
+  const icon = (id: string, x: number, base: number, w: number, h: number) =>
+    ({ id, x, base, w, h, scale: 1 }) as unknown as WorldMark
+  const box = (x: number, w: number, top: number, foot: number) => ({ x, w, top, foot })
+  it('opens the blocks in front of the Wall to its plaza and leaves those behind and beside it', () => {
+    const wall = icon('jerusalem-wall', 100, 90, 18, 13)
+    const behind = box(100, 10, 70, 88), beside = box(130, 10, 70, 95)
+    const front = box(96, 8, 80, 96), justFront = box(104, 8, 89.5, 91)
+    const { boxes } = openedAround([wall], [behind, beside, front, justFront], [])
+    // In front: cut to the Wall's foot (its plaza shows), or dropped where too little is left; the Wall never moves.
+    expect(boxes).toEqual([behind, beside, { ...front, top: 90 }])
+  })
+  it('keeps a little of the bridge foot hidden, drops a tower in front of it, and leaves other icons alone', () => {
+    const bridge = icon('jerusalem-bridge', 200, 80, 12, 25)
+    const sill = 80 - OPENS_AROUND.get('jerusalem-bridge')! * 25
+    const back = { x: 198, w: 4, h: 40, baseY: 70 }
+    const { boxes, towers } = openedAround([bridge], [box(200, 10, 60, 95)], [{ ...back, baseY: 92 }, back])
+    expect(boxes).toEqual([box(200, 10, sill, 95)])
+    expect(towers).toEqual([back])
+    const azrieli = icon('tel-aviv-azrieli', 200, 80, 12, 25)
+    expect(openedAround([azrieli], [box(200, 10, 60, 95)], []).boxes).toEqual([box(200, 10, 60, 95)])
+  })
 })

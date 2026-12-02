@@ -118,8 +118,12 @@ describe('icons', () => {
   })
 
   it('are few: special art only where no generic glyph says what it is', () => {
-    expect(ICONS.map(({ mark }) => mark.id).sort()).toEqual(['haifa-bab', 'jerusalem-bridge', 'jerusalem-wall', 'tel-aviv-azrieli'])
-    for (const { mark } of ICONS) expect(mark).toMatchObject({ kind: 'custom', source: 'curated', fame: 2 })
+    expect(ICONS.map(({ mark }) => mark.id).sort()).toEqual(['haifa-bab', 'jerusalem-bridge', 'jerusalem-citadel',
+      'jerusalem-wall', 'tel-aviv-azrieli'])
+    // Special art draws all but the Tower of David, a national site drawn with the generic castle (owner, 2 Dec 2026).
+    for (const { mark } of ICONS) {
+      expect(mark).toMatchObject({ kind: mark.id === 'jerusalem-citadel' ? 'castle' : 'custom', source: 'curated', fame: 2 })
+    }
   })
 })
 

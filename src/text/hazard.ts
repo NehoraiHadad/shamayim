@@ -1,4 +1,6 @@
 import { THRESHOLDS as T } from '../config/thresholds'
+import { radarRainWeight } from '../domain/observedRain'
+import { bandWord } from '../domain/rainVerdict'
 import { hourOf } from '../domain/time'
 import type { Forecast, LocalTime } from '../domain/types'
 import { windowFacts, type WindowFacts } from './facts'
@@ -9,9 +11,18 @@ const amountOf = (w: WindowFacts) => w.rainMm >= T.rain.quoteMm ? `, כ־${mm(w.
 const floodOf = (w: WindowFacts) => w.thunder || w.rainMm >= T.rain.floodMm ? '. חשש לשיטפונות בנחלים' : ''
 const imminent = (w: WindowFacts, now: LocalTime) => !w.rainStart || w.rainStart <= afterMinutes(now, 60)
 
+/** Rain the radar sees now (`f.radarRain`), said as seen: "יורד עכשיו גשם חזק." */
+function observedLead(f: Forecast, now: LocalTime): string | null {
+  const r = f.radarRain
+  if (!r || radarRainWeight(r, now) < 0.5) return null
+  return `יורד עכשיו ${r.snow ? 'שלג' : bandWord(r.band)}.`
+}
+
 export function rainContext(f: Forecast, now: LocalTime) {
-  const change = nowcastOf(f.nowcast, now)
-  let lead = change ? nowcastPhrase(change) : null
+  const observed = observedLead(f, now)
+  // Rain seen now stands over the model's 15-minute start or stop.
+  const change = observed ? null : nowcastOf(f.nowcast, now)
+  let lead = observed ?? (change ? nowcastPhrase(change) : null)
   function afterStop(w: WindowFacts): WindowFacts {
     if (change?.kind !== 'stop') return w
     const from = afterMinutes(now, change.minutes + 60)

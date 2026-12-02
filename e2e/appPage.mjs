@@ -3,12 +3,26 @@ import path from 'node:path'
 import { utcOf } from '../src/astro/utc.ts'
 import { addMinutes, minutesBetweenLocal } from '../src/domain/minutes.ts'
 import { nowIn } from '../src/domain/now.ts'
-import { BELOW_SEA_PLACES, SCENE_PLACES, SKYLINE_STUDY_PLACES, STILL_PLACES } from '../src/test/scenePlaces.ts'
+import { BELOW_SEA_PLACES, SCENE_PLACES, SKYLINE_STUDY_PLACES, STILL_PLACES, VILLAGE_PLACES } from '../src/test/scenePlaces.ts'
 import { SCENE_W } from '../src/world/sceneBox.ts'
 import { DEFAULT_DAY, forecastForDay, root } from './harness.mjs'
 import { applyFixtureWeather } from './appWeather.mjs'
 
-const places = [...SCENE_PLACES, ...SKYLINE_STUDY_PLACES, ...STILL_PLACES, ...BELOW_SEA_PLACES]
+const places = [...SCENE_PLACES, ...SKYLINE_STUDY_PLACES, ...STILL_PLACES, ...BELOW_SEA_PLACES, ...VILLAGE_PLACES]
+
+/**
+ * A place by its id, or one at any point written `<lat>_<lon>~<fixture>` (e.g. `31.1685_34.3036~beer-sheva`): a village
+ * there whose ground height is the named panorama fixture's and whose horizon the app reads live from the terrain tiles.
+ */
+function placeOf(id) {
+  const known = places.find((place) => place.id === id)
+  if (known) return { place: known, fixture: id, live: false }
+  const point = /^(-?\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)~([\w-]+)$/.exec(id)
+  if (!point) throw new Error(`unknown place ${id}`)
+  const [lat, lon] = [Number(point[1]), Number(point[2])]
+  return { place: { id: `at-${lat}-${lon}`, nameHe: 'נקודה', regionHe: '', lat, lon, timezone: 'Asia/Jerusalem',
+    featureCode: 'PPL', settlementType: 'village', usesOsm: true }, fixture: point[3], live: true }
+}
 
 function fixtureFor(place, day, groundM, fixtureWeather) {
   // The synthetic forecast covers the previous day and six days ahead of the requested day.
@@ -34,11 +48,10 @@ function fixtureFor(place, day, groundM, fixtureWeather) {
 
 /** Open the real app with recorded terrain, a shifted clock and no live services. */
 export async function openAppPage(browser, base, { id, at, dpr, wx, fixtureWeather, style }) {
-  const place = places.find((place) => place.id === id)
-  if (!place) throw new Error(`unknown place ${id}`)
+  const { place, fixture, live } = placeOf(id)
   const instant = utcOf(at, place.timezone)
   if (nowIn(place.timezone, instant) !== at) throw new RangeError(`Invalid wall time in ${place.timezone}: ${at}`)
-  const panorama = fs.readFileSync(path.join(root, `src/test/fixtures/scene/${id}.panorama.json`), 'utf8')
+  const panorama = fs.readFileSync(path.join(root, `src/test/fixtures/scene/${fixture}.panorama.json`), 'utf8')
   const forecast = fixtureFor(place, at.slice(0, 10), JSON.parse(panorama).groundM, fixtureWeather)
   const host = new URL(base).host
   const context = await browser.newContext({ viewport: { width: SCENE_W, height: 812 }, deviceScaleFactor: dpr,
@@ -51,7 +64,7 @@ export async function openAppPage(browser, base, { id, at, dpr, wx, fixtureWeath
       if (/\/v1\/forecast$/.test(url.pathname)) {
         return route.fulfill({ status: 200, contentType: 'application/json', body: forecast })
       }
-      if (url.host === host) return route.continue()
+      if (url.host === host || (live && url.host === 's3.amazonaws.com')) return route.continue()
       refused.add(url.host)
       return route.abort('blockedbyclient')
     })
@@ -59,7 +72,7 @@ export async function openAppPage(browser, base, { id, at, dpr, wx, fixtureWeath
     page.on('pageerror', (error) => errors.push(String(error)))
     await page.addInitScript(({ place, panorama, timestamp, style }) => {
       localStorage.setItem('shamayim:place:v1', JSON.stringify(place))
-      localStorage.setItem(`shamayim:horizon:v3:${place.id}`, panorama)
+      if (panorama) localStorage.setItem(`shamayim:horizon:v3:${place.id}`, panorama)
       if (style) localStorage.setItem('shamayim:scene-style:v1', style)
       const RealDate = Date, offset = timestamp - RealDate.now()
       class ShiftedDate extends RealDate {
@@ -67,7 +80,7 @@ export async function openAppPage(browser, base, { id, at, dpr, wx, fixtureWeath
         static now() { return RealDate.now() + offset }
       }
       window.Date = ShiftedDate
-    }, { place, panorama, timestamp: instant.getTime(), style })
+    }, { place, panorama: live ? null : panorama, timestamp: instant.getTime(), style })
     // The app only reads the weather override on the dev server.
     const query = wx ? `?${new URLSearchParams({ wx })}` : ''
     await page.goto(`${base}/${query}`)

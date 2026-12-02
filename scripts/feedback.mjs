@@ -12,6 +12,7 @@
  */
 import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const API = 'https://api.cloudflare.com/client/v4'
@@ -24,7 +25,9 @@ const option = (name, fallback) => {
 const days = Number(option('days', flag('json') ? 3650 : 30))
 const kind = option('kind', null)
 
-const toml = readFileSync(new URL('../worker/wrangler.toml', import.meta.url), 'utf8')
+/** The Worker's config; its folder is where `wrangler` keeps the login (a file URL, not a folder's: `architecture.test.ts`). */
+const TOML = new URL('../worker/wrangler.toml', import.meta.url)
+const toml = readFileSync(TOML, 'utf8')
 const namespace = toml.match(/binding = "LIVE"\s*\nid = "([0-9a-f]+)"/)?.[1]
 
 /** The request headers: the API token from the environment, else whatever `wrangler login` left (OAuth, or a global key). */
@@ -32,7 +35,7 @@ function credentials() {
   if (process.env.CLOUDFLARE_API_TOKEN) return { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` }
   let out
   try {
-    out = execSync('npx wrangler auth token --json', { cwd: fileURLToPath(new URL('../worker/', import.meta.url)), encoding: 'utf8',
+    out = execSync('npx wrangler auth token --json', { cwd: dirname(fileURLToPath(TOML)), encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'] })
   } catch (error) {
     throw new Error(`No Cloudflare credentials: set CLOUDFLARE_API_TOKEN, or run \`cd worker && npx wrangler login\` first.\n${error.stderr ?? error.message}`)

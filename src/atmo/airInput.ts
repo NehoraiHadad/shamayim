@@ -3,6 +3,7 @@ import { utcOf } from '../astro/utc'
 import { blendForecast } from '../domain/forecastRefresh'
 import { blendObservations, correctCloudCover, type CloudObservation } from '../domain/observedCloud'
 import { modelsBaseAt, modelsSky, type ModelsBase } from '../domain/modelsMap'
+import { radarDeck } from '../domain/observedRain'
 import { SKY_GRID, skyAt, type SkyAt, type SkyCovers, type SkyCoversTotal } from '../domain/observedSky'
 import { datePart } from '../domain/time'
 import type { Forecast, LocalTime } from '../domain/types'
@@ -91,6 +92,19 @@ function correctedWeather(weather: Weather, cover: number): Weather {
     mist: { ...weather.mist, ...cloudMist(covers, weather.cloudSource) } }
 }
 
+/**
+ * Rain the radar sees falls from cloud overhead (domain/observedRain.ts `radarDeck`): a satellite cover thinner than the
+ * deck is raised to it at the low layer, and its map, which would clear the cells the rain falls from, gives way.
+ */
+function keepRainDeck(weather: Weather, deckPct: number): Weather {
+  const deck = deckPct / 100
+  if (deck <= 0 || (weather.covers.low >= deck && weather.cloudCover >= deckPct)) return weather
+  const covers = { ...weather.covers, low: Math.max(weather.covers.low, deck) }
+  return { ...weather, cloudCover: Math.max(weather.cloudCover, deckPct),
+    thickCloud: weather.thickCloud == null ? null : Math.max(weather.thickCloud, deckPct), covers,
+    mist: { ...weather.mist, ...cloudMist(covers, weather.cloudSource) } }
+}
+
 /** Sample live or scrub weather at the viewed minute and evaluate arrivals at the app's current minute. */
 export function airInput(forecast: Forecast, now: LocalTime, site: SkySite, selected: LocalTime | null,
   forced?: Partial<AirInput> | null, { arrivalMs, observedCloud }: AirTimeline = {}): AirInput & Weather & { live: boolean; observedSky: SkyAt | null } {
@@ -122,9 +136,11 @@ export function airInput(forecast: Forecast, now: LocalTime, site: SkySite, sele
     ?? (base ? aheadCovers(base) : null)
   const cover = mapped || !observedCloud
     ? weather.cloudCover : correctCloudCover(observedCloud, at, nowMs, weather.cloudCover, modelCoverAt)
+  const corrected = mapped ? mappedWeather(weather, mapped) : forcedCloud ? { ...weather, cloudCover: cover } : correctedWeather(weather, cover)
+  const kept = forcedCloud ? corrected : keepRainDeck(corrected, radarDeck(forecast, at))
   const shown = {
-    ...(mapped ? mappedWeather(weather, mapped) : forcedCloud ? { ...weather, cloudCover: cover } : correctedWeather(weather, cover)),
-    observedSky: mapped?.sky ?? null,
+    ...kept,
+    observedSky: kept === corrected ? mapped?.sky ?? null : null,
     date: datePart(at),
     localHour: Number(at.slice(11, 13)) + Number(at.slice(14, 16)) / 60,
     sunElevation: Math.max(-18, sunPosition(instant, site.lat, site.lon).altitude),

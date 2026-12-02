@@ -17,6 +17,7 @@ import type { WaterMask } from '../data/water/waterMask'
 import { SHEET_CLEAR, VISIBLE_BOTTOM } from './layout'
 import type { SeatedWorldMark, WorldMark } from './markGeometry'
 import { marksOf } from './marks'
+import { OPENS_AROUND } from '../data/landmarks/curated'
 import { drawnTerrain, outsidePlace, type NearLine } from './outside'
 import type { CoastalSea, OutsideView } from './types'
 import { outsideBodies } from './outsideBodies'
@@ -56,6 +57,37 @@ export interface PlaceInput {
   cover?: LandCover | null
   /** The footprint tile the place is in (null: none). */
   village?: VillageTile | null
+}
+
+/** Px: a block cut lower than this in front of an icon is dropped (the open plaza, the open road). */
+const OPENING_MIN_H = 2
+
+/**
+ * An icon that reads by its face and shape (`curated.ts` `OPENS_AROUND`) stands at its true place among the blocks, and
+ * the blocks nearer the viewer that would hide it give way (owner, 2 Dec 2026: not pasted in front, but in the city at
+ * its depth). Within its span, a block in front is cut down to the icon's sill (the share of its height, from its foot,
+ * that may stay hidden) or dropped where little would be left, and a tower in front is dropped: the Western Wall Plaza
+ * is open ground, and the Chords Bridge spans open road. Blocks behind it and beside it stay; the icon never moves.
+ */
+export function openedAround<B extends { x: number; w: number; top: number; foot: number },
+  T extends { x: number; w: number; h: number; baseY: number }>(marks: readonly WorldMark[], boxes: readonly B[],
+  towers: readonly T[]): { boxes: B[]; towers: T[] } {
+  const icons = marks.filter((mark) => OPENS_AROUND.has(mark.id))
+  if (!icons.length) return { boxes: [...boxes], towers: [...towers] }
+  const across = (x: number, w: number, mark: WorldMark) =>
+    x + w / 2 > mark.x - mark.w / 2 && x - w / 2 < mark.x + mark.w / 2
+  const opened = boxes.flatMap((box) => {
+    let top = box.top
+    for (const mark of icons) {
+      if (box.foot <= mark.base || !across(box.x, box.w, mark)) continue
+      top = Math.max(top, mark.base - (OPENS_AROUND.get(mark.id) ?? 0) * mark.h * mark.scale)
+    }
+    if (top === box.top) return [box]
+    return box.foot - top < OPENING_MIN_H ? [] : [{ ...box, top }]
+  })
+  const standing = towers.filter((tower) =>
+    icons.every((mark) => tower.baseY <= mark.base || !across(tower.x, tower.w, mark)))
+  return { boxes: opened, towers: standing }
 }
 
 /** Half the place's own houses (px), from its built-up reach (km); a place with no known area a small one: the other marks
@@ -100,7 +132,8 @@ export function placeOf(input: PlaceInput): { place3: OutsideView; marks: WorldM
   const { marks, seatPool } = marksOf({ place, city, terrain: drawn, landmarks, seatCandidates: input.seatCandidates, width, dot, reachKm,
     homeHalf: homeHalf(reachKm, known), style: style.style, rasterTowers: ownSkyline ? towers : null,
     outside: { frame: view.frame, isCity: true, lie: view.lie, baseKm: view.baseKm, land: view.land, seatMark: view.seatMark, village: view.village } })
-  const place3: OutsideView = { kind: 'outside', dot, reachKm, seed, skyline: view.skyline,
+  const skyline = { ...view.skyline, ...openedAround(marks, view.skyline.boxes, view.skyline.towers) }
+  const place3: OutsideView = { kind: 'outside', dot, reachKm, seed, skyline,
     frame: view.frame, bounds: view.bounds, topM: view.topM, beyond: view.beyond, beyondTowns: view.beyondTowns, baseKm: view.baseKm,
     trees: view.trees, fabric: view.fabric, roofs: style.roofs, land: view.land,
     vscale: view.vscale ? { s: view.vscale.s, h0: view.vscale.h0 } : null }

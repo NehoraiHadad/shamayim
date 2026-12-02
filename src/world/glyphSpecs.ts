@@ -38,7 +38,7 @@ export const GLYPH_SPECS: Record<GlyphKind, GlyphSpec> = {
   orchard: { w: 22, h: fixed(6), field: true },
   vineyard: { w: 20, h: fixed(5), field: true },
   solar: { w: 18, h: fixed(3), field: true },
-  westernWall: { w: 18, h: fixed(9) },
+  westernWall: { w: 18, h: fixed(13) },
   babShrine: { w: 12, h: at(16) },
   azrieli: { w: 19, h: at(24) },
   chordsBridge: { w: 20, h: at(22) },

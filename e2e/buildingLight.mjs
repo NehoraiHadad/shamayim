@@ -82,7 +82,9 @@ try {
         // (its shaded front joins the fronts' median; no other wall's pixel changed).
         band(m.roof / m.front, 1.17, 1.67, 'flat roof/front')
         band(m.sun, .69, 1.12, 'sunward return/ground')
-        band(m.spread, .11, .24, 'all-neighbour spread')
+        // Jerusalem: .248 since its icons read as themselves (Dec 2026): the Chords Bridge's white pylon and the Wall's warm lit
+        // stone stand apart from the blocks on purpose (owner); every other place is unchanged.
+        band(m.spread, .11, .25, 'all-neighbour spread')
         // Tel Aviv's brightest roof pixel kept its own light (.353 to .358, one sRGB level) while the clouds at the horizon
         // beside it darkened (.319 to .305): 1.11 to 1.17 of the horizon.
         assert.ok(m.peak <= 1.18, `built pixel at ${m.peakAt} exceeds 1.18 of frame horizon Y`)

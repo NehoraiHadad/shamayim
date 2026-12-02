@@ -60,6 +60,10 @@ function classify(tags: Record<string, string>): { kind: MarkKind; height: numbe
     return { kind: 'church', height: worshipHeight(tags, tower, BELL_TOWER_M) }
   }
   if (tags.man_made === 'silo') return { kind: 'silo', height: height ?? 30 }
+  // A monastery mapped as a castle (the Monastery of the Cross) is a church, not a fortress (`heritagePolicy.ts`).
+  if (/castle|fort/.test(tags.historic ?? '') && (tags.religion === 'christian' || tags.amenity === 'monastery')) {
+    return { kind: 'church', height: worshipHeight(tags, tower, BELL_TOWER_M) }
+  }
   if (/castle|fort/.test(tags.historic ?? '')) return { kind: 'castle', height: height ?? 12 }
   if (tags.man_made === 'mast' || tags['tower:type'] === 'communication') return { kind: 'mast', height: height ?? 45 }
   if (tags.landuse === 'orchard') return { kind: tags.trees === 'date_palms' ? 'palms' : 'orchard', height: height ?? (tags.trees === 'date_palms' ? 15 : 5) }
