@@ -57,8 +57,10 @@ Stills were taken from Jerusalem centre, from 31.78/35.217, from Talpiot and fro
 - Warm lit Jerusalem stone (`stoneLit`), with 3–4 horizontal courses and no vertical joints.
 - A darker plaza strip at its foot, and a small flagpole with a blue-white flag (the cue that survives at 2 px).
 - Box about 18×13 px, no taller than the church glyph (15.5).
-- Seat it on the near edge of its cluster, so the blocks do not hide it. Marks paint back to front by base
-  (`town/marks.ts:57`).
+- ~~Seat it on the near edge of its cluster~~ (owner, 2 Dec 2026: pasted in front, it does not blend in). It stands
+  at its true depth; the blocks in front of it within its span give way, cut to its foot or dropped, as the Western
+  Wall Plaza is open ground (`world/place.ts` `openedAround`, `curated.ts` `OPENS_AROUND`, the same for the bridge
+  and the citadel). Marks paint back to front by base (`town/marks.ts:57`).
 - From the Old City viewpoint, an own-place rule offers the icon even at about 0 km.
 
 Accept:

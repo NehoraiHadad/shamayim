@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Place } from '../../config/place'
-import { ICONS, withIcons } from '../../data/landmarks/curated'
+import { ICONS, OPENS_AROUND, withIcons } from '../../data/landmarks/curated'
+import { openedAround } from '../../world/place'
 import { rowKind } from '../../data/landmarks/israelData'
 import { parseOverpass } from '../../data/landmarks/overpass'
 import { baseScore, score } from '../../data/landmarks/rank'
@@ -159,5 +160,29 @@ describe('the heritage policy (owner, 2 Dec 2026)', () => {
     expect(citadel.glyph).toBeUndefined()
     const twin = osm('castle', { id: 'il-castle-31.77607-35.22808', lat: 31.77607, lon: 35.22808, fame: 1 })
     expect(withIcons(at, [twin]).map(mark => mark.id)).not.toContain(twin.id)
+  })
+})
+
+describe('the national icons stand in the city at their true depth (owner, 2 Dec 2026)', () => {
+  const icon = (id: string, x: number, base: number, w: number, h: number) =>
+    ({ id, x, base, w, h, scale: 1 }) as unknown as WorldMark
+  const box = (x: number, w: number, top: number, foot: number) => ({ x, w, top, foot })
+  it('opens the blocks in front of the Wall to its plaza and leaves those behind and beside it', () => {
+    const wall = icon('jerusalem-wall', 100, 90, 18, 13)
+    const behind = box(100, 10, 70, 88), beside = box(130, 10, 70, 95)
+    const front = box(96, 8, 80, 96), justFront = box(104, 8, 89.5, 91)
+    const { boxes } = openedAround([wall], [behind, beside, front, justFront], [])
+    // In front: cut to the Wall's foot (its plaza shows), or dropped where too little is left; the Wall never moves.
+    expect(boxes).toEqual([behind, beside, { ...front, top: 90 }])
+  })
+  it('keeps a little of the bridge foot hidden, drops a tower in front of it, and leaves other icons alone', () => {
+    const bridge = icon('jerusalem-bridge', 200, 80, 12, 25)
+    const sill = 80 - OPENS_AROUND.get('jerusalem-bridge')! * 25
+    const back = { x: 198, w: 4, h: 40, baseY: 70 }
+    const { boxes, towers } = openedAround([bridge], [box(200, 10, 60, 95)], [{ ...back, baseY: 92 }, back])
+    expect(boxes).toEqual([box(200, 10, sill, 95)])
+    expect(towers).toEqual([back])
+    const azrieli = icon('tel-aviv-azrieli', 200, 80, 12, 25)
+    expect(openedAround([azrieli], [box(200, 10, 60, 95)], []).boxes).toEqual([box(200, 10, 60, 95)])
   })
 })

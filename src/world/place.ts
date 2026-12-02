@@ -17,7 +17,7 @@ import type { WaterMask } from '../data/water/waterMask'
 import { SHEET_CLEAR, VISIBLE_BOTTOM } from './layout'
 import type { SeatedWorldMark, WorldMark } from './markGeometry'
 import { marksOf } from './marks'
-import { FRONT_SEATED } from '../data/landmarks/curated'
+import { OPENS_AROUND } from '../data/landmarks/curated'
 import { drawnTerrain, outsidePlace, type NearLine } from './outside'
 import type { CoastalSea, OutsideView } from './types'
 import { outsideBodies } from './outsideBodies'
@@ -59,19 +59,35 @@ export interface PlaceInput {
   village?: VillageTile | null
 }
 
+/** Px: a block cut lower than this in front of an icon is dropped (the open plaza, the open road). */
+const OPENING_MIN_H = 2
+
 /**
- * An icon that reads by its face and shape (`curated.ts` `FRONT_SEATED`) is seated on the near edge of the blocks it
- * stands among: its base moves down to the nearest foot under its width, never below the sheet's floor; its height is
- * unchanged. Marks and blocks paint back to front by base, so it then stands in front of them, at their foot.
+ * An icon that reads by its face and shape (`curated.ts` `OPENS_AROUND`) stands at its true place among the blocks, and
+ * the blocks nearer the viewer that would hide it give way (owner, 2 Dec 2026: not pasted in front, but in the city at
+ * its depth). Within its span, a block in front is cut down to the icon's sill (the share of its height, from its foot,
+ * that may stay hidden) or dropped where little would be left, and a tower in front is dropped: the Western Wall Plaza
+ * is open ground, and the Chords Bridge spans open road. Blocks behind it and beside it stay; the icon never moves.
  */
-export function frontSeated(marks: WorldMark[], boxes: readonly { x: number; w: number; foot: number }[], floor: number) {
-  return marks.map((mark) => {
-    if (!FRONT_SEATED.has(mark.id)) return mark
-    const left = mark.x - mark.w / 2, right = mark.x + mark.w / 2
-    const feet = boxes.filter((box) => box.x + box.w / 2 > left && box.x - box.w / 2 < right).map((box) => box.foot)
-    const base = Math.min(floor, Math.max(mark.base, ...feet))
-    return base === mark.base ? mark : { ...mark, base, baseY: base }
+export function openedAround<B extends { x: number; w: number; top: number; foot: number },
+  T extends { x: number; w: number; h: number; baseY: number }>(marks: readonly WorldMark[], boxes: readonly B[],
+  towers: readonly T[]): { boxes: B[]; towers: T[] } {
+  const icons = marks.filter((mark) => OPENS_AROUND.has(mark.id))
+  if (!icons.length) return { boxes: [...boxes], towers: [...towers] }
+  const across = (x: number, w: number, mark: WorldMark) =>
+    x + w / 2 > mark.x - mark.w / 2 && x - w / 2 < mark.x + mark.w / 2
+  const opened = boxes.flatMap((box) => {
+    let top = box.top
+    for (const mark of icons) {
+      if (box.foot <= mark.base || !across(box.x, box.w, mark)) continue
+      top = Math.max(top, mark.base - (OPENS_AROUND.get(mark.id) ?? 0) * mark.h * mark.scale)
+    }
+    if (top === box.top) return [box]
+    return box.foot - top < OPENING_MIN_H ? [] : [{ ...box, top }]
   })
+  const standing = towers.filter((tower) =>
+    icons.every((mark) => tower.baseY <= mark.base || !across(tower.x, tower.w, mark)))
+  return { boxes: opened, towers: standing }
 }
 
 /** Half the place's own houses (px), from its built-up reach (km); a place with no known area a small one: the other marks
@@ -113,12 +129,11 @@ export function placeOf(input: PlaceInput): { place3: OutsideView; marks: WorldM
   // The dot on the place's one vertical scale (owner decision 14: under the near ridge's crest by the crest's height over
   // it); without the local ground, on the drawn ridge (not on the raw middle sample, which can float over the curve).
   const dot = { x: centerX, y: view.vscale?.dotY ?? drawnGround(centerX) }
-  const { marks: seated, seatPool } = marksOf({ place, city, terrain: drawn, landmarks, seatCandidates: input.seatCandidates, width, dot, reachKm,
+  const { marks, seatPool } = marksOf({ place, city, terrain: drawn, landmarks, seatCandidates: input.seatCandidates, width, dot, reachKm,
     homeHalf: homeHalf(reachKm, known), style: style.style, rasterTowers: ownSkyline ? towers : null,
     outside: { frame: view.frame, isCity: true, lie: view.lie, baseKm: view.baseKm, land: view.land, seatMark: view.seatMark, village: view.village } })
-  const marks = frontSeated(seated, [...view.skyline.boxes,
-    ...view.skyline.towers.map((tower) => ({ x: tower.x, w: tower.w, foot: tower.baseY }))], floor)
-  const place3: OutsideView = { kind: 'outside', dot, reachKm, seed, skyline: view.skyline,
+  const skyline = { ...view.skyline, ...openedAround(marks, view.skyline.boxes, view.skyline.towers) }
+  const place3: OutsideView = { kind: 'outside', dot, reachKm, seed, skyline,
     frame: view.frame, bounds: view.bounds, topM: view.topM, beyond: view.beyond, beyondTowns: view.beyondTowns, baseKm: view.baseKm,
     trees: view.trees, fabric: view.fabric, roofs: style.roofs, land: view.land,
     vscale: view.vscale ? { s: view.vscale.s, h0: view.vscale.h0 } : null }

@@ -42,10 +42,13 @@ export const ICONS: Icon[] = [
 
 /**
  * Icons that read by their face and shape, not their height: the Wall, low and long; the bridge, its pylon and harp; the
- * citadel, its walls. The blocks and high-rises they stand among would hide them (owner, 2 Dec 2026: the Wall is barely
- * visible in Jerusalem, the bridge hardly recognised), so they are seated in front of them (`world/place.ts`).
+ * citadel, its walls. They stand at their true depth, and the blocks in front of them give way (`world/place.ts`
+ * `openedAround`, owner, 2 Dec 2026), down to the share of the icon's height (from its foot) that may stay hidden: none
+ * before the Wall, whose plaza is open ground; little under the bridge, which spans open road at the city's entrance; the
+ * citadel's foot, as the streets by the Jaffa Gate would hide it.
  */
-export const FRONT_SEATED = new Set(['jerusalem-wall', 'jerusalem-bridge', 'jerusalem-citadel'])
+export const OPENS_AROUND: ReadonlyMap<string, number> = new Map([
+  ['jerusalem-wall', 0], ['jerusalem-bridge', .08], ['jerusalem-citadel', .2]])
 
 /** How far an icon is offered to a place: the landmark strip's own reach (`overpass.ts`, `israelData.ts`). */
 const ICON_KM = 30
