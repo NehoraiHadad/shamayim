@@ -74,7 +74,11 @@ export interface WorldInput extends AirTimeline {
   village?: VillageTile | null
   /** Living-land data bundle (`useLand`): WorldCover, near S2, far GIBS and recent weather; closures stay on the data side. */
   land?: LandData | null
+  /** Dev prototype (`?rainLook=b|c`, docs/design/RAIN-OVER-LAND.md): the look and the radar's newest echo grid round the place. */
+  rainLook?: RainLook | null
 }
+
+export interface RainLook { look: 'b' | 'c'; grid: import('../domain/rainNowcast').EchoGrid | null }
 
 /** Where a field came from when the forecast did not give it: fallbacks are marked, never silent. */
 export interface WorldSources {
@@ -141,6 +145,8 @@ export interface WorldState {
   /** Living-land surface state sampled along panorama rays and over local ground for the shown date (structured-cloneable). */
   land: LivingLand
   cropAreas?: readonly CropArea[]
+  /** Dev prototype (`?rainLook=b|c`): absent in the default look. */
+  rainLook?: RainLook
   sources: WorldSources
   keys: WorldKeys
 }

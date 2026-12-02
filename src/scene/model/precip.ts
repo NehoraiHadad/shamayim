@@ -2,6 +2,7 @@ import type { WorldState } from '../../world/types'
 import { sheetZ } from './cloudSheet'
 import { edgeMark } from './edgeMark'
 import { fallingOf } from './falling'
+import { radarHere } from './rainVeil'
 import { colourKey, layerKey, skyBoxKey } from './keys'
 import { skyAt, skyGeom, type SkyGeom } from './sky'
 import { skyGradeOf } from './skyGrade'
@@ -46,7 +47,11 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
 
   // Far curtains, under the banks low on the dome, on the band (they drift with their layer).
   const far = banks.filter((f) => f.altitude < NEAR_ALT)
-  if (far.length) {
+  // Prototype (`?rainLook=b|c`): with a radar picture the far rain is the radar's veils (`rainVeil.ts`), not the cloud
+  // field's guessed shafts; the near streaks are softer, faintest against the sky, and only where the radar has rain here.
+  const look = p.precip === 'rain' && !world.preview ? world.rainLook : undefined
+  const radar = Boolean(look?.grid)
+  if (far.length && !radar) {
     const shafts = far.map((f) => shaftOf(world, geom, f, p, horizonSky))
     const top = Math.max(0, Math.floor(Math.min(...shafts.map((s) => s.top)) - 2))
     const bottom = Math.min(box.skyHeight, Math.ceil(geom.horizon + 4))
@@ -73,7 +78,7 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
 
   // Near rain: under the banks overhead, in front of everything, from the bank's base down past the land.
   const near = seen.filter((f) => f.altitude >= NEAR_ALT)
-  if (near.length) {
+  if (near.length && !(radar && !radarHere(world))) {
     const tw = whole(64, box.dpr), th = whole(96, box.dpr)
     const behind = skyAt(world, box)(20)
     const rgb = p.precip === 'rain' ? mixRgb(behind, WHITE, 0.45 * (1 - dark)) : mixRgb(behind, WHITE, 0.85 * (1 - 0.7 * dark))
@@ -98,8 +103,9 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
     const common = { kind: 'fall' as const, precip: p.precip, slant: tilt, rgb, marks, bounds: { x: 0, y: 0, w: tw, h: th } }
     const colour = skyGradeOf(world, box) ? colourKey(rgb) : tone(rgb)
     const key = (id: string) => layerKey(id, p.precip, tw, th, slantKey, q(p.strength, 0.05), colour, box.dpr)
-    out.push({ ...common, id: id('fall.near'), surface: 'sky', z: 11, animated: { mode: 'fall', ...drift, fall: fall('sky') }, key: key('fall.near') })
-    out.push({ ...common, id: id('fall.land'), surface: 'land', z: 60, animated: { mode: 'fall', ...drift, fall: fall('land') }, key: key('fall.land') })
+    const softer = (f: ReturnType<typeof fall>, k: number) => look ? { ...f, alphas: f.alphas.map((a) => a * k) } : f
+    out.push({ ...common, id: id('fall.near'), surface: 'sky', z: 11, animated: { mode: 'fall', ...drift, fall: softer(fall('sky'), 0.3) }, key: key('fall.near') })
+    out.push({ ...common, id: id('fall.land'), surface: 'land', z: 60, animated: { mode: 'fall', ...drift, fall: softer(fall('land'), 0.75) }, key: key('fall.land') })
   }
   return out
 }

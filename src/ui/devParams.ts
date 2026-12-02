@@ -77,3 +77,12 @@ export function pickerOpenOnLoad(): boolean {
 export function forcedRain(): string | null {
   return devParam('rain')
 }
+
+/**
+ * `?rainLook=b` (the radar's rain as veils over the land, softer near streaks) or `c` (b and splash at the near edge):
+ * prototypes of docs/design/RAIN-OVER-LAND.md. Absent or `a`: today's look.
+ */
+export function forcedRainLook(): 'b' | 'c' | null {
+  const look = devParam('rainLook')
+  return look === 'b' || look === 'c' ? look : null
+}
