@@ -1,107 +1,112 @@
-# תוכנית: יישובים שחסר עליהם מידע נראים כמו שהם באמת
+# Plan: under-mapped settlements read as the places they are
 
-הבעלים, 2 בדצמבר 2026: שלומית, יישוב צעיר בנגב המערבי, מוצגת כמה בתים בודדים, ולא כך נראה המקום. הכלל צריך
-לחול על כל יישוב שיש עליו מעט מידע על הבנייה, לא רק על שלומית.
+Owner, 2 Dec 2026: Shlomit, a young community in the western Negev, shows only a few lone houses. That is not
+what the place looks like. The rule should cover every settlement with little building data, not only Shlomit.
 
-התוכנית נבדקה מול מודל נוסף לפני הכתיבה (התייעצות, 2 בדצמבר 2026). כל משימה בגודל של סוכן משנה אחד.
+A second model reviewed this plan before it was written (consult, 2 Dec 2026). Each task is sized for one subagent.
 
-## למה: המקרה
+## Why: the case
 
-שלומית נמצאת ב־31.1685, 34.3036, והיא מוגשת מהאריח `public/data/village/il/311_343.json`.
+Shlomit is at 31.1685, 34.3036 and is served by tile `public/data/village/il/311_343.json`.
 
-- **קווי מתאר של בתים:** בקבוצה שלה יש 134, 89% מהם מ־OSM, על שטח של כ־510×410 מ׳.
-- **אזור המגורים:** יש לה פוליגון אחד של `landuse=residential` ב־OSM, בגודל 60.8 הקטר (כ־1.05×0.8 ק״מ).
-  הקבוצה מכסה בערך חצי ממנו. צפיפות רגילה של 6–8 בתים להקטר מרמזת על כ־350–500 בתים. זו הערכה, והיא לא
-  מביאה בחשבון מגרשים מתוכננים שעוד לא נבנו.
-- **מה מצויר:** כ־20 בתים קטנים ואפורים באשכול של 110 פיקסלים, על רצועת קרקע של כ־15 פיקסלים, ומסביב מדבר ריק.
-- **למה רק 20 בתים:**
-  - שטח ברוחב 0.51 ק״מ מקבל 0.28 מרוחב המסך (`room.ts:2,10`).
-  - התקרה של כיסוי אליפסה אחד (`world/village/count.ts:10`), בעומק של רצועת הקרקע, מרשה רק 20–32.
-- **השטח חשוב יותר מהמספר:** בשטח האמיתי, כ־0.9 ק״מ, התקרה מרשה כ־85 בתים, בלי שום שינוי בציור.
+- **Footprints:** its group holds 134, 89 % of them from OSM, covering about 510×410 m.
+- **Residential area:** its one OSM `landuse=residential` polygon is 60.8 ha, about 1.05×0.8 km. The group covers
+  about half of it. A typical density of 6–8 houses/ha would suggest roughly 350–500 houses. That figure is an
+  estimate and does not account for plots that are planned but not yet built.
+- **Drawn result:** about 20 small grey houses in a 110 px cluster on a land band about 15 px tall, with empty
+  desert around them.
+- **Why only 20 houses are drawn:**
+  - A 0.51 km extent gets 0.28 of the width (`room.ts:2,10`).
+  - The cap of one ellipse cover (`world/village/count.ts:10`), at the land band's depth, allows only 20–32.
+- **Extent matters more than the count:** at the real extent of about 0.9 km, the cap allows about 85 houses with no
+  change to the drawing.
 
-## איך זה עובד היום
+## How it works today
 
-- **קווי המתאר** מגיעים מגרסה נעוצה של Overture Maps, שמוגדרת ב־`scripts/village/source.json` (OSM ועוד
+- **Footprints** come from the Overture Maps buildings release pinned in `scripts/village/source.json` (OSM plus
   Microsoft ML).
-  - קבוצות: `scripts/village/groups.py` מתחיל מ־5 קווי המתאר הקרובים בטווח 250 מ׳ ומחבר אותם במרחק של כ־60 מ׳.
-  - הכלל שקובע אילו קבוצות נשמרות נמצא ב־`scripts/village/rule.ts:10-18`.
-- **בחירת המקור:** אם יש קבוצת קווי מתאר, היא מנצחת (`src/data/village/settlementOf.ts:23`).
-  - אחרת האפליקציה משתמשת בתאים של ESA WorldCover 2021 (`cellSource.ts`), שהיא ישנה מדי ליישובים צעירים.
-- **אין השוואה:** שום דבר לא משווה את הקבוצה לשטח אזור המגורים או לאוכלוסייה.
-- **השלמה כבר קיימת, אבל רק בערים:** תאים של `landuse=residential` בלי בניינים כבר מושלמים במפת העיר
-  (`scripts/city/raster.ts:48-57`), לא בכפרים.
+  - Groups: `scripts/village/groups.py` seeds from the 5 nearest footprints within 250 m and links them at about 60 m.
+  - The kept-group rule is in `scripts/village/rule.ts:10-18`.
+- **Source choice:** a footprint group wins if one exists (`src/data/village/settlementOf.ts:23`).
+  - Otherwise the app uses ESA WorldCover 2021 cells (`cellSource.ts`), which is too old for young communities.
+- **No comparison:** nothing compares the group with the residential area or the population.
+- **Fill already exists, but only for towns:** cells of `landuse=residential` without buildings are already filled in
+  the city raster (`scripts/city/raster.ts:48-57`), not in villages.
 
-## עקרונות
+## Principles
 
-1. **קודם להשתמש במה שיש, ורק אחר כך להמציא.** ייתכן שחצי מהבתים של שלומית כבר נמצאים ב־Overture, ומנותקים
-   מהקבוצה בגלל כביש או רווח של יותר מ־60 מ׳.
-2. **להשלים ביושר.** להוסיף בתים רק ליד רחובות מגורים ממופים, אף פעם לא על כל הפוליגון המתוכנן, ולכל היותר
-   בחצי מהצפיפות הרגילה. לשמור תיעוד של מה שהושלם.
-3. **הציור נשאר כמו שהוא,** אלא אם התמונות אחרי תיקון הנתונים עדיין דלילות. לא לשנות את `SMALL_SHARE`: הוא מזיז את
-   כל 673 הקבוצות.
-4. **אין מקור חדש בלי קרדיט בפוטר** (`src/ui/credits.ts`). את שימושי הקרקע לוקחים מאותה גרסה נעוצה של Overture
-   (נושא שימושי הקרקע), לא מ־Overpass. Overpass לא אמין מסביבת הבנייה; רק השרת של maps.mail.ru ענה.
+1. **Use what is there before inventing anything.** Half of Shlomit may already be in Overture, cut off from the group
+   by a road or a gap wider than 60 m.
+2. **Fill honestly.** Add houses only near mapped residential streets, never across a whole planned polygon, and at
+   most half the typical density. Keep a record of what was synthesised.
+3. **The drawing stays as it is** unless the stills after the data fix still look thin. Do not change `SMALL_SHARE`:
+   it moves all 673 groups.
+4. **No new source without a footer credit** (`src/ui/credits.ts`). Take land use from the same pinned Overture release
+   (land-use theme) rather than Overpass. Overpass is unreliable from the build environment; only the maps.mail.ru
+   mirror answered.
 
-## משימות
+## Tasks
 
-### S0: סקירה (מחוץ לאפליקציה, בלי שינוי בה)
+### S0: audit (offline, no app change)
 
-- לכל מקום ב־`public/data/city/bounds.json`, לרשום:
-  - כמה קווי מתאר יש בקבוצה שלו;
-  - כמה קווי מתאר נמצאים בתוך פוליגון המגורים שלו ולא מחוברים לקבוצה;
-  - כמה הקטרים יש בפוליגון;
-  - מה אורך רחובות המגורים בתוך הפוליגון;
-  - מה הוחלט על הקבוצה, כולל מקומות בלי קבוצה, קבוצות שנפסלו כ"מעטות" או כ"מכונה", ומקומות ריקים.
-- הפלט הוא `research/village/audit.md`, עם הטבלה ועם 30 המקומות הגרועים ביותר.
-- לבדוק קודם שנושא שימושי הקרקע של Overture כולל `landuse=residential`. להשתמש ב־Overpass רק אם לא.
+- For every place in `public/data/city/bounds.json`, record:
+  - the footprints in its group;
+  - footprints inside its residential polygon that are not linked to the group;
+  - the polygon's hectares;
+  - the length of residential streets inside the polygon;
+  - the group's verdict, including places with no group, groups dropped as "few" or "machine", and bare places.
+- Output `research/village/audit.md` with the table and the 30 worst places.
+- Check first that the Overture land-use theme covers `landuse=residential`. Use Overpass only if it does not.
 
-קבלה:
-- החוסר בשלומית מוסבר: קווי מתאר לא מחוברים, בתים לא ממופים, או שניהם.
-- ידוע כמה מקומות נפגעים.
+Accept:
+- Shlomit's gap is explained as unlinked footprints, unmapped houses, or both.
+- We know how many places are affected.
 
-### S1: איחוד קבוצות שנמצאות באותו פוליגון מגורים
+### S1: merge groups that share one residential polygon
 
-- ב־`groups.py`, לחבר קבוצות וקווי מתאר בודדים שנמצאים באותו פוליגון מגורים, עדיין במסגרת כלל ה־2 ק״מ.
+- In `groups.py`, join groups and loose footprints that lie inside the same residential polygon, still within the
+  2 km rule.
 
-קבלה:
-- אם קווי המתאר קיימים, השטח של שלומית הוא לפחות 0.8 ק״מ.
-- אף קבוצה לא עוברת להחלטה "רחבה מדי" באופן לא צפוי.
-- מקומות שהמיפוי שלהם ב־OSM מלא נשארים זהים עד הבייט.
+Accept:
+- If the footprints exist, Shlomit's extent is at least 0.8 km.
+- No group changes its verdict to "wide" unexpectedly.
+- Places with complete OSM data are byte-identical.
 
-### S2: השלמה מוגבלת
+### S2: gated fill
 
-- רק במקומות ש־S0 או S1 מראים שעדיין מתחת לחצי מהצפיפות הרגילה:
-  - להוסיף בתים ברשת מוזזת של כ־30–35 מ׳;
-  - רק בטווח של כ־50 מ׳ מרחוב `highway=residential` ממופה בתוך הפוליגון;
-  - רק במרחק של יותר מכ־40 מ׳ מכל קו מתאר אמיתי;
-  - רק עד חצי מהצפיפות הרגילה.
-- הבתים שנוספו הם בתים רגילים בלי שורה באריח.
-- לרשום את מספרם בתיעוד הבנייה ובמחרוזת `source` של האריח.
-- לספור בתים סינתטיים בנפרד, כדי שכלל 50% OSM וה־`expected` ב־`source.json` לא יתעוותו.
-- לעדכן את `committed.test.ts`.
+- Only for places that S0 or S1 still show below half the typical density:
+  - add houses on a jittered grid of about 30–35 m;
+  - only within about 50 m of a mapped `highway=residential` street inside the polygon;
+  - only more than about 40 m from any real footprint;
+  - only up to half the typical density.
+- The added houses are ordinary unrowed houses in the tile.
+- Record the count in the build record and in the tile's `source` string.
+- Count synthetic houses separately, so the 50 % OSM-share rule and `source.json` `expected` are not diluted.
+- Update `committed.test.ts`.
 
-קבלה:
-- בשלומית מצוירים לפחות 60 בתים.
-- שכונה מתוכננת שלא נבנתה, שהסקירה מצאה, לא מקבלת אף בית.
-- קיבוצים שהמיפוי שלהם ב־OSM מלא נשארים זהים עד הבייט.
+Accept:
+- Shlomit draws at least 60 houses.
+- An unbuilt planned neighbourhood found by the audit gets none.
+- Kibbutzim with complete OSM data are byte-identical.
 
-### S3: אופציונלי, רק אם התמונות אחרי S1 ו־S2 עדיין דלילות
+### S3: optional, only if S1 and S2 stills still look thin
 
-- לאפשר חפיפה בין שורות: התקרה × 1.5 ב־`count.ts`. תמונה אחת לכל מקום, סבב ביקורת אחד.
+- Let rows overlap: cap × 1.5 in `count.ts`. One still per place, one critique round.
 
-## אימות
+## Verification
 
-- תמונת לפני ואחרי אחת לכל אחד מאלה:
-  - שלומית;
-  - שדמות מחולה;
-  - קיבוץ אחד;
-  - מושב אחד.
-- עם `node e2e/scene.app.mjs`. קואורדינטות חופשיות דורשות הרחבה קטנה של `e2e/appPage.mjs`, כמו זו ששימשה בבדיקה.
-- סבב ביקורת אחד, ואז עוצרים.
+- One before/after still each for:
+  - Shlomit;
+  - Shadmot Mehola;
+  - one kibbutz;
+  - one moshav.
+- Use `node e2e/scene.app.mjs`. Custom coordinates need a small extension of `e2e/appPage.mjs`; one was used in
+  the investigation.
+- One critique round, then stop.
 
-## שאריות, לא שלבים
+## Leftovers, not phases
 
-- בתמונה, בתים אפורים על מדבר אפור־חום מוסיפים לתחושת "בתים בודדים". לרשום, לא לכוונן כאן.
-- את ההשלמה צריך להריץ מחדש בכל החלפה של גרסת Overture, כי גרסאות נשמרות 60 יום (`fetch.py:43`).
-- נתוני האוכלוסייה של הלמ״ס היו מגבילים את ההשלמה טוב יותר, אבל זה מקור חדש שדורש קרדיט. להשתמש בהם רק אם המגבלה
-  של הרחובות לא מספיקה.
+- In the still, grey houses on grey-brown desert add to the "lone houses" look. Note it; do not tune it here.
+- The fill must be redone at each re-pin of the Overture release, since releases are kept 60 days (`fetch.py:43`).
+- CBS locality population would cap the fill better, but it is a new source that needs a credit. Use it only if the
+  street gate is not enough.

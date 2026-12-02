@@ -1,136 +1,139 @@
-# תוכנית: גשם עכשיו = מה שיורד עכשיו
+# Plan: rain now is what is falling now
 
-הבעלים, 2 בדצמבר 2026: התצוגה צריכה להראות את מזג האוויר שקורה *עכשיו*, לא רק את מה שהמודלים אמרו.
-גשם הוא המקרה העיקרי. אותו כלל חל על טפטוף, ממטרים, שלג, רעמים, ערפל ואבק. הבעלים שאל גם איך אחוזי הגשם
-(50%, 60% …) וכמויות הגשם משפיעים על מה שמוצג.
+Owner, 2 Dec 2026: the display should show the weather that is happening *now*, not only what the models said.
+Rain is the main case; the same rule applies to drizzle, showers, snow, thunder, fog and dust. The owner also asked
+how rain chances (50 %, 60 % …) and rain amounts affect what is shown.
 
-התוכנית נבדקה מול מודל נוסף לפני הכתיבה (התייעצות, 2 בדצמבר). כל משימה בגודל של סוכן משנה אחד, וכל משימה
-מסתיימת בבדיקת קבלה. בכל דבר חזותי: סבב ביקורת אחד וסבב תיקון אחד.
+This plan was reviewed by a second model before writing (consult, 2 Dec). Each task is sized for one subagent. Every
+task ends with its acceptance check. Keep to one critique and one fix round on anything visual.
 
-## למה: המקרה שהתחיל את זה
+## Why: the case that started it
 
-ירושלים, 2 בדצמבר 2026. מד הגשם של השירות המטאורולוגי בתחנת ירושלים מרכז (תחנה 23) מודד כל 10 דקות;
-גבעת רם ומעלה אדומים מראות אותה תמונה. מולו, שורות התחזית שהאפליקציה קיבלה:
+Jerusalem, 2 Dec 2026. These are 10-minute IMS gauge readings at JERUSALEM CENTRE (station 23), with Givat Ram and
+Ma'ale Adumim showing the same pattern. They are set against the forecast rows the app received.
 
-| שעה (מקומית) | מד הגשם | ICON | ECMWF (הסתברות) |
+| Local hour | Gauge | ICON | ECMWF (probability) |
 |---|---|---|---|
-| 07–08 | כ־4 מ״מ | 0 | 0.73 מ״מ (86%) |
-| 08–09 | **כ־21 מ״מ**, מתוכם 8.3 מ״מ בעשר הדקות שעד 08:20 | 0.7 | 0.27 (92%) |
-| 09–10 | כ־1.5 מ״מ | 0.8 | 0.27 (94%) |
-| שאר היום | ממטרים לסירוגין | 0.1–0.6 בכל שעה | 0.2–1 מ״מ בכל שעה, ב־96–100% |
+| 07–08 | ≈4 mm | 0 | 0.73 mm (86 %) |
+| 08–09 | **≈21 mm**, 8.3 mm in the 10 minutes to 08:20 | 0.7 | 0.27 (92 %) |
+| 09–10 | ≈1.5 mm | 0.8 | 0.27 (94 %) |
+| rest of the day | showers on and off | 0.1–0.6 each hour | 0.2–1 mm each hour at 96–100 % |
 
-המודלים מרחו יום של ממטרים ל"גשם קל בכל שעה", והאפליקציה הלכה אחריהם: טפטוף בזמן מבול, וטפטוף גם כשהיה יבש.
+The models spread a showery day into "light rain every hour". The app followed them: drizzle during a downpour, and
+drizzle when it was dry.
 
-## איך זה עובד היום
+## How it works today
 
-- **הציור (הסצנה):**
-  - מצייר גשם רק תחת קוד גשם משולב (`src/world/airParts.ts:56-77`). הכמות היא המ״מ לשעה המשולבים.
-  - קוד רטוב עם פחות מ־0.1 מ״מ לשעה מצויר כ־0.2 מ״מ לשעה. אטימות האלומות כבר מלאה ב־0.2
-    (`src/scene/model/shafts.ts:20`), כך שטפטוף נראה כמו גשם.
-  - הסתברות הגשם לא מגיעה לציור בכלל.
-- **הכותרת, ערכת הצבעים ואייקון "עכשיו" ברצועת השעות** קוראים את `f.current`. זה ערך המודל של הספק
-  ל־15 דקות (`mapCurrent.ts:34`), והוא עוקף את הבדיקות של השילוב (`blend.ts:46-52,71-76`).
-- **הסתברות הגשם מופיעה כשלושה מספרים שונים:**
-  - המשפט משתמש במקסימום הגולמי של חלון הזמן (`text/facts.ts:30`, `hazard.ts:31-33`);
-  - רצועת השעות משתמשת בהסתברות השעתית המכוילת, מ־20% ומעלה (`ui/hourly/timeline.ts:58-66`);
-  - שורת המכ״ם משתמשת בהסתברות המכוילת, מ־30% ומעלה.
-  - המקסימום הגולמי לחלונות הוא בכוונה (`domain/correction/rain.ts:7-9`), ונשאר.
-- **המכ״ם (RainViewer) יכול רק *לבטל* גשם** (`domain/observedRain.ts:98-115`, מחובר ב־`App.tsx:90`).
-  - כשהוא רואה גשם, רק שורת הכניסה "יורד עכשיו גשם…" אומרת את זה.
-  - `data/world/rainView.ts` (`rainColumns`, `rainMark`) כתוב, אבל אף אחד לא קורא לו.
-- **`/v1/live`** קורא מהשירות המטאורולוגי רק טמפרטורה (TD) (`worker/src/live.ts:63-71`). ערוץ ה־`Rain` שמגיע
-  באותה תשובה נזרק.
+- **Scene.**
+  - It draws rain only under a blended rain code (`src/world/airParts.ts:56-77`). The amount is the blended mm/h.
+  - A wet code with under 0.1 mm/h is drawn as 0.2 mm/h. Shaft opacity is already full at 0.2 mm/h
+    (`src/scene/model/shafts.ts:20`), so drizzle looks like rain.
+  - The chance of rain never reaches the scene.
+- **Hero, theme and the strip's "now" icon** read `f.current`. That is the provider's 15-minute model value
+  (`mapCurrent.ts:34`), which skips the blend's checks (`blend.ts:46-52,71-76`).
+- **The chance of rain appears as three different numbers:**
+  - the sentence uses the raw window maximum (`text/facts.ts:30`, `hazard.ts:31-33`);
+  - the strip uses the calibrated hourly chance at 20 % or more (`ui/hourly/timeline.ts:58-66`);
+  - the radar row uses the calibrated chance at 30 % or more.
+  - The raw maximum for windows is deliberate (`domain/correction/rain.ts:7-9`). Keep it.
+- **Radar (RainViewer) can only *remove* rain** (`domain/observedRain.ts:98-115`, wired at `App.tsx:90`).
+  - When it sees rain, only the entry row "יורד עכשיו גשם…" says so.
+  - `data/world/rainView.ts` (`rainColumns`, `rainMark`) is built but never called.
+- **`/v1/live`** reads only TD from IMS (`worker/src/live.ts:63-71`). The `Rain` channel in the same answer is
+  thrown away.
 
-## עקרונות
+## Principles
 
-1. **"עכשיו" הוא מה שנצפה, היכן שיש תצפית:** כן או לא, ועוצמה. השעות הבאות הן תחזית.
-2. **הסתברות לא מצוירת כגשם חלקי.** היא מופיעה כמספר ברצועה ובמילים במשפט. הציור מראה גשם רק כשגשם נצפה
-   עכשיו, או תחת קוד רטוב בשעות הבאות.
-3. **המכ״ם לא נותן מילימטרים.** הרמות שלו מתורגמות לקצב נומינלי ולמילים.
-4. **התרעת גשם שגויה גרועה יותר מממטר שהוחמץ:** אנשים מסתכלים מהחלון. הד חלש לבדו לא מוסיף כלום.
-5. **לנקד לפני שסומכים.** כל סף כאן הוא ניחוש ראשון, עד שהיומן ב־R0 ינקד אותו.
+1. **"Now" is observed where an observation exists.** It is yes or no plus a strength. Future hours are forecast.
+2. **The chance of rain is never drawn as patchy rain.** It appears as a number in the strip and as words in the
+   sentence. The scene draws rain only when rain is observed now, or under a wet code for later hours.
+3. **Radar never gives millimetres.** Its bands map to nominal rates and to words.
+4. **A false rain alarm is worse than a missed shower:** people look out of the window. A weak echo alone adds
+   nothing.
+5. **Score before trusting.** Every threshold here is a first guess until the log in R0 scores it.
 
-## משימות
+## Tasks
 
-### R0: יומן מכ״ם מול מדי גשם (במאגר הנתונים; מתחילים באותו יום עם R1)
+### R0: radar-at-gauges log (data repo; start the same day as R1)
 
-- עבודה שעתית ב־`shamayim-data` (לא cron של ה־Worker) דוגמת את שתי השעות האחרונות של תמונות RainViewer
-  בפיקסלים של תחנות מדי הגשם. התמונות נלקחות מהאינדקס שלו.
-- היא שומרת אותן לצד מדי הגשם של 10 הדקות, בקובץ `radar_log/<YYYY-MM>.csv`.
-- RainViewer כבר מקבל קרדיט בפוטר (`src/ui/credits.ts`).
+- An hourly job in `shamayim-data` (not a Worker cron) samples the last 2 h of RainViewer frames at the pixels of
+  the IMS gauge stations. The frames come from its index.
+- It stores them next to the 10-minute gauges as `radar_log/<YYYY-MM>.csv`.
+- Credit RainViewer if anything new is shown. It is already credited (`src/ui/credits.ts`).
 
-קבלה: אחרי הסערה של 2–7 בדצמבר, טבלה של שיעור פגיעות ושל התרעות שגויות לפי רמה ולפי תחנה.
+Accept: after the 2–7 Dec storm, a table of hit and false-alarm rates per band and per station.
 
-### R1: המכ״ם מוסיף גשם עכשיו (באפליקציה; התוצר הראשון)
+### R1: radar adds rain now (app; the first deliverable)
 
-- **איפה:** ב־`withObservedRain` (`src/domain/observedRain.ts`), כך שהכותרת, ערכת הצבעים, משבצת הרצועה, המשפט
-  והציור עוקבים כולם אחרי `Forecast` אחד שנכתב מחדש.
-- **מתי נוסף גשם:**
-  - תמונה טרייה (עד 20 דקות) מראה רמה 2 ומעלה מעל המקום;
-  - או רמה 1, וגם המודל רטוב או ששתי תמונות מסכימות.
-  - אז "עכשיו" מקבל קוד גשם וקצב נומינלי: רמה 1 כ־0.5 מ״מ לשעה (קל), רמה 2 כ־3 (גשם), רמה 3 כ־10 (חזק).
-  - זה דועך חזרה למודל תוך שעה, אותה דעיכה כמו של הביטול.
-- **מה בא איתו:**
-  - גשם שנצפה מכריח שכבת עננים מעל המקום, לפחות של טפטוף. תיקון העננים מהלוויין לא רשאי לדלל אותה אחר כך,
-    כי הציור צובע גשם מתאי עננים.
-  - קרוב ל־0 מעלות (טמפרטורת התחנה מ־`/v1/live`), הקוד שנצפה הוא שלג.
-- **מקרים אחרים:**
-  - מכ״ם ישן או בלי כיסוי: המודל, בלי שינוי.
-  - מכ״ם יבש מול מודל רטוב: הביטול הקיים.
-- **ניסוח:** המשפט אומר שזה נצפה, למשל "יורד עכשיו גשם (מכ״ם)". הניסוח נבדק עם הבעלים.
-- **בדיקות:** `syntheticRain.ts` (`?rain=here`) לבדיקות יחידה ולהרצה חוזרת.
+- **Where:** in `withObservedRain` (`src/domain/observedRain.ts`), so that hero, theme, strip slot, sentence and
+  scene all follow one rewritten `Forecast`.
+- **When rain is added:**
+  - A fresh frame (≤ 20 min) shows band ≥ 2 over the place.
+  - Or it shows band 1 and either the model is also wet or two frames agree.
+  - Then "now" gets a rain code and a nominal rate: band 1 ≈ 0.5 mm/h (קל), band 2 ≈ 3 (גשם), band 3 ≈ 10 (חזק).
+  - It fades to the model by +60 min, the same fade as the veto.
+- **What goes with it:**
+  - Observed rain forces a cloud deck overhead, at least the drizzle deck. The satellite cloud correction must not
+    then thin it away, because the scene paints rain from cloud cells.
+  - Near 0 °C (station TD from `/v1/live`), the observed code is snow.
+- **Other cases:**
+  - Stale or uncovered radar: the model, unchanged.
+  - Radar dry against a wet model: the existing veto.
+- **Labelling:** the sentence says it is observed, for example "יורד עכשיו גשם (מכ״ם)". Wording is checked with the
+  owner.
+- **Tests:** use `syntheticRain.ts` (`?rain=here`) for unit and replay tests.
 
-קבלה:
-- הרצה חוזרת של 2 בדצמבר 08:20 עם רמה 3 סינתטית: הכותרת, משבצת הרצועה והציור מראים כולם גשם חזק.
-- ב־09:40 בלי הד: הכול יבש.
-- מכ״ם ישן לא נוגע במודל.
-- הד ברמה 1 מול מודל יבש ותמונה יחידה לא מוסיף כלום.
+Accept:
+- A replay of 2 Dec 08:20 with a synthetic band 3: hero, strip slot and scene all show heavy rain.
+- At 09:40 with no echo: all dry.
+- Stale radar leaves the model untouched.
+- A band-1 echo with a dry model and a single frame adds nothing.
 
-### R2: מילים ועקביות (באפליקציה; קטנה)
+### R2: words and consistency (app; small)
 
-- להריץ את `supportedCode` ואת כלל ה־40% גם על `current.weather_code` (`mapCurrent.ts`).
-- לתת שמות לשתי כמויות, ולעולם לא להציג את שתיהן לאותו רגע:
-  - **הסיכוי בשעה הזו:** מכויל, מוצג ברצועה;
-  - **הסיכוי בחלון הזמן:** המקסימום הגולמי, בשימוש המשפט.
-  - לנקד את ספי החלון 30 ו־55 מול `ims_hourly.parquet` (פגיעות בשעות גשם). לשנות אותם רק אם שנה שלא שימשה
-    לכיול משתפרת.
-- ממטרים: למצוא בקובץ את שיעור השעות הרטובות במד הגשם בתוך "רצפים ארוכים של קצב נמוך בהסתברות גבוהה".
-  - אם השיעור נמוך, יום כזה ייקרא "ממטרים לסירוגין, לעיתים חזקים", ותצוטט כמות היום, לא מ״מ לשעה.
+- Run `supportedCode` and the ≥ 40 % rule on `current.weather_code` too (`mapCurrent.ts`).
+- Name two quantities and never show both for the same moment:
+  - **chance this hour:** calibrated, shown in the strip;
+  - **chance in the window:** the raw maximum, used by the sentence.
+  - Score the 30 / 55 window thresholds against `ims_hourly.parquet` (rain-hour hits). Change them only if a
+    held-out year improves.
+- Showers: in the parquet, find the share of gauge-wet hours inside "long low-rate wet stretches at high chance".
+  - If that share is low, call such a day "ממטרים לסירוגין, לעיתים חזקים" and quote the day's total, not hourly mm.
 
-קבלה:
-- אף מסך לא מציג שתי הסתברויות שונות לאותה שעה.
-- הספים נשארים או משתנים, עם טבלת ניקוד ב־`research/verification/results/`.
+Accept:
+- No screen shows two different chances for the same hour.
+- The thresholds are kept or changed with a scored table in `research/verification/results/`.
 
-### R3: גשם ממדי הגשם ב־`/v1/live` (ב־Worker; קטנה)
+### R3: gauge rain in `/v1/live` (Worker; small)
 
-- `parseRegionLatest` שומר את `Rain`.
-- `/v1/live` מחזיר את הגשם של מד הגשם הקרוב בשעה האחרונה.
-  - קריאה לפי בקשה, עם מטמון של 10 דקות ב־Worker.
-  - בלי cron חדש: התוכנית החינמית מרשה 5, ו־3 כבר בשימוש.
-- האפליקציה משתמשת בזה רק למילים ולקרקע רטובה:
+- `parseRegionLatest` keeps `Rain`.
+- `/v1/live` answers the nearest gauge's rain over the last hour.
+  - Fetch on request, with a 10-minute Worker cache.
+  - Do not add a cron: the free plan allows 5, and 3 are already used.
+- The app uses it only for words and wet ground:
   - "ירדו 21 מ״מ בשעה האחרונה";
-  - "ירד גשם בשעה האחרונה" כשהמכ״ם יבש;
-  - אף פעם לא כדי לצייר גשם עכשיו.
+  - "ירד גשם בשעה האחרונה" when the radar is dry;
+  - never to draw rain now.
 
-קבלה: בדיקות Worker עם תשובת דוגמה של השירות המטאורולוגי שכוללת Rain, ובדיקת הטקסט באפליקציה למשפט של השעה
-האחרונה.
+Accept: Worker tests with an IMS fixture holding Rain, and the app's text test for the last-hour sentence.
 
-### R4: אחרי שהיומן נוקד (מכ־8 בדצמבר)
+### R4: after the log is scored (from about 8 Dec)
 
-- לכוונן את כלל הרמות של R1 לפי הטבלה של R0.
-- אחר כך להחליט אם:
-  - טפטוף ייראה כמו טפטוף (טווח אטימות 0–1 מ״מ לשעה במקום 0–0.2);
-  - לחבר וילונות גשם (`rainColumns`) היכן שיש הדים;
-  - לצייר גשם לסירוגין בשעות הבאות של יום ממטרים.
-- כל אחת מהן היא משימת ציור נפרדת, עם סבב ביקורת אחד.
+- Tune R1's band rule from R0's table.
+- Then decide whether to:
+  - widen the drizzle look (shaft opacity ramp 0–1 mm/h instead of 0–0.2);
+  - wire `rainColumns` curtains where echoes are;
+  - add intermittent rain for future showery hours.
+- These are separate paint tasks, each with one critique round.
 
-## סוגי מזג אוויר אחרים
+## Other weather types
 
-- **שלג:** מגיע עם R1 (הד מכ״ם יחד עם טמפרטורת התחנה).
-- **רעמים:** עוצמת מכ״ם היא לא ברקים. ממשיכים עם הקוד והניסוח לפי CAPE של המודל, עד שיהיה מקור ברקים.
-- **ערפל ואבק:** צריך תצפיות ראות או PM10, והמקורות הנוכחיים לא נותנים אותן. נדחה.
+- **Snow:** comes with R1 (radar echo plus station temperature).
+- **Thunder:** radar strength is not lightning. Keep the model's code and CAPE wording until there is a lightning
+  feed.
+- **Fog and dust:** they need visibility or PM10 observations, which the current feeds do not give. Deferred.
 
-## מחוץ לתחום
+## Not in scope
 
-- מכ״ם השירות המטאורולוגי: אין לו API מתועד. לשקול רק אם R0 יראה ש־RainViewer הוא החוליה החלשה.
-- מקורות בתשלום.
+- IMS radar: it has no documented API. Consider it only if R0 shows RainViewer is the weak link.
+- Paid sources.
