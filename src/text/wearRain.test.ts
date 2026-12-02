@@ -27,17 +27,17 @@ describe('rain gear', () => {
 
   it('names only the rain still ahead', () => {
     const f = day([8, 19], RAIN)
-    expect(tip(f, '07:00').text).toContain('קחו מטרייה, גשם צפוי בבוקר ובערב.')
-    expect(tip(f, '13:00').text).toContain('קחו מטרייה, גשם צפוי בערב.')
+    expect(tip(f, '07:00').text).toContain('צפוי גשם בבוקר ובערב, קחו מטרייה.')
+    expect(tip(f, '13:00').text).toContain('צפוי גשם בערב, קחו מטרייה.')
   })
 
   it('rain through more than two parts of the day is all day', () => {
-    expect(tip(day([8, 12, 16, 20], RAIN), '07:00').text).toContain('גשם צפוי לאורך היום.')
+    expect(tip(day([8, 12, 16, 20], RAIN), '07:00').text).toContain('צפוי גשם לאורך היום, קחו מטרייה.')
   })
 
   it('possible rain: a light jacket, with its hours', () => {
     const t = tip(day([16], { ...RAIN, precipProb: 40 }), '08:00')
-    expect(t.text).toContain('כדאי מעיל גשם קל בתיק, ייתכן גשם אחר הצהריים.')
+    expect(t.text).toContain('ייתכן גשם אחר הצהריים, כדאי מעיל גשם קל בתיק.')
     expect(t.garments).toContain('rainJacket')
     expect(t.garments).not.toContain('umbrella')
   })

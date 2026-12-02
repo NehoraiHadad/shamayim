@@ -3,7 +3,7 @@ import { addMinutes } from '../domain/minutes'
 import { datePart, hourOf } from '../domain/time'
 import type { Forecast, LocalDate, LocalTime } from '../domain/types'
 import { hoursBetween, windowFacts } from './facts'
-import { DURING, joinClauses } from './phrases'
+import { DURING, type DayPart } from './phrases'
 import { rainGear } from './wearRain'
 
 /** Clothing levels, warmest first. Lower bounds in °C of the felt temperature. */
@@ -22,14 +22,26 @@ export type Garment = (typeof LEVELS)[number]['garment'] | 'umbrella' | 'rainJac
 const WIND_PENALTY = 2
 const TOMORROW_FROM = 21
 const AFTERNOON_FROM = 15
-// The midday layer leads while midday is still ahead.
+// In the order of the day: the sentence and the line read as the day goes, each layer at its first part.
 const PERIODS = [
-  ['noon', 11, AFTERNOON_FROM],
   ['morning', 7, 11],
+  ['noon', 11, AFTERNOON_FROM],
   ['afternoon', AFTERNOON_FROM, 18],
   ['evening', 18, 22],
   ['night', 22, 24],
 ] as const
+
+/** The parts of the day with no preposition, for a span: "מהבוקר עד הערב". */
+const BARE: Record<DayPart, string> = { morning: 'הבוקר', noon: 'הצהריים', afternoon: 'אחר הצהריים', evening: 'הערב', night: 'הלילה' }
+const ORDER = PERIODS.map(([part]) => part)
+
+/** "בבוקר", "בבוקר ובערב", or a run of three parts or more as one span: "מהבוקר עד הערב". */
+function spanOf(parts: DayPart[]): string {
+  if (parts.length <= 2) return parts.map((p) => DURING[p]).join(' ו')
+  const at = parts.map((p) => ORDER.indexOf(p))
+  if (at.every((i, k) => k === 0 || i === at[k - 1] + 1)) return `מ${BARE[parts[0]]} עד ${BARE[parts.at(-1)!]}`
+  return `${parts.slice(0, -1).map((p) => DURING[p]).join(', ')} ו${DURING[parts.at(-1)!]}`
+}
 
 export interface WearTip {
   /** "היום" / "מחר" — which day the advice is for. */
@@ -37,7 +49,7 @@ export interface WearTip {
   text: string
   /** The picture alone cannot convey a change of layer or important advice about gear. */
   hasTimingOrGear: boolean
-  /** What the sentence names, with the daytime layers first and extras last. */
+  /** What the sentence names, in its order: the layers as the day goes, extras last. */
   garments: Garment[]
 }
 
@@ -62,13 +74,13 @@ export function wearTip(f: Forecast, now: LocalTime): WearTip | null {
   const date = useToday ? today : datePart(addMinutes(now, 24 * 60))
   const startHour = useToday ? Math.max(7, hourOf(now)) : 7
 
-  const layers = new Map<number, string[]>()
+  const layers = new Map<number, DayPart[]>()
   let midday: number | null = null
   for (const [part, from, to] of PERIODS) {
     const level = levelFor(f, date, Math.max(from, startHour), to)
     if (level === null) continue
     if (part === 'noon') midday = level
-    layers.set(level, [...(layers.get(level) ?? []), DURING[part]])
+    layers.set(level, [...(layers.get(level) ?? []), part])
   }
   const clothes = [...layers].map(([level, when]) => ({ ...LEVELS[level], when }))
   const [first] = clothes
@@ -78,7 +90,7 @@ export function wearTip(f: Forecast, now: LocalTime): WearTip | null {
   const garments: Garment[] = clothes.map(({ garment }) => garment)
   const remaining = useToday && startHour >= 11 ? 'להמשך היום' : 'לכל היום'
   const parts = [layersChange
-    ? `${clothes.map(({ text, when }) => `${text} ${when.length <= 2 ? when.join(' ו') : joinClauses(when)}`).join(', ')}.`
+    ? `${clothes.map(({ text, when }) => `${spanOf(when)} ${text}`).join(', ')}.`
     : `${first.text} ${remaining}.`]
 
   // Only the hours still ahead: rain that has already passed calls for nothing.

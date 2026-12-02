@@ -36,6 +36,6 @@ export function rainGear(facts: WindowFacts, hasCoat: boolean, now?: LocalTime):
   const start = hours[0]?.time
   const rainWhen = now && start && start > now ? `בסביבות ${ltr(clockOf(start))}` : when
   return likely
-    ? { text: `קחו מטרייה, גשם צפוי ${rainWhen}.`, garment: 'umbrella' }
-    : { text: `כדאי מעיל גשם קל בתיק, ייתכן גשם ${rainWhen}.`, garment: 'rainJacket' }
+    ? { text: `צפוי גשם ${rainWhen}, קחו מטרייה.`, garment: 'umbrella' }
+    : { text: `ייתכן גשם ${rainWhen}, כדאי מעיל גשם קל בתיק.`, garment: 'rainJacket' }
 }
