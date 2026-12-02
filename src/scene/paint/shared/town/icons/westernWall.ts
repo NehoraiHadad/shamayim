@@ -1,41 +1,56 @@
+import type { RGB } from '../../../../../world/types'
 import { mix } from '../../base/hand'
 import { Kit, rect } from '../glyphs/kit'
 
 /**
- * The Western Wall (stage C4 icon): the Temple Mount's retaining wall, big Herodian ashlars with drafted margins in the
- * lower courses and smaller later stones above, caper bushes in the joints (references: photographs from the plaza;
- * the SVG icon `curated/jerusalem.tsx`). Floodlit by night, so the stone stays pale. The wall faces the eye.
- * Signed lateral light rakes the stone margins, with positive values lighting the glyph-left edges.
+ * The Western Wall (stage C4 icon; owner, 2 Dec 2026: recognisable through shape, colour and light, not height): the
+ * Temple Mount's retaining wall seen across its plaza, a long low face of warm Jerusalem stone in four courses, the big
+ * Herodian ashlars below and smaller later stones above, caper bushes in the joints (references: photographs from the
+ * plaza; the SVG icon `curated/jerusalem.tsx`). No vertical joints: at a few px they read as the windows of an office
+ * block. At its foot the paved plaza in shade, and on it the flagpole with the blue and white flag, the cue that
+ * survives at 2 px. Floodlit by night, so the stone stays warm and pale. Drawn without the Dome of the Rock (owner,
+ * 2026-11-17). Signed lateral light rakes the courses' lit margin on the side it comes from.
  */
-const COURSES: [number, number][] = [[1.9, 0], [1.9, 2.1], [1.7, 0.9], [1.3, 2.6], [1.1, 1.4], [1.1, 0.3]]
-const HERODIAN = 3
+/** Course heights from the plaza up (px): Herodian ashlars, then smaller stones. */
+const COURSES = [3.2, 2.8, 2.2, 1.6]
+const HERODIAN = 2
+const LEFT = -9, W = 18
+/** The plaza at the wall's foot (px). */
+const PLAZA = 1.3
+/** The flagpole's x, its top, and the flag's size (px). */
+const POLE_X = 5.6, POLE_TOP = -13, FLAG_W = 3, FLAG_H = 2
+/** The flag's colours when the glyph carries no received ones (the drawn hand). */
+const WHITE: RGB = [0.93, 0.93, 0.9], BLUE: RGB = [0.05, 0.22, 0.62]
 
-export function westernWall(k: Kit, h: number) {
+export function westernWall(k: Kit) {
   const { t } = k
   const flood = k.nightFade(0.3, 0.5)
-  let y = 0
-  const rows = COURSES.map(([height, offset], i) => { y -= height; return { y, height, offset, herodian: i < HERODIAN } })
-    .filter((row) => row.y >= -h - 0.1)
-  const top = rows.at(-1)!.y
-  k.fill(rect(-9, top, 18, -top), mix(t.stone, t.win, 0.25 * flood))
-  k.fill(rect(-9, top, 18, 0.6), t.rim, 0.8)
-  for (const row of rows) {
-    const step = row.height * (row.herodian ? 2.6 : 2)
-    for (let i = 0; i < 9; i++) {
-      const x0 = Math.max(-9, -9 - row.offset + i * step), x1 = Math.min(9, -9 - row.offset + (i + 1) * step)
-      if (x1 <= -9 || x0 >= 9 || x1 <= x0) continue
-      k.fill(rect(x0, row.y + row.height - 0.35, x1 - x0, 0.35), t.shade, 0.6)
-      const margin = Math.min(0.35, (x1 - x0) / 2)
-      k.fill(rect(x0, row.y, margin, row.height), t.shade, 0.5 * k.kr)
-      k.fill(rect(x1 - margin, row.y, margin, row.height), t.shade, 0.5 * k.kl)
-      if (row.herodian) {
-        k.fill(rect(x0, row.y, x1 - x0, 0.35), t.rim, 0.65)
-        k.fill(rect(x0, row.y, margin, row.height - 0.35), t.stoneLit, 0.9 * k.kl)
-        k.fill(rect(x1 - margin, row.y, margin, row.height - 0.35), t.stoneLit, 0.9 * k.kr)
-      }
-    }
+  const [face, lit] = k.surfaces?.jerusalemStone ?? [mix(t.stone, t.roofLit, 0.15), mix(t.stoneLit, t.roofLit, 0.15)]
+  const stone = mix(lit, t.win, 0.3 * flood)
+  // The courses, each a shade apart, a fine shaded joint under each and the lit draft on the side of the light.
+  let y = -PLAZA
+  COURSES.forEach((height, i) => {
+    y -= height
+    const tone = i % 2 ? mix(stone, face, 0.3) : stone
+    k.fill(rect(LEFT, y, W, height), i < HERODIAN ? tone : mix(tone, face, 0.2))
+    k.fill(rect(LEFT, y + height - 0.4, W, 0.4), t.shade, 0.55)
+    k.fill(rect(LEFT, y, W, 0.35), t.rim, 0.5 + 0.3 * k.k)
+  })
+  const top = y
+  k.fill(rect(LEFT, top, 0.6, -top - PLAZA), lit, 0.8 * k.kl)
+  k.fill(rect(LEFT + W - 0.6, top, 0.6, -top - PLAZA), t.shade, 0.5 + 0.3 * k.kl)
+  // The caper bushes in the upper joints.
+  for (const [x, yy, w, h] of [[-6, top + 1.2, 1.3, 0.8], [2.4, top + 3.4, 1.1, 0.7], [-1.8, top + 0.4, 0.9, 0.6]] as const) {
+    k.fill(rect(x, yy, w, h), t.green)
   }
-  for (const [x, yy, w, hh] of [[-6, -6.9, 1.3, 0.7], [3.6, -5.2, 1, 0.6], [-1.5, -8.3, 0.9, 0.5]] as const) {
-    if (yy >= top) k.fill(rect(x, yy, w, hh), t.green)
-  }
+  // The plaza in front, darker than the lit stone; the people at prayer a broken dark line at the wall's foot.
+  k.fill(rect(LEFT - 0.5, -PLAZA, W + 1, PLAZA), mix(t.shade, face, 0.3))
+  for (let x = LEFT + 1.2; x < LEFT + W - 2; x += 1.7 + (x % 1.3)) k.fill(rect(x, -PLAZA - 0.9, 0.5, 0.9), t.deep, 0.55)
+  // The flagpole and the flag of Israel: white with a blue band at top and bottom.
+  const [white, blue] = k.surfaces?.flag ?? [mix(t.lit, WHITE, 0.3), mix(t.deep, BLUE, 0.5)]
+  k.fill(rect(POLE_X - 0.25, POLE_TOP, 0.5, -POLE_TOP), mix(t.wall, t.deep, 0.3))
+  const fx = POLE_X + 0.25
+  k.fill(rect(fx, POLE_TOP, FLAG_W, FLAG_H), white)
+  k.fill(rect(fx, POLE_TOP + 0.2, FLAG_W, 0.5), blue)
+  k.fill(rect(fx, POLE_TOP + FLAG_H - 0.7, FLAG_W, 0.5), blue)
 }

@@ -2,6 +2,7 @@ import { SHEET_CLEAR, VISIBLE_BOTTOM } from '../world/layout'
 import { groundAt } from '../world/sceneLight'
 import { LANDMARK_MIN_PX, LANDMARK_MAX_PX, LEGIBLE_PX, MAX_EXAGGERATION } from '../world/neighbourSize'
 import { assertNeighbour } from './neighbourAssertions'
+import { CHURCHES_PER_FRAME } from '../world/heritagePolicy'
 import { expect } from 'vitest'
 import { squareCentre } from '../data/city/grid'
 import { hashId } from '../data/landmarks/hash'
@@ -62,6 +63,9 @@ export function assertDrawnSeats(world: WorldState, box: SceneBox, model: SceneM
   ]) ?? []
   const glyphs = [...(outside?.items.flatMap(item => item.kind === 'mark' ? [item.glyph] : []) ?? []),
     ...(far?.glyphs ?? [])]
+  // The heritage policy (`world/heritagePolicy.ts`): one church at most in the whole frame, the place's own included.
+  expect(glyphs.filter(glyph => glyph.kind === 'church').length, `${world.place.id}@${box.width} churches`)
+    .toBeLessThanOrEqual(CHURCHES_PER_FRAME)
   let seated = 0, unseated = 0
   for (const glyph of glyphs) {
     const mark = bySeed.get(glyph.seed)

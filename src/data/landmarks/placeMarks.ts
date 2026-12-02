@@ -15,6 +15,7 @@ import { elevationAt, projectMark, type Portrait } from './markProjection'
 import { PORTRAIT_MARGIN_KM } from './portrait'
 import { groundY, markHeight } from './project'
 import { score, select, spread, type Candidate, type FarRule } from './rank'
+import { heritageBonus, oneChurch, ownMainBonus } from '../../world/heritagePolicy'
 import type { Landmark, MarkPerspective, PlacedMark } from './types'
 
 export const isGenericHighrise = (kind: Landmark['kind'], glyph?: string) =>
@@ -23,6 +24,8 @@ export const isGenericHighrise = (kind: Landmark['kind'], glyph?: string) =>
 const FIXED: Partial<Record<Landmark['kind'], number>> = { solar: 3, orchard: 6, palms: 11 }
 /** Towers too: a city's high-rises rise out of its blocks instead of standing alone beside an empty hill. */
 const ABSORB = new Set<Landmark['kind']>(['synagogue', 'waterTower', 'church', 'silo'])
+/** Km: a hand-drawn icon this near is where the viewer stands (`inside` below). */
+const OWN_ICON_KM = .3
 export function placeMarks(place: Place, terrain: SceneTerrain, marks: Landmark[], width: number,
   homeHalf = legacyHomeHalf(marks), cityMode = false, portrait?: Portrait,
   farRule: FarRule = 'kind', perspective?: MarkPerspective): PlacedMark[] {
@@ -66,6 +69,14 @@ export function placeMarks(place: Place, terrain: SceneTerrain, marks: Landmark[
       score: mark.kind === 'homes' && mark.source === 'place' ? Number.MAX_SAFE_INTEGER : score(mark, offset.dx, offset.dy, band),
     })
   }
+  // The place's own single most important building takes no demotion in its portrait (owner decision 2, 2 Dec 2026).
+  const own = candidates.filter((item) => item.portrait && isLandmark(item.mark))
+  const main = own.reduce<Candidate | undefined>((best, item) => !best
+    || item.score - heritageBonus(item.mark) > best.score - heritageBonus(best.mark) ? item : best, undefined)
+  if (main) main.score += ownMainBonus(main.mark) - heritageBonus(main.mark)
+  // At most one church in the frame (`heritagePolicy.ts`): the best of them.
+  const churches = new Set(oneChurch([...candidates].sort((a, b) => b.score - a.score).map((item) => item.mark)))
+  candidates.splice(0, candidates.length, ...candidates.filter((item) => item.mark.kind !== 'church' || churches.has(item.mark)))
   const homes = marks.find(isPlaceHomes)
   // Few landmarks in the contest too (some to spare for those placing drops), so they do not crowd out the rest.
   candidates.splice(0, candidates.length, ...fewLandmarks(candidates, 2 * PORTRAIT_LANDMARKS))
@@ -88,11 +99,26 @@ export function placeMarks(place: Place, terrain: SceneTerrain, marks: Landmark[
   const keepClear = curatedCity || cityMode ? 7 * scale : villageHalf
   const edge = 8 * scale
   // Where two would overlap, the icon or the better known stays.
+  const free = (kept: Candidate[], item: Candidate) =>
+    kept.every((other) => Math.abs(other.x - item.x) >= (other.width + item.width) / 2)
   const inside = [...absorbed].sort(byPriority).map((item) => {
     const clear = 8 * scale + item.width / 2
     return Math.abs(item.x - center) >= clear ? item : { ...item, x: center + (item.x < center ? -clear : clear) }
-  }).reduce<Candidate[]>((kept, item) => kept.every((other) => Math.abs(other.x - item.x) >= (other.width + item.width) / 2)
-    ? [...kept, item] : kept, []).sort((a, b) => a.x - b.x)
+  }).reduce<Candidate[]>((kept, item) => {
+    if (free(kept, item)) return [...kept, item]
+    if (item.mark.source !== 'curated') return kept
+    // Two hand-drawn icons side by side (the Wall and the Tower of David): the later one steps aside, on its own side
+    // of the dot, just clear of the one it met.
+    const side = Math.sign(item.x - center) || 1
+    const aside = kept.filter((other) => !free([other], item)).map((other) => ({ ...item,
+      x: other.x + side * ((other.width + item.width) / 2 + .5 * scale) })).find((moved) => free(kept, moved)
+      && Math.abs(moved.x - item.x) <= 24 * scale && Math.abs(moved.x - center) >= 8 * scale + item.width / 2)
+    if (aside) return [...kept, aside]
+    // The own-place rule: an icon the viewer stands at (the Wall from the Old City) has no true side of the dot, so
+    // where its side is taken it stands on the other one rather than drop out.
+    const across = { ...item, x: 2 * center - item.x }
+    return Math.hypot(item.dx, item.dy) <= OWN_ICON_KM && free(kept, across) ? [...kept, across] : kept
+  }, []).sort((a, b) => a.x - b.x)
   const absorbedIds = new Set(inside.map((item) => item.mark.id))
   const spaced = [...inside, ...chosen.filter(item => item.plain), ...(['far', 'near'] as const).flatMap((layer) => spread(
     chosen.filter((item) => item.layer === layer),
@@ -128,3 +154,4 @@ export function placeMarks(place: Place, terrain: SceneTerrain, marks: Landmark[
     }]
   })
 }
+

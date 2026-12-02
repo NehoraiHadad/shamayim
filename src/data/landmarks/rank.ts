@@ -1,3 +1,4 @@
+import { heritageBonus } from '../../world/heritagePolicy'
 import { fameBonus } from './fame'
 import type { Candidate, Landmark } from './types'
 
@@ -9,11 +10,15 @@ const WEIGHTS: Record<Landmark['kind'], number> = {
 
 export type { Candidate } from './types'
 
-/** Kind, height, nearness to the section line and to the place, a name, and fame (`fame.ts`). */
-export function score(mark: Landmark, dx: number, dy: number, band: number): number {
+/** Kind, height, nearness to the section line and to the place, a name, and fame (`fame.ts`), before heritage. */
+export function baseScore(mark: Landmark, dx: number, dy: number, band: number): number {
   return WEIGHTS[mark.kind] + Math.min(mark.heightM, 200) / 20
     - 4 * Math.abs(dy) / band - Math.abs(dx) / 6 + (mark.nameHe ? 1 : 0) + fameBonus(mark)
 }
+
+/** The contest between landmarks: the base score and the heritage policy (`world/heritagePolicy.ts`). */
+export const score = (mark: Landmark, dx: number, dy: number, band: number) =>
+  baseScore(mark, dx, dy, band) + heritageBonus(mark)
 
 /**
  * How the far ridge's marks are chosen: `kind`, the SVG scene's (60 m and up, or any chimney, cooling tower or turbine;
