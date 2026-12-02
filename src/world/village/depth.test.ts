@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { frameOfBox, NEAR_DROP } from '../../data/city/outsideView'
 import type { SettlementSource } from '../../data/village/settlement'
 import { FRAME_SCALE } from '../outside'
-import { drawnCount } from './count'
+import { drawnCount, HOUSE_HIGH } from './count'
 import { depthOf, dotYOf, feetOf, footsOf, type DepthRoom } from './depth'
 import { villageFrame } from './frame'
 
@@ -59,14 +59,19 @@ describe('the depth', () => {
 })
 
 describe('the count', () => {
-  it('is the radical law\'s, and is held to the ellipse', () => {
+  it('is the radical law\'s, and is held to what the faces cover', () => {
     const small = at(.64, .5), large = at(1.5, 1.5)
     const { depthPx } = depthOf(feetOf(small.frame, grid(.64, .5), room(50)), small.widthPx, 108, 1)
     const few = drawnCount(130, small, depthPx)
     expect(few).toBeGreaterThan(50)
     expect(few).toBeLessThan(90)
-    expect(drawnCount(260, small, 8)).toBeLessThanOrEqual(Math.PI / 4 * small.widthPx * 8 / small.housePx ** 2)
-    expect(drawnCount(894, large, 23)).toBeCloseTo(Math.PI / 4 * large.widthPx * 23 / large.housePx ** 2, 6)
+    const faces = ({ widthPx, housePx }: typeof small, depthPx: number) =>
+      Math.PI / 4 * widthPx * (depthPx + HOUSE_HIGH * housePx) / (HOUSE_HIGH * housePx ** 2)
+    expect(drawnCount(260, small, 8)).toBeLessThanOrEqual(faces(small, 8))
+    expect(drawnCount(894, large, 23)).toBeCloseTo(faces(large, 23), 6)
+    // A shallow band holds more than its feet would, a deep one hardly more.
+    expect(faces(small, 8) / (Math.PI / 4 * small.widthPx * 8 / small.housePx ** 2)).toBeGreaterThan(1.6)
+    expect(faces(large, 40) / (Math.PI / 4 * large.widthPx * 40 / large.housePx ** 2)).toBeLessThan(1.6)
   })
   it('never draws more than there are', () => expect(drawnCount(10, at(.2), 14)).toBeLessThanOrEqual(10))
 })
