@@ -49,6 +49,8 @@ export const comingFrom = (heading: number) => FROM[octant(heading + 180)]
 export const goingTo = (heading: number) => TOWARD[octant(heading)]
 
 const kind = (band: Band) => KIND[band]
+/** "גשם קל", "גשם", "גשם חזק": the words for a radar band (never millimetres). */
+export const bandWord = kind
 
 export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (minutes: number) => string,
   forecastRainAt: string | null): Verdict {

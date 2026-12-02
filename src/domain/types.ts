@@ -151,6 +151,21 @@ export interface Forecast {
   imsBlend?: boolean
   /** The models' own cloud covers on a ring round the place (`/v1/sky-ahead`, `domain/modelsMap.ts`); asked behind a flag. */
   skyAhead?: SkyAhead
+  /**
+   * Rain the radar sees over the place now (`domain/observedRain.ts`), already written into "now" and the next hour;
+   * kept so the scene can draw it at its rate and the cloud corrections keep a deck for it. Absent otherwise.
+   */
+  radarRain?: RadarRain
+}
+
+/** Rain observed by the radar over the place at `at`: its band, nominal rate and the weather code given to it. */
+export interface RadarRain {
+  at: LocalTime
+  band: 1 | 2 | 3
+  /** Nominal rate for the band (mm/h; water equivalent for snow): never a measured amount. */
+  mmH: number
+  code: number
+  snow: boolean
 }
 
 /** mm in the 15 minutes ending at time (local wall clock). */

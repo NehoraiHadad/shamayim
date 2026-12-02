@@ -5,6 +5,7 @@ import { minutesBetweenLocal } from './minutes'
 import { smoothstep } from './smoothstep'
 import type { CloudSighting } from './cloudSightings'
 import { modelsBaseAt, modelsSky } from './modelsMap'
+import { radarDeck } from './observedRain'
 import { SKY_GRID, skyAt, type SkyCoversTotal, type SkyMap } from './observedSky'
 import type { Forecast, HourPoint, LocalTime } from './types'
 
@@ -150,12 +151,12 @@ function withObservedMap(forecast: Forecast, obs: (CloudObservation & { map: Sky
   }
   const nowHour = bracketAt(forecast.hours, now).before
   const sky = skyOf(now, hourCovers(nowHour ?? forecast.current, modelCover(forecast, now)))
-  const coverNow = sky ? clamp(100 * sky.dome.total, 0, 100) : forecast.current.cloudCover
+  const coverNow = Math.max(sky ? clamp(100 * sky.dome.total, 0, 100) : forecast.current.cloudCover, radarDeck(forecast, now))
   let changed = coverNow !== forecast.current.cloudCover
   const hours = forecast.hours.map((h) => {
     const seen = skyOf(h.time, hourCovers(h))
     if (!seen) return h
-    const cover = clamp(100 * seen.dome.total, 0, 100)
+    const cover = Math.max(clamp(100 * seen.dome.total, 0, 100), radarDeck(forecast, h.time, true))
     if (cover === h.cloudCover) return h
     changed = true
     return { ...h, cloudCover: cover, weatherCode: skyCodeForCover(h.weatherCode, cover) }
@@ -170,7 +171,8 @@ function withObservedMap(forecast: Forecast, obs: (CloudObservation & { map: Sky
 
 /**
  * Apply the correction to the weather card and hourly strip. The scene samples it at its own exact minute. With a map
- * (`obs.map`) the covers are read by place (`withObservedMap`); without one, the middle 30 km corrects the model.
+ * (`obs.map`) the covers are read by place (`withObservedMap`); without one, the middle 30 km corrects the model. Where
+ * the radar sees rain now (`forecast.radarRain`), the cover is not thinned below the deck it falls from (`radarDeck`).
  */
 export function withObservedCloud(forecast: Forecast, obs: CloudObservation | null, now: LocalTime, nowMs?: number): Forecast {
   if (!obs) return forecast.skyAhead ? withObservedMap(forecast, null, now) : forecast
@@ -187,11 +189,11 @@ export function withObservedCloud(forecast: Forecast, obs: CloudObservation | nu
   // The card stands on the scene's corrected minute as far as an observation is trusted, and on its own reading otherwise.
   const trust = blendObservations(obs, nowMs, 0, (sample) => coverTrust(minutesBetweenLocal(sample.at, now)), lerp)
   const modelNow = modelCoverAt(now)
-  const coverNow = trust === 0 ? forecast.current.cloudCover
-    : clamp(adjust(now, modelNow) + (forecast.current.cloudCover - modelNow) * (1 - trust), 0, 100)
+  const coverNow = trust === 0 ? forecast.current.cloudCover : Math.max(radarDeck(forecast, now),
+    clamp(adjust(now, modelNow) + (forecast.current.cloudCover - modelNow) * (1 - trust), 0, 100))
   let changed = coverNow !== forecast.current.cloudCover
   const hours = forecast.hours.map((h) => {
-    const cover = adjust(h.time, h.cloudCover)
+    const cover = Math.max(adjust(h.time, h.cloudCover), radarDeck(forecast, h.time, true))
     if (cover === h.cloudCover) return h
     changed = true
     return { ...h, cloudCover: cover, weatherCode: skyCodeForCover(h.weatherCode, cover) }

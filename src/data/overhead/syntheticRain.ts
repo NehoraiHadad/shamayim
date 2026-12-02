@@ -63,7 +63,8 @@ export function syntheticOutlook(blobs: RainBlob[], lat: number, nowMs: number):
   }
   const at = newestFrame(nowMs)
   const newest = grid(at)
-  return { ...rainOutlook(grid(at - 30 * 60_000), newest, 30), at, grid: newest }
+  // The synthetic radar has data everywhere: its dry and its wet pictures both speak for "now" (domain/observedRain.ts).
+  return { ...rainOutlook(grid(at - 30 * 60_000), newest, 30), at, grid: newest, covered: true }
 }
 
 /** A RainViewer-shaped index of 13 frames, 10 minutes apart, served by the synthetic painter. */

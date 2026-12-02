@@ -27,6 +27,8 @@ export interface RainOutlook {
   approach: { km: number; bearing: number } | null
   /** Where the rain is moving to (degrees from north) and how fast; null when it cannot be measured. */
   motion: { kmh: number; heading: number } | null
+  /** Strongest rain over the place in the older frame; absent when there was none to read. */
+  before?: Band
 }
 
 /** Straight-line extrapolation is only worth trusting for about an hour and a half. */
@@ -111,5 +113,6 @@ export function rainOutlook(older: EchoGrid | null, newer: EchoGrid, minutesApar
   const approach = moving && arrivesIn !== null
     ? { km: Math.hypot(moving.vx, moving.vy) * arrivesIn * newer.kmPerCell, bearing: bearingOf(-moving.vx, -moving.vy) }
     : null
-  return { now, arrivesIn, lastsFor, band, nearest: nearestEcho(newer, c), approach, motion }
+  return { now, arrivesIn, lastsFor, band, nearest: nearestEcho(newer, c), approach, motion,
+    ...(older ? { before: around(older, c, c) } : {}) }
 }
