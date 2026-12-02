@@ -1,15 +1,17 @@
 /**
- * Rain now is observed (docs/plans/sky-now.md §D): where a fresh radar picture, with radar data all round the place,
- * shows no rain near it and none on its way, "now" is dry whatever the models' codes say. The veto fades into the
- * models by an hour ahead. Rain the radar does see is left to the models and the radar page: this only takes rain away.
+ * Rain now is observed (docs/plans/sky-now.md §D, docs/plans/rain-now.md R1). Where a fresh radar picture, with radar
+ * data all round the place, shows no rain near it and none on its way, "now" is dry whatever the models' codes say (the
+ * veto). Where it shows rain over the place strongly enough to trust (`radarSaysRain`), "now" rains at the band's nominal
+ * rate. Either way the radar's word fades into the models by an hour ahead. Stale or uncovered radar leaves the models.
  *
- * Every limit below is a physical or a data-quality bound, chosen so that the veto stays out when unsure. None is fitted;
- * fitting waits for the scorecard's rain hours (IMS gauges).
+ * Every limit below is a physical or a data-quality bound, chosen so that the radar stays out when unsure. None is
+ * fitted; fitting waits for the scorecard's rain hours (IMS gauges, rain-now.md R0).
  */
 import { skyCodeForCover } from './conditions'
 import { minutesBetweenLocal } from './minutes'
 import type { RadarOutlook } from './outlookNow'
-import type { CurrentWeather, Forecast, HourPoint, LocalTime, NowcastPoint } from './types'
+import type { Band } from './rainNowcast'
+import type { CurrentWeather, Forecast, HourPoint, LocalTime, NowcastPoint, RadarRain } from './types'
 
 /** RainViewer publishes a frame every 10 minutes and ~10 behind: a newer picture than 20 minutes is always there. */
 export const FRESH_MIN = 20
@@ -31,13 +33,40 @@ export const DRIZZLE_DECK = 80
  * UNTRACKED_KM).
  */
 export function radarSaysDry(o: RadarOutlook | null, nowMs: number): boolean {
-  if (!o || o.covered !== true) return false
-  const age = (nowMs - o.at) / 60_000
-  // A clock before the frame (a pinned past minute) is not "now" for this picture.
-  if (age > FRESH_MIN || age < -5) return false
+  if (!speaksForNow(o, nowMs)) return false
   if (o.now !== 0 || (o.nearest && o.nearest.km <= DRY_KM)) return false
   if (o.motion === null) return !o.nearest || o.nearest.km > UNTRACKED_KM
   return o.arrivesIn === null || o.arrivesIn > FADE_MIN
+}
+
+/** A picture that can say what is happening now: radar data all round the place, and no older than FRESH_MIN. */
+function speaksForNow(o: RadarOutlook | null, nowMs: number): o is RadarOutlook {
+  if (!o || o.covered !== true) return false
+  const age = (nowMs - o.at) / 60_000
+  // A clock before the frame (a pinned past minute) is not "now" for this picture.
+  return age <= FRESH_MIN && age >= -5
+}
+
+/**
+ * Nominal rates (mm/h) for the radar's bands: light, moderate, heavy. The radar gives no millimetres; these only size
+ * the drawn rain and the hour's amount, and the words go by the band.
+ */
+export const BAND_MM_H = [0, 0.5, 3, 10] as const
+/** WMO codes for observed rain and snow by band: slight, moderate, heavy. */
+const RAIN_CODE = [0, 61, 63, 65] as const
+const SNOW_CODE = [0, 71, 73, 75] as const
+/** At or below this air temperature (°C) what the radar sees reaches the ground as snow (the scene's `SNOW_TEMP`). */
+export const SNOW_AT = 2
+
+/**
+ * The band of rain the radar sees over the place now, when it is enough to say "it is raining": a fresh, covering picture
+ * with moderate or heavy rain over the place, or light rain that the model also has (`modelWet`) or that the frame half
+ * an hour before had too. A light echo alone says nothing: a false alarm is worse than a missed shower. Null otherwise.
+ */
+export function radarSaysRain(o: RadarOutlook | null, nowMs: number, modelWet: boolean): Exclude<Band, 0> | null {
+  if (!speaksForNow(o, nowMs) || !o.now) return null
+  if (o.now >= 2) return o.now
+  return modelWet || (o.before ?? 0) > 0 ? o.now : null
 }
 
 /** The veto's strength `lead` minutes after now: 1 now, linearly 0 by FADE_MIN. */
@@ -48,6 +77,28 @@ const isWet = (code: number) => code >= 51
 const blindDrizzle = (code: number, low: number | null | undefined) => code >= 51 && code <= 57 && (low ?? 0) >= DRIZZLE_DECK
 /** The dry sky code for a cover, as the rest of the app classes it (conditions.ts). */
 const dryCode = (cover: number) => skyCodeForCover(0, cover)
+
+/**
+ * How much the radar's rain stands at a minute: fully at the time it was seen, none an hour on (`vetoWeight`), and none
+ * well before it. 0 without observed rain.
+ */
+export function radarRainWeight(r: RadarRain | undefined, at: LocalTime): number {
+  if (!r) return 0
+  const lead = minutesBetweenLocal(r.at, at)
+  return lead < -15 ? 0 : vetoWeight(lead)
+}
+
+/**
+ * Observed rain falls from a cloud: the least cover (%) that the cloud corrections may leave at a minute, or at an hour
+ * row (`hour`), while the radar's rain stands there. The drizzle deck (`DRIZZLE_DECK`) at full weight; 0 without it.
+ */
+export function radarDeck(f: Pick<Forecast, 'radarRain'>, at: LocalTime, hour = false): number {
+  const r = f.radarRain
+  if (!r) return 0
+  if (!hour) return DRIZZLE_DECK * radarRainWeight(r, at)
+  const lead = hourLead(at, r.at)
+  return lead === null ? 0 : DRIZZLE_DECK * vetoWeight(lead)
+}
 
 /** An hour row covers the hour ending at its time; the veto takes it at the middle of what is still to come of it. */
 function hourLead(time: LocalTime, now: LocalTime): number | null {
@@ -87,13 +138,89 @@ function vetoNowcast(points: NowcastPoint[] | null, now: LocalTime): NowcastPoin
   })
 }
 
+/** The code observed rain takes over a model code: the band's, but a thunder code stays (radar strength is not lightning). */
+export const observedCode = (r: RadarRain, model: number) => (model >= 95 && !r.snow ? model : r.code)
+const round2 = (v: number) => Math.round(v * 100) / 100
+const atLeast = (v: number | null | undefined, floor: number) => (v == null ? v : Math.max(v, floor))
+
+/** A reading with the radar's rain: its code, its rate as the reading's 15-minute total, and a deck to fall from. */
+function rainReading(c: CurrentWeather, r: RadarRain): CurrentWeather {
+  const quarter = r.mmH / 4
+  return {
+    ...c,
+    weatherCode: observedCode(r, c.weatherCode),
+    precipitation: round2(quarter),
+    // Open-Meteo's conversion: 10 mm water equivalent gives 7 cm of fresh snow.
+    snowfall: r.snow ? round2(0.7 * quarter) : 0,
+    cloudCover: Math.max(c.cloudCover, DRIZZLE_DECK),
+    thickCloud: atLeast(c.thickCloud, DRIZZLE_DECK),
+    cloudLow: atLeast(c.cloudLow, DRIZZLE_DECK),
+  }
+}
+
 /**
- * The forecast with the radar's dry verdict applied to now and the next hour: the current reading (and the original
- * one, when still near now) falls dry, and the hours and 15-minute points within the hour lose rain by `vetoWeight`
- * (a wet code turns to the dry sky code of its cover once the veto is at least half). Cloud is not touched.
- * Unchanged when the radar does not say dry (`radarSaysDry`).
+ * An hour row moved toward the radar's rain by `w` (as the veto moves it toward dry): its chance, its deck, and its
+ * code from half on. Its millimetres stay the models': the radar gives none, so no amount said or summed stands on it
+ * (the scene draws the band's rate from `radarRain` itself).
+ */
+function rainHour(h: HourPoint, r: RadarRain, w: number): HourPoint {
+  if (w === 0) return h
+  const toward = (from: number, to: number) => from + (to - from) * w
+  const deck = DRIZZLE_DECK * w
+  return {
+    ...h,
+    precipProb: h.precipProb == null ? h.precipProb : Math.round(toward(h.precipProb, 100)),
+    ...(h.rainChance == null ? {} : { rainChance: Math.round(toward(h.rainChance, 100)) }),
+    weatherCode: w >= 0.5 ? observedCode(r, h.weatherCode) : h.weatherCode,
+    cloudCover: Math.max(h.cloudCover, deck),
+    thickCloud: atLeast(h.thickCloud, deck),
+    cloudLow: atLeast(h.cloudLow, deck),
+  }
+}
+
+/** The model has rain now: a wet code in the reading or in the hour under way. */
+function modelWetNow(f: Forecast, now: LocalTime): boolean {
+  const hour = f.hours.find((h) => { const toEnd = minutesBetweenLocal(now, h.time); return toEnd > 0 && toEnd <= 60 })
+  return isWet(f.current.weatherCode) || Boolean(hour && isWet(hour.weatherCode))
+}
+
+/**
+ * The forecast with the radar's rain written into now and the next hour (`radarSaysRain`): the reading (and the
+ * original one, when still near now) takes the band's code and rate, the hours under way and next move toward it by
+ * `vetoWeight`, and a deck of at least `DRIZZLE_DECK` stands over it. Near 0 °C (`SNOW_AT`, the reading's temperature,
+ * which carries the IMS stations' live correction) it is snow. The rain is kept as `radarRain` for the scene.
+ */
+function addObservedRain(forecast: Forecast, band: Exclude<Band, 0>, now: LocalTime): Forecast {
+  const snow = forecast.current.temperature <= SNOW_AT
+  const r: RadarRain = { at: now, band, mmH: BAND_MM_H[band], code: (snow ? SNOW_CODE : RAIN_CODE)[band], snow }
+  const add = (f: Forecast): Forecast => {
+    const observation = f.observation && minutesBetweenLocal(f.observation.time, now) <= 45
+      ? rainReading(f.observation, r) : f.observation
+    return {
+      ...f,
+      current: rainReading(f.current, r),
+      ...(f.observation ? { observation } : {}),
+      hours: f.hours.map((h) => {
+        const lead = hourLead(h.time, now)
+        return lead === null ? h : rainHour(h, r, vetoWeight(lead))
+      }),
+      radarRain: r,
+      ...(f.previous ? { previous: { ...f.previous, forecast: add(f.previous.forecast) } } : {}),
+    }
+  }
+  return add(forecast)
+}
+
+/**
+ * The forecast with the radar's word on now and the next hour. Rain over the place (`radarSaysRain`): see
+ * `addObservedRain`. Dry (`radarSaysDry`): the current reading (and the original one, when still near now) falls dry,
+ * and the hours and 15-minute points within the hour lose rain by `vetoWeight` (a wet code turns to the dry sky code of
+ * its cover once the veto is at least half); cloud is not touched. Unchanged otherwise, and when the picture is stale or
+ * its coverage unknown.
  */
 export function withObservedRain(forecast: Forecast, o: RadarOutlook | null, now: LocalTime, nowMs: number): Forecast {
+  const band = radarSaysRain(o, nowMs, modelWetNow(forecast, now))
+  if (band) return addObservedRain(forecast, band, now)
   if (!radarSaysDry(o, nowMs)) return forecast
   const veto = (f: Forecast): Forecast => {
     const observation = f.observation && minutesBetweenLocal(f.observation.time, now) <= 45

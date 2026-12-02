@@ -85,8 +85,9 @@ export default function App() {
   // Each day also learns when the sun is really seen to rise and set over the land around (horizon panorama).
   const timeline = useMemo(() => raw ? withVisibleSun(rollForward(raw, now), terrain, place) : null, [raw, now, terrain, place])
   const hasCurrent = timeline !== null && sameLocalHour(timeline.current.time, now)
-  // A fresh, covering radar picture with no rain near and none coming makes "now" dry, fading by an hour ahead; the
-  // card, the strip and the scene all read it. Cloud is left to the satellite correction.
+  // A fresh, covering radar picture with no rain near and none coming makes "now" dry; one with rain over the place
+  // makes it rain at the band's rate under a deck the satellite correction keeps. Both fade by an hour ahead; the card,
+  // the strip, the sentence and the scene all read it.
   const wetness = useMemo(() => timeline && hasCurrent ? withObservedRain(timeline, outlook, now, arrivalMs) : timeline,
     [timeline, hasCurrent, outlook, now, arrivalMs])
   const forecast = useMemo(() => wetness && hasCurrent ? withObservedCloud(wetness, observedCloud, now, arrivalMs) : wetness,

@@ -1,6 +1,7 @@
 import { utcOf } from '../astro/utc'
 import { LIGHT_DRIZZLE_MM_H } from '../domain/blend'
 import { forecastObservation, readingWeight } from '../domain/forecastRefresh'
+import { observedCode, radarRainWeight } from '../domain/observedRain'
 import type { AirPoint, Forecast, LocalTime } from '../domain/types'
 import { visibilityFromHumidity } from '../world/air'
 import { isRainCode } from '../world/airParts'
@@ -9,6 +10,7 @@ import { isFogCode, nightMinimum } from '../world/mist'
 import { isSnowHour } from '../world/snowLine'
 import type { AirInput } from './airTypes'
 import { bracketAt } from '../domain/bracket'
+import { mixFieldWeather } from './fieldWeather'
 import { weatherEffects, type PhaseInput } from './weatherEffects'
 import { cloudMist, mixPrecedingHour, mixWeather, type Weather } from './weatherMix'
 
@@ -20,8 +22,44 @@ function airAt(air: AirPoint[] | null, at: LocalTime) {
 }
 const clippedThick = (thick: number | null | undefined, total: number) => thick == null ? null : Math.min(thick, total)
 
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+
+/**
+ * The radar's rain at a minute (`forecast.radarRain`, domain/observedRain.ts): the drawn rate, the snow and the rain's
+ * kind move from the models' to the band's by its weight, so the scene rains at the observed rate now and eases into
+ * the hours by an hour on. The code turns from half weight on, as the hours' codes do; before that a dry code stays dry.
+ */
+function withRadarRain(forecast: Forecast, at: LocalTime, w: Weather): Weather {
+  const r = forecast.radarRain
+  const k = radarRainWeight(r, at)
+  if (!r || k === 0 || (k < 0.5 && w.weatherCode < 51)) return w
+  const weatherCode = k >= 0.5 ? observedCode(r, w.weatherCode) : w.weatherCode
+  const snowfall = r.snow ? 0.7 * r.mmH : 0
+  // Observed rain falls from the deck the forecast was given (observedRain.ts `rainReading`): its drizzle shows.
+  const seen = weatherEffects({ weatherCode: observedCode(r, w.weatherCode), precipitation: r.mmH, snowfall,
+    temperature: w.temperature, humidity: w.humidity, thickCloud: null }, null, r.snow)
+  return {
+    ...w,
+    weatherCode,
+    precipitation: lerp(w.precipitation, r.mmH, k),
+    snowfall: lerp(w.snowfall, snowfall, k),
+    rainMmH: lerp(w.rainMmH, seen.rainMmH, k),
+    fallingSnow: lerp(w.fallingSnow, seen.fallingSnow, k),
+    snowCloudRate: lerp(w.snowCloudRate, seen.snowCloudRate, k),
+    showerWeight: lerp(w.showerWeight, seen.showerWeight, k),
+    fieldWeather: mixFieldWeather(w.fieldWeather, seen.fieldWeather, k),
+  }
+}
+
 /** What one forecast says of a minute. How it took over from an earlier one is `blendForecast`'s alone to weigh. */
 export function weatherAt(forecast: Forecast, at: LocalTime, atMs: number, timezone: string,
+  forced?: Partial<AirInput> | null): Weather {
+  const weather = modelWeatherAt(forecast, at, atMs, timezone, forced)
+  // A chosen sky (`?wx=`) is not overruled by the radar.
+  return forced && Object.keys(forced).length ? weather : withRadarRain(forecast, at, weather)
+}
+
+function modelWeatherAt(forecast: Forecast, at: LocalTime, atMs: number, timezone: string,
   forced?: Partial<AirInput> | null): Weather {
   const forcedCloud = forced && ('cloudCover' in forced || 'thickCloud' in forced) ? forced : undefined
   // A forced rate (`?wx=rain:`) is chosen rain: drawn whatever the forecast's code, which alone would not draw it

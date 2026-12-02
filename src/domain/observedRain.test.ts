@@ -114,8 +114,10 @@ describe('withObservedRain', () => {
     expect(deck.current.weatherCode).toBe(53)
   })
 
-  it('is the same forecast when the radar does not say dry', () => {
-    expect(withObservedRain(forecast, { ...dry, now: 1 }, now, nowMs)).toBe(forecast)
+  it('is the same forecast when the radar says neither dry nor rain over the place', () => {
+    // Rain close by but not over the place; rain over it is `observedRain.replay.test.ts`'s.
+    expect(withObservedRain(forecast, { ...dry, nearest: { km: DRY_KM, bearing: 0, band: 2 } }, now, nowMs)).toBe(forecast)
+    expect(withObservedRain(forecast, { ...dry, now: 1, at: minutes(-FRESH_MIN - 1) }, now, nowMs)).toBe(forecast)
     expect(withObservedRain(forecast, null, now, nowMs)).toBe(forecast)
   })
 
