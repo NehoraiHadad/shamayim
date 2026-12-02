@@ -60,6 +60,8 @@ drizzle when it was dry.
   the IMS gauge stations. The frames come from its index.
 - It stores them next to the 10-minute gauges as `radar_log/<YYYY-MM>.csv`.
 - Credit RainViewer if anything new is shown. It is already credited (`src/ui/credits.ts`).
+- 2 Dec 2026: GitHub Actions in the data repo is blocked by billing, so the Worker's hourly cron archives the frames'
+  tiles in R2 (`worker/src/radarArchive.ts`) and `shamayim-data/scripts/radar_from_r2.py` samples them offline.
 
 Accept: after the 2–7 Dec storm, a table of hit and false-alarm rates per band and per station.
 

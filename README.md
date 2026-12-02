@@ -119,6 +119,12 @@ including the rain probability the app shows. Nothing in production reads it: af
 (and deserve a place in it) and whether the rain probability is calibrated. Entries are gzipped (~160 kB, 4 a day) and
 expire after 13 months: a full year of seasons is about 250 MB of the free plan's 1 GB.
 
+**Radar archive (`worker/src/radarArchive.ts`).** RainViewer's free API keeps only ~2 h of frames, so the hourly cron
+also stores each new past frame's two zoom-6 tiles over Israel (the ones `shamayim-data/scripts/radar_log.py` samples)
+as raw PNGs in the `shamayim-backup` bucket, `radar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_6_<x>_<y>.png`, for scoring
+against the IMS gauges ([rain-now plan](docs/plans/rain-now.md) R0; read offline by `shamayim-data/scripts/radar_from_r2.py`).
+Private, never served; at most 17 more subrequests a run; ~100 MB a month, no retention yet. Logs `[radar-archive] …`.
+
 **Observed sky map (`GET /v1/sky-now`, `worker/src/skyNow.ts`).** Phase 1 of the [sky-now plan](docs/plans/sky-now.md);
 the app does not use it yet. `/v1/sky-now?latitude=…&longitude=…` answers the satellite's cloud around a place: a box of
 64×64 cells, 2.5 km of ground apart (160 km), for the newest Meteosat slot that can be read and the two slots 15 and
