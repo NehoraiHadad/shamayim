@@ -89,6 +89,8 @@ describe.each(SCENE_PLACES)('weather: $id', ({ id }) => {
             expect(Math.min(...foot)).toBeLessThanOrEqual(0)
             expect(Math.max(...foot)).toBeGreaterThanOrEqual(BOX.width)
           }
+          // Its strength is the place's rate, not the share of whichever bank is overhead: never a faint trace.
+          for (const a of fall.animated!.fall!.alphas!) expect(a).toBeGreaterThan(0.05)
         }
         // Rain falls under its banks: every fall area lies under one of them (its top at or below the bank's base).
         for (const fall of ofKind(model, 'fall')) {

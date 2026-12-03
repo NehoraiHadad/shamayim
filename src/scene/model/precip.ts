@@ -85,7 +85,9 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
     // Rain at the eye falls all round: it fills the whole width, not a curtain under the bank's middle (which left half
     // the view dry, or two sides wet and the middle dry). Nested bands, each with its own marks (the compositor offsets
     // the pattern per area), thin it out toward the bank's base, with no line where it stops.
-    const share = Math.max(...near.map((f) => f.share))
+    // The rate is the place's own, so it sets the strength alone: a weak edge cell of a shower that happens to be the one
+    // overhead (share 0.09) would leave the rain on the place invisible.
+    const share = 1
     const base = Math.min(...near.map((f) => f.y - f.h * 0.2))
     const columns = [[0, 0.5], [10, 0.55], [22, 0.6], [36, 0.6]].map(([dy, a]) => ({ top: base + dy, a: a * share }))
     const fall = (surface: 'sky' | 'land') => {
