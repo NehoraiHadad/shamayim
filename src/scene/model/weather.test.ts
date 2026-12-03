@@ -82,6 +82,14 @@ describe.each(SCENE_PLACES)('weather: $id', ({ id }) => {
             expect(s.bottom).toBeGreaterThan(s.top)
           }
         }
+        // Rain at the eye fills the whole width at its foot, sky and land, wherever the bank's middle lies.
+        for (const fall of ofKind(model, 'fall').filter((l) => /^fall\.(near|land)/.test(l.id))) {
+          for (const area of fall.animated!.fall!.areas) {
+            const foot = area.filter(([, y]) => y === Math.max(...area.map(([, yy]) => yy))).map(([x]) => x)
+            expect(Math.min(...foot)).toBeLessThanOrEqual(0)
+            expect(Math.max(...foot)).toBeGreaterThanOrEqual(BOX.width)
+          }
+        }
         // Rain falls under its banks: every fall area lies under one of them (its top at or below the bank's base).
         for (const fall of ofKind(model, 'fall')) {
           const dy = fall.surface === 'land' ? BOX.landTop : 0
@@ -114,7 +122,11 @@ describe.each(SCENE_PLACES)('weather: $id', ({ id }) => {
         // (A carry under 0.01 px/s is laid still.)
         const carry = fallingOf(w, BOX, skyGeom(w, BOX), w.rain ? 'rain' : 'snow')!.speed
         const drift = Math.abs(carry) > 0.01 ? carry : 0
-        for (const l of [...ofKind(model, 'shafts'), ...ofKind(model, 'fall')]) expect(l.animated?.speed ?? 0).toBeCloseTo(drift, 9)
+        // Rain at the eye fills the whole width, so it has nothing to carry.
+        const atEye = (id: string) => /^fall\.(near|land)/.test(id)
+        for (const l of [...ofKind(model, 'shafts'), ...ofKind(model, 'fall')]) {
+          expect(l.animated?.speed ?? 0).toBeCloseTo(atEye(l.id) ? 0 : drift, 9)
+        }
       }
     }
   })

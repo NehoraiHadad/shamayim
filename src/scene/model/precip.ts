@@ -38,8 +38,10 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
   const tilt = Math.tan(p.slant)
   const slantKey = q(p.slant, 0.01)
 
+  // Rain at the eye is seen whichever way the bank's middle lies; the far curtains only when in view.
+  const near = banks.filter((f) => f.altitude >= NEAR_ALT)
   const seen = banks.filter((f) => inView(geom, box, f))
-  if (!seen.length) {
+  if (!seen.length && !near.length) {
     const edge = edgeMark(world, box, geom, banks, p, horizonSky)
     return edge ? [{ ...edge, id: id(edge.id) }] : []
   }
@@ -72,7 +74,6 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
   }
 
   // Near rain: under the banks overhead, in front of everything, from the bank's base down past the land.
-  const near = seen.filter((f) => f.altitude >= NEAR_ALT)
   if (near.length) {
     const tw = whole(64, box.dpr), th = whole(96, box.dpr)
     const behind = skyAt(world, box)(20)
@@ -81,25 +82,26 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
     const marks = tileMarks(`${world.place.id}:fall.near:${p.precip}`, p, tw, th, true)
     const alphaOf = (s: number) => (p.precip === 'rain' ? 0.16 + 0.34 * p.strength : 0.4 + 0.45 * p.strength) * s * p.opacity
     const bottom = box.skyHeight + box.landHeight
-    // Nested columns, each with its own marks (the compositor offsets the pattern per area): the rain thickens toward the
-    // bank's middle and thins out to its edges and its top, with no line where it stops.
-    const columns = near.flatMap((f) => {
-      const top = f.y - f.h * 0.2
-      const lean = tilt * (bottom - top) * 0.35
-      return [[1.3, 0, 0.5], [1, 10, 0.55], [0.7, 22, 0.6], [0.42, 36, 0.6]].map(([k, dy, a]) =>
-        ({ x: f.x, top: top + dy, w: f.w * k, lean, a: a * f.share }))
-    })
+    // Rain at the eye falls all round: it fills the whole width, not a curtain under the bank's middle (which left half
+    // the view dry, or two sides wet and the middle dry). Nested bands, each with its own marks (the compositor offsets
+    // the pattern per area), thin it out toward the bank's base, with no line where it stops.
+    const share = Math.max(...near.map((f) => f.share))
+    const base = Math.min(...near.map((f) => f.y - f.h * 0.2))
+    const columns = [[0, 0.5], [10, 0.55], [22, 0.6], [36, 0.6]].map(([dy, a]) => ({ top: base + dy, a: a * share }))
     const fall = (surface: 'sky' | 'land') => {
       const dy = surface === 'land' ? box.landTop : 0
-      const dx = surface === 'land' ? geom.left : 0
-      return { vx: fallV * tilt, vy: fallV, areas: columns.map((c) => column(c.x - dx, c.top - dy, bottom - dy, c.w, c.lean)),
-        alphas: columns.map((c) => alphaOf(c.a)), ...(p.precip === 'snow' ? { sway: 3, swayPeriod: 3.2 } : {}) }
+      const width = surface === 'land' ? box.width : geom.width
+      return { vx: fallV * tilt, vy: fallV, areas: columns.map((c) => {
+        const lean = tilt * (bottom - c.top) * 0.35, pad = Math.abs(lean) + 2
+        return column(width / 2 - lean / 2, c.top - dy, bottom - dy, width + 2 * pad, lean)
+      }),
+      alphas: columns.map((c) => alphaOf(c.a)), ...(p.precip === 'snow' ? { sway: 3, swayPeriod: 3.2 } : {}) }
     }
     const common = { kind: 'fall' as const, precip: p.precip, slant: tilt, rgb, marks, bounds: { x: 0, y: 0, w: tw, h: th } }
     const colour = skyGradeOf(world, box) ? colourKey(rgb) : tone(rgb)
     const key = (id: string) => layerKey(id, p.precip, tw, th, slantKey, q(p.strength, 0.05), colour, box.dpr)
-    out.push({ ...common, id: id('fall.near'), surface: 'sky', z: 11, animated: { mode: 'fall', ...drift, fall: fall('sky') }, key: key('fall.near') })
-    out.push({ ...common, id: id('fall.land'), surface: 'land', z: 60, animated: { mode: 'fall', ...drift, fall: fall('land') }, key: key('fall.land') })
+    out.push({ ...common, id: id('fall.near'), surface: 'sky', z: 11, animated: { mode: 'fall', fall: fall('sky') }, key: key('fall.near') })
+    out.push({ ...common, id: id('fall.land'), surface: 'land', z: 60, animated: { mode: 'fall', fall: fall('land') }, key: key('fall.land') })
   }
   return out
 }
