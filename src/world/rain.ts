@@ -89,6 +89,13 @@ export function rainFrom(cloud: WorldCloudField, rateMmH: number, wind: Wind,
     cells.push({ level: group, x, y, radiusKm, share, virga, fromAzimuth: projected.az - half, toAzimuth: projected.az + half,
       bank: String(cell.id), atEye, baseKm: cell.baseKm, cloudX: cell.x, cloudY: cell.y, seed: cell.seed })
   }
+  // The rate is the place's own: it is raining here, so the rain falls on the eye even when no bank's foot happens to
+  // cover it (a shower placed upwind as arriving, or a lattice gap). The nearest falling bank is the one overhead.
+  if (cells.length && !cells.some(cell => cell.atEye)) {
+    const reach = (cell: Rain['cells'][number]) => Math.hypot(cell.x, cell.y) / cell.radiusKm
+    const pool = cells.some(cell => cell.virga === 1) ? cells.filter(cell => cell.virga === 1) : cells
+    pool.reduce((a, b) => reach(b) < reach(a) ? b : a).atEye = true
+  }
   return { rateMmH, cells, near: cells.some(cell => cell.atEye), slant: Math.atan(wind.ms * wind.across / fallMs),
     thunder: thunderWeight > 0, thunderWeight }
 }

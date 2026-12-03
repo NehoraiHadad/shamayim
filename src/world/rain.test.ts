@@ -35,6 +35,10 @@ it('ranks seeded shafts by cumulative cloud area and checks the eye against actu
   }
   const totalArea = candidates.reduce((sum, cell) => sum + cell.r ** 2, 0)
   expect(activeArea / totalArea).toBeCloseTo(rainAreaShare(physics.steadyRain, rate), 6)
-  expect(rain.near).toBe(false)
-  expect(rain.cells.every(shaft => !shaft.atEye)).toBe(true)
+  // It rains at the place, so one bank rains on the eye even though none's foot covers it: the nearest that reaches the ground.
+  expect(rain.near).toBe(true)
+  const atEye = rain.cells.filter(shaft => shaft.atEye)
+  expect(atEye).toHaveLength(1)
+  const reach = (shaft: typeof rain.cells[number]) => Math.hypot(shaft.x, shaft.y) / shaft.radiusKm
+  expect(Math.min(...rain.cells.filter(shaft => shaft.virga === 1).map(reach))).toBe(reach(atEye[0]))
 })
