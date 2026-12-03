@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { loadBounds, type BoundsFile } from '../../data/city/bounds'
 import { loadFar, type FarData } from '../../data/city/farData'
 import { loadLandCover, type LandCover } from '../../data/land/landData'
@@ -13,6 +13,9 @@ import { SceneCanvas } from './SceneCanvas'
 import { useLifeClock } from './useLifeClock'
 import type { WearLine } from './WearCanvas'
 import { useWorld } from './useWorld'
+
+/** How long a place's first drawing waits for its town's data before drawing without it. */
+const PATIENCE_MS = 3000
 
 interface Props {
   input: WorldInput
@@ -42,11 +45,11 @@ interface Props {
 export default function CanvasScene({ input, sceneStyle = DEFAULT_STYLE, onWaters, ...scene }: Props) {
   const { offsetMinutes, laidAt, sinceS } = useLifeClock(scene.selected ?? scene.now, scene.selected ?? pinnedTime(), input.place.timezone)
   const life = useMemo(() => ({ laidAt, sinceS }), [laidAt, sinceS])
-  // The far towns' raster (`far.json`), loaded once; the world places the towns from it.
-  const [far, setFar] = useState<FarData | null>(null)
+  // The far towns' raster (`far.json`), loaded once; the world places the towns from it. Undefined while loading.
+  const [far, setFar] = useState<FarData | null | undefined>(undefined)
   // The places' own boundaries and the large water (C5: the outside view's frame and a coastal place's sea), loaded once.
-  const [bounds, setBounds] = useState<BoundsFile | null>(null)
-  const [waterMask, setWaterMask] = useState<WaterMask | null>(null)
+  const [bounds, setBounds] = useState<BoundsFile | null | undefined>(undefined)
+  const [waterMask, setWaterMask] = useState<WaterMask | null | undefined>(undefined)
   // The land cover round the place: every place's built cells and trees (C5).
   const [cover, setCover] = useState<{ id: string; cover: LandCover | null } | null>(null)
   const placeId = input.place.id
@@ -58,17 +61,33 @@ export default function CanvasScene({ input, sceneStyle = DEFAULT_STYLE, onWater
   }, [input.place, placeId])
   useEffect(() => {
     let active = true
-    void loadFar().then((data) => { if (active) setFar(data) })
+    void loadFar().catch(() => null).then((data) => { if (active) setFar(data) })
     void loadBounds().then((data) => { if (active) setBounds(data) })
     void loadWaterMask().then((data) => { if (active) setWaterMask(data) })
     return () => { active = false }
   }, [])
   const village = useVillageTile(input.place)
   // The cover waits for the village's tile: what is drawn of a place is drawn once.
-  const placeCover = cover?.id === placeId && village !== undefined ? cover.cover : null
-  const full = useMemo(() => ({ ...input, far, bounds, waterMask, cover: placeCover, village, lifeOffsetMinutes: offsetMinutes }),
-    [input, far, bounds, waterMask, placeCover, village, offsetMinutes])
-  const world = useWorld(full)
+  const coverReady = cover?.id === placeId && village !== undefined
+  const placeCover = coverReady ? cover.cover : null
+  // So is the town: a world built before the boundaries, the sea, the far towns or the cover arrive drew a stand-in town
+  // that was swapped for the real one seconds later. Wait for them, at most `PATIENCE_MS` for a place, then draw what
+  // there is (a later arrival still updates it).
+  const [waited, setWaited] = useState<string | null>(null)
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(placeId), PATIENCE_MS)
+    return () => clearTimeout(timer)
+  }, [placeId])
+  const ready = waited === placeId
+    || (far !== undefined && bounds !== undefined && waterMask !== undefined && coverReady)
+  const full = useMemo(() => (ready ? { ...input, far: far ?? null, bounds: bounds ?? null, waterMask: waterMask ?? null,
+    cover: placeCover, village, lifeOffsetMinutes: offsetMinutes } : null),
+  [ready, input, far, bounds, waterMask, placeCover, village, offsetMinutes])
+  const built = useWorld(full)
+  // While a new place's data loads, the last place stays drawn rather than the scene going blank.
+  const last = useRef<typeof built>(null)
+  if (built) last.current = built
+  const world = built ?? last.current
   useEffect(() => {
     if (world) (window as Window & { __world?: unknown }).__world = world
   }, [world])
