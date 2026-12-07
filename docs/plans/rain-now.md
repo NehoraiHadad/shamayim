@@ -125,6 +125,9 @@ Accept: Worker tests with an IMS fixture holding Rain, and the app's text test f
 
 ### R4: after the log is scored (from about 8 Dec)
 
+The band rule was tuned on 2–7 Dec (`rain-now-evidence.md`). What follows is in `rain-now-next.md` (R5–R11).
+
+
 - Tune R1's band rule from R0's table.
 - Then decide whether to:
   - widen the drizzle look (shaft opacity ramp 0–1 mm/h instead of 0–0.2);
@@ -148,5 +151,6 @@ without a new idea from the owner. The near drops when it rains here stay as the
 
 ## Not in scope
 
-- IMS radar: it has no documented API. Consider it only if R0 shows RainViewer is the weak link.
+- IMS radar: it has no documented API. The next steps (archive it, decode it, score it against RainViewer) are R7–R10
+  in `rain-now-next.md`.
 - Paid sources.

@@ -1,0 +1,263 @@
+# Plan: rain now, the next steps (IMS radar, rain that is ending, a fair test)
+
+Written 7 Dec 2026, after the week's calibration (`rain-now-evidence.md`, PR #27). It continues `rain-now.md` (tasks
+R0–R4) with R5–R11. Every step is scored before it is trusted, as before.
+
+## Where things stand
+
+- **The rule (PR #27).**
+  - "Raining now" needs an echo of 15 dBZ or more within 5 km, after moving the picture on to now.
+  - It also needs humid air near the ground (RH ≥ 75 %) or a nearby gauge that caught rain.
+  - Over 2–7 Dec, false calls fell from 43 % to 33 %.
+- **What the remaining false calls are** (about 5,000 over the week):
+
+  | What happened | Share | Notes |
+  |---|---|---|
+  | The rain had just ended at that gauge, in the 40 minutes before | 86 % | |
+  | The rain arrived 30–60 minutes later | 6 % | |
+  | No rain at the gauge within an hour either way | 8 % | Mostly weak echoes |
+
+  So the problem left is less "is it raining" than "has it just stopped".
+- **Why we lag.**
+  - RainViewer publishes a frame every 10 minutes, about 10 minutes late.
+  - IMS publishes gauges 20–30 minutes late.
+  - A 0.1 mm tipping bucket does not see the drizzle at the end of a band.
+- **Where the radar comes from.** RainViewer's Israel sources are the IMS and Daronet DBS2004 (Ems Mekorot), two
+  stations, IDs ILDL and ILBG.
+- **The radar is blind in places.** Stations in the Hula and the Golan were wet with no echo at all in about 30–40 % of
+  cases.
+- **The IMS radar itself**, checked on 7 Dec. It has no documented API. The website reads a JSON list:
+
+  ```
+  GET https://ims.gov.il/he/radar_satellite      (Accept: application/json)
+    data.types.IMSRadar[]  { forecast_time (Israel time), created (UTC), file_name, type: IMSRadar4GIS }
+    data.types.radar[]     the composite radar ("מכ״ם משולב"), radarComposite_*.gif
+    data.radar_colorbar    16 colours with mm/h stops: 0.1, 0.2, 0.7, 1.2, 2, 4, 6, 9, 13, 18, 24, 30, 40, 50, 100, 200
+    data.rain_radar_is_active, data.summer
+  ```
+
+  - **`IMSRadar4GIS`** is a 940×940 indexed PNG, about 0.6 km a pixel, one every **5 minutes**. It is on the site
+    about 5 minutes after the scan (the 20:50 frame's file is stamped 18:55:10 UTC), and the list keeps about 2 h.
+    The status code in its name (`_0.png` means OK) is the radar's own health flag.
+  - **The composite** is 1122×1122, every 10 minutes.
+  - **Bounds** are hard-coded in the site's script (`radar-satellite.events.js`). For `IMSRadar`: north 34.532,
+    east 37.865, south 29.447, west 31.766, laid on a Leaflet (Web Mercator) map. The projection of the image itself
+    is not stated.
+  - **No CORS headers**: the app cannot read the pixels in the browser. It must go through the Worker.
+  - **Terms of use** (`/he/info_page_data/226`):
+    - copying, distribution and derived works are allowed, with a prominent credit and a statement that the IMS
+      bears no responsibility;
+    - there is no promise of continuity: a continuous service must monitor the feed and keep a backup;
+    - the format may change without notice.
+
+## Order
+
+```
+R5  perf-test fix (own small PR)            independent; unblocks green CI
+R6  "is it ending" on the archived week     now, no deploy needed
+R7  archive the IMS radar (Worker)          after PR #27 is deployed; starts the clock
+R8  decode and place the IMS image          in parallel with R7's first days
+R9  head-to-head: IMS vs RainViewer         after ≥ 7 rainy days in the archive
+R10 app reads the IMS radar                 only if R9 says so
+R11 re-score the thresholds on what the app reads   with R9's data
+```
+
+The owner's part:
+
+- merge PR #27, so the Worker deploys;
+- merge R5's PR;
+- later, merge R7 and R10.
+
+Nothing else needs a decision until R9's result.
+
+## Tasks
+
+### R5: the warm-scrub perf test judges the runner, not the code (app; small, own PR)
+
+`src/world/field/density.perf.test.ts › …observed map… 3.9 ms` failed on PR #27 (3.91, then 3.99 ms) and on
+`main` on 2 Dec (4.05 ms). The code it measures is untouched. The test compares absolute milliseconds with a budget
+taken from a runner-bound spread of 1.75–3.41 ms.
+
+1. Print the ratio to `referenceLoop()` that `pairedSamples` already measures, in CI as well. The CI log is silent
+   today, so the console output needs to be visible.
+2. Collect it from 5 CI runs of `main`, and from a deliberately slowed build (an extra layer pass) to see that the
+   ratio does catch a real regression.
+3. Budget the two warm-scrub tests on that ratio (p95 + 15 %, the rule the file already uses). Keep a generous absolute
+   ceiling (for example 8 ms) so a broken runner still fails.
+
+Accept:
+
+- 5 re-runs green on `main`;
+- the slowed build fails;
+- no other perf test changed.
+
+### R6: "the rain is ending" (data repo first, then app)
+
+The biggest share of the false calls, measured on the week we already have (`radar_features/2026-12-02_07_r2.csv.gz`
+plus the frames in R2). No deploy is needed.
+
+**1. Score the app's own timing, not frame-time against gauge-time.**
+
+- In the app, a frame is 10–20 minutes old when read, and the picture is moved on by the motion.
+- Port the app's motion estimate (`rainOutlook` in `rainNowcast.ts`, cross-correlation of the last two grids) to
+  `scripts/rain_now/` and check it on the archived frames.
+- Score the rule as the app runs it: frame age 10 and 20 min, with and without the motion step.
+- This also tests the advection itself, which no score has yet.
+
+**2. Candidates against the "just ended" calls:**
+
+- **Trend.** The strongest echo near the place, now against the frame before. Is a falling or vanishing echo followed
+  by dry gauges? Also: is the echo on the downwind side of the place, so the band has passed?
+- **Gauge.** Only the newest record, not the newest two. And a gauge that was wet but has its newest record dry while
+  the echo weakens: should that read as "ending"?
+- **Edge of the echo.** The place within 1–2 km of the echo's upwind edge (the band's tail): the share wet.
+
+**3. Words.** If a state is told apart reliably, give it its own text and do not call it "raining now":
+
+- "הגשם נחלש" or "הגשם עובר", for a band leaving;
+- "טפטוף אחרון" only if the gauges show drizzle after band tails.
+
+Scored as a calibrated share, like the RH table, not by feel.
+
+Accept:
+
+- a table in `scorecard_log/rain-now-2026-12.md`;
+- a rule change in `rainNow.ts` only if it cuts false calls by at least 15 % for at most 5 points of detection, on two
+  separate rain days;
+- new states get their own tests and a replay case.
+
+### R7: archive the IMS radar (Worker)
+
+- **Where.** In `worker/src/radarArchive.ts`, or a sibling `imsRadarArchive.ts` sharing its store.
+- **What.** Every `IMSRadar4GIS` frame and every composite frame, as R2 objects
+  `imsradar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_<product>.<ext>`.
+  - The frame time comes from `forecast_time` (Israel time → UTC).
+  - The custom metadata holds `created`, `fetchedAt`, the source path and the status code from the name.
+  - The JSON list is kept too, once a run, under `imsradar/index/…`, so the colour bar and bounds are known for every
+    day.
+- **Fetch budget** (free plan, 50 per invocation). The hourly cron already uses about 12, plus RainViewer's 1 + 5 × 7
+  = 48. The IMS adds 1 list + 12 frames (5 min) + 6 composites.
+  - **Option A, recommended:** run the radar archives in their own invocation: from the hourly cron, call the Worker
+    itself through a service binding to a guarded internal route. That invocation gets its own budget. **Verify
+    first**, with a test deploy, that a service-binding call to the same Worker gets its own subrequest count.
+  - **Option B:** keep one invocation. Store the IMS frames every 10 minutes only (6 instead of 12), skip the
+    composite, and cap RainViewer at 6 frames a run (1 + 30 + 1 + 6 = 38, plus 12).
+- **Same run, one fix in passing.** The archived zoom-6 RainViewer tiles are the smoothed `1_1`, but the app now
+  reads the unsmoothed `0_0`. Archive the `0_0` zoom-6 tiles, so both zooms match what the app reads.
+- **Robustness.**
+  - The listing's shape is validated (`types.IMSRadar[].file_name` under `/sites/default/files/ims_data/map_images/`).
+    Anything else is logged and skipped. It never throws into the rest of the cron.
+  - If no new IMS frame has arrived in 30 minutes while `rain_radar_is_active` is 1, log it. This is the monitoring
+    the terms ask for.
+  - Old objects are kept. About 12 × 28 KB × 24 = 8 MB a day, roughly 250 MB a month, inside the free 10 GB.
+
+Accept:
+
+- Worker tests with a fixture of the listing and one frame;
+- `tsc`;
+- a `wrangler dev` run storing real frames;
+- after deploy, the first day's objects listed from R2 and counted against the listing.
+
+### R8: decode and place the IMS image (data repo)
+
+1. **Colour → mm/h.**
+   - The PNG's palette is smooth, not the 16 stops.
+   - Decode by the nearest point on the piecewise-linear colour path through the 16 stops, in RGB, interpolating mm/h
+     in log space between the stops.
+   - Flag colours further than a set distance from the path (labels, borders) and treat them as no echo.
+   - Check on several days that nothing common is flagged.
+2. **mm/h ↔ dBZ** with Marshall–Palmer (Z = 200 R^1.6), so the same 15 / 30 / 40 dBZ bands apply. 15 dBZ is about
+   0.3 mm/h.
+3. **Where each pixel is.** The bounds are known; the projection is not.
+   - Test equirectangular against Web Mercator by cross-correlating the decoded field with RainViewer's raw zoom-7
+     picture of the same minute: the shift and stretch that fits best.
+   - Confirm with the coastline in a frame with sea clutter, if there is one.
+   - Write the result into the script and the plan.
+4. **Coverage.** Mark where the IMS image never shows an echo in rain (blind sectors). Compare with the Hula/Golan gap
+   in RainViewer.
+
+Accept:
+
+- `scripts/rain_now/ims_radar.py` with a self-test on a stored frame;
+- a note with the fitted projection and its residual (pixels).
+
+### R9: head-to-head, IMS radar against RainViewer (data repo)
+
+**When.** After at least 7 rainy days in the archive, or 5,000 wet station-frames over 3 separate systems, whichever
+comes later.
+
+**How.**
+
+- The same stations, wet definition and rule, with the app's frame age and motion step (from R6).
+- Sources:
+  - IMS 5-min;
+  - IMS on the 10-min frames only, so the gain from the cadence is seen apart from the gain from the radar;
+  - RainViewer raw zoom 7;
+  - RainViewer raw zoom 6.
+- By region: coast, hills, valley, north (Hula, Golan, Upper Galilee).
+
+**Also measure.**
+
+- **Latency.** `created`/`fetchedAt` against the frame time, for both sources.
+- **Availability.** The share of the rainy hours each source had a fresh frame.
+
+**Decide.** The IMS radar becomes the main source if both hold:
+
+1. its CSI is at least 0.03 above RainViewer's, with no worse false-alarm rate;
+2. it does so overall and in at least two regions.
+
+Otherwise RainViewer stays, and the IMS archive is stopped.
+
+Accept: a scorecard section with the tables and the decision.
+
+### R10: the app reads the IMS radar (app + Worker; only if R9 says so)
+
+- **Worker** `/v1/radar-ims`:
+  - lists the frames;
+  - proxies the newest few images (no CORS on ims.gov.il), with an edge cache of 5 minutes for the list and a day for
+    images;
+  - validates the listing as in R7;
+  - answers 503 when the feed is stale (newest frame older than 20 min while `rain_radar_is_active`).
+- **App**:
+  - `src/data/overhead/imsRadar.ts` decodes the image to the same `HereEcho` / grid in dBZ that `rainNow` reads.
+    `rainNow.ts` does not change; the source does.
+  - RainViewer stays as the fallback, used whenever the IMS frame is missing, stale or flagged. This is the backup the
+    terms ask for.
+  - The motion still comes from the last two frames, now 5 minutes apart.
+- **Credit.**
+  - "מכ״ם: השירות המטאורולוגי" next to the rain row and on the rain map, where it can be seen;
+  - the IMS no-liability line in the footer's data credits.
+- **Freshness.** `FRESH_MIN` may drop from 20 to 15 with 5-minute frames. Score that in R9 before changing it.
+
+Accept:
+
+- unit tests for the decoder against R8's self-test frame;
+- a replay test on an archived rainy minute: the same answer as R9's scoring code;
+- a fallback test (no IMS → RainViewer);
+- the credit visible in a screenshot.
+
+### R11: re-score the thresholds on what the app reads
+
+With R9's data:
+
+- re-check 15 dBZ, 5 km and RH 75 % on the source the app will read (unsmoothed);
+- fit the smoothed → unsmoothed scale (about 10 dBZ on 7 Dec) on the full week, not one afternoon.
+
+Change only what moves CSI by 0.02 or more on two separate systems.
+
+## Risks
+
+- **The IMS listing is the website's, not an API.**
+  - It can change or close without notice (the terms say so).
+  - That is why the Worker validates it, R10 keeps RainViewer as the fallback, and the cron logs gaps.
+  - If R9 favours the IMS, ask the IMS for an official feed (info@tehila.gov.il or the site's contact page). The
+    terms already allow the use; this is about stability.
+- **Projection doubt** (R8). Until the fit is confirmed on real rain, no IMS pixel is used for "here".
+- **A dry spell.** R9 waits on the weather. R6 does not: it runs on the week already in hand.
+- **Budget** (R7). Option A must be verified before relying on it; Option B is the fallback.
+
+## Not in scope
+
+- Paid radar sources.
+- Lightning (no feed).
+- The satellite products in the same listing. They are noted for a later fog or dust look, not used here.
