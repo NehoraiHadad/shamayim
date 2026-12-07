@@ -7,11 +7,12 @@
  *  2. Time: the frame is minutes old and the rain moves, so the place is looked up where the rain now over it was then
  *     (upwind by the motion × the frame's age).
  *  3. The air below the cloud: over the Jordan Valley and the desert edge light rain often evaporates on the way down.
- *     A rain gauge that caught rain settles it; otherwise humid air near the ground (RH_WET) is needed for light rain,
- *     and only very dry air (RH_DRY) keeps moderate rain from the ground.
+ *     A rain gauge that caught rain settles it; otherwise humid air near the ground (RH_WET) is needed, whatever the
+ *     echo's strength.
  *
- * Measured on 7 Dec 2026 at 91 IMS gauges (9 frames): with an echo of 15 dBZ or more within 5 km, rain reached the gauge
- * in 14–22 % of cases where the station's humidity was under 70 %, and in about 65 % where it was over 80 %.
+ * Measured over 2–7 Dec 2026 at the IMS gauges (722 frames, ~50,000 station-frames; shamayim-data
+ * scorecard_log/rain-now-2026-12.md): with an echo within 5 km, rain reached the gauge in 20–37 % of cases where the
+ * station's humidity was under 75 %, light or heavy alike, about half at 75–85 %, and 65–78 % above 85 %.
  */
 import type { RadarOutlook } from './outlookNow'
 import { bandOfDbz, HEAVY_DBZ, MODERATE_DBZ, RAIN_DBZ, STILL_KMH, type Band } from './rainNowcast'
@@ -46,12 +47,13 @@ export type RainNow =
 
 /** RainViewer publishes a frame every 10 minutes, ~10 behind: a newer picture than 20 minutes is always there. */
 export const FRESH_MIN = 20
-/** Echo this close to the place (after moving it to now) counts as over it. */
-export const HERE_KM = 3
-/** Light rain is believed only in air at least this humid near the ground (or with a gauge that caught it). */
+/** Echo this close to the place (after moving it to now) counts as over it. 5 km caught more of the gauges' rain than
+ * 3 km for few more false calls, over the week and on the unsmoothed 7 Dec frames alike (the frame's age and the motion
+ * leave a few km of doubt about where the rain is now). */
+export const HERE_KM = 5
+/** Radar rain is believed only in air at least this humid near the ground (or with a gauge that caught it). Below it,
+ * even heavy echoes reached the gauges in at most about a third of cases (2–7 Dec 2026). */
 export const RH_WET = 75
-/** Below this humidity even moderate rain is taken to evaporate on the way down (heavy rain is always believed). */
-export const RH_DRY = 55
 /** A gauge counts when it is this close and its newest record this recent. */
 export const GAUGE_KM = 15
 export const GAUGE_MAX_AGE_MIN = 75
@@ -132,10 +134,9 @@ export function rainNow(o: RadarOutlook | null, gauges: Gauge[] | null, modelRh:
   const gauge = nearGauge(gauges, nowMs)
   if (gaugeCaught(gauge)) return { kind: 'rain', band, by: 'gauge' }
   const rh = gauge?.rh ?? modelRh
-  if (band === 3) return { kind: 'rain', band, by: 'radar' }
   // No humidity anywhere: the old two-frame rule (light rain also seen half an hour before) stands in for it, and
   // otherwise nothing is said either way.
   if (rh === null) return band >= 2 || (o.before ?? 0) > 0 ? { kind: 'rain', band, by: 'radar' } : { kind: 'unknown' }
-  if (band === 2 ? rh >= RH_DRY : rh >= RH_WET) return { kind: 'rain', band, by: 'radar' }
+  if (rh >= RH_WET) return { kind: 'rain', band, by: 'radar' }
   return { kind: 'aloft', band, rh: Math.round(rh) }
 }

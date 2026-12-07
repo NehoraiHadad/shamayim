@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gridOf, hereOf } from '../data/overhead/useRainOutlook'
 import shadmot from '../test/fixtures/radar-shadmot-2026-12-07.json'
 import type { RadarOutlook } from './outlookNow'
-import { echoNow, NO_ECHO, rainNow, RH_DRY, RH_WET, strongestNear, upwindNow, type Gauge, type HereEcho } from './rainNow'
+import { echoNow, NO_ECHO, rainNow, RH_WET, strongestNear, upwindNow, type Gauge, type HereEcho } from './rainNow'
 import { bandOfDbz, rainOutlook } from './rainNowcast'
 import { ALOFT, rainVerdict } from './rainVerdict'
 
@@ -38,18 +38,18 @@ describe('the fine picture round the place', () => {
   })
 
   it('looks upwind by the rain’s motion over the frame’s age', () => {
-    // Moving east at 30 km/h; 10 minutes on, what is over the place was 5 km west of it.
-    const moving = { ...base, motion: { kmh: 30, heading: 90 } }
+    // Moving east at 60 km/h; 10 minutes on, what is over the place was 10 km west of it.
+    const moving = { ...base, motion: { kmh: 60, heading: 90 } }
     const w = upwindNow(moving, min(10))
-    expect(w.east).toBeCloseTo(-5)
+    expect(w.east).toBeCloseTo(-10)
     expect(w.north).toBeCloseTo(0)
     expect(upwindNow({ ...moving, motion: { kmh: 2, heading: 90 } }, min(10))).toEqual({ east: 0, north: 0 })
     // A shower that sat over the place at the frame's time has moved on 10 minutes later.
     const passing = { ...moving, here: here([[0, 0, 25]]) }
     expect(echoNow(passing, min(0))).toBe(25)
     expect(echoNow(passing, min(10))).toBeNull()
-    // And one 5 km upwind has arrived.
-    expect(echoNow({ ...moving, here: here([[-5, 0, 25]]) }, min(10))).toBe(25)
+    // And one 10 km upwind has arrived.
+    expect(echoNow({ ...moving, here: here([[-10, 0, 25]]) }, min(10))).toBe(25)
   })
 
   it('falls back to the coarse grid without the fine picture', () => {
@@ -80,10 +80,13 @@ describe('rainNow', () => {
     expect(rainNow(over(20), [gauge({ observedAt: min(-80), rh: 40 })], 80, T).kind).toBe('rain')
   })
 
-  it('moderate rain is believed unless the air is very dry; heavy rain always', () => {
-    expect(rainNow(over(32), null, RH_DRY, T)).toEqual({ kind: 'rain', band: 2, by: 'radar' })
-    expect(rainNow(over(32), null, RH_DRY - 1, T)).toEqual({ kind: 'aloft', band: 2, rh: 54 })
-    expect(rainNow(over(45), null, 20, T)).toEqual({ kind: 'rain', band: 3, by: 'radar' })
+  it('moderate and heavy rain need the same humid air (dry air took most of them, 2–7 Dec 2026)', () => {
+    expect(rainNow(over(32), null, RH_WET, T)).toEqual({ kind: 'rain', band: 2, by: 'radar' })
+    expect(rainNow(over(32), null, 60, T)).toEqual({ kind: 'aloft', band: 2, rh: 60 })
+    expect(rainNow(over(45), null, 20, T)).toEqual({ kind: 'aloft', band: 3, rh: 20 })
+    expect(rainNow(over(45), [gauge({ rh: 40, rain: [0.2, 0, 0] })], 20, T)).toEqual({ kind: 'rain', band: 3, by: 'gauge' })
+    // With no humidity at all, moderate and heavy rain are still believed.
+    expect(rainNow(over(45), null, null, T)).toEqual({ kind: 'rain', band: 3, by: 'radar' })
   })
 
   it('with no humidity at all, light rain needs the frame before to have had it too', () => {
@@ -112,8 +115,8 @@ describe('replay: Shadmot Mehola, 7 Dec 2026, 16:20 local', () => {
 
   it('does not say it is raining', () => {
     const now = rainNow(radar, [sedeEliyyahu], 80, nowMs)
-    // A 17 dBZ echo over the place (the old reading called any tint "light rain"), in air of 74 % with a dry gauge.
-    expect(echoNow(radar, nowMs)).toBe(17)
+    // A light echo (22 dBZ within 5 km; the old reading called any tint "light rain"), in air of 74 % with a dry gauge.
+    expect(echoNow(radar, nowMs)).toBe(22)
     expect(now).toEqual({ kind: 'aloft', band: 1, rh: 74 })
     const verdict = rainVerdict({ kind: 'ok' }, radar, (m) => `+${m}`, null, now)
     expect(verdict.headline).toBe(ALOFT)

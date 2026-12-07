@@ -79,11 +79,10 @@ sentence) and the scene all read it:
 
 ```
 unknown  no picture fresh (≤ 20 min) and covering all round the place
-dry      no echo of RAIN_DBZ (15) or more within HERE_KM (3 km) of the place, after moving the picture
+dry      no echo of RAIN_DBZ (15) or more within HERE_KM (5 km) of the place, after moving the picture
          on by the rain's motion × the frame's age
-rain     a gauge within 15 km caught ≥ 0.1 mm in its last two 10-minute records, or the echo is
-         heavy (≥ 40), moderate (30–40) with humidity ≥ RH_DRY (55 %), or light (15–30) with
-         humidity ≥ RH_WET (75 %)
+rain     a gauge within 15 km caught ≥ 0.1 mm in its last two 10-minute records, or the echo
+         (of any strength) is in air of humidity ≥ RH_WET (75 %)
 aloft    an echo over the place in drier air: "גשם בגובה, כנראה לא מגיע לקרקע"; the reading is dry,
          the hours stay the models'
 ```
@@ -102,15 +101,42 @@ The data the decision needs:
 - **The archive.** The Worker's R2 radar archive now also keeps the three unsmoothed zoom-7 tiles of each frame,
   so the thresholds can be scored on exactly what the app reads.
 
-**Replay (`rainNow.test.ts`).** The 14:20 UTC frame at Shadmot Mehola, read at 14:30, finds an echo of 17 dBZ over
-the place, with humidity 74 % at Sede Eliyyahu and its gauge dry. The answer is "aloft", not "raining now".
+**Replay (`rainNow.test.ts`).** The 14:20 UTC frame at Shadmot Mehola, read at 14:30, finds a light echo (22 dBZ
+within 5 km), with humidity 74 % at Sede Eliyyahu and its gauge dry. The answer is "aloft", not "raining now".
+
+## The week from the archive (2–7 Dec 2026)
+
+Scored with R2 read access on 7 Dec: 722 frames of the archive's smoothed zoom-6 tiles, 91 IMS rain stations, about
+50,000 station-frames outside the Negev (shamayim-data `scripts/rain_now/features_r2.py`,
+`scorecard_log/rain-now-2026-12.md`). Rain reached the gauge within 20 minutes in 34 % of them.
+
+**Humidity decides more than echo strength.** Share of cases wet, by the station's humidity, with an echo within 5 km:
+
+| RH | light echo | moderate | strong |
+|---|---|---|---|
+| < 65 % | 20 % | 28 % | 20 % |
+| 65–75 % | 34–35 % | 30–36 % | 34–37 % |
+| 75–80 % | 47 % | 55 % | 57 % |
+| 80–85 % | 50 % | 61 % | 67 % |
+| ≥ 85 % | 65 % | 78 % | 78 % |
+
+(Bands of the smoothed picture, whose peaks read about 10 dBZ under the unsmoothed one on the 7 Dec frames: "strong"
+here is about 40 dBZ and more unsmoothed.) Each row spans 4–6 days and 8–70 stations. So the first guess that moderate
+rain needs only 55 % and heavy rain none was wrong: **every band now needs RH_WET**.
+
+**5 km beats 3 km.** Detection rose from 0.51 to 0.59 for a false-alarm rate of 0.33 instead of 0.30 (CSI 0.42 →
+0.46). The unsmoothed 7 Dec frames agree (CSI 0.36 → 0.40). The frame's age and the motion leave a few km of doubt
+anyway. HERE_KM is now 5.
+
+**Kept.** 15 dBZ (unsmoothed) and RH_WET 75 %: 10 dBZ added false calls on the unsmoothed frames, and 80 % lost
+more rain than it saved false calls.
+
+**The false-alarm floor (~0.3) is the gauge.** In the Jordan Valley, echoes in air of 75 % and more reached the
+gauge in only about half the cases, at every humidity above that. A 0.1 mm tipping bucket misses drizzle, so part of
+that floor is not a false call.
 
 ## What is still a first guess
 
-- The thresholds (15 dBZ, 3 km, 75 % / 55 %) rest on two afternoons. With few independent rain cells, a
-  false-alarm rate (FAR) below about 0.33 could not be shown at any useful detection rate, partly because a 0.1 mm
-  gauge misses drizzle.
-- **Next step (R4).** Score them on a week or more of the R2 archive against IMS 10-minute Rain and RH, by station
-  and by region: the valley, the coast and the hills.
-- **Access needed for that.** Reading the archive needs a Cloudflare token with R2 read (`radar_from_r2.py`). The
-  session's token had none.
+- The week was a wet one: humidity was 85 % or more in most cases, so the dry-air rows rest on a few hundred cases.
+- The week is the smoothed picture. Once the Worker change is deployed, the archive keeps the unsmoothed zoom-7
+  tiles (`_7raw_`), and the thresholds should be scored again on exactly what the app reads.
