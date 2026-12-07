@@ -7,6 +7,10 @@ how rain chances (50 %, 60 % …) and rain amounts affect what is shown.
 This plan was reviewed by a second model before writing (consult, 2 Dec). Each task is sized for one subagent. Every
 task ends with its acceptance check. Keep to one critique and one fix round on anything visual.
 
+> **7 Dec 2026:** a false "יורד עכשיו גשם קל" at Shadmot Mehola led to one decision for rain now: radar decoded to
+> dBZ, moved on to now, and weighed by humidity and the nearest gauge (R3 done as `/v1/ground`). See
+> [rain-now-evidence.md](rain-now-evidence.md).
+
 ## Why: the case that started it
 
 Jerusalem, 2 Dec 2026. These are 10-minute IMS gauge readings at JERUSALEM CENTRE (station 23), with Givat Ram and
@@ -121,6 +125,9 @@ Accept: Worker tests with an IMS fixture holding Rain, and the app's text test f
 
 ### R4: after the log is scored (from about 8 Dec)
 
+The band rule was tuned on 2–7 Dec (`rain-now-evidence.md`). What follows is in `rain-now-next.md` (R5–R11).
+
+
 - Tune R1's band rule from R0's table.
 - Then decide whether to:
   - widen the drizzle look (shaft opacity ramp 0–1 mm/h instead of 0–0.2);
@@ -144,5 +151,6 @@ without a new idea from the owner. The near drops when it rains here stay as the
 
 ## Not in scope
 
-- IMS radar: it has no documented API. Consider it only if R0 shows RainViewer is the weak link.
+- IMS radar: it has no documented API. The next steps (archive it, decode it, score it against RainViewer) are R7–R10
+  in `rain-now-next.md`.
 - Paid sources.

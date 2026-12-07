@@ -1,10 +1,12 @@
+import type { RainNow } from './rainNow'
 import type { Band, RainOutlook } from './rainNowcast'
 
 /**
  * What the rain map says in words, for people who do not read radar: a headline that answers "will it rain on me
  * soon, and when?", one detail line, and (only when a time is predicted from the rain's motion) a basis line.
  * Copy: `docs/design/radar-ux-fable.md` §1. `clockIn(m)` gives the place's clock m minutes from now ("15:40");
- * `forecastRainAt` is the model's first rainy clock time within three hours.
+ * `forecastRainAt` is the model's first rainy clock time within three hours. Whether it rains at the place now is
+ * `rainNow`'s answer (domain/rainNow.ts), the same one the forecast's "now" follows, never the raw echo.
  */
 
 export type RadarState =
@@ -52,8 +54,13 @@ const kind = (band: Band) => KIND[band]
 /** "גשם קל", "גשם", "גשם חזק": the words for a radar band (never millimetres). */
 export const bandWord = kind
 
+/** The rain row's words for rain aloft that the dry air below evaporates. */
+export const ALOFT = 'גשם בגובה, כנראה לא מגיע לקרקע'
+/** The rain row's words for the tail of a band passing over the place (rainNow's `ending`). */
+export const ENDING = 'הגשם עובר, נגמר בדקות הקרובות'
+
 export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (minutes: number) => string,
-  forecastRainAt: string | null): Verdict {
+  forecastRainAt: string | null, now: RainNow): Verdict {
   const model = forecastRainAt ? ` לפי התחזית: גשם בסביבות ${forecastRainAt}.` : ''
   if (state.kind === 'offline') return { headline: 'אין חיבור לרשת',
     detail: 'אי אפשר להציג את מפת הגשם בלי חיבור. התחזית בדף הראשי נשמרה מהעדכון האחרון.', basis: null }
@@ -62,12 +69,19 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
     detail: `התמונה האחרונה מ־${state.clock}, ${state.ago}. אי אפשר לדעת ממנה מה קורה עכשיו.`, basis: null }
   if (!o) return { headline: 'בודקים איפה הגשם…', detail: '', basis: null }
 
-  if (o.now) {
-    const headline = `יורד עכשיו ${kind(o.now)}`
+  if (now.kind === 'rain') {
+    const headline = `יורד עכשיו ${kind(now.band)}`
+    // The end time is the radar's only while the frame itself had the rain over the place.
+    if (!o.now) return { headline, detail: now.by === 'gauge' ? 'מד הגשם הקרוב מדד גשם בחצי השעה האחרונה.' : '', basis: null }
     if (o.lastsFor === 'longer') return { headline, detail: 'נראה שיימשך עוד יותר משעה וחצי.', basis: BASIS }
     if (o.lastsFor === null) return { headline, detail: 'לא ברור עדיין מתי ייפסק.', basis: null }
     return { headline, detail: `צפוי להיפסק בעוד ${about(o.lastsFor)}, בסביבות ${clockIn(o.lastsFor)}.`, basis: BASIS }
   }
+  if (now.kind === 'ending') return { headline: ENDING,
+    detail: o.motion ? `שולי ה${kind(now.band)} מעליך, והוא נע ${goingTo(o.motion.heading)}. ייתכן עוד טפטוף קל.`
+      : 'שולי הגשם מעליך. ייתכן עוד טפטוף קל.', basis: BASIS }
+  if (now.kind === 'aloft') return { headline: ALOFT,
+    detail: `המכ״ם רואה ${kind(now.band)} מעליך, אבל האוויר ליד הקרקע יבש (לחות ${now.rh}%) והטיפות מתאדות בדרך.`, basis: null }
   if (o.arrivesIn !== null) {
     const from = o.motion ? `מגיע ${comingFrom(o.motion.heading)}, ` : 'מגיע '
     const lasting = o.lastsFor === 'longer' ? ', ונראה שיימשך זמן רב'
@@ -93,13 +107,14 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
   return { headline: 'לא נראה גשם בדרך אליך', detail: 'אין גשם במכ״ם בכל הסביבה.', basis: null }
 }
 
-/** Whether the main sheet should lead with the rain row: rain over the place, coming, or near. */
-export const rainIsNear = (o: RainOutlook | null) =>
-  Boolean(o && (o.now || o.arrivesIn !== null || (o.nearest?.km ?? Infinity) <= NEAR_KM))
+/** Whether the main sheet should lead with the rain row: rain over the place (at the ground, aloft or passing), coming, or near. */
+export const rainIsNear = (o: RainOutlook | null, now: RainNow) =>
+  now.kind === 'rain' || now.kind === 'aloft' || now.kind === 'ending' || Boolean(o && (o.arrivesIn !== null || (o.nearest?.km ?? Infinity) <= NEAR_KM))
 
 /** The main sheet's rain row: the page's headline, or the model's time while the radar outlook is unknown. */
-export function entryHeadline(o: RainOutlook | null, clockIn: (minutes: number) => string, forecastRainAt: string | null): string {
-  if (o) return rainVerdict({ kind: 'ok' }, o, clockIn, forecastRainAt).headline
+export function entryHeadline(o: RainOutlook | null, now: RainNow, clockIn: (minutes: number) => string,
+  forecastRainAt: string | null): string {
+  if (o) return rainVerdict({ kind: 'ok' }, o, clockIn, forecastRainAt, now).headline
   return forecastRainAt ? `גשם צפוי בסביבות ${forecastRainAt}` : 'גשם בדרך'
 }
 

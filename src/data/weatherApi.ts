@@ -41,6 +41,12 @@ export function liveUrl(query: URLSearchParams, base = import.meta.env.VITE_WEAT
   return root === null ? null : `${root}/v1/live?${query}`
 }
 
+/** The nearest IMS rain gauges' last half hour and humidity (`data/ground.ts`) exist only through the Worker (IMS token). */
+export function groundUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
+  const root = rootOf(base)
+  return root === null ? null : `${root}/v1/ground?${query}`
+}
+
 /** The IMS city forecasts and INCA near a place exist only through the Worker (it reads and keeps the IMS files). */
 export function imsUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)

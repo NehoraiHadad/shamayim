@@ -8,21 +8,31 @@
  * Blue, smoothed, snow shown (`<host><path>/256/6/<x>/<y>/2/1_1.png`). The PNG bytes are stored unchanged (no
  * decoding here: the CPU limit), with the host, path and fetch time as metadata.
  *
- * Objects: `radar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_<z>_<x>_<y>.png` (frame time, UTC) in the BACKUP bucket, about
- * 2 × 144 objects a day of 5–15 KB each (up to ~100 MB a month, against R2's free 10 GB): no retention yet.
+ * Since 7 Dec 2026 each frame also keeps the three zoom-7 tiles over Israel unsmoothed (`.../256/7/76/<y>/2/0_0.png`):
+ * what the app reads for "is it raining here now" (data/overhead/radarHere.ts, docs/plans/rain-now-evidence.md).
+ *
+ * Objects: `radar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_<z>_<x>_<y>.png` (frame time, UTC; the smoothed zoom-6 tiles) and
+ * `..._7raw_<x>_<y>.png` (the unsmoothed zoom-7 tiles) in the BACKUP bucket, about 5 × 144 objects a day of 5–15 KB
+ * each (up to ~250 MB a month, against R2's free 10 GB): no retention yet.
  *
  * Budget: the hourly cron already uses up to 12 fetches (IMS files 2, Open-Meteo 1, IMS regions 9). This adds one for
- * the index and two per new frame, at most MAX_FRAMES_PER_RUN frames (oldest first, so nothing falls out of the
- * ~2 h window: normally 6 new frames an hour), so at most 1 + 16 = 17 more, 29 in all under the free plan's 50.
+ * the index and five per new frame, at most MAX_FRAMES_PER_RUN frames (oldest first, so nothing falls out of the
+ * ~2 h window: normally 6 new frames an hour), so at most 1 + 35 = 36 more, 48 in all under the free plan's 50.
  */
 
 const INDEX_URL = 'https://api.rainviewer.com/public/weather-maps.json'
 export const RADAR_PREFIX = 'radar/'
-const ZOOM = 6
 const PX = 256
-/** The zoom-6 tiles holding every IMS rain gauge and the app's 5-cell footprint around it (radar_log.py). */
-export const RADAR_TILES: ReadonlyArray<readonly [x: number, y: number]> = [[38, 25], [38, 26]]
-export const MAX_FRAMES_PER_RUN = 8
+interface Tile { z: number; x: number; y: number; raw: boolean }
+/**
+ * The zoom-6 smoothed tiles holding every IMS rain gauge and the app's old 5-cell footprint around it (radar_log.py),
+ * and the zoom-7 unsmoothed tiles over the same gauges.
+ */
+export const RADAR_TILES: ReadonlyArray<Tile> = [
+  { z: 6, x: 38, y: 25, raw: false }, { z: 6, x: 38, y: 26, raw: false },
+  { z: 7, x: 76, y: 51, raw: true }, { z: 7, x: 76, y: 52, raw: true }, { z: 7, x: 76, y: 53, raw: true },
+]
+export const MAX_FRAMES_PER_RUN = 7
 const TIMEOUT_MS = 15_000
 
 export interface RadarStore {
@@ -49,11 +59,11 @@ interface Frame {
 }
 
 /** `radar/2026/12/02/20261202T0820Z_6_38_25.png` for the frame at 2026-12-02 08:20 UTC. */
-export function radarKey(frameTime: number, z: number, x: number, y: number): string {
+export function radarKey(frameTime: number, z: number, x: number, y: number, raw = false): string {
   const iso = new Date(frameTime * 1000).toISOString()
   const [yyyy, mm, dd] = [iso.slice(0, 4), iso.slice(5, 7), iso.slice(8, 10)]
   const stamp = `${yyyy}${mm}${dd}T${iso.slice(11, 13)}${iso.slice(14, 16)}Z`
-  return `${RADAR_PREFIX}${yyyy}/${mm}/${dd}/${stamp}_${z}_${x}_${y}.png`
+  return `${RADAR_PREFIX}${yyyy}/${mm}/${dd}/${stamp}_${z}${raw ? 'raw' : ''}_${x}_${y}.png`
 }
 
 function pastFrames(index: unknown): { host: string; frames: Frame[] } {
@@ -73,17 +83,17 @@ export async function archiveRadar(deps: RadarDeps): Promise<RadarResult> {
   const result: RadarResult = { frames: frames.length, stored: 0, skipped: 0, failed: 0 }
   let fetchedFrames = 0
   for (const frame of frames) {
-    const missing: Array<{ key: string; x: number; y: number }> = []
-    for (const [x, y] of RADAR_TILES) {
-      const key = radarKey(frame.time, ZOOM, x, y)
+    const missing: Array<Tile & { key: string }> = []
+    for (const tile of RADAR_TILES) {
+      const key = radarKey(frame.time, tile.z, tile.x, tile.y, tile.raw)
       if (await deps.bucket.head(key)) result.skipped++
-      else missing.push({ key, x, y })
+      else missing.push({ ...tile, key })
     }
     if (!missing.length) continue
     if (fetchedFrames >= MAX_FRAMES_PER_RUN) break
     fetchedFrames++
-    for (const { key, x, y } of missing) {
-      const path = `${frame.path}/${PX}/${ZOOM}/${x}/${y}/2/1_1.png`
+    for (const { key, z, x, y, raw } of missing) {
+      const path = `${frame.path}/${PX}/${z}/${x}/${y}/2/${raw ? '0_0' : '1_1'}.png`
       try {
         const tile = await deps.fetch(`${host}${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
         if (!tile.ok) throw new Error(`HTTP ${tile.status}`)

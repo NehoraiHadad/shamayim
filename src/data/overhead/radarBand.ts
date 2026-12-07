@@ -1,3 +1,7 @@
+/**
+ * For drawing only (the rain map's recolouring, the synthetic radar): which colour family a Universal Blue pixel is in.
+ * What the radar *measures* is read through the published colour table instead (radarColour.ts → dBZ).
+ */
 /** The Universal Blue ramps cross over at dark blue, yellow and red. Dim, near-neutral tan is a weak return. */
 export function radarBand(r: number, g: number, b: number, a: number): 0 | 1 | 2 {
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b

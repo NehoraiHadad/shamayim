@@ -6,6 +6,23 @@
 /** 0 dry, 1 light, 2 moderate, 3 heavy. */
 export type Band = 0 | 1 | 2 | 3
 
+/**
+ * Radar reflectivity (dBZ) at which each band starts. Under RAIN_DBZ an echo is not called rain: RainViewer paints
+ * −32…14 dBZ in grey-tan as weak returns (drizzle at most, and often rain evaporating aloft, clutter or a smoothing
+ * halo); on 7 Dec 2026 echoes of 0 dBZ or less over IMS gauges were followed by rain no more often than chance.
+ * Marshall–Palmer (Z = 200 R^1.6) puts 15 dBZ at ~0.3 mm/h, 30 at ~2.7 and 40 at ~11.5 mm/h.
+ * docs/plans/rain-now-evidence.md.
+ */
+export const RAIN_DBZ = 15
+export const MODERATE_DBZ = 30
+export const HEAVY_DBZ = 40
+
+/** The band of an echo of `dbz` (null: no echo). */
+export function bandOfDbz(dbz: number | null): Band {
+  if (dbz === null || dbz < RAIN_DBZ) return 0
+  return dbz >= HEAVY_DBZ ? 3 : dbz >= MODERATE_DBZ ? 2 : 1
+}
+
 /** A square of radar echoes centred on the place, north up (row 0 is the northern edge). */
 export interface EchoGrid {
   size: number
@@ -38,7 +55,7 @@ const MAX_KMH = 100
 const MIN_ECHOES = 6
 const MIN_MATCH = 0.3
 /** Slower than this the rain is treated as standing still. */
-const STILL_KMH = 4
+export const STILL_KMH = 4
 
 const at = (g: EchoGrid, x: number, y: number) =>
   x < 0 || y < 0 || x >= g.size || y >= g.size ? 0 : g.cells[y * g.size + x]

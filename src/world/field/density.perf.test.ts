@@ -86,8 +86,16 @@ it('serves all four layers within the 15 ms cold place budget', () => {
   expect(ms).toBeLessThanOrEqual(15)
 })
 
-// Warm budget recalibrated on the field branch's CI runs 45014581197–45019767384 (1.75–3.41 ms, runner-bound): p95 + 15 %.
-it('serves all four layers within the 3.9 ms warm scrub budget', () => {
+// The warm scrubs are judged against the same runner's speed: the median of each scrub's time over the reference loop
+// timed around it. In absolute ms the shared CI runners spread 1.3–3.4 ms (warm) and 2.1–4.1 ms (with the observed map)
+// over 37 runs (29 Nov–7 Dec 2026), and the mapped test failed on main and on PR #27 with the code unchanged; the
+// ratio's spread is about half as wide. Budgets: that sample's p95 + 15 %. The absolute ceiling only catches a runner,
+// or a change, that is far off.
+const WARM_RATIO = 1.34
+const WARM_MAPPED_RATIO = 1.54
+const WARM_CEILING_MS = 8
+
+it('serves all four layers within the warm scrub budget', () => {
   // Warm the renderer over distinct minutes before sampling the steady-state scrub path.
   for (let minute = SAMPLE_COUNT + 1; minute < SAMPLE_COUNT + 29; minute++) scrub('warm-density', minute)
   const warm = (i: number) => scrub('warm-density', i + 1)
@@ -95,16 +103,19 @@ it('serves all four layers within the 3.9 ms warm scrub budget', () => {
   const ms = median(samples.map(sample => sample.ms))
   const ratio = median(samples.map(sample => sample.ms / sample.reference))
   console.info('warm scrub median ms', ms, { reference: median(samples.map(sample => sample.reference)), ratio })
-  expect(ms).toBeLessThanOrEqual(3.9)
+  expect(ratio).toBeLessThanOrEqual(WARM_RATIO)
+  expect(ms).toBeLessThanOrEqual(WARM_CEILING_MS)
 })
 
-// The observed map adds its grids to every field (one a minute, as the map moves): the same warm budget.
-it('serves all four layers with the observed map within the 3.9 ms warm scrub budget', () => {
+// The observed map adds its grids to every field (one a minute, as the map moves).
+it('serves all four layers with the observed map within the warm scrub budget', () => {
   for (let minute = SAMPLE_COUNT + 1; minute < SAMPLE_COUNT + 29; minute++) scrub('warm-mapped', minute, true)
   const samples = pairedSamples((i) => scrub('warm-mapped', i + 1, true))
   const ms = median(samples.map(sample => sample.ms))
-  console.info('warm mapped scrub median ms', ms, { ratio: median(samples.map(sample => sample.ms / sample.reference)) })
-  expect(ms).toBeLessThanOrEqual(3.9)
+  const ratio = median(samples.map(sample => sample.ms / sample.reference))
+  console.info('warm mapped scrub median ms', ms, { ratio })
+  expect(ratio).toBeLessThanOrEqual(WARM_MAPPED_RATIO)
+  expect(ms).toBeLessThanOrEqual(WARM_CEILING_MS)
 })
 
 it('profiles the components of a warm scrub', () => {

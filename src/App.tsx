@@ -9,6 +9,7 @@ import { useCity } from './data/city/useCity'
 import { useHasFootprints } from './data/village/useVillageTile'
 import { useObservedCloud } from './data/overhead/useObservedCloud'
 import { useRainOutlook } from './data/overhead/useRainOutlook'
+import { useGround } from './data/ground'
 import { openMeteoIcon } from './data/openMeteo/provider'
 import { usePlace } from './data/usePlace'
 import { useForecast } from './data/useForecast'
@@ -17,6 +18,7 @@ import { conditionOf } from './domain/conditions'
 import { rollForward, sameLocalHour } from './domain/now'
 import { withObservedCloud } from './domain/observedCloud'
 import { withObservedRain } from './domain/observedRain'
+import { rainNow } from './domain/rainNow'
 import { entryHeadline, rainIsNear } from './domain/rainVerdict'
 import { composeSummary } from './text/compose'
 import { sceneFacts } from './text/sceneFacts'
@@ -81,15 +83,20 @@ export default function App() {
   const footprints = useHasFootprints(place)
   const observedCloud = useObservedCloud(place, receiptTime)
   const outlook = useRainOutlook(place)
+  const gauges = useGround(place)
   // The satellite's cloud around the place corrects "now" (fading over ~2.5 h); later hours stay the model's.
   // Each day also learns when the sun is really seen to rise and set over the land around (horizon panorama).
   const timeline = useMemo(() => raw ? withVisibleSun(rollForward(raw, now), terrain, place) : null, [raw, now, terrain, place])
   const hasCurrent = timeline !== null && sameLocalHour(timeline.current.time, now)
-  // A fresh, covering radar picture with no rain near and none coming makes "now" dry; one with rain over the place
-  // makes it rain at the band's rate under a deck the satellite correction keeps. Both fade by an hour ahead; the card,
-  // the strip, the sentence and the scene all read it.
-  const wetness = useMemo(() => timeline && hasCurrent ? withObservedRain(timeline, outlook, now, arrivalMs) : timeline,
-    [timeline, hasCurrent, outlook, now, arrivalMs])
+  // Whether it rains at the place now, decided once (domain/rainNow.ts): the radar moved on to now, weighed by the air's
+  // humidity near the ground and the nearest IMS gauge. The rain row, the rain map and the forecast's "now" all read it.
+  const modelRh = timeline?.current.humidity ?? null
+  const raining = useMemo(() => rainNow(outlook, gauges, modelRh, arrivalMs), [outlook, gauges, modelRh, arrivalMs])
+  // A fresh, covering radar picture with no rain near and none coming makes "now" dry; rain at the place makes it rain
+  // at the band's rate under a deck the satellite correction keeps. Both fade by an hour ahead; the card, the strip, the
+  // sentence and the scene all read it.
+  const wetness = useMemo(() => timeline && hasCurrent ? withObservedRain(timeline, outlook, now, arrivalMs, raining) : timeline,
+    [timeline, hasCurrent, outlook, now, arrivalMs, raining])
   const forecast = useMemo(() => wetness && hasCurrent ? withObservedCloud(wetness, observedCloud, now, arrivalMs) : wetness,
     [wetness, hasCurrent, observedCloud, now, arrivalMs])
   const today = forecast?.days.find((d) => d.date === now.slice(0, 10))
@@ -139,10 +146,10 @@ export default function App() {
   const styleVote = useStyleVote()
   const modelRain = forecast ? firstRainHour(forecast.hours, now) : undefined
   // The radar's verdict on the rain nearby; the model only fills in when the radar sees nothing close.
-  const rain = useMemo(() => ({ outlook, forecastRainAt: modelRain?.time.slice(11, 16) ?? null,
-    clockIn: (m: number) => clockIn(now, m) }), [outlook, modelRain, now])
-  const rainy = Boolean(modelRain) || rainIsNear(outlook)
-  const rainHeadline = rainy ? entryHeadline(outlook, rain.clockIn, rain.forecastRainAt) : null
+  const rain = useMemo(() => ({ outlook, now: raining, forecastRainAt: modelRain?.time.slice(11, 16) ?? null,
+    clockIn: (m: number) => clockIn(now, m) }), [outlook, raining, modelRain, now])
+  const rainy = Boolean(modelRain) || rainIsNear(outlook, raining)
+  const rainHeadline = rainy ? entryHeadline(outlook, raining, rain.clockIn, rain.forecastRainAt) : null
   useThemeChrome(forced ? SKY_THEMES[themeId].top : light.top)
 
   const [waters, setWaters] = useState<{ placeId: string; names: string[] } | null>(null)
