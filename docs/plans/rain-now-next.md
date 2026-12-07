@@ -55,7 +55,7 @@ R0–R4) with R5–R11. Every step is scored before it is trusted, as before.
 ```
 R5  perf-test fix (own small PR)            independent; unblocks green CI
 R6  "is it ending" on the archived week     now, no deploy needed
-R7  archive the IMS radar (Worker)          after PR #27 is deployed; starts the clock
+R7  archive the IMS radar (Worker)          built 7 Dec; starts the clock once deployed
 R8  decode and place the IMS image          in parallel with R7's first days
 R9  head-to-head: IMS vs RainViewer         after ≥ 7 rainy days in the archive
 R10 app reads the IMS radar                 only if R9 says so
@@ -142,35 +142,35 @@ Accept:
 
 ### R7: archive the IMS radar (Worker)
 
-- **Where.** In `worker/src/radarArchive.ts`, or a sibling `imsRadarArchive.ts` sharing its store.
-- **What.** Every `IMSRadar4GIS` frame and every composite frame, as R2 objects
-  `imsradar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_<product>.<ext>`.
-  - The frame time comes from `forecast_time` (Israel time → UTC).
-  - The custom metadata holds `created`, `fetchedAt`, the source path and the status code from the name.
-  - The JSON list is kept too, once a run, under `imsradar/index/…`, so the colour bar and bounds are known for every
-    day.
-- **Fetch budget** (free plan, 50 per invocation). The hourly cron already uses about 12, plus RainViewer's 1 + 5 × 7
-  = 48. The IMS adds 1 list + 12 frames (5 min) + 6 composites.
-  - **Option A, recommended:** run the radar archives in their own invocation: from the hourly cron, call the Worker
-    itself through a service binding to a guarded internal route. That invocation gets its own budget. **Verify
-    first**, with a test deploy, that a service-binding call to the same Worker gets its own subrequest count.
-  - **Option B:** keep one invocation. Store the IMS frames every 10 minutes only (6 instead of 12), skip the
-    composite, and cap RainViewer at 6 frames a run (1 + 30 + 1 + 6 = 38, plus 12).
-- **Same run, one fix in passing.** The archived zoom-6 RainViewer tiles are the smoothed `1_1`, but the app now
-  reads the unsmoothed `0_0`. Archive the `0_0` zoom-6 tiles, so both zooms match what the app reads.
-- **Robustness.**
-  - The listing's shape is validated (`types.IMSRadar[].file_name` under `/sites/default/files/ims_data/map_images/`).
-    Anything else is logged and skipped. It never throws into the rest of the cron.
-  - If no new IMS frame has arrived in 30 minutes while `rain_radar_is_active` is 1, log it. This is the monitoring
-    the terms ask for.
-  - Old objects are kept. About 12 × 28 KB × 24 = 8 MB a day, roughly 250 MB a month, inside the free 10 GB.
+**Built 7 Dec** (`worker/src/imsRadarArchive.ts`, tests `worker/test/imsRadarArchive.test.ts`); live from its deploy.
 
-Accept:
+- **What it stores.** Every `IMSRadar4GIS` frame (5 min) and the composite at minute 0 and 30, as R2 objects
+  `imsradar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_<ims|composite>.<png|gif>`.
+  - The frame time is `forecast_time` (Israel time → UTC, the offset checked against `Asia/Jerusalem`).
+  - The custom metadata holds the source path, `created`, `fetchedAt` and the status code from the name (`_0.png`).
+  - The JSON list is kept once a run, `imsradar/index/<run>.json`, so the colour bar and the radar's on/off state are
+    known for every hour.
+- **Fetch budget** (free plan, 50 external a run). Both options in the plan were set aside:
+  - a service binding to the same Worker counts as a subrequest of the caller and could not be test-deployed from here
+    (the token has no Workers permission);
+  - storing IMS frames every 10 min only would halve the frames R9 can compare.
 
-- Worker tests with a fixture of the listing and one frame;
-- `tsc`;
-- a `wrangler dev` run storing real frames;
-- after deploy, the first day's objects listed from R2 and counted against the listing.
+  Instead the RainViewer archive drops its two smoothed zoom-6 tiles a frame, from 8 Dec. The app no longer reads them;
+  the three unsmoothed zoom-7 tiles cover all of Israel (north to 34.3° N). The run is now 12 (other jobs) + 1 + 3 × 6
+  (RainViewer) + 1 + 12 + 2 (IMS) = 46 of 50. The research's `radar_log` CSV, sampled from the smoothed zoom-6 tiles by
+  the data repo's `radar_from_r2.py`, ends on 7 Dec; `scripts/rain_now/features_r2.py` (unsmoothed zoom 7) replaces it.
+- **Newest first.** The list holds about 2 h, and a run takes at most 12 IMS frames (one hour). Newest first, a missed
+  run loses only its own hour, and the archive does not fall behind.
+- **Robustness.** The listing's shape and every path are checked (under `/sites/default/files/ims_data/map_images/`, no
+  `..`, png or gif); anything else is skipped. It never throws into the rest of the cron. With
+  `rain_radar_is_active` 1 and no IMS frame for over 30 minutes it logs `[ims-radar] radar on but no frame for N min`,
+  the monitoring the terms ask for.
+- **Size.** About 33 KB a frame and 175 KB a composite: ~750 KB an hour, ~0.55 GB a month, inside the free 10 GB.
+  Nothing is deleted yet.
+- **Checked.** Worker tests on a trimmed real listing; `tsc`; one run of `archiveImsRadar` against the live site
+  (7 Dec 21:05 UTC) stored 12 frames, 2 composites and the list, 15 fetches.
+
+Still to accept, after deploy: the first day's objects listed from R2 and counted against the listing.
 
 ### R8: decode and place the IMS image (data repo)
 
@@ -268,7 +268,7 @@ Change only what moves CSI by 0.02 or more on two separate systems.
     terms already allow the use; this is about stability.
 - **Projection doubt** (R8). Until the fit is confirmed on real rain, no IMS pixel is used for "here".
 - **A dry spell.** R9 waits on the weather. R6 does not: it runs on the week already in hand.
-- **Budget** (R7). Option A must be verified before relying on it; Option B is the fallback.
+- **Budget** (R7). Settled by dropping the smoothed zoom-6 RainViewer tiles: 46 of 50 a run. Any new fetch in the hourly cron must fit the 4 left.
 
 ## Not in scope
 

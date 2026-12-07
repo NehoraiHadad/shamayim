@@ -16,6 +16,7 @@ import { SKY_AHEAD_PATH, skyAhead } from './skyAhead'
 import { SKY_NOW_PATH, skyNow } from './skyNow'
 import { r2Backup } from './backup'
 import { radarCron } from './radarArchive'
+import { imsRadarCron } from './imsRadarArchive'
 import { FEEDBACK_PATH, takeFeedback } from './feedback'
 import { castVote, TOTALS_PATH, VOTE_PATH, voteTotals } from './styleVote'
 import { canonicalQuery } from './validate'
@@ -226,14 +227,17 @@ export default {
    * for `/v1/ims` (imsForecast.ts); every 6 hours, also log the
    * IMS and Open-Meteo forecasts for later verification (forecastLog.ts), and once a day, on the 12:40 UTC run, refresh
    * the comet evidence (comets.ts). The hourly run also archives RainViewer's new radar frames over Israel in R2
-   * (radarArchive.ts), on its own: it never throws, and runs whether or not the rest can.
+   * (radarArchive.ts) and the IMS radar's (imsRadarArchive.ts), on their own: they never throw, and run whether or not
+   * the rest can.
    */
   scheduled(event, env, ctx) {
     try {
       scheduledRuns(event, env, ctx)
     } finally {
       if (event.cron !== FORECAST_LOG_CRON) {
-        ctx.waitUntil(radarCron(env.BACKUP, { fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, init), now: Date.now }))
+        const archive = { fetch: (i: RequestInfo | URL, init?: RequestInit) => fetch(i, init), now: Date.now }
+        ctx.waitUntil(radarCron(env.BACKUP, archive))
+        ctx.waitUntil(imsRadarCron(env.BACKUP, archive))
       }
     }
   },

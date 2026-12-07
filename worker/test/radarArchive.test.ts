@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import worker from '../src/index'
 import { archiveRadar, MAX_FRAMES_PER_RUN, radarCron, radarKey, type RadarStore } from '../src/radarArchive'
+import { MAX_COMPOSITE_PER_RUN, MAX_IMS_PER_RUN } from '../src/imsRadarArchive'
 
 const HOST = 'https://tilecache.rainviewer.com'
 const T0 = Date.UTC(2026, 11, 2, 8, 20) / 1000
@@ -37,24 +38,25 @@ const text = (b: ArrayBuffer) => new TextDecoder().decode(b)
 
 describe('radarKey', () => {
   it('names the object by UTC day and frame time', () => {
-    expect(radarKey(T0, 6, 38, 25)).toBe('radar/2026/12/02/20261202T0820Z_6_38_25.png')
+    expect(radarKey(T0, 7, 76, 51, true)).toBe('radar/2026/12/02/20261202T0820Z_7raw_76_51.png')
   })
 })
 
 describe('archiveRadar', () => {
-  it("stores the logger's two tiles and the three unsmoothed zoom-7 tiles of each new frame, with host, path and fetch time", async () => {
+  it('stores the three unsmoothed zoom-7 tiles of each new frame, with host, path and fetch time', async () => {
     const bucket = memoryBucket()
     const fetch = fakeFetch(frames(2))
     const r = await archiveRadar({ bucket, fetch, now: () => 1234 })
-    expect(r).toEqual({ frames: 2, stored: 10, skipped: 0, failed: 0 })
-    expect(bucket.data.get(radarKey(T0, 7, 76, 52, true))!.meta.path).toBe(`/v2/radar/${T0}/256/7/76/52/2/0_0.png`)
+    expect(r).toEqual({ frames: 2, stored: 6, skipped: 0, failed: 0 })
     expect(radarKey(T0, 7, 76, 52, true)).toBe('radar/2026/12/02/20261202T0820Z_7raw_76_52.png')
-    const obj = bucket.data.get(radarKey(T0, 6, 38, 26))!
-    const path = `/v2/radar/${T0}/256/6/38/26/2/1_1.png`
+    const obj = bucket.data.get(radarKey(T0, 7, 76, 52, true))!
+    const path = `/v2/radar/${T0}/256/7/76/52/2/0_0.png`
     expect(text(obj.bytes)).toBe(`png:${HOST}${path}`)
     expect(obj.meta).toEqual({ host: HOST, path, fetchedAt: '1234' })
     expect(obj.type).toBe('image/png')
-    expect(fetch).toHaveBeenCalledTimes(1 + 10)
+    // No smoothed zoom-6 tile any more (dropped for the IMS radar's fetches).
+    expect([...bucket.data.keys()].some((k) => k.includes('_6_'))).toBe(false)
+    expect(fetch).toHaveBeenCalledTimes(1 + 6)
   })
 
   it('skips what is already archived, so each frame is stored once', async () => {
@@ -63,31 +65,32 @@ describe('archiveRadar', () => {
     const fetch = fakeFetch(frames(3))
     const put = vi.spyOn(bucket, 'put')
     const r = await archiveRadar({ bucket, fetch, now: () => 2 })
-    expect(r).toEqual({ frames: 3, stored: 5, skipped: 10, failed: 0 })
-    expect(put).toHaveBeenCalledTimes(5)
-    expect(fetch).toHaveBeenCalledTimes(1 + 5)
-    expect(bucket.data.get(radarKey(T0, 6, 38, 25))!.meta.fetchedAt).toBe('1')
+    expect(r).toEqual({ frames: 3, stored: 3, skipped: 6, failed: 0 })
+    expect(put).toHaveBeenCalledTimes(3)
+    expect(fetch).toHaveBeenCalledTimes(1 + 3)
+    expect(bucket.data.get(radarKey(T0, 7, 76, 51, true))!.meta.fetchedAt).toBe('1')
   })
 
   it('keeps to the subrequest budget, oldest frames first, and catches up on the next run', async () => {
     const bucket = memoryBucket()
     const fetch = fakeFetch(frames(13))
     const r = await archiveRadar({ bucket, fetch, now: () => 1 })
-    expect(r.stored).toBe(5 * MAX_FRAMES_PER_RUN)
-    expect(fetch).toHaveBeenCalledTimes(1 + 5 * MAX_FRAMES_PER_RUN)
-    expect(12 + 1 + 5 * MAX_FRAMES_PER_RUN).toBeLessThanOrEqual(50)
-    expect(bucket.data.has(radarKey(T0, 6, 38, 25))).toBe(true)
-    expect(bucket.data.has(radarKey(T0 + 12 * 600, 6, 38, 25))).toBe(false)
+    expect(r.stored).toBe(3 * MAX_FRAMES_PER_RUN)
+    expect(fetch).toHaveBeenCalledTimes(1 + 3 * MAX_FRAMES_PER_RUN)
+    // The whole hourly run: its other jobs (12), this archive, and the IMS radar archive.
+    expect(12 + 1 + 3 * MAX_FRAMES_PER_RUN + 1 + MAX_IMS_PER_RUN + MAX_COMPOSITE_PER_RUN).toBeLessThanOrEqual(50)
+    expect(bucket.data.has(radarKey(T0, 7, 76, 51, true))).toBe(true)
+    expect(bucket.data.has(radarKey(T0 + 12 * 600, 7, 76, 51, true))).toBe(false)
     const again = await archiveRadar({ bucket, fetch: fakeFetch(frames(13)), now: () => 2 })
-    expect(again.stored).toBe(5 * Math.min(MAX_FRAMES_PER_RUN, 13 - MAX_FRAMES_PER_RUN))
-    expect(bucket.data.size).toBe(5 * 13)
+    expect(again.stored).toBe(3 * Math.min(MAX_FRAMES_PER_RUN, 13 - MAX_FRAMES_PER_RUN))
+    expect(bucket.data.size).toBe(3 * 2 * MAX_FRAMES_PER_RUN)
   })
 
   it('leaves a failed tile for the next run and stores the rest', async () => {
     const bucket = memoryBucket()
-    const r = await archiveRadar({ bucket, fetch: fakeFetch(frames(2), (u) => u.includes('/38/26/')), now: () => 1 })
-    expect(r).toEqual({ frames: 2, stored: 8, skipped: 0, failed: 2 })
-    expect([...bucket.data.keys()].some((k) => k.endsWith('_6_38_26.png'))).toBe(false)
+    const r = await archiveRadar({ bucket, fetch: fakeFetch(frames(2), (u) => u.includes('/76/52/')), now: () => 1 })
+    expect(r).toEqual({ frames: 2, stored: 4, skipped: 0, failed: 2 })
+    expect([...bucket.data.keys()].some((k) => k.endsWith('_7raw_76_52.png'))).toBe(false)
   })
 })
 
@@ -139,7 +142,7 @@ describe('the hourly cron', () => {
     vi.stubGlobal('fetch', fetch)
     const bucket = memoryBucket()
     await run('25 * * * *', { BACKUP: bucket })
-    expect(bucket.data.size).toBe(5)
+    expect([...bucket.data.keys()].filter((k) => k.startsWith("radar/")).length).toBe(3)
     fetch.mockClear()
     await run('40 */6 * * *', { BACKUP: memoryBucket() })
     expect(fetch.mock.calls.some((c) => String(c[0]).includes('rainviewer'))).toBe(false)

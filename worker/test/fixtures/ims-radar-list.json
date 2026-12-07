@@ -1,0 +1,237 @@
+{
+ "data": {
+  "types": {
+   "IMSRadar": [
+    {
+     "id": "1048024",
+     "forecast_time": "2026-12-07 22:35:00",
+     "modified": "2026-12-07 20:41:00",
+     "created": "2026-12-07 20:41:00",
+     "file_name": "/sites/default/files/ims_data/map_images/IMSRadar4GIS/IMSRadar4GIS_202612072235_0.png",
+     "type": "IMSRadar4GIS"
+    },
+    {
+     "id": "1048026",
+     "forecast_time": "2026-12-07 22:40:00",
+     "modified": "2026-12-07 20:50:00",
+     "created": "2026-12-07 20:50:00",
+     "file_name": "/sites/default/files/ims_data/map_images/IMSRadar4GIS/IMSRadar4GIS_202612072240_0.png",
+     "type": "IMSRadar4GIS"
+    },
+    {
+     "id": "1048027",
+     "forecast_time": "2026-12-07 22:45:00",
+     "modified": "2026-12-07 20:50:00",
+     "created": "2026-12-07 20:50:00",
+     "file_name": "/sites/default/files/ims_data/map_images/IMSRadar4GIS/IMSRadar4GIS_202612072245_0.png",
+     "type": "IMSRadar4GIS"
+    },
+    {
+     "id": "1048029",
+     "forecast_time": "2026-12-07 22:50:00",
+     "modified": "2026-12-07 20:55:00",
+     "created": "2026-12-07 20:55:00",
+     "file_name": "/sites/default/files/ims_data/map_images/IMSRadar4GIS/IMSRadar4GIS_202612072250_0.png",
+     "type": "IMSRadar4GIS"
+    }
+   ],
+   "radar": [
+    {
+     "id": "1048022",
+     "forecast_time": "2026-12-07 22:20:00",
+     "modified": "2026-12-07 20:32:00",
+     "created": "2026-12-07 20:32:00",
+     "file_name": "/sites/default/files/ims_data/map_images/radarComposite/radarComposite_202612072220.gif",
+     "type": "radarComposite"
+    },
+    {
+     "id": "1048025",
+     "forecast_time": "2026-12-07 22:30:00",
+     "modified": "2026-12-07 20:41:00",
+     "created": "2026-12-07 20:41:00",
+     "file_name": "/sites/default/files/ims_data/map_images/radarComposite/radarComposite_202612072230.gif",
+     "type": "radarComposite"
+    },
+    {
+     "id": "1048028",
+     "forecast_time": "2026-12-07 22:40:00",
+     "modified": "2026-12-07 20:50:00",
+     "created": "2026-12-07 20:50:00",
+     "file_name": "/sites/default/files/ims_data/map_images/radarComposite/radarComposite_202612072240.gif",
+     "type": "radarComposite"
+    }
+   ],
+   "satellite": {}
+  },
+  "summer": "0",
+  "rain_radar_is_active": "1",
+  "radar_colorbar": {
+   "hasLabel": 0,
+   "items": {
+    "1": {
+     "type": "radar",
+     "color_order": "1",
+     "mark": "200",
+     "mark2": "-999",
+     "color": "#ff00fe",
+     "arrow": "up",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "2": {
+     "type": "radar",
+     "color_order": "2",
+     "mark": "100",
+     "mark2": "-999",
+     "color": "#d00078",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "3": {
+     "type": "radar",
+     "color_order": "3",
+     "mark": "50",
+     "mark2": "-999",
+     "color": "#e10a12",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "4": {
+     "type": "radar",
+     "color_order": "4",
+     "mark": "40",
+     "mark2": "-999",
+     "color": "#fb3f00",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "5": {
+     "type": "radar",
+     "color_order": "5",
+     "mark": "30",
+     "mark2": "-999",
+     "color": "#ff7d01",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "6": {
+     "type": "radar",
+     "color_order": "6",
+     "mark": "24",
+     "mark2": "-999",
+     "color": "#ffa800",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "7": {
+     "type": "radar",
+     "color_order": "7",
+     "mark": "18",
+     "mark2": "-999",
+     "color": "#ffcf00",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "8": {
+     "type": "radar",
+     "color_order": "8",
+     "mark": "13",
+     "mark2": "-999",
+     "color": "#fefd19",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "9": {
+     "type": "radar",
+     "color_order": "9",
+     "mark": "9.0",
+     "mark2": "-999",
+     "color": "#7cff21",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "10": {
+     "type": "radar",
+     "color_order": "10",
+     "mark": "6.0",
+     "mark2": "-999",
+     "color": "#12f218",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "11": {
+     "type": "radar",
+     "color_order": "11",
+     "mark": "4.0",
+     "mark2": "-999",
+     "color": "#01d31c",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "12": {
+     "type": "radar",
+     "color_order": "12",
+     "mark": "2.0",
+     "mark2": "-999",
+     "color": "#00b02c",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "13": {
+     "type": "radar",
+     "color_order": "13",
+     "mark": "1.2",
+     "mark2": "-999",
+     "color": "#008c4d",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "14": {
+     "type": "radar",
+     "color_order": "14",
+     "mark": "0.7",
+     "mark2": "-999",
+     "color": "#00a09b",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "15": {
+     "type": "radar",
+     "color_order": "15",
+     "mark": "0.2",
+     "mark2": "-999",
+     "color": "#00c3c9",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    },
+    "16": {
+     "type": "radar",
+     "color_order": "16",
+     "mark": "0.1",
+     "mark2": "-999",
+     "color": "#0165ef",
+     "arrow": "none",
+     "label": "none",
+     "title": "mm/h"
+    }
+   },
+   "title": "מ\"מ/שעה"
+  },
+  "radar_satellite_default": "IMSRadar"
+ },
+ "method": "GET"
+}

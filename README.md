@@ -121,13 +121,20 @@ including the rain probability the app shows. Nothing in production reads it: af
 (and deserve a place in it) and whether the rain probability is calibrated. Entries are gzipped (~160 kB, 4 a day) and
 expire after 13 months: a full year of seasons is about 250 MB of the free plan's 1 GB.
 
-**Radar archive (`worker/src/radarArchive.ts`).** RainViewer's free API keeps only ~2 h of frames, so the hourly cron
-also stores each new past frame's two zoom-6 tiles over Israel (the ones `shamayim-data/scripts/radar_log.py` samples)
-as raw PNGs in the `shamayim-backup` bucket, `radar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_6_<x>_<y>.png`, and since 7 Dec 2026
-the three unsmoothed zoom-7 tiles the app's "raining here now" reads (`..._7raw_76_<y>.png`), for scoring
-against the IMS gauges ([rain-now plan](docs/plans/rain-now.md) R0, [evidence](docs/plans/rain-now-evidence.md); read
-offline by `shamayim-data/scripts/radar_from_r2.py`). Private, never served; at most 36 more subrequests a run; ~250 MB a
-month, no retention yet. Logs `[radar-archive] …`.
+**Radar archive (`worker/src/radarArchive.ts`, `worker/src/imsRadarArchive.ts`).** RainViewer's free API and the IMS
+website keep only ~2 h of frames, so the hourly cron stores them, raw, in the `shamayim-backup` bucket, for scoring
+against the IMS gauges ([rain-now plan](docs/plans/rain-now.md), [next steps](docs/plans/rain-now-next.md),
+[evidence](docs/plans/rain-now-evidence.md)):
+- RainViewer: each new past frame's three unsmoothed zoom-7 tiles over Israel, the ones the app's "raining here now"
+  reads, `radar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_7raw_76_<y>.png` (read by `shamayim-data/scripts/rain_now/`). From
+  2 to 7 Dec 2026 it also stored two smoothed zoom-6 tiles, `..._6_<x>_<y>.png`, read by `radar_from_r2.py`.
+- IMS (task R7): every 5-minute `IMSRadar4GIS` frame and the half-hourly composite,
+  `imsradar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_<ims|composite>.<png|gif>`, and the site's JSON listing once a run under
+  `imsradar/index/`. The IMS terms allow derived use with a credit and a no-liability line, promise no continuity, and
+  ask the user to watch for gaps: the archive logs `[ims-radar] radar on but no frame for N min`.
+
+Private, never served; 34 of the run's 50 subrequests; ~1 GB a month together, no retention yet. Logs
+`[radar-archive] …` and `[ims-radar] …`.
 
 **Observed sky map (`GET /v1/sky-now`, `worker/src/skyNow.ts`).** Phase 1 of the [sky-now plan](docs/plans/sky-now.md);
 the app does not use it yet. `/v1/sky-now?latitude=…&longitude=…` answers the satellite's cloud around a place: a box of

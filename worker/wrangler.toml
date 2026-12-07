@@ -63,7 +63,8 @@ simple = { limit = 5, period = 60 }
 # The durable copy of each place's last good forecast (src/backup.ts): served for up to 48 h when Open-Meteo is down
 # and the Cache API has nothing left. R2, not KV: KV's free plan allows 1,000 writes a day for the account.
 # Created 2026-12-01 (`npx wrangler r2 bucket create shamayim-backup`). One object per place, replaced in place (~100 KB).
-# The hourly cron also archives RainViewer radar tiles over Israel under `radar/` (src/radarArchive.ts, ~100 MB a month).
+# The hourly cron also archives radar over Israel: RainViewer tiles under `radar/` (src/radarArchive.ts) and the IMS
+# radar under `imsradar/` (src/imsRadarArchive.ts), ~1 GB a month together.
 [[r2_buckets]]
 binding = "BACKUP"
 bucket_name = "shamayim-backup"

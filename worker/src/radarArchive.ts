@@ -8,31 +8,29 @@
  * Blue, smoothed, snow shown (`<host><path>/256/6/<x>/<y>/2/1_1.png`). The PNG bytes are stored unchanged (no
  * decoding here: the CPU limit), with the host, path and fetch time as metadata.
  *
- * Since 7 Dec 2026 each frame also keeps the three zoom-7 tiles over Israel unsmoothed (`.../256/7/76/<y>/2/0_0.png`):
- * what the app reads for "is it raining here now" (data/overhead/radarHere.ts, docs/plans/rain-now-evidence.md).
+ * Since 7 Dec 2026 each frame keeps the three zoom-7 tiles over Israel unsmoothed (`.../256/7/76/<y>/2/0_0.png`): what
+ * the app reads for "is it raining here now" (docs/plans/rain-now-evidence.md). Since R7 (docs/plans/rain-now-next.md)
+ * those are all it keeps: the smoothed zoom-6 tiles (2 Dec–8 Dec 2026) were dropped to make room for the IMS radar
+ * (imsRadarArchive.ts), and the zoom-6 picture the app reads for motion and arrival is the zoom-7 one at half the scale.
  *
- * Objects: `radar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_<z>_<x>_<y>.png` (frame time, UTC; the smoothed zoom-6 tiles) and
- * `..._7raw_<x>_<y>.png` (the unsmoothed zoom-7 tiles) in the BACKUP bucket, about 5 × 144 objects a day of 5–15 KB
- * each (up to ~250 MB a month, against R2's free 10 GB): no retention yet.
+ * Objects: `radar/<YYYY>/<MM>/<DD>/<YYYYMMDDTHHMMZ>_7raw_<x>_<y>.png` (frame time, UTC; before 8 Dec also
+ * `..._6_<x>_<y>.png`, the smoothed zoom-6 tiles) in the BACKUP bucket, 3 × 144 objects a day of 5–15 KB each.
  *
- * Budget: the hourly cron already uses up to 12 fetches (IMS files 2, Open-Meteo 1, IMS regions 9). This adds one for
- * the index and five per new frame, at most MAX_FRAMES_PER_RUN frames (oldest first, so nothing falls out of the
- * ~2 h window: normally 6 new frames an hour), so at most 1 + 35 = 36 more, 48 in all under the free plan's 50.
+ * Budget (the free plan's 50 external fetches per invocation; R2 calls count apart, under 1,000): the hourly cron's
+ * other jobs use up to 12 (IMS files 2, Open-Meteo 1, IMS regions 9); this archive one for the index and three per new
+ * frame, at most MAX_FRAMES_PER_RUN frames (oldest first; normally 6 new frames an hour), so 1 + 18 = 19; the IMS radar
+ * archive 1 + 12 + 2 = 15. 46 in all.
  */
 
 const INDEX_URL = 'https://api.rainviewer.com/public/weather-maps.json'
 export const RADAR_PREFIX = 'radar/'
 const PX = 256
 interface Tile { z: number; x: number; y: number; raw: boolean }
-/**
- * The zoom-6 smoothed tiles holding every IMS rain gauge and the app's old 5-cell footprint around it (radar_log.py),
- * and the zoom-7 unsmoothed tiles over the same gauges.
- */
+/** The zoom-7 unsmoothed tiles over every IMS rain gauge. */
 export const RADAR_TILES: ReadonlyArray<Tile> = [
-  { z: 6, x: 38, y: 25, raw: false }, { z: 6, x: 38, y: 26, raw: false },
   { z: 7, x: 76, y: 51, raw: true }, { z: 7, x: 76, y: 52, raw: true }, { z: 7, x: 76, y: 53, raw: true },
 ]
-export const MAX_FRAMES_PER_RUN = 7
+export const MAX_FRAMES_PER_RUN = 6
 const TIMEOUT_MS = 15_000
 
 export interface RadarStore {
