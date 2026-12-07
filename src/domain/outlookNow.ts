@@ -1,3 +1,4 @@
+import type { HereEcho } from './rainNow'
 import type { EchoGrid, RainOutlook } from './rainNowcast'
 
 /**
@@ -12,6 +13,8 @@ export type RadarOutlook = RainOutlook & {
    * dry picture there means dry; absent or false when not known or not seen (then no dry verdict stands on it).
    */
   covered?: boolean
+  /** The unsmoothed, finer picture right round the place, for "is it raining here now" (domain/rainNow.ts). */
+  here?: HereEcho
 }
 
 /** A radar picture older than this cannot say what is happening now. */

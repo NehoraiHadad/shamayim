@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { Place } from '../../config/place'
 import type { RadarOutlook } from '../../domain/outlookNow'
+import type { RainNow } from '../../domain/rainNow'
 import { mapSentence, rainVerdict } from '../../domain/rainVerdict'
 import { IconButton } from '../IconButton'
 import { CloseIcon } from '../icons'
@@ -20,6 +21,8 @@ import styles from './OverheadPage.module.css'
 interface Rain {
   /** The radar outlook as of now (null while unknown, or once its frame is too old). */
   outlook: RadarOutlook | null
+  /** Whether it rains at the place now: the answer the main sheet's forecast follows too (domain/rainNow.ts). */
+  now: RainNow
   /** The model's first rainy clock time within three hours. */
   forecastRainAt: string | null
   /** The place's clock `minutes` from now. */
@@ -80,7 +83,7 @@ function OverheadContent({ place, rain, title, heading, onClose }: {
   const latestRadar = timeline?.latest.radar
   const state = radarState({ online, radarFailed: Boolean(weather?.radarFailed), latestRadar,
     hasOutlook: Boolean(rain.outlook), slow, now, timezone: place.timezone })
-  const verdict = rainVerdict(state, rain.outlook, rain.clockIn, rain.forecastRainAt)
+  const verdict = rainVerdict(state, rain.outlook, rain.clockIn, rain.forecastRainAt, rain.now)
   const verdictTime = state.kind === 'ok' && latestRadar != null ? clockAt(latestRadar, place.timezone) : null
   const status = overheadStatus({ online, cloudFailed: Boolean(weather?.cloudFailed), mapFailed, ready })
   const swipe = useSwipeClose(onClose)

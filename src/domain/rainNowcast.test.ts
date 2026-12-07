@@ -7,7 +7,7 @@ const KM = 4
 const clock = (m: number) => `+${m}`
 const ok = { kind: 'ok' } as const
 const say = (o: Parameters<typeof rainVerdict>[1], model: string | null = null) => {
-  const v = rainVerdict(ok, o, clock, model)
+  const v = rainVerdict(ok, o, clock, model, o?.now ? { kind: 'rain', band: o.now, by: 'radar' } : { kind: 'dry' })
   return `${v.headline} | ${v.detail}`
 }
 

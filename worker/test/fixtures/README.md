@@ -32,3 +32,4 @@ Recorded on 1 Dec 2026 at 13:48 UTC for the MET Norway fallback (`src/metno.ts`,
 
 The app's contract fixtures `src/test/fixtures/forecast-fallback-*.json` are the adapter's answers for these
 (`test/metnoFixtures.test.ts`; regenerate with `UPDATE_FALLBACK_FIXTURES=1 npx vitest run test/metnoFixtures.test.ts`).
+- `ims-station-366.json`: IMS `/stations/366/data` (Sde Eliyahu), the last eight 10-minute records of 7 Dec 2026 to 17:00 (Israel standard time), channels Rain, TD, RH, TG only (`ground.test.ts`).

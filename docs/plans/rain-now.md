@@ -7,6 +7,10 @@ how rain chances (50 %, 60 % …) and rain amounts affect what is shown.
 This plan was reviewed by a second model before writing (consult, 2 Dec). Each task is sized for one subagent. Every
 task ends with its acceptance check. Keep to one critique and one fix round on anything visual.
 
+> **7 Dec 2026:** a false "יורד עכשיו גשם קל" at Shadmot Mehola led to one decision for rain now: radar decoded to
+> dBZ, moved on to now, and weighed by humidity and the nearest gauge (R3 done as `/v1/ground`). See
+> [rain-now-evidence.md](rain-now-evidence.md).
+
 ## Why: the case that started it
 
 Jerusalem, 2 Dec 2026. These are 10-minute IMS gauge readings at JERUSALEM CENTRE (station 23), with Givat Ram and

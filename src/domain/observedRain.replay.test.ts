@@ -8,7 +8,8 @@ import { next24h, type HourSlot } from '../ui/hourly/timeline'
 import { rainOf } from '../world/rain'
 import { conditionOf } from './conditions'
 import { withObservedCloud, type CloudObservation } from './observedCloud'
-import { radarSaysRain, withObservedRain } from './observedRain'
+import { withObservedRain } from './observedRain'
+import { rainNow } from './rainNow'
 import type { RadarOutlook } from './outlookNow'
 import type { CurrentWeather, Forecast, HourPoint } from './types'
 
@@ -60,7 +61,7 @@ describe('replay: Jerusalem, 2 Dec 2026 08:20, heavy rain on the radar', () => {
   it('the radar picture is fresh, covering and heavy over the place', () => {
     expect(radar.now).toBe(3)
     expect(nowMs - radar.at).toBeLessThanOrEqual(20 * 60_000)
-    expect(radarSaysRain(radar, nowMs, false)).toBe(3)
+    expect(rainNow(radar, null, 92, nowMs)).toEqual({ kind: 'rain', band: 3, by: 'radar' })
   })
 
   it('hero, theme and the strip’s "now" slot show heavy rain, not the models’ drizzle', () => {
@@ -132,7 +133,9 @@ describe('what the radar does not add', () => {
   const raw = model(`${DATE}T08:15`)
   const dryModel = model(`${DATE}T08:15`, { weatherCode: 3, precipitation: 0 })
   dryModel.hours = dryModel.hours.map((h) => ({ ...h, weatherCode: 3, precipitation: 0 }))
-  const light: RadarOutlook = { ...heavy, now: 1, band: 1, before: 0 }
+  // Without its grid, the outlook's `now` alone says what is over the place (domain/rainNow.ts, `gridNear`).
+  const light: RadarOutlook = { ...heavy, grid: undefined, now: 1, band: 1, before: 0 }
+  const dryAir = (f: Forecast): Forecast => ({ ...f, current: { ...f.current, humidity: 55 } })
 
   it('stale radar leaves the forecast untouched', () => {
     expect(withObservedRain(raw, { ...heavy, at: nowMs - 30 * 60_000 }, now, nowMs)).toBe(raw)
@@ -144,17 +147,22 @@ describe('what the radar does not add', () => {
     expect(withObservedRain(raw, { ...heavy, covered: false }, now, nowMs)).toBe(raw)
   })
 
-  it('a light echo in one frame over a dry model adds nothing', () => {
-    expect(withObservedRain(dryModel, light, now, nowMs)).toBe(dryModel)
-    const { before: _, ...oneFrame } = light
-    expect(withObservedRain(dryModel, oneFrame, now, nowMs)).toBe(dryModel)
+  it('a light echo in dry air adds no rain, and dries the reading: it evaporates on the way down', () => {
+    const aloft = withObservedRain(dryAir(raw), light, now, nowMs)
+    expect(aloft.current).toMatchObject({ weatherCode: 3, precipitation: 0 })
+    expect(aloft.radarRain).toBeUndefined()
+    // The hours stay the models': the air may yet moisten.
+    expect(aloft.hours).toBe(dryAir(raw).hours)
+    expect(withObservedRain(dryAir(dryModel), light, now, nowMs).current.weatherCode).toBe(3)
   })
 
-  it('a light echo counts when the model is wet too, or the frame before had it', () => {
+  it('a light echo counts in humid air, or where a gauge caught rain', () => {
     expect(withObservedRain(raw, light, now, nowMs).current).toMatchObject({ weatherCode: 61, precipitation: 0.13 })
-    const twice = withObservedRain(dryModel, { ...light, before: 1 }, now, nowMs)
-    expect(twice.current.weatherCode).toBe(61)
-    expect(composeSummary(twice, now)[0]).toBe('יורד עכשיו גשם קל.')
+    const humid = withObservedRain(dryModel, light, now, nowMs)
+    expect(humid.current.weatherCode).toBe(61)
+    expect(composeSummary(humid, now)[0]).toBe('יורד עכשיו גשם קל.')
+    const caught = rainNow(light, [{ km: 4, observedAt: nowMs - 25 * 60_000, rain: [0.1, 0, 0], rh: 55 }], 55, nowMs)
+    expect(withObservedRain(dryAir(dryModel), light, now, nowMs, caught).current.weatherCode).toBe(61)
   })
 
   it('keeps a thunder code: radar strength is not lightning', () => {
@@ -163,7 +171,7 @@ describe('what the radar does not add', () => {
   })
 
   it('near 0 °C what the radar sees is snow', () => {
-    const cold = withObservedRain(model(`${DATE}T08:15`, { temperature: 1 }), { ...heavy, now: 2 }, now, nowMs)
+    const cold = withObservedRain(model(`${DATE}T08:15`, { temperature: 1 }), { ...heavy, grid: undefined, now: 2 }, now, nowMs)
     expect(cold.current.weatherCode).toBe(73)
     expect(cold.current.snowfall).toBeGreaterThan(0)
     expect(composeSummary(cold, now)[0]).toBe('יורד עכשיו שלג.')

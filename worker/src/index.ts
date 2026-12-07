@@ -5,6 +5,7 @@
 import { checkOrigin, corsHeaders, parseOrigins, preflight } from './cors'
 import { COMETS_PATH, cometsResponse, isCometRun, refreshComets } from './comets'
 import { FORECAST_LOG_CRON, writeForecastLog } from './forecastLog'
+import { GROUND_PATH, groundFor } from './ground'
 import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
 import { liveFor, refreshLive, type LiveRun } from './live'
 import { metnoForecast } from './metno'
@@ -123,6 +124,28 @@ async function sky(url: URL, ctx: ExecutionContext, cache: Cache): Promise<Respo
   })
 }
 
+/** IMS answers a station's day in about 1–3 s; the app waits for the radar anyway. */
+const GROUND_TIMEOUT_MS = 6_000
+
+/** `/v1/ground?latitude=…&longitude=…`: the nearest IMS rain gauges' last half hour and humidity (see ground.ts). */
+async function ground(url: URL, env: Env, ctx: ExecutionContext, cache: Cache): Promise<Response> {
+  const place = placeOf(url)
+  if (!place) return plain(400, 'latitude and longitude are required')
+  if (!env.IMS_TOKEN) return plain(503, 'IMS token not configured')
+  const answer = await groundFor(place.lat, place.lon, {
+    cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
+    fetch: (input, init) => fetch(input, init),
+    now: Date.now,
+    waitUntil: (promise) => ctx.waitUntil(promise),
+    token: env.IMS_TOKEN,
+    origin: url.origin,
+    timeoutMs: GROUND_TIMEOUT_MS,
+  })
+  return new Response(JSON.stringify(answer), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
+  })
+}
+
 const isLocalHost = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
 
 /** The shared cache, upstream and clock every Open-Meteo route is proxied with; with `url`, also the fallback layers. */
@@ -179,6 +202,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   if (url.pathname === TOTALS_PATH) return withHeaders(await voteTotals(env.LIVE, Date.now()), cors)
   if (url.pathname === '/v1/live') return withHeaders(await live(url, env), cors)
   if (url.pathname === '/v1/ims') return withHeaders(await ims(url, env), cors)
+  if (url.pathname === GROUND_PATH) return withHeaders(await ground(url, env, ctx, cache), cors)
   if (url.pathname === SKY_NOW_PATH) return withHeaders(await sky(url, ctx, cache), cors)
   if (url.pathname === SKY_AHEAD_PATH) return withHeaders(await skyAhead(url, proxyDeps(ctx, cache)), cors)
   if (url.pathname === COMETS_PATH) {

@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
+import type { RainNow } from './rainNow'
 import type { RainOutlook } from './rainNowcast'
-import { BASIS, entryHeadline, mapSentence, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
+import { ALOFT, BASIS, entryHeadline, mapSentence, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
 
 const clock = (m: number) => `+${m}`
 const ok: RadarState = { kind: 'ok' }
 const dry: RainOutlook = { now: 0, arrivesIn: null, lastsFor: null, band: 0, nearest: null, approach: null, motion: null }
 const east = { kmh: 30, heading: 90 }
-const say = (o: RainOutlook | null, state: RadarState = ok, model: string | null = null) => rainVerdict(state, o, clock, model)
+/** What `rainNow` answers when the radar picture is all there is and is believed (rain at its band over the place, or dry). */
+const believed = (o: RainOutlook | null): RainNow => (o?.now ? { kind: 'rain', band: o.now, by: 'radar' } : { kind: 'dry' })
+const say = (o: RainOutlook | null, state: RadarState = ok, model: string | null = null, now = believed(o)) =>
+  rainVerdict(state, o, clock, model, now)
 
 // One case per row of the copy table in docs/design/radar-ux-fable.md §1.
 describe('rain verdict', () => {
@@ -20,6 +24,16 @@ describe('rain verdict', () => {
   it('raining now, for long', () => {
     expect(say({ ...dry, now: 2, band: 2, lastsFor: 'longer', motion: east }))
       .toEqual({ headline: 'יורד עכשיו גשם', detail: 'נראה שיימשך עוד יותר משעה וחצי.', basis: BASIS })
+  })
+
+  it('never says "raining now" from the echo alone: only what rainNow decided', () => {
+    const light = { ...dry, now: 1 as const, band: 1 as const, lastsFor: 40, motion: east }
+    expect(say(light, ok, null, { kind: 'dry' }).headline).not.toContain('יורד עכשיו')
+    expect(say(light, ok, null, { kind: 'unknown' }).headline).not.toContain('יורד עכשיו')
+    expect(say(light, ok, null, { kind: 'aloft', band: 1, rh: 62 })).toEqual({ headline: ALOFT,
+      detail: 'המכ״ם רואה גשם קל מעליך, אבל האוויר ליד הקרקע יבש (לחות 62%) והטיפות מתאדות בדרך.', basis: null })
+    expect(say(dry, ok, null, { kind: 'rain', band: 1, by: 'gauge' }))
+      .toEqual({ headline: 'יורד עכשיו גשם קל', detail: 'מד הגשם הקרוב מדד גשם בחצי השעה האחרונה.', basis: null })
   })
 
   it('raining now, motion unknown', () => {
@@ -86,17 +100,19 @@ describe('rain verdict', () => {
   })
 
   it('knows when the rain row should lead the sheet', () => {
-    expect(rainIsNear(null)).toBe(false)
-    expect(rainIsNear(dry)).toBe(false)
-    expect(rainIsNear({ ...dry, nearest: { km: 80, bearing: 0, band: 1 } })).toBe(true)
-    expect(rainIsNear({ ...dry, nearest: { km: 81, bearing: 0, band: 1 } })).toBe(false)
-    expect(rainIsNear({ ...dry, arrivesIn: 60 })).toBe(true)
+    const none: RainNow = { kind: 'dry' }
+    expect(rainIsNear(null, none)).toBe(false)
+    expect(rainIsNear(dry, none)).toBe(false)
+    expect(rainIsNear({ ...dry, nearest: { km: 80, bearing: 0, band: 1 } }, none)).toBe(true)
+    expect(rainIsNear({ ...dry, nearest: { km: 81, bearing: 0, band: 1 } }, none)).toBe(false)
+    expect(rainIsNear({ ...dry, arrivesIn: 60 }, none)).toBe(true)
+    expect(rainIsNear(dry, { kind: 'aloft', band: 1, rh: 50 })).toBe(true)
   })
 
   it('gives the main sheet the headline, or the model while the radar is unknown', () => {
-    expect(entryHeadline({ ...dry, arrivesIn: 25, band: 2, motion: east }, clock, null)).toBe('גשם בעוד כ־25 דקות')
-    expect(entryHeadline(null, clock, '16:00')).toBe('גשם צפוי בסביבות 16:00')
-    expect(entryHeadline(null, clock, null)).toBe('גשם בדרך')
+    expect(entryHeadline({ ...dry, arrivesIn: 25, band: 2, motion: east }, { kind: 'dry' }, clock, null)).toBe('גשם בעוד כ־25 דקות')
+    expect(entryHeadline(null, { kind: 'unknown' }, clock, '16:00')).toBe('גשם צפוי בסביבות 16:00')
+    expect(entryHeadline(null, { kind: 'unknown' }, clock, null)).toBe('גשם בדרך')
   })
 
   it('describes the map in words for screen readers', () => {

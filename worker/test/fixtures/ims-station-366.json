@@ -1,0 +1,333 @@
+{
+"stationId": 366,
+"data": [
+{
+"datetime": "2026-12-07T15:50:00+02:00",
+"channels": [
+{
+"id": 1,
+"name": "Rain",
+"alias": null,
+"value": 0.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 2,
+"name": "TD",
+"alias": null,
+"value": 15.3,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 3,
+"name": "RH",
+"alias": null,
+"value": 73.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 6,
+"name": "TG",
+"alias": null,
+"value": -6999.0,
+"status": 2,
+"valid": false,
+"description": null
+}
+]
+},
+{
+"datetime": "2026-12-07T16:00:00+02:00",
+"channels": [
+{
+"id": 1,
+"name": "Rain",
+"alias": null,
+"value": 0.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 2,
+"name": "TD",
+"alias": null,
+"value": 15.4,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 3,
+"name": "RH",
+"alias": null,
+"value": 72.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 6,
+"name": "TG",
+"alias": null,
+"value": -6999.0,
+"status": 2,
+"valid": false,
+"description": null
+}
+]
+},
+{
+"datetime": "2026-12-07T16:10:00+02:00",
+"channels": [
+{
+"id": 1,
+"name": "Rain",
+"alias": null,
+"value": 0.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 2,
+"name": "TD",
+"alias": null,
+"value": 15.4,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 3,
+"name": "RH",
+"alias": null,
+"value": 74.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 6,
+"name": "TG",
+"alias": null,
+"value": -6999.0,
+"status": 2,
+"valid": false,
+"description": null
+}
+]
+},
+{
+"datetime": "2026-12-07T16:20:00+02:00",
+"channels": [
+{
+"id": 1,
+"name": "Rain",
+"alias": null,
+"value": 0.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 2,
+"name": "TD",
+"alias": null,
+"value": 15.3,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 3,
+"name": "RH",
+"alias": null,
+"value": 76.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 6,
+"name": "TG",
+"alias": null,
+"value": -6999.0,
+"status": 2,
+"valid": false,
+"description": null
+}
+]
+},
+{
+"datetime": "2026-12-07T16:30:00+02:00",
+"channels": [
+{
+"id": 1,
+"name": "Rain",
+"alias": null,
+"value": 0.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 2,
+"name": "TD",
+"alias": null,
+"value": 15.6,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 3,
+"name": "RH",
+"alias": null,
+"value": 67.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 6,
+"name": "TG",
+"alias": null,
+"value": -6999.0,
+"status": 2,
+"valid": false,
+"description": null
+}
+]
+},
+{
+"datetime": "2026-12-07T16:40:00+02:00",
+"channels": [
+{
+"id": 1,
+"name": "Rain",
+"alias": null,
+"value": 0.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 2,
+"name": "TD",
+"alias": null,
+"value": 15.5,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 3,
+"name": "RH",
+"alias": null,
+"value": 68.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 6,
+"name": "TG",
+"alias": null,
+"value": -6999.0,
+"status": 2,
+"valid": false,
+"description": null
+}
+]
+},
+{
+"datetime": "2026-12-07T16:50:00+02:00",
+"channels": [
+{
+"id": 1,
+"name": "Rain",
+"alias": null,
+"value": 0.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 2,
+"name": "TD",
+"alias": null,
+"value": 15.3,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 3,
+"name": "RH",
+"alias": null,
+"value": 70.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 6,
+"name": "TG",
+"alias": null,
+"value": -6999.0,
+"status": 2,
+"valid": false,
+"description": null
+}
+]
+},
+{
+"datetime": "2026-12-07T17:00:00+02:00",
+"channels": [
+{
+"id": 1,
+"name": "Rain",
+"alias": null,
+"value": 0.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 2,
+"name": "TD",
+"alias": null,
+"value": 15.3,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 3,
+"name": "RH",
+"alias": null,
+"value": 69.0,
+"status": 1,
+"valid": true,
+"description": null
+},
+{
+"id": 6,
+"name": "TG",
+"alias": null,
+"value": -6999.0,
+"status": 2,
+"valid": false,
+"description": null
+}
+]
+}
+]
+}
