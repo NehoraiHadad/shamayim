@@ -85,6 +85,8 @@ rain     a gauge within 15 km caught ≥ 0.1 mm in its last two 10-minute record
          (of any strength) is in air of humidity ≥ RH_WET (75 %)
 aloft    an echo over the place in drier air: "גשם בגובה, כנראה לא מגיע לקרקע"; the reading is dry,
          the hours stay the models'
+ending   would be rain, but the picture moved on ENDING_MIN (10) more minutes has none over the place:
+         the tail of a band passing, "הגשם עובר, נגמר בדקות הקרובות"; the forecast stays the models'
 ```
 
 **Humidity comes from the nearest gauge's station.** Without one, it is the forecast's corrected humidity. With
@@ -134,6 +136,19 @@ more rain than it saved false calls.
 **The false-alarm floor (~0.3) is the gauge.** In the Jordan Valley, echoes in air of 75 % and more reached the
 gauge in only about half the cases, at every humidity above that. A 0.1 mm tipping bucket misses drizzle, so part of
 that floor is not a false call.
+
+## The app's own timing, and rain that is ending (R6)
+
+**The week replayed as the app sees it.** Each frame was read 10–20 minutes after its time, moved on by the motion
+from the frame 30 minutes older, with the gauges as the IMS publishes them (shamayim-data
+`scripts/rain_now/replay_week.py`).
+
+- **The motion step works.** Without it there are 10–14 % more false calls.
+- **About a third of the readings that the picture, moved on 10 minutes more, no longer covers were wet** (35 %;
+  coast 32 %, hills 39 %, valley 19 %). These are the tails of bands passing: the "it just stopped" calls.
+- **`rainNow` now answers `ending` for them.** False "raining now" fell by 22 % (frame read at 10 minutes) and 18 % (at
+  20 minutes), for about 4 points of detection.
+- **Not adopted.** A weakening echo, and "no rain 5 km upwind", cost more detection for less.
 
 ## What is still a first guess
 

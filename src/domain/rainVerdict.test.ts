@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RainNow } from './rainNow'
 import type { RainOutlook } from './rainNowcast'
-import { ALOFT, BASIS, entryHeadline, mapSentence, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
+import { ALOFT, BASIS, ENDING, entryHeadline, mapSentence, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
 
 const clock = (m: number) => `+${m}`
 const ok: RadarState = { kind: 'ok' }
@@ -34,6 +34,14 @@ describe('rain verdict', () => {
       detail: 'המכ״ם רואה גשם קל מעליך, אבל האוויר ליד הקרקע יבש (לחות 62%) והטיפות מתאדות בדרך.', basis: null })
     expect(say(dry, ok, null, { kind: 'rain', band: 1, by: 'gauge' }))
       .toEqual({ headline: 'יורד עכשיו גשם קל', detail: 'מד הגשם הקרוב מדד גשם בחצי השעה האחרונה.', basis: null })
+  })
+
+  it('the tail of a band passing: not "raining now"', () => {
+    const light = { ...dry, now: 1 as const, band: 1 as const, lastsFor: 5, motion: east }
+    expect(say(light, ok, null, { kind: 'ending', band: 1 })).toEqual({ headline: ENDING,
+      detail: 'שולי הגשם קל מעליך, והוא נע מזרחה. ייתכן עוד טפטוף קל.', basis: BASIS })
+    expect(say({ ...light, motion: null }, ok, null, { kind: 'ending', band: 1 }).detail).toBe('שולי הגשם מעליך. ייתכן עוד טפטוף קל.')
+    expect(rainIsNear(dry, { kind: 'ending', band: 1 })).toBe(true)
   })
 
   it('raining now, motion unknown', () => {

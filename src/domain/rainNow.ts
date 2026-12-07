@@ -44,6 +44,8 @@ export type RainNow =
   | { kind: 'rain'; band: Exclude<Band, 0>; by: 'gauge' | 'radar' }
   /** Rain over the place that most likely evaporates before the ground: the air near the ground is dry (`rh` %). */
   | { kind: 'aloft'; band: Exclude<Band, 0>; rh: number }
+  /** The tail of the rain is over the place and the picture moved ENDING_MIN on has none: the rain is passing. */
+  | { kind: 'ending'; band: Exclude<Band, 0> }
 
 /** RainViewer publishes a frame every 10 minutes, ~10 behind: a newer picture than 20 minutes is always there. */
 export const FRESH_MIN = 20
@@ -54,6 +56,13 @@ export const HERE_KM = 5
 /** Radar rain is believed only in air at least this humid near the ground (or with a gauge that caught it). Below it,
  * even heavy echoes reached the gauges in at most about a third of cases (2–7 Dec 2026). */
 export const RH_WET = 75
+/**
+ * Rain that the picture, moved on this many minutes more, no longer has over the place is "passing", not "raining now".
+ * Replayed on 2–7 Dec 2026 with the app's own timing (frame read 10–20 min late, moved on by the motion): those readings
+ * were followed by rain at the gauge in 35 % of cases (19–39 % by region), and leaving them out cut the false "raining
+ * now" by about a fifth for about 4 points of detection (shamayim-data scorecard_log/rain-now-2026-12.md, R6).
+ */
+export const ENDING_MIN = 10
 /** A gauge counts when it is this close and its newest record this recent. */
 export const GAUGE_KM = 15
 export const GAUGE_MAX_AGE_MIN = 75
@@ -128,6 +137,12 @@ export const gaugeCaught = (g: Gauge | null) => Boolean(g && (g.rain[0] ?? 0) + 
  * `nowMs` is the clock (UTC epoch ms).
  */
 export function rainNow(o: RadarOutlook | null, gauges: Gauge[] | null, modelRh: number | null, nowMs: number): RainNow {
+  const said = atGround(o, gauges, modelRh, nowMs)
+  if (said.kind !== 'rain' || !o) return said
+  return bandOfDbz(echoNow(o, nowMs + ENDING_MIN * 60_000)) === 0 ? { kind: 'ending', band: said.band } : said
+}
+
+function atGround(o: RadarOutlook | null, gauges: Gauge[] | null, modelRh: number | null, nowMs: number): RainNow {
   if (!speaksForNow(o, nowMs)) return { kind: 'unknown' }
   const band = bandOfDbz(echoNow(o, nowMs))
   if (band === 0) return { kind: 'dry' }

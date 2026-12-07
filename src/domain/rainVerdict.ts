@@ -56,6 +56,8 @@ export const bandWord = kind
 
 /** The rain row's words for rain aloft that the dry air below evaporates. */
 export const ALOFT = 'גשם בגובה, כנראה לא מגיע לקרקע'
+/** The rain row's words for the tail of a band passing over the place (rainNow's `ending`). */
+export const ENDING = 'הגשם עובר, נגמר בדקות הקרובות'
 
 export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (minutes: number) => string,
   forecastRainAt: string | null, now: RainNow): Verdict {
@@ -75,6 +77,9 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
     if (o.lastsFor === null) return { headline, detail: 'לא ברור עדיין מתי ייפסק.', basis: null }
     return { headline, detail: `צפוי להיפסק בעוד ${about(o.lastsFor)}, בסביבות ${clockIn(o.lastsFor)}.`, basis: BASIS }
   }
+  if (now.kind === 'ending') return { headline: ENDING,
+    detail: o.motion ? `שולי ה${kind(now.band)} מעליך, והוא נע ${goingTo(o.motion.heading)}. ייתכן עוד טפטוף קל.`
+      : 'שולי הגשם מעליך. ייתכן עוד טפטוף קל.', basis: BASIS }
   if (now.kind === 'aloft') return { headline: ALOFT,
     detail: `המכ״ם רואה ${kind(now.band)} מעליך, אבל האוויר ליד הקרקע יבש (לחות ${now.rh}%) והטיפות מתאדות בדרך.`, basis: null }
   if (o.arrivesIn !== null) {
@@ -102,9 +107,9 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
   return { headline: 'לא נראה גשם בדרך אליך', detail: 'אין גשם במכ״ם בכל הסביבה.', basis: null }
 }
 
-/** Whether the main sheet should lead with the rain row: rain over the place (at the ground or aloft), coming, or near. */
+/** Whether the main sheet should lead with the rain row: rain over the place (at the ground, aloft or passing), coming, or near. */
 export const rainIsNear = (o: RainOutlook | null, now: RainNow) =>
-  now.kind === 'rain' || now.kind === 'aloft' || Boolean(o && (o.arrivesIn !== null || (o.nearest?.km ?? Infinity) <= NEAR_KM))
+  now.kind === 'rain' || now.kind === 'aloft' || now.kind === 'ending' || Boolean(o && (o.arrivesIn !== null || (o.nearest?.km ?? Infinity) <= NEAR_KM))
 
 /** The main sheet's rain row: the page's headline, or the model's time while the radar outlook is unknown. */
 export function entryHeadline(o: RainOutlook | null, now: RainNow, clockIn: (minutes: number) => string,

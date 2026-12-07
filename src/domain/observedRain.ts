@@ -3,7 +3,8 @@
  * rains at the place now is decided once, by `rainNow` (domain/rainNow.ts), and written into the forecast here. Rain
  * (`kind: 'rain'`): "now" rains at the band's nominal rate. Dry with a fresh, covering picture that shows no rain near and
  * none on its way: "now" is dry whatever the models' codes say (the veto). Rain aloft that evaporates before the ground
- * (`kind: 'aloft'`): the reading is dry, the hours are left to the models. Either way the radar's word fades into the
+ * (`kind: 'aloft'`): the reading is dry, the hours are left to the models. The tail of a band passing (`kind: 'ending'`)
+ * leaves the forecast to the models: it may still drizzle, but it is not called rain. Either way the radar's word fades into the
  * models by an hour ahead. Stale or uncovered radar leaves the models.
  *
  * Every limit below is a physical or a data-quality bound, chosen so that the radar stays out when unsure. None is

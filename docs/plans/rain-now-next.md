@@ -72,7 +72,12 @@ Nothing else needs a decision until R9's result.
 
 ## Tasks
 
-### R5: the warm-scrub perf test judges the runner, not the code (app; small, own PR)
+### R5: the warm-scrub perf test judges the runner, not the code (app; small)
+
+**Done 7 Dec**, on PR #27's branch: the budgets are now the ratio to the reference loop, 1.34 and 1.54 (p95 + 15 % of
+37 CI runs), with an 8 ms ceiling. All 37 past runs pass; three failed the old budget. A scrub made about 50 % slower
+locally passed in some runs: the ratio, like the old budget, catches only large regressions. The real speed gate stays
+`npm run test:perf`.
 
 `src/world/field/density.perf.test.ts › …observed map… 3.9 ms` failed on PR #27 (3.91, then 3.99 ms) and on
 `main` on 2 Dec (4.05 ms). The code it measures is untouched. The test compares absolute milliseconds with a budget
@@ -92,6 +97,15 @@ Accept:
 - no other perf test changed.
 
 ### R6: "the rain is ending" (data repo first, then app)
+
+**Done 7 Dec.**
+
+- The motion step is confirmed.
+- "Gone 10 min on" is adopted as `rainNow`'s `ending` state: 22 % fewer false "raining now", about 4 points of
+  detection lost. The scores are in `rain-now-evidence.md`.
+- The gauge's newest record alone, a weakening echo and "no rain upwind" are not adopted.
+- **Left open.** No replay of a real ending frame: the 7 Dec fixture's rain moves at 8 km/h and stays. Add one from
+  the archive's unsmoothed frames once they exist.
 
 The biggest share of the false calls, measured on the week we already have (`radar_features/2026-12-02_07_r2.csv.gz`
 plus the frames in R2). No deploy is needed.

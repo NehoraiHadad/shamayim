@@ -89,6 +89,20 @@ describe('rainNow', () => {
     expect(rainNow(over(45), null, null, T)).toEqual({ kind: 'rain', band: 3, by: 'radar' })
   })
 
+  it('the tail of a band that the motion carries off within ENDING_MIN is passing, not raining now', () => {
+    // Moving east at 60 km/h: 10 minutes on, what is over the place was 10 km west of it.
+    const moving = { ...base, motion: { kmh: 60, heading: 90 } }
+    const tail = { ...moving, here: here([[0, 0, 25]]) }
+    expect(rainNow(tail, null, 90, T)).toEqual({ kind: 'ending', band: 1 })
+    expect(rainNow(tail, [gauge({ rain: [0.2, 0, 0] })], 90, T)).toEqual({ kind: 'ending', band: 1 })
+    // More rain upwind: still raining.
+    const band = { ...moving, here: here([[0, 0, 25], [-10, 0, 25]]) }
+    expect(rainNow(band, null, 90, T)).toEqual({ kind: 'rain', band: 1, by: 'radar' })
+    // Standing rain never ends by motion; dry air stays "aloft".
+    expect(rainNow(over(25), null, 90, T)).toEqual({ kind: 'rain', band: 1, by: 'radar' })
+    expect(rainNow(tail, null, 50, T)).toEqual({ kind: 'aloft', band: 1, rh: 50 })
+  })
+
   it('with no humidity at all, light rain needs the frame before to have had it too', () => {
     expect(rainNow(over(20), null, null, T)).toEqual({ kind: 'unknown' })
     expect(rainNow(over(20, { before: 1 }), null, null, T)).toEqual({ kind: 'rain', band: 1, by: 'radar' })
