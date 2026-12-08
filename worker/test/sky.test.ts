@@ -157,8 +157,13 @@ describe('motion', () => {
     const box = boxAt(SHADMOT.lat, SHADMOT.lon)!
     const boxes = await Promise.all(['1430', '1415', '1400'].map(async (t) => cutBox(box, (await slot(t)).mask, null)))
     skyMotion(boxes)
-    const started = performance.now()
-    skyMotion(boxes)
-    expect(performance.now() - started).toBeLessThan(20)
+    // The fastest of five runs: one sample on a shared CI runner can take a GC pause or a slow moment (24 ms once,
+    // 8 Dec, for ~0.4 ms of work), which measures the runner, not this code.
+    const runs = Array.from({ length: 5 }, () => {
+      const started = performance.now()
+      skyMotion(boxes)
+      return performance.now() - started
+    })
+    expect(Math.min(...runs)).toBeLessThan(20)
   })
 })
