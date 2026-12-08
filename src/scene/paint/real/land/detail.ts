@@ -18,7 +18,7 @@ import type { Ctx2D, PaintEnv, Scratch } from '../../shared/base/hand'
 /** A tile's side (device px). */
 const TILE = 256
 /** The strength of each tile (its darkest and lightest px scale the ground's value by 1 ∓ this), by plane: haze and distance quiet it. */
-const FINE = 0.16, COARSE = 0.18
+const FINE = 0.3, COARSE = 0.24
 const PLANE: Record<LayerOf<'plane'>['plane'], number> = { back: 0.35, far: 0.65, near: 1 }
 /** Where down the plane (of its height) the coarse tile starts, and where it is whole; the strips it is laid in. */
 const COARSE_FROM = 0.3, COARSE_TO = 0.9, STRIPS = 10
@@ -59,10 +59,10 @@ function tileOf(env: PaintEnv, seed: number, coarse: boolean): Scratch {
   if (held) return held
   const v = new Float32Array(TILE * TILE), s = seed + (coarse ? 911 : 577), r = rng(s * 7 + 1)
   // Grit: two octaves of value noise on lattices that divide the tile (so it repeats with no seam), flat as the ground
-  // lies under the eye (twice as wide as tall): the fine tile's cells 4 × 2 and 2 × 1 device px, the coarse tile's twice that.
+  // lies under the eye (twice as wide as tall), then a crisp grit at the px: the fine tile's cells 4 × 2 and 1 × 1 device px, the coarse tile's twice that.
   const k = coarse ? 2 : 1
-  octave(v, r, 4 * k, 2 * k, 0.85)
-  octave(v, r, 2 * k, 1 * k, 0.45)
+  octave(v, r, 4 * k, 2 * k, 0.7)
+  octave(v, r, 1 * k, 1 * k, 0.5)
   // Stones: each a lit cap over its shadow, a px or two across, wider than tall.
   const count = Math.round((coarse ? STONES.coarse : STONES.fine) * TILE * TILE / 1000)
   const put = (x: number, y: number, by: number) => {
