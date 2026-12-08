@@ -53,20 +53,21 @@ const toNumber = (v: unknown): number | null => {
 type Days = Record<string, { hourly?: Record<string, Record<string, unknown>> }>
 
 /**
- * [UTC ms of the hour, rain chance, gust km/h] from the IMS city forecast; throws when it has no hourly forecast.
+ * [UTC ms of the hour, rain chance, gust km/h, wind km/h] from the IMS city forecast; throws when it has no hourly forecast.
  * Reads `full_forecast_data/<lid>` (`data` = the days, what the Worker fetches) and `city_portal/<lid>`
  * (`data.forecast_data` = the same days, with the site's page data around them).
  */
-export function parseCityPortal(json: unknown): [number, number | null, number | null][] {
+export function parseCityPortal(json: unknown): [number, number | null, number | null, number | null][] {
   const data = (json as { data?: Days & { forecast_data?: Days } })?.data
   const days = data?.forecast_data ?? data
   if (!days || typeof days !== 'object') throw new Error('IMS: no forecast_data')
-  const out: [number, number | null, number | null][] = []
+  const out: [number, number | null, number | null, number | null][] = []
   for (const day of Object.values(days)) {
     for (const hour of Object.values(day?.hourly ?? {})) {
       const time = String(hour?.forecast_time ?? '')
       if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(time)) continue
-      out.push([utcOf(time.replace(' ', 'T').slice(0, 16), 'Asia/Jerusalem'), toNumber(hour.rain_chance), toNumber(hour.gust_speed)])
+      out.push([utcOf(time.replace(' ', 'T').slice(0, 16), 'Asia/Jerusalem'), toNumber(hour.rain_chance), toNumber(hour.gust_speed),
+        toNumber(hour.wind_speed)])
     }
   }
   if (!out.length) throw new Error('IMS: no hours')
@@ -87,7 +88,7 @@ export async function imsHours(city: ImsHours['city'], deps: ImsDeps): Promise<I
   const key = `${deps.origin}/__fallback/ims-city/${city.id}`
   try {
     const hit = await deps.cache.match(key)
-    let rows: [number, number | null, number | null][] | null = null
+    let rows: [number, number | null, number | null, (number | null)?][] | null = null
     if (hit && deps.now() - Number(hit.headers.get('X-Fetched-At')) < CACHE_MS) rows = await hit.json()
     if (!rows) {
       const res = await deps.fetch(`https://ims.gov.il/he/full_forecast_data/${city.id}`, {
@@ -100,7 +101,8 @@ export async function imsHours(city: ImsHours['city'], deps: ImsDeps): Promise<I
         headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${CACHE_MS / 1000}`, 'X-Fetched-At': String(deps.now()) },
       })).catch(() => undefined))
     }
-    return { city, hours: new Map(rows.map(([t, chance, gust]) => [t, { chance, gust }])) }
+    // Rows cached before 8 Dec 2026 have no wind (4th) column: it reads as null, and MET's wind is used.
+    return { city, hours: new Map(rows.map(([t, chance, gust, wind]) => [t, { chance, gust, wind: wind ?? null }])) }
   } catch (err) {
     console.warn('[fallback] IMS city failed', city.id, err)
     return null

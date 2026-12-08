@@ -19,7 +19,7 @@ export function imsFor(name: PlaceName): ImsHours | null {
   if (!city) return null
   if (`ims-city-portal-${city.id}.json` !== place.ims) throw new Error(`unexpected IMS city ${city.id}`)
   const rows = parseCityPortal(jsonFixture(place.ims))
-  return { city, hours: new Map(rows.map(([t, chance, gust]) => [t, { chance, gust }])) }
+  return { city, hours: new Map(rows.map(([t, chance, gust, wind]) => [t, { chance, gust, wind }])) }
 }
 
 /** The adapter's answer for a recorded place, as the Worker would send it at RECORDED_AT. */

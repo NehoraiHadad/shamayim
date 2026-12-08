@@ -121,8 +121,8 @@ async function lastResort(route: Route, query: string, deps: ProxyDeps): Promise
 }
 
 /**
- * Shared cache → upstream (coalesced) → on failure: the Cache API's stale copy, then the durable backup, then the
- * route's last resort (MET Norway for the forecast) → upstream refusal passed through unchanged.
+ * Shared cache → upstream (coalesced) → on failure: a copy up to `preferCopyMs` old (Cache API, then the durable
+ * backup), then the route's last resort (MET Norway for the forecast), then an older copy → the upstream refusal.
  */
 export async function proxy(route: Route, query: string, key: string, deps: ProxyDeps): Promise<Response> {
   if (deps.forceFallback && route.lastResort) {
@@ -136,20 +136,25 @@ export async function proxy(route: Route, query: string, key: string, deps: Prox
   if (cached && age(cached) < route.freshMs) {
     return respond(cached, 'HIT', Math.floor((route.freshMs - age(cached)) / 1000))
   }
-  /** What a failure is answered with: each layer in turn, read only on failure; `refusal` when none has anything. */
+  /**
+   * What a failure is answered with, read only on failure: the newest copy (the Cache API's, else the durable backup's)
+   * while it is younger than the route's `preferCopyMs`; else the last resort (MET Norway); else that older copy;
+   * `refusal` when none has anything.
+   */
   const onFailure = async (reason: string, refusal: () => Response): Promise<Response> => {
-    if (usable) {
-      logFallback('stale', route)
-      return respond(usable, 'STALE', 0, reason)
-    }
-    const backup = await fromBackup(route, query, deps)
-    if (backup) {
-      logFallback('backup', route)
-      return respond(backup, 'STALE', 0, reason)
+    const copy = usable ?? await fromBackup(route, query, deps)
+    const layer = copy === usable ? 'stale' : 'backup'
+    if (copy && (route.preferCopyMs === undefined || age(copy) <= route.preferCopyMs)) {
+      logFallback(layer, route)
+      return respond(copy, 'STALE', 0, reason)
     }
     const other = await lastResort(route, query, deps)
-    logFallback(other ? 'metno' : 'none', route)
-    return other ?? refusal()
+    if (other) {
+      logFallback('metno', route)
+      return other
+    }
+    logFallback(copy ? layer : 'none', route)
+    return copy ? respond(copy, 'STALE', 0, reason) : refusal()
   }
 
   let result: { stored: Stored; leader: boolean }

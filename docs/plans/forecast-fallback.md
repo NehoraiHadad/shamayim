@@ -84,9 +84,14 @@ not render. They are not re-checked here.
 The protection comes in layers, each used only when the one before it has nothing:
 
 1. **Cache API copy**, up to 12 h. Already there.
-2. **The durable copy in R2**, up to 48 h. Built.
-3. **MET Norway, adapted to the app's shape**, with rain chance and gusts from the nearest IMS city when in Israel.
-4. "אין תחזית" only when all three fail.
+2. **The durable copy in R2**, up to 24 h. Built.
+3. **MET Norway, adapted to the app's shape**, with rain chance, gusts and (since 8 Dec) the mean wind from the
+   nearest IMS city when in Israel.
+4. **The R2 copy from 24 to 48 h old**, only if MET fails too.
+5. "אין תחזית" only when all of them fail.
+
+The order changed on 8 Dec 2026, owner's decision, after the storm re-score (step 2): a 24 h old app forecast still
+beat fresh MET on temperature and wind, a 48 h old one no longer did, and MET was better on rain throughout.
 
 Separately, start scoring MET Norway and the IMS hourly rain chance against the gauges. The IMS hourly rain chance
 may be worth blending even when Open-Meteo is up; rain is the first open item of the scorecard.
@@ -203,7 +208,7 @@ the Cache API for an hour, so one request per city an hour at most. Outside that
 - In the app at `?forceFallback=1` (dev-only Worker header), with stills of the main screen and of a day's sheet.
 - After deploy, one real outage: the status line and the data.
 
-### 2. Score the sources against the IMS stations: ranking done, logging of the new sources built
+### 2. Score the sources against the IMS stations: ranked 1 Dec, re-scored after the storm 8 Dec
 
 **Ranking, 1 Dec** (`research/verification/results/source_ranking.md`, `source_ranking.py`).
 - **Data:** 23 Nov – 1 Dec 2026, 33 log issues, 32 stations, every source on the same station-hours.
@@ -230,10 +235,8 @@ the average of the two is best), and cannot be judged yet for rain.
 
 Each issue makes at most 42 requests, within 50.
 
-**Next, on or after 8 Dec 2026** (once the 2–7 Dec storm is in the station data):
-- run `research/verification/monthly_log_scorecard.sh <data> 2026-12`, then `source_ranking.py`;
-- add `imsCity` and `metno` to `scorecard_log.py`;
-- check whether IMS still wins on wind in the storm.
+**Done on 8 Dec 2026** (once the 2–7 Dec storm was in the station data): the monthly run for 2026-12, `imsCity` and
+`metno` added to `scorecard_log.py` and `source_ranking.py`, and the re-score below.
 
 **Then, on the 2 Jan run, move the IMS shares in `imsBlend.ts`** (proposed, only if the held-out half agrees):
 
@@ -245,6 +248,44 @@ Each issue makes at most 42 requests, within 50.
 
 Rain needs about 20 rain days: mid-to-late January 2027. Decide then whether the IMS hourly chance joins the main
 blend.
+
+**Re-score after the storm, 8 Dec 2026** (`source_ranking.md`, section "Storm re-score, 8 Dec 2026").
+- **Data:** 23 Nov – 8 Dec, 60 issues, 32 stations. The two new sources are scored on their own issues against the
+  app of the same issue: IMS hourly on 06/18 UTC, MET on 00/12 UTC, both 2–8 Dec only. That is 6–7 days, nearly all
+  stormy.
+- The storm at these stations: a median of 92 mm over 2–7 Dec (max 252 mm, Zova). On 2 Dec the central coast had
+  15–32 mm; the warning's 75–100 mm fell over the whole spell.
+
+| question | finding | how sure |
+|---|---|---|
+| a. IMS on wind in the storm | **INCA yes, more than before:** −2.27 km/h in the storm, −1.51 over the period, every lead. The **city forecast no longer** (+0.29 in the storm, −0.22 overall, both spanning zero; −0.61 before). The shipped blend beats the app in every period | consistent; medium |
+| b. 2 Dec totals, all stations (observed 14.6 mm) | a day ahead: app 7.6–8.4, ICON 5.1–6.0, ECMWF 11.3–12.4, city file 1.0–2.9, IMS hourly 13.7 (1 Dec 18 UTC), MET 13.5 (2 Dec 00 UTC). Central coast (16 mm): app 19, ECMWF 22–28, IMS hourly 16, MET 29 | one day; low |
+| c. IMS hourly chance against the app's shown chance | Brier, app / IMS / 50/50: 0.200 / 0.177 / 0.161 today, 0.210 / 0.177 / 0.169 tomorrow, 0.208 / 0.185 / 0.175 day after (n 3,332–8,460; 45 % of hours wet). IMS is sharper and better-resolving but overstates its middle; the calibrated app understates in the storm; their **mean is best**, consistent at 24–25 of 30 stations. IMS's chance updates once a day (the 06 UTC rows repeat the evening's) | one storm; low–medium |
+| d. Proposed shares, held out (after 1 Dec 13 UTC) | **holds:** INCA wind 0.4 → 0.7 (−0.67 km/h, consistent, best 0.9–1.0). **Does not hold:** city wind 0.4 → 0.7 (+0.12, best 0.4–0.5), city temperature 0.3 → 0.5 (+0.016 °C, best 0.2–0.3), city humidity 0.2 → 0.4 (+0.24 %, worse, consistent). **Weak:** INCA temperature 0.3 → 0.6 (−0.014 overall, −0.053 today). INCA humidity 0 → 0.2 is better (−0.26 %, consistent) | 7–8 days of the storm; medium |
+| e. Fresh MET against an old app copy | A 24 h old app beats fresh MET on temperature (−0.10 to −0.13 °C, consistent) and wind (MET is 4.5–5.3 km/h too strong). It loses on humidity tomorrow (+0.66 %) and on rain ≥ 1 mm per 6 h (ETS 0.35 against 0.47–0.54). At 48 h the temperature edge is gone and humidity is worse (+1.04 %, consistent) | 6–7 days; low–medium |
+
+Other findings:
+- The IMS hourly gust ties the app's (−0.3 to +0.1 km/h).
+- IMS hourly humidity is too dry (bias −5 %).
+- Every source was too dry on 6-hour rain totals. The app's blend gave 54–58 %, ICON ~40 %, ECMWF, MET and IMS hourly
+  76–88 %.
+
+**Recommended next actions** (recommendations of the re-score; 1 and the INCA wind of 2 were built on 8 Dec 2026, at
+the owner's word):
+1. **Fallback order: built.** R2 copy ≤ 24 h → MET + IMS → R2 copy 24–48 h → none (`preferCopyMs` in `routes.ts`,
+   `proxy.ts`). In the MET fallback the mean wind is the IMS hourly city forecast's where there is one
+   (`metnoAdapter.ts`).
+2. **INCA wind 0.4 → 0.7: built** (`imsBlend.ts`), not left for the 2 Jan run: it held on the held-out issues in both
+   the dry week and the storm. **2 Jan run:**
+   - check the INCA wind change on December as a whole;
+   - leave the city shares (wind 0.4, temperature 0.3, humidity 0.2) where they are;
+   - move INCA temperature 0.3 → 0.5 and INCA humidity 0 → 0.2 only if December as a whole confirms them.
+3. **Chance of rain:**
+   - keep the fallback showing the IMS chance raw;
+   - on the 2 Jan and 2 Feb runs, retest the 50/50 app & IMS chance and the calibration table (it understated
+     throughout the storm), aiming at ~20 rain days;
+   - if both agree, plan the Worker to serve the nearest IMS city's hourly chance to the main app.
+4. **Rain amounts** are a separate item for the rain plan: the app's blend is too dry in heavy rain.
 
 ### 3. Know how often each layer answers
 

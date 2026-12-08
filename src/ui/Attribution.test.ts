@@ -68,7 +68,7 @@ describe('the footer with the backup source', () => {
   it('names the IMS city that gave the rain chance and gusts', () => {
     const html = render({ forecast: 'met-norway', ims: ['city'] }, { fallback: { kind: 'met-norway', ims: { name: 'בית שאן', km: 17 } } })
     expect(html).toContain('(התחזית העירונית). השירות המטאורולוגי אינו נושא באחריות')
-    expect(html).toContain('וסיכוי הגשם והמשבים מהתחזית של השירות המטאורולוגי לבית שאן.')
+    expect(html).toContain('וסיכוי הגשם, הרוח והמשבים מהתחזית של השירות המטאורולוגי לבית שאן.')
   })
 
   it('says when the rain chance is not known', () => {

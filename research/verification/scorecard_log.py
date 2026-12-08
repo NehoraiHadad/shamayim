@@ -152,6 +152,44 @@ def ims_rows(entry, matched):
     return rows
 
 
+def extra_rows(entry, matched):
+    """The two sources logged since 1 Dec 2026 (worker/src/logExtras.ts) at matched IMS city points:
+      - "IMS city hourly": the IMS site's hourly city forecast (`imsCity`, Israel local hours, 06/18 UTC issues), with
+        the chance of rain (%), gust and wind (km/h), rain (mm) and the IMS code, each read at its own stamp, as the
+        fallback (worker/src/metnoAdapter.ts) shows them;
+      - "MET Norway" (`metno`, UTC, 00/12 UTC issues). Its rain is MET's next_1_hours, the hour *starting* at the step,
+        so it is moved to the hour ending an hour later, like Open-Meteo's, the app's and the stations' rain."""
+    at = pd.Timestamp(entry["at"]).tz_convert("UTC")
+    local_at = at.tz_convert(TZ)
+    rows = []
+
+    def keep(src, pid, t, values):
+        day = (t.tz_convert(TZ).date() - local_at.date()).days
+        if pid in matched and t > at and day in LEADS:
+            sid, reg = matched[pid]
+            rows.append({"source": src, "issued": at, "time": t, "station_id": sid, "region": reg, "day": day, **values})
+
+    for pid, steps in (entry.get("imsCity") or {}).items():
+        for s in steps or []:
+            try:
+                t = pd.Timestamp(s[0]).tz_localize(TZ).tz_convert("UTC")
+            except (ValueError, TypeError):
+                continue
+            keep("IMS city hourly", pid, t, {"chance": s[1], "gust": s[2], "temperature": s[3], "humidity": s[4],
+                                             "wind": s[5], "rain": s[6], "code": s[7]})
+    for pid, m in (entry.get("metno") or {}).items():
+        if not m or not m.get("time0"):
+            continue
+        n = len(m.get("temperature") or [])
+        times = pd.date_range(pd.Timestamp(m["time0"]).tz_convert("UTC"), periods=n, freq="h")
+        col = lambda k: (m.get(k) or [None] * n) + [None]  # noqa: E731
+        rain = [None] + col("precipitation")[:n]  # the hour starting at step j ends at step j + 1
+        for j, t in enumerate(list(times) + [times[-1] + pd.Timedelta(hours=1)] if n else []):
+            keep("MET Norway", pid, t, {"temperature": col("temperature")[j], "humidity": col("humidity")[j],
+                                        "wind": col("wind")[j], "rain": rain[j], "cloud": col("cloud")[j]})
+    return rows
+
+
 def app_values(df):
     """The app's shown numbers, from scorecard_log_app.ts."""
     pair = lambda r, k: [None if pd.isna(r[f"{k}_icon"]) else float(r[f"{k}_icon"]),  # noqa: E731
@@ -314,12 +352,19 @@ def score_month(df, ims, ref, alarm):
         for src, g in ims[ims.day == day].groupby("source") if len(ims) else []:
             res["ims"].setdefault(lead, {})[src] = {}
             for var, (col, scale, _) in VARS.items():
-                if var in g:
-                    same = d.merge(g[["issued", "time", "station_id", var]], on=["issued", "time", "station_id"])
+                if var in g and g[var].notna().any():
+                    same = d.merge(g[["issued", "time", "station_id", var]].dropna(), on=["issued", "time", "station_id"])
                     o = same[col].to_numpy(float) * scale
-                    short = {"temperature": "t", "humidity": "rh", "wind": "ws"}[var]
+                    short = {"temperature": "t", "humidity": "rh", "wind": "ws", "gust": "gust"}[var]
                     res["ims"][lead][src][var] = {"IMS": cont(same[var].to_numpy(float), o),
                                                   "app at the same hours": cont(same[f"app_{short}"].to_numpy(float), o)}
+            if "chance" in g and g.chance.notna().any():
+                # The IMS hourly chance against the app's on the same hours (the rows it was logged for).
+                same = d.merge(g[["issued", "time", "station_id", "chance"]].dropna(), on=["issued", "time", "station_id"])
+                ys = (same.rain.to_numpy(float) >= 0.1).astype(float)
+                ys[np.isnan(same.rain.to_numpy(float))] = np.nan
+                res["rain_chance"][lead][f"{src} (its hours)"] = brier(same.chance.to_numpy(float), ys)
+                res["rain_chance"][lead]["shown (calibrated), same hours"] = brier(same.app_chance.to_numpy(float), ys)
     return res
 
 
@@ -381,7 +426,7 @@ def load(files, st, obs_path, max_km=3.0):
         pts = {p["id"]: (p["lat"], p["lon"]) for part in ("cities", "inca") for p in (e.get(part) or {}).get("points", [])}
         m = match(pts, st, max_km)
         model += model_rows(e, m)
-        ims += ims_rows(e, m)
+        ims += ims_rows(e, m) + extra_rows(e, m)
         ims_heights(e)
         issued = pd.Timestamp(e["at"]).tz_convert("UTC")
         near.update({(issued, pid): v for pid, v in ims_points(e, {pid: pts[pid] for pid in m}).items()})

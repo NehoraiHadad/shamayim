@@ -37,6 +37,12 @@ export interface Route {
    */
   backupMs?: number
   /**
+   * On a failure, a copy older than this gives way to the last resort, and is served only if that fails too. Measured
+   * (research/verification/results/source_ranking.md, storm re-score 8 Dec 2026): a 24 h old app forecast still beat
+   * fresh MET Norway on temperature and wind, a 48 h old one no longer did, and MET was better on rain throughout.
+   */
+  preferCopyMs?: number
+  /**
    * When upstream fails and no copy is left, answer from another source in the same shape (metno.ts: MET Norway, for
    * the forecast) before passing the refusal through.
    */
@@ -117,6 +123,7 @@ export const ROUTES: Record<string, Route> = {
     timeoutMs: 4_000,
     // Open-Meteo answered mostly 503 for over a day (2026-11-30 to 12-01); the app says how old the data is.
     backupMs: 48 * HOUR,
+    preferCopyMs: 24 * HOUR,
     // Then MET Norway in Open-Meteo's shape (docs/plans/forecast-fallback.md step 1).
     lastResort: 'metno',
   },
