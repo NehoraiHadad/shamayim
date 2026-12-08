@@ -26,7 +26,7 @@ const SHRUB = 0, STONE = 1, TUFT = 2
 const SIZE: Record<LayerOf<'plane'>['plane'], readonly [number, number]> = { back: [0.28, 0.36], far: [0.32, 0.62], near: [0.42, 2.1] }
 const FORE = 1.1, FORE_FROM = 0.78
 /** How much of the ground each kind covers where its cover is whole, and where it is not (the scattered ones). */
-const SHRUBS = 0.5, SHRUBS_LONE = 0.05, STONES = 0.28, STONES_LONE = 0.012, TUFTS = 0.55
+const SHRUBS = 0.5, SHRUBS_LONE = 0.05, STONES = 0.2, STONES_LONE = 0.012, TUFTS = 0.55
 /** The share of each plane's marks (the far planes' fewer under the haze), and their strength. */
 const PLANE: Record<LayerOf<'plane'>['plane'], { count: number; strength: number }> = {
   back: { count: 0.45, strength: 0.4 }, far: { count: 0.8, strength: 0.7 }, near: { count: 1, strength: 1 },
@@ -193,7 +193,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: P
   new Uint32Array(lift.buffer, lift.byteOffset, w * h).fill(MID)
   const marks = marksOf(t, desc, ground), strength = amount * PLANE[desc.plane].strength
   // The marks' own dark: a crown is darker than the ground under any light, most under the sun (its own shadow side).
-  const quiet = strength * (0.4 + 0.3 * light.day + 0.3 * light.share), [fx, fy] = light.fall
+  const quiet = strength * (0.3 + 0.3 * light.day + 0.4 * light.share), [fx, fy] = light.fall
   // Multiplies a px of an image by `1 − by·(1 − c)` per channel; or lifts it by `by` (the overlay's neutral is half: a lift
   // of `by` is `(1 + by) / 2`, on a ground under half its range a scale of 1 + by), warmed toward dry grass by `warm`.
   const darken = (into: Uint8ClampedArray, p: number, by: number, c0: number, c1: number, c2: number) => {
