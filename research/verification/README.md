@@ -816,3 +816,16 @@ First run, 23 Nov – 1 Dec 2026:
 - **Wind:** the IMS forecasts beat the app.
 - **Temperature and humidity:** they tie the app alone, and the 50/50 blend beats both.
 - **Rain and cloud:** not decided yet. Rerun after the 2–7 Dec rain.
+
+Since 1 Dec 2026 the log also has the IMS site's hourly city forecast (`imsCity`, 06/18 UTC issues: chance of rain,
+gusts) and MET Norway (`metno`, 00/12 UTC), read by `scorecard_log.extra_rows` (MET's rain is moved to the hour ending
+at the next step). `source_ranking.py` scores them on their own issues against the same issue's app, and adds:
+- the scores by period;
+- the rain of 2 Dec;
+- the proposed IMS shares on held-out issues (`--held-out-after`);
+- fresh MET against the app's forecast from 24/48 h earlier.
+
+Storm re-score, 8 Dec (23 Nov – 8 Dec):
+- **Wind:** INCA still wins, more in the storm; the city forecast no longer does.
+- **Chance of rain:** the mean of the app's chance and the IMS hourly chance beats both, over 6–7 storm days.
+- **Old copy against MET:** a 24 h old app copy beats fresh MET on temperature and wind, not on rain or humidity.

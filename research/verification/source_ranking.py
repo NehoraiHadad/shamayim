@@ -7,9 +7,14 @@ Reads the Worker's forecast log and the IMS hours the monthly run fetched (month
 scorecard_log.load, and compares on matched samples (every source scored on exactly the same station-hours):
   - the app as shown, the app with the IMS blend as shipped, ICON alone, ECMWF alone;
   - the IMS city forecast (6-hourly, its own hours only) and IMS INCA (hourly, 10 points), and 50/50 blends of each
-    with the app; where a station has both, their mean.
-Temperature, humidity and wind on those sets; gusts and the hourly chance of rain on every logged hour (no IMS source
-has them in the log); rain amounts per 6 hours at the city file's steps (the only IMS rain in the log).
+    with the app; where a station has both, their mean;
+  - since 1 Dec 2026, the IMS site's hourly city forecast (06/18 UTC issues: temperature, humidity, wind, gusts, the
+    hourly chance of rain and rain) and MET Norway (00/12 UTC issues: temperature, humidity, wind, rain).
+Temperature, humidity and wind on each source's hours; gusts and the hourly chance of rain on every logged hour and on
+the IMS hourly hours (Brier, its reliability/resolution split, sharpness); rain yes/no per hour and per 6 hours for the
+hourly sources, and at the city file's steps. Also: the scores by period (the 2-7 Dec 2026 storm against calm days),
+the rain of 2 Dec 2026 per issue, the proposed IMS shares on issues after --held-out-after, and fresh MET against the
+app's own forecast 24/48 h older (what the Worker's R2 copy serves).
 
 "Consistently" is tested three ways for each difference against the app: a 95 % interval from resampling the valid
 days (weather days, so that a single regime cannot carry the result), the sign in each half of the days, and the share
@@ -56,6 +61,8 @@ def compare(frame, obs, sources, ref, rng, score=lambda f, o: np.abs(f - o), dig
     o = x[obs].to_numpy(float)
     day = x.time.dt.tz_convert(sl.TZ).dt.date.to_numpy()
     days = np.sort(np.unique(day))
+    if len(days) < 2:
+        return None
     half = day <= days[(len(days) - 1) // 2]
     e_ref = score(x[sources[ref]].to_numpy(float), o)
     out = {"n": int(len(x)), "stations": int(x.station_id.nunique()), "days": int(len(days)), "sources": {}}
@@ -87,22 +94,36 @@ def verdict(s):
     return "no clear difference"
 
 
+# Logged source -> (column prefix, its columns). "IMS city hourly" and "MET Norway" are logged since 1 Dec 2026.
+SOURCES = {"IMS city forecast": ("city", ["temperature", "humidity", "wind", "rain6", "code"]),
+           "IMS INCA": ("inca", ["temperature", "humidity", "wind"]),
+           "IMS city hourly": ("hourly", ["temperature", "humidity", "wind", "gust", "chance", "rain", "code"]),
+           "MET Norway": ("met", ["temperature", "humidity", "wind", "rain"])}
+SHORT = {"temperature": "t", "humidity": "rh", "wind": "ws"}
+
+
 def wide(df, ims):
-    """df with the IMS sources as columns (NaN where a source has no value at that issue, hour and station)."""
+    """df with the IMS sources and MET as columns (NaN where a source has no value at that issue, hour and station):
+    <tag>_t, _rh, _ws (and hourly_gust, hourly_chance, hourly_rain, met_rain, city_rain6), the 50/50 blends with the app
+    app_<tag>_<var>, and both_<var>, the mean of the city file and INCA."""
     keys = ["issued", "time", "station_id"]
-    for src, tag in (("IMS city forecast", "city"), ("IMS INCA", "inca")):
-        g = ims[ims.source == src]
-        cols = ["temperature", "humidity", "wind"] + (["rain6", "code"] if tag == "city" else [])
-        g = g[keys + [c for c in cols if c in g]].rename(columns={c: f"{tag}_{c}" for c in cols})
+    for src, (tag, cols) in SOURCES.items():
+        g = ims[ims.source == src] if len(ims) else ims
+        g = g[keys + [c for c in cols if c in g]] if len(g) else pd.DataFrame(columns=keys + cols)
+        g = g.rename(columns={c: f"{tag}_{SHORT.get(c, c)}" for c in cols})
         df = df.merge(g, on=keys, how="left")
-    for var, (_, _, short) in CORE.items():
-        df[f"obs_{short}"] = df[CORE[var][0]] * CORE[var][1]
-        for tag in ("city", "inca"):
-            df[f"{tag}_{short}"] = pd.to_numeric(df[f"{tag}_{var}"], errors="coerce")
+        for c in cols:
+            df[f"{tag}_{SHORT.get(c, c)}"] = pd.to_numeric(df.get(f"{tag}_{SHORT.get(c, c)}"), errors="coerce")
+    for var, (col, scale, short) in CORE.items():
+        df[f"obs_{short}"] = df[col] * scale
+        for tag, _ in SOURCES.values():
             df[f"app_{tag}_{short}"] = (df[f"app_{short}"] + df[f"{tag}_{short}"]) / 2
         df[f"both_{short}"] = (df[f"city_{short}"] + df[f"inca_{short}"]) / 2
         df[f"mean_{short}"] = (df[f"{short}_icon"] + df[f"{short}_ecmwf"]) / 2
     df["obs_gust"] = df.ws_gust * sl.KMH
+    df["app_hourly_chance"] = (df.app_chance + df.hourly_chance) / 2
+    df["wet"] = np.where(df.rain.isna(), np.nan, (df.rain >= 0.1).astype(float))
+    df["vday"] = df.time.dt.tz_convert(sl.TZ).dt.date
     return df
 
 
@@ -115,6 +136,8 @@ def continuous(df, rng):
             "INCA hours": {**base, "IMS INCA": f"inca_{s}", "50/50 app & INCA": f"app_inca_{s}"},
             "city and INCA hours": {**base, "IMS city": f"city_{s}", "IMS INCA": f"inca_{s}",
                                     "mean of city & INCA": f"both_{s}"},
+            "IMS hourly hours": {**base, "IMS city hourly": f"hourly_{s}", "50/50 app & IMS hourly": f"app_hourly_{s}"},
+            "MET hours": {**base, "MET Norway": f"met_{s}", "50/50 app & MET": f"app_met_{s}"},
         }
         for set_name, src in sets.items():
             for day, lead in sl.LEADS.items():
@@ -125,6 +148,10 @@ def continuous(df, rng):
         r = compare(df[df.day == day], "obs_gust", {"app": "app_gust", "ICON": "gust_icon", "ECMWF": "gust_ecmwf"}, "app", rng)
         if r:
             res.setdefault("gust", {}).setdefault("all logged hours", {})[lead] = r
+        r = compare(df[df.day == day], "obs_gust", {"app": "app_gust", "ICON": "gust_icon", "ECMWF": "gust_ecmwf",
+                                                    "IMS city hourly": "hourly_gust"}, "app", rng)
+        if r:
+            res["gust"].setdefault("IMS hourly hours", {})[lead] = r
     return res
 
 
@@ -153,25 +180,217 @@ def beyond_bias(df):
     return out
 
 
+def decompose(p, y):
+    """Murphy's split of the Brier score on 10 % bins: reliability (lower is better calibrated), resolution (higher
+    tells wet from dry hours better), and sharpness: the spread of the forecasts and their mean on wet and dry hours."""
+    p = p / 100
+    k = np.minimum((p * 10).astype(int), 9)
+    rel = res = 0.0
+    for b in np.unique(k):
+        m = k == b
+        rel += m.sum() * (p[m].mean() - y[m].mean()) ** 2
+        res += m.sum() * (y[m].mean() - y.mean()) ** 2
+    return {"reliability": round(rel / len(p), 5), "resolution": round(res / len(p), 5),
+            "uncertainty": round(float(y.mean() * (1 - y.mean())), 5), "sd": round(float(p.std() * 100), 1),
+            "mean_wet": round(float(p[y == 1].mean() * 100), 1) if (y == 1).any() else None,
+            "mean_dry": round(float(p[y == 0].mean() * 100), 1)}
+
+
 def chance(df, rng):
-    """Brier score of the hourly chance of rain (> 0.1 mm in the hour), each source on the same hours."""
-    df = df.assign(wet=np.where(df.rain.isna(), np.nan, (df.rain >= 0.1).astype(float)))
-    src = {"app (calibrated, shown)": "app_chance", "raw blend": "app_pop", "ICON": "pop_icon", "ECMWF": "pop_ecmwf"}
+    """Brier score of the hourly chance of rain (> 0.1 mm in the hour), each source on the same hours: every logged
+    hour (the app and the models), and the hours of the IMS site's hourly chance (06/18 UTC issues since 1 Dec)."""
+    base = {"app (calibrated, shown)": "app_chance", "raw blend": "app_pop", "ICON": "pop_icon", "ECMWF": "pop_ecmwf"}
+    sets = {"all logged hours": base,
+            "IMS hourly hours": {**base, "IMS city hourly": "hourly_chance", "50/50 app & IMS hourly": "app_hourly_chance"}}
     out = {}
-    for day, lead in sl.LEADS.items():
-        d = df[df.day == day]
-        r = compare(d, "wet", src, "app (calibrated, shown)", rng, score=lambda f, o: (f / 100 - o) ** 2, digits=5)
-        if not r:
+    for set_name, src in sets.items():
+        for day, lead in sl.LEADS.items():
+            d = df[df.day == day]
+            r = compare(d, "wet", src, "app (calibrated, shown)", rng, score=lambda f, o: (f / 100 - o) ** 2, digits=5)
+            if not r:
+                continue
+            m = d[list(src.values()) + ["wet"]].notna().all(axis=1)
+            y = d.wet[m].to_numpy(float)
+            r["rained_hours"] = int(y.sum())
+            r["rained_pct"] = round(float(y.mean() * 100), 2)
+            r["rain_days"] = int(d[m & (d.wet == 1)].vday.nunique())
+            for name, col in src.items():
+                p = d[col][m].to_numpy(float)
+                b = sl.brier(p, y)
+                r["sources"][name].update(reliability=b.get("bins"), skill=b.get("skill"), split=decompose(p, y))
+            out.setdefault(set_name, {})[lead] = r
+    return out
+
+
+def contingency_rows(d, sources, thr):
+    """Hit/miss counts and ETS of 'at least thr mm' for each source against the gauges, on rows all sources have."""
+    m = d[["rain"] + list(sources.values())].notna().all(axis=1)
+    o = (d.rain[m] >= thr).to_numpy()
+    return {name: {**contingency((d[c][m] >= thr).to_numpy(), o),
+                   "mae_mm": round(float((d[c][m] - d.rain[m]).abs().mean()), 3)} for name, c in sources.items()}
+
+
+RAIN_SETS = {"IMS hourly hours": {"app": "app_rain", "ICON": "rain_icon", "ECMWF": "rain_ecmwf",
+                                  "IMS city hourly": "hourly_rain"},
+             "MET hours": {"app": "app_rain", "ICON": "rain_icon", "ECMWF": "rain_ecmwf", "MET Norway": "met_rain"}}
+
+
+def rain_amounts(df, sets=RAIN_SETS):
+    """Rain yes/no in the hour (>= 0.2 mm) and over 6 UTC hours (00-06, 06-12, ...: the IMS city file's local
+    02/08/14/20 steps), for the hourly sources on the hours each was logged at. A 6-hour window counts only when all six
+    hours of every source and the gauge are there."""
+    out = {}
+    for set_name, src in sets.items():
+        for day, lead in sl.LEADS.items():
+            d = df[df.day == day]
+            hourly = contingency_rows(d, src, 0.2)
+            if not hourly or not next(iter(hourly.values()))["n"]:
+                continue
+            cols = ["rain"] + list(src.values())
+            x = d[["issued", "station_id", "time"] + cols].dropna()
+            x = x.assign(w=(x.time - pd.Timedelta(hours=1)).dt.floor("6h"))
+            g = x.groupby(["issued", "station_id", "w"])
+            six = g[cols].sum()[g.size() == 6]
+            r = {"hourly >= 0.2 mm": hourly, "6 h windows": int(len(six)),
+                 "6 h observed total (mm)": round(float(six.rain.sum()), 1)}
+            for thr in (0.2, 1.0, 5.0):
+                r[f"6 h >= {thr} mm"] = contingency_rows(six, src, thr)
+            r["6 h total (mm)"] = {name: round(float(six[c].sum()), 1) for name, c in src.items()}
+            out.setdefault(set_name, {})[lead] = r
+    return out
+
+
+def alignment(df):
+    """Which hour do the IMS hourly rain and chance, and MET's moved rain, belong to? Correlation with the gauge's
+    hour (the hour ending at the stamp) when the gauge is read one hour earlier, at the stamp, and one hour later."""
+    x = df.sort_values("time")
+    out = {}
+    for col in ("hourly_rain", "hourly_chance", "met_rain", "app_rain", "app_chance"):
+        out[col] = {}
+        for k, label in ((1, "gauge hour before"), (0, "same stamp"), (-1, "gauge hour after")):
+            o = x.groupby(["issued", "station_id"]).rain.shift(k)
+            m = x[col].notna() & o.notna()
+            out[col][label] = round(float(np.corrcoef(x[col][m], o[m])[0, 1]), 3) if m.sum() > 30 else None
+    return out
+
+
+STORM = (pd.Timestamp("2026-12-02").date(), pd.Timestamp("2026-12-07").date())
+PERIODS = {"before the storm (to 1 Dec)": lambda d: d < STORM[0], "storm (2-7 Dec)": lambda d: (d >= STORM[0]) & (d <= STORM[1]),
+           "after (from 8 Dec)": lambda d: d > STORM[1], "whole period": lambda d: d == d}
+
+
+def by_period(df, rng):
+    """Temperature, humidity and wind per valid period (Israel dates), all three leads pooled, on each source's own
+    matched hours: does a source that wins on calm days still win in the storm?"""
+    out = {}
+    for var, (_, _, s) in CORE.items():
+        base = {"app": f"app_{s}", "app + IMS blend (shipped)": f"ims_{s}", "ICON": f"{s}_icon", "ECMWF": f"{s}_ecmwf"}
+        sets = {"city hours": {**base, "IMS city": f"city_{s}"}, "INCA hours": {**base, "IMS INCA": f"inca_{s}"},
+                "IMS hourly hours": {**base, "IMS city hourly": f"hourly_{s}"}, "MET hours": {**base, "MET Norway": f"met_{s}"}}
+        for period, sel in PERIODS.items():
+            d = df[sel(df.vday)]
+            for set_name, src in sets.items():
+                r = compare(d, f"obs_{s}", src, "app", rng)
+                if r:
+                    out.setdefault(var, {}).setdefault(set_name, {})[period] = r
+    return out
+
+
+CENTRAL_COAST = (31.6, 32.5)  # Coastal plain stations from Ashqelon to Hadera (208, 275, 46 in the log)
+
+
+def storm_day(df, st, date="2026-12-02"):
+    """Rain on one UTC day (= Israel 02:00 to 02:00, the IMS city file's four 6-hour steps) at each station, per issue:
+    observed and every source's forecast, summed over the 6-hour blocks every source of that issue covers in full."""
+    t0 = pd.Timestamp(date, tz="UTC")
+    x = df[(df.time > t0) & (df.time <= t0 + pd.Timedelta(hours=24)) & (df.issued < t0 + pd.Timedelta(hours=13))].copy()
+    x["block"] = (x.time - pd.Timedelta(hours=1)).dt.floor("6h")
+    hourly = {"observed": "rain", "app": "app_rain", "ICON": "rain_icon", "ECMWF": "rain_ecmwf",
+              "IMS city hourly": "hourly_rain", "MET Norway": "met_rain"}
+    g = x.groupby(["issued", "station_id", "block"])
+    blocks = g[list(hourly.values())].sum(min_count=6).where(g[list(hourly.values())].count() == 6)
+    blocks.columns = list(hourly)
+    # The city file's amount is for the 6 hours after its step (the step is the block's start).
+    steps = df[df.city_rain6.notna()][["issued", "station_id", "time", "city_rain6"]].rename(columns={"time": "block"})
+    blocks = blocks.join(steps.set_index(["issued", "station_id", "block"]).city_rain6.rename("IMS city file"))
+    lat = st.set_index("stationId").lat
+    out = []
+    for issued, b in blocks.groupby(level="issued"):
+        have = [c for c in b.columns if b[c].notna().any()]
+        b = b[have].dropna()
+        per = b.groupby(level="station_id").sum()
+        n_blocks = b.groupby(level="station_id").size()
+        full = n_blocks[n_blocks == n_blocks.max()].index
+        per = per.loc[full]
+        if per.empty:
             continue
-        m = d[list(src.values()) + ["wet"]].notna().all(axis=1)
-        y = d.wet[m].to_numpy(float)
-        r["rained_hours"] = int(y.sum())
-        r["rained_pct"] = round(float(y.mean() * 100), 2)
-        r["rain_days"] = int(d[m & (d.wet == 1)].time.dt.tz_convert(sl.TZ).dt.date.nunique())
-        for name, col in src.items():
-            r["sources"][name]["reliability"] = sl.brier(d[col][m].to_numpy(float), y).get("bins")
-            r["sources"][name]["skill"] = sl.brier(d[col][m].to_numpy(float), y).get("skill")
-        out[lead] = r
+        reg = df.drop_duplicates("station_id").set_index("station_id").region
+        coast = [i for i in per.index if reg.get(i) == "Coastal plain" and CENTRAL_COAST[0] <= lat.get(i, 0) <= CENTRAL_COAST[1]]
+        first = b.index.get_level_values("block").min()
+        last = b.index.get_level_values("block").max() + pd.Timedelta(hours=6)
+        lead = ((first - issued).total_seconds() / 3600, (last - issued).total_seconds() / 3600)
+        out.append({"issued": str(issued)[:16], "window": f"{str(first)[5:13]}-{str(last)[5:13]} UTC",
+                    "lead_h": [round(lead[0]), round(lead[1])], "stations": int(len(per)),
+                    "mean": per.mean().round(1).to_dict(), "central_coast_n": len(coast),
+                    "central_coast": per.loc[coast].mean().round(1).to_dict() if coast else None,
+                    "central_coast_stations": {int(i): per.loc[i].round(1).to_dict() for i in coast}})
+    return out
+
+
+SHARES = {"wind": {"city": (0.4, 0.7), "inca": (0.4, 0.7)}, "temperature": {"city": (0.3, 0.5), "inca": (0.3, 0.6)},
+          "humidity": {"city": (0.2, 0.4), "inca": (0.0, 0.2)}}  # INCA humidity: proposed to stay 0, 0.2 as a check
+
+
+def held_out_shares(df, rng, since):
+    """The IMS shares proposed in docs/plans/forecast-fallback.md (chosen on the log to 1 Dec 2026) on issues after
+    `since` only: (1 - w) * app + w * IMS at full share (these stations are within 3 km), the current w against the
+    proposed one, and the best w on these held-out issues for reference."""
+    d0 = df[df.issued > since]
+    out = {}
+    for var, tags in SHARES.items():
+        s = CORE[var][2]
+        for tag, (w_old, w_new) in tags.items():
+            d = d0[d0[f"{tag}_{s}"].notna()].copy()
+            for w in np.round(np.arange(0, 1.01, 0.1), 1):
+                d[f"w{w}"] = (1 - w) * d[f"app_{s}"] + w * d[f"{tag}_{s}"]
+            for day, lead in list(sl.LEADS.items()) + [(None, "all leads")]:
+                x = d if day is None else d[d.day == day]
+                src = {f"current {w_old}": f"w{w_old}", f"proposed {w_new}": f"w{w_new}", "app alone": "w0.0",
+                       "IMS alone": "w1.0"}
+                r = compare(x, f"obs_{s}", src, f"current {w_old}", rng)
+                if not r:
+                    continue
+                ok = x[[f"obs_{s}", f"app_{s}", f"{tag}_{s}"]].notna().all(axis=1)
+                maes = {float(w): float((x[f"w{w}"][ok] - x[f"obs_{s}"][ok]).abs().mean())
+                        for w in np.round(np.arange(0, 1.01, 0.1), 1)}
+                r["best_w"] = min(maes, key=maes.get)
+                r["best_w_mae"] = round(maes[r["best_w"]], 3)
+                out.setdefault(var, {}).setdefault(tag, {})[lead] = r
+    return out
+
+
+def stale_copy(df, rng):
+    """MET Norway issued now against the app's forecast issued 24 or 48 h earlier for the same hours (what the Worker's
+    R2 copy would serve), and fresh ECMWF from Open-Meteo, on the MET issues (00/12 UTC)."""
+    keys = ["issue_hour", "time", "station_id"]  # issues run at hh:40 and some seconds: match on the hour
+    vals = {"t": "app_t", "rh": "app_rh", "ws": "app_ws", "rain": "app_rain"}
+    df = df.assign(issue_hour=df.issued.dt.floor("h"))
+    for age in (24, 48):
+        old = df[keys + list(vals.values())].copy()
+        old["issue_hour"] = old.issue_hour + pd.Timedelta(hours=age)
+        df = df.merge(old.rename(columns={v: f"old{age}_{k}" for k, v in vals.items()}), on=keys, how="left")
+    out = {"continuous": {}, "rain": {}}
+    for age in (24, 48):
+        for var, (_, _, s) in CORE.items():
+            src = {"MET Norway (fresh)": f"met_{s}", "ECMWF (fresh, Open-Meteo)": f"{s}_ecmwf",
+                   f"app {age} h old": f"old{age}_{s}", "app (fresh)": f"app_{s}"}
+            for day, lead in list(sl.LEADS.items())[:2]:
+                r = compare(df[df.day == day], f"obs_{s}", src, "MET Norway (fresh)", rng)
+                if r:
+                    out["continuous"].setdefault(f"{age} h", {}).setdefault(var, {})[lead] = r
+        sets = {f"{age} h": {"MET Norway (fresh)": "met_rain", "ECMWF (fresh, Open-Meteo)": "rain_ecmwf",
+                             f"app {age} h old": f"old{age}_rain", "app (fresh)": "app_rain"}}
+        out["rain"].update(rain_amounts(df[df.day <= 1], sets))
     return out
 
 
@@ -246,7 +465,7 @@ def summary(res):
             for lead, r in leads.items():
                 order = " · ".join(f"{k} {r['sources'][k]['mae']:.2f}" for k in r["order"])
                 ims = "; ".join(f"{k}: {s['minus_ref']:+.2f} [{s['ci95'][0]:+.2f}, {s['ci95'][1]:+.2f}], {s['verdict']}"
-                                for k, s in r["sources"].items() if k.startswith("IMS"))
+                                for k, s in r["sources"].items() if k.startswith(("IMS", "MET")))
                 L.append(f"| {var} | {set_name} | {lead} | {r['n']:,} | {r['days']} | {order} | {ims or '–'} |")
     return L + [""]
 
@@ -271,18 +490,26 @@ def tables(res):
         for tag, leads in tags.items():
             L += [f"| {var} | {tag} | {lead} | {r['n_test']:,} | {r['app']} | {r['app debiased']} | {r['IMS']} | {r['50/50']} | "
                   f"{r['50/50 with debiased app']} |" for lead, r in leads.items()]
-    L += ["", "## Chance of rain in the hour (> 0.1 mm)", ""]
-    for lead, r in res["chance"].items():
-        L += [f"### {lead} (n = {r['n']:,}, {r['rained_hours']} wet hours on {r['rain_days']} days, {r['rained_pct']} %)", "",
-              "| source | Brier | skill | Δ app [95 %] | Δ halves | stations | verdict |", "|---|---:|---:|---|---|---:|---|"]
-        for k in r["order"]:
-            s = r["sources"][k]
-            row = fmt_row(k, s, "app (calibrated, shown)", 4).split(" | ")
-            row[2] = "–" if s["skill"] is None else f"{s['skill']:+.3f}"
-            L.append(" | ".join(row))
-        L += ["", "Reliability (bin: n, mean shown → rained): " + "; ".join(
-            f"{k}: " + ", ".join(f"{b[0]} {b[1]:,}: {b[2]} → {b[3]} %" for b in (r["sources"][k]["reliability"] or []))
-            for k in r["sources"]), ""]
+    L += ["", "## Chance of rain in the hour (> 0.1 mm)", "",
+          "Brier score (lower is better) and its split on 10 % bins: reliability (lower = better calibrated), resolution "
+          "(higher = tells wet hours from dry better); sd: spread of the forecasts; wet/dry: their mean on wet and dry hours.", ""]
+    for set_name, leads in res["chance"].items():
+        for lead, r in leads.items():
+            L += [f"### {set_name}, {lead} (n = {r['n']:,}, {r['rained_hours']} wet hours on {r['rain_days']} days, "
+                  f"{r['rained_pct']} %)", "",
+                  "| source | Brier | skill | Δ app [95 %] | Δ halves | stations | verdict | reliability | resolution | sd | wet / dry |",
+                  "|---|---:|---:|---|---|---:|---|---:|---:|---:|---|"]
+            for k in r["order"]:
+                s = r["sources"][k]
+                row = fmt_row(k, s, "app (calibrated, shown)", 4).split(" | ")
+                row[2] = "–" if s["skill"] is None else f"{s['skill']:+.3f}"
+                sp = s["split"]
+                L.append(" | ".join(row)[:-2] + f" | {sp['reliability']:.4f} | {sp['resolution']:.4f} | {sp['sd']} | "
+                         f"{sp['mean_wet']} / {sp['mean_dry']} |")
+            L += ["", "Reliability (bin: n, mean shown → rained): " + "; ".join(
+                f"{k}: " + ", ".join(f"{b[0]} {b[1]:,}: {b[2]} → {b[3]} %" for b in (r["sources"][k]["reliability"] or []))
+                for k in r["sources"]), ""]
+    L += rain_tables("## Rain amounts from the hourly sources", res["rain_amounts"])
     L += ["## Rain per 6 hours at the IMS city steps", ""]
     for window, v in res["rain6"].items():
         L += [f"Window {window} at the step: correlation of the city amount with the gauges {v['corr_city_obs']}.", ""]
@@ -299,7 +526,98 @@ def tables(res):
             L.append(f"| {lead} | >= 0.2 mm | IMS city rain code | {c['events']} | {c['hits']} | {c['false_alarms']} | "
                      f"{c['misses']} | {c['frequency_bias']} | {c['ets']} |")
         L += [""]
+    L += period_tables(res["by_period"]) + storm_tables(res["storm_day"]) + share_tables(res["held_out_shares"])
+    L += stale_tables(res["stale_copy"])
+    L += ["## Which hour the hourly rain belongs to", "", "Correlation with the gauge's hourly rain read an hour before, at "
+          "and an hour after each source's stamp (the gauge's hour ends at its stamp).", "",
+          "| source | gauge hour before | same stamp | gauge hour after |", "|---|---:|---:|---:|"]
+    L += [f"| {k} | " + " | ".join(str(v) for v in r.values()) + " |" for k, r in res["alignment"].items()] + [""]
     return "\n".join(L) + "\n"
+
+
+def rain_tables(title, sets):
+    L = [title, "", "Hits, false alarms and misses of 'at least x mm' against the gauges, ETS (higher is better), frequency "
+         "bias (1 = as often as observed) and the amount's MAE (mm), each source on the same hours or 6-hour windows.", "",
+         "| hours | lead | test | source | events | hits | false alarms | misses | freq. bias | ETS | MAE mm | total mm |",
+         "|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for set_name, leads in sets.items():
+        for lead, r in leads.items():
+            for test in ["hourly >= 0.2 mm"] + [k for k in r if k.startswith("6 h >=")]:
+                for name, c in r[test].items():
+                    tot = r["6 h total (mm)"][name] if test.startswith("6 h") else ""
+                    L.append(f"| {set_name} | {lead} | {test} | {name} | {c['events']} | {c['hits']} | {c['false_alarms']} | "
+                             f"{c['misses']} | {c['frequency_bias']} | {c['ets']} | {c['mae_mm']} | {tot} |")
+            L.append(f"| {set_name} | {lead} | 6 h windows | observed | {r['6 h windows']} | | | | | | | "
+                     f"{r['6 h observed total (mm)']} |")
+    return L + [""]
+
+
+def compact(r, ref):
+    """One cell per source: MAE (Δ against ref [95 %], verdict)."""
+    out = []
+    for k in r["order"]:
+        s = r["sources"][k]
+        out.append(f"{k} {s['mae']:.2f}" if k == ref else
+                   f"{k} {s['mae']:.2f} ({s['minus_ref']:+.2f} [{s['ci95'][0]:+.2f}, {s['ci95'][1]:+.2f}], {s['verdict']})")
+    return " · ".join(out)
+
+
+def period_tables(res):
+    L = ["## By period: calm days against the 2-7 Dec storm", "", "All three leads pooled; MAE, and in brackets the "
+         "difference from the app with its 95 % interval over days and the verdict.", "",
+         "| variable | hours | period | n | days | best → worst |", "|---|---|---|---:|---:|---|"]
+    for var, sets in res.items():
+        for set_name, periods in sets.items():
+            for period, r in periods.items():
+                L.append(f"| {var} | {set_name} | {period} | {r['n']:,} | {r['days']} | {compact(r, 'app')} |")
+    return L + [""]
+
+
+def storm_tables(rows):
+    names = ["observed", "app", "ICON", "ECMWF", "IMS city file", "IMS city hourly", "MET Norway"]
+    L = ["## Rain on 2 Dec 2026 (UTC day = Israel 02:00 to 02:00)", "", "Station mean of the total (mm) over the 6-hour "
+         "blocks every source of that issue covers; '–' = not logged at that issue. Central coast: Coastal plain "
+         f"stations at {CENTRAL_COAST[0]}–{CENTRAL_COAST[1]}° N.", "",
+         "| issued (UTC) | window | lead h | stations | " + " | ".join(names) + " |", "|---|---|---|---:|" + "---:|" * len(names)]
+    for r in rows:
+        for label, m, n in (("all", r["mean"], r["stations"]), ("central coast", r["central_coast"], r["central_coast_n"])):
+            if m:
+                L.append(f"| {r['issued']} ({label}) | {r['window']} | {r['lead_h'][0]}–{r['lead_h'][1]} | {n} | " +
+                         " | ".join("–" if m.get(k) is None else f"{m[k]:.1f}" for k in names) + " |")
+    L += ["", "Central-coast stations, each issue (observed / app / ICON / ECMWF / city file / IMS hourly / MET, mm):", ""]
+    for r in rows:
+        cells = ["; ".join(f"{sid}: " + " / ".join("–" if v.get(k) is None else f"{v[k]:.0f}" for k in names)
+                           for sid, v in r["central_coast_stations"].items())]
+        L.append(f"- {r['issued']}: {cells[0]}")
+    return L + [""]
+
+
+def share_tables(res):
+    L = ["## IMS shares on held-out issues", "", "(1 − w) · app + w · IMS at full share, on issues after the ranking of "
+         "1 Dec (not used to choose the proposed shares). Δ against the current share, 95 % interval over days.", "",
+         "| variable | IMS source | lead | n | days | current → proposed | Δ [95 %] | halves | verdict | best w here (MAE) |",
+         "|---|---|---|---:|---:|---|---|---|---|---|"]
+    for var, tags in res.items():
+        for tag, leads in tags.items():
+            for lead, r in leads.items():
+                cur, new = [k for k in r["sources"] if k.startswith(("current", "proposed"))]
+                s0, s1 = r["sources"][cur], r["sources"][new]
+                L.append(f"| {var} | {tag} | {lead} | {r['n']:,} | {r['days']} | {s0['mae']:.3f} → {s1['mae']:.3f} "
+                         f"({cur.split()[1]} → {new.split()[1]}) | {s1['minus_ref']:+.3f} [{s1['ci95'][0]:+.3f}, "
+                         f"{s1['ci95'][1]:+.3f}] | {s1['halves_minus_ref'][0]:+.3f} / {s1['halves_minus_ref'][1]:+.3f} | "
+                         f"{s1['verdict']} | {r['best_w']} ({r['best_w_mae']:.3f}) |")
+    return L + [""]
+
+
+def stale_tables(res):
+    L = ["## MET Norway now, or the app's copy from 24 / 48 h ago", "", "On the MET issues (00/12 UTC) with a logged "
+         "app forecast 24 or 48 h older for the same hours. Δ against fresh MET, 95 % interval over days.", "",
+         "| age | variable | lead | n | days | best → worst |", "|---|---|---|---:|---:|---|"]
+    for age, vars_ in res["continuous"].items():
+        for var, leads in vars_.items():
+            for lead, r in leads.items():
+                L.append(f"| {age} | {var} | {lead} | {r['n']:,} | {r['days']} | {compact(r, 'MET Norway (fresh)')} |")
+    return L + [""] + rain_tables("### Rain: MET now against the old app copy", res["rain"])
 
 
 def main():
@@ -308,14 +626,20 @@ def main():
     ap.add_argument("--obs", type=Path, default=HERE / "data" / "processed" / "ims_hourly")
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--held-out-after", default="2026-12-01T13:00",
+                    help="issues after this UTC time were not used to choose the proposed IMS shares")
     args = ap.parse_args()
     files = sorted(args.log.glob("log_*.json.gz"))
-    df, ims = sl.load(files, sl.stations(), args.obs)
+    st = sl.stations()
+    df, ims = sl.load(files, st, args.obs)
     df = wide(df, ims)
     rng = np.random.default_rng(args.seed)
     res = {"info": {"entries": len(files), "first": str(df.time.min())[:16], "last": str(df.time.max())[:16],
                     "stations": int(df.station_id.nunique()), "hours": int(len(df))},
-           "continuous": continuous(df, rng), "beyond_bias": beyond_bias(df), "chance": chance(df, rng), "rain6": rain6(df)}
+           "continuous": continuous(df, rng), "beyond_bias": beyond_bias(df), "chance": chance(df, rng), "rain6": rain6(df),
+           "rain_amounts": rain_amounts(df), "by_period": by_period(df, rng), "storm_day": storm_day(df, st),
+           "held_out_shares": held_out_shares(df, rng, pd.Timestamp(args.held_out_after, tz="UTC")),
+           "stale_copy": stale_copy(df, rng), "alignment": alignment(df)}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     json.dump(res, open(args.out.with_suffix(".json"), "w"), indent=1, ensure_ascii=False, default=str)
     md = args.out.with_suffix(".md")
