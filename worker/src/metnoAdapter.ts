@@ -37,10 +37,10 @@ export function symbolCode(symbol: string | null | undefined): number | null {
   return SYMBOL_CODES[base] ?? null
 }
 
-/** The IMS city's hourly rain chance (%) and gust (km/h), by the UTC instant of the hour. */
+/** The IMS city's hourly rain chance (%), gust and mean wind (km/h), by the UTC instant of the hour. */
 export interface ImsHours {
   city: { id: string; name: string; km: number }
-  hours: ReadonlyMap<number, { chance: number | null; gust: number | null }>
+  hours: ReadonlyMap<number, { chance: number | null; gust: number | null; wind?: number | null }>
 }
 
 export interface AdaptOptions {
@@ -158,8 +158,10 @@ export function adaptMet(met: unknown, { now, timeZone, forecastDays, ims }: Ada
   const codes = periods.map((p) => symbolCode(p?.symbol))
   const imsAt = (t: number) => ims?.hours.get(t) ?? null
   const chance = stamps.map((t) => imsAt(t)?.chance ?? null)
-  const windKmh = at('wind_speed').map((v) => round(kmh(v)))
-  // The IMS city's gust, never below MET's mean wind at the place (two sources: a gust is at least the mean wind).
+  // The mean wind: the IMS city's where it has one. Scored in the 2–7 Dec 2026 storm (source_ranking.md), MET's wind ran
+  // 4.5–5.3 km/h too strong at the stations, while the IMS hourly wind tied the app's.
+  const windKmh = at('wind_speed').map((v, i) => imsAt(stamps[i])?.wind ?? round(kmh(v)))
+  // The IMS city's gust, never below the mean wind at the place (two sources: a gust is at least the mean wind).
   const gusts = stamps.map((t, i) => {
     const gust = imsAt(t)?.gust ?? null
     return gust === null ? null : Math.max(gust, windKmh[i] ?? 0)
@@ -242,7 +244,7 @@ export function adaptMet(met: unknown, { now, timeZone, forecastDays, ims }: Ada
   const rh = value('relative_humidity')
   const windMs = value('wind_speed')
   const cover = value('cloud_area_fraction')
-  const windNow = round(kmh(windMs)) ?? 0
+  const windNow = imsAt(stamps[iNow])?.wind ?? round(kmh(windMs)) ?? 0
   const apparent = numOr(byTime.get(Math.floor(Math.max(now, steps[0].t) / HOUR) * HOUR)?.d.apparent_air_temperature)
     ?? (rh !== null && windMs !== null ? apparentTemperature(t, rh, windMs) : t)
   const current = {

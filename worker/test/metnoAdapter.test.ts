@@ -155,6 +155,14 @@ describe('rain chance and gusts from the nearest IMS city', () => {
     expect(parseCityPortal(full).length).toBeGreaterThan(100)
   })
 
+  it('takes the mean wind from the IMS city where it has one (MET\'s ran ~5 km/h too strong in the Dec storm)', () => {
+    const { hourly } = columns('shadmot-mehola')
+    const rows = parseCityPortal(jsonFixture('ims-city-portal-75.json'))
+    const [t, , , wind] = rows.find(([time]) => localStamp(time, 'Asia/Jerusalem') === '2026-12-02T12:00')!
+    expect(wind).not.toBeNull()
+    expect(hourly[`wind_speed_10m${SUFFIX}`][hourly.time.indexOf(localStamp(t, 'Asia/Jerusalem'))]).toBe(wind)
+  })
+
   it('fills the hourly and daily chance and gusts from the city\'s hours', () => {
     const { hourly, daily, body } = columns('shadmot-mehola')
     const rows = parseCityPortal(jsonFixture('ims-city-portal-75.json'))

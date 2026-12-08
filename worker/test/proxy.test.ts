@@ -300,6 +300,25 @@ describe('the last resort (MET Norway) and the fallback log', () => {
     expect(t.fallbackLogs()).toEqual(['[fallback] backup /v1/forecast'])
   })
 
+  it('prefers fresh MET over a backup older than 24 h, and serves that backup if MET fails too', async () => {
+    const t = withLayers(ok)
+    const first = await t.call(); await t.settle()
+    t.fetchMock.mockImplementation(fail503)
+    t.advance(24 * HOUR - MIN)
+    t.elsewhere()
+    expect((await t.call()).headers.get('X-Cache')).toBe('STALE') // 23 h 59 min: the copy
+    expect(t.resort).not.toHaveBeenCalled()
+    t.advance(2 * MIN)
+    t.elsewhere()
+    expect((await t.call()).headers.get('X-Cache')).toBe('FALLBACK') // past 24 h: MET
+    t.resort.mockImplementation(async () => null)
+    t.elsewhere()
+    const old = await t.call()
+    expect(old.headers.get('X-Cache')).toBe('STALE') // MET down too: the 24 h copy after all
+    expect(old.headers.get('X-Fetched-At')).toBe(first.headers.get('X-Fetched-At'))
+    expect(t.fallbackLogs()).toEqual(['[fallback] backup /v1/forecast', '[fallback] metno /v1/forecast', '[fallback] backup /v1/forecast'])
+  })
+
   it('then MET Norway, never kept as the forecast\'s copy or backup', async () => {
     const t = withLayers(fail503)
     const res = await t.call()

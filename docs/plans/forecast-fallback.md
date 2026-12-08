@@ -84,9 +84,14 @@ not render. They are not re-checked here.
 The protection comes in layers, each used only when the one before it has nothing:
 
 1. **Cache API copy**, up to 12 h. Already there.
-2. **The durable copy in R2**, up to 48 h. Built.
-3. **MET Norway, adapted to the app's shape**, with rain chance and gusts from the nearest IMS city when in Israel.
-4. "אין תחזית" only when all three fail.
+2. **The durable copy in R2**, up to 24 h. Built.
+3. **MET Norway, adapted to the app's shape**, with rain chance, gusts and (since 8 Dec) the mean wind from the
+   nearest IMS city when in Israel.
+4. **The R2 copy from 24 to 48 h old**, only if MET fails too.
+5. "אין תחזית" only when all of them fail.
+
+The order changed on 8 Dec 2026, owner's decision, after the storm re-score (step 2): a 24 h old app forecast still
+beat fresh MET on temperature and wind, a 48 h old one no longer did, and MET was better on rain throughout.
 
 Separately, start scoring MET Norway and the IMS hourly rain chance against the gauges. The IMS hourly rain chance
 may be worth blending even when Open-Meteo is up; rain is the first open item of the scorecard.
@@ -265,12 +270,14 @@ Other findings:
 - Every source was too dry on 6-hour rain totals. The app's blend gave 54–58 %, ICON ~40 %, ECMWF, MET and IMS hourly
   76–88 %.
 
-**Recommended next actions** (recommendations only; no weights or code changed with this re-score):
-1. **Fallback order:** R2 copy ≤ 24 h → MET + IMS → R2 copy 24–48 h → none, instead of R2 up to 48 h before MET. In
-   the MET fallback, take the wind from the IMS hourly city forecast where there is one.
-   - This is a small change in `proxy.ts`, `backup.ts` and `metno.ts`. Decide it with the owner.
-2. **2 Jan run:**
-   - move INCA wind 0.4 → 0.7;
+**Recommended next actions** (recommendations of the re-score; 1 and the INCA wind of 2 were built on 8 Dec 2026, at
+the owner's word):
+1. **Fallback order: built.** R2 copy ≤ 24 h → MET + IMS → R2 copy 24–48 h → none (`preferCopyMs` in `routes.ts`,
+   `proxy.ts`). In the MET fallback the mean wind is the IMS hourly city forecast's where there is one
+   (`metnoAdapter.ts`).
+2. **INCA wind 0.4 → 0.7: built** (`imsBlend.ts`), not left for the 2 Jan run: it held on the held-out issues in both
+   the dry week and the storm. **2 Jan run:**
+   - check the INCA wind change on December as a whole;
    - leave the city shares (wind 0.4, temperature 0.3, humidity 0.2) where they are;
    - move INCA temperature 0.3 → 0.5 and INCA humidity 0 → 0.2 only if December as a whole confirms them.
 3. **Chance of rain:**

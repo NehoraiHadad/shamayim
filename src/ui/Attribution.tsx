@@ -10,7 +10,7 @@ function noteText(withIms: boolean, fallback: ForecastFallback | null): string {
   if (!fallback) {
     return `התחזית משלבת שני מודלים אירופיים${withIms ? ', ולימים הקרובים גם את תחזית השירות המטאורולוגי' : ''}. כשהם לא מסכימים, היום מסומן ״עשוי להשתנות״. ${tail}`
   }
-  const ims = fallback.ims ? `, וסיכוי הגשם והמשבים מהתחזית של השירות המטאורולוגי ל${fallback.ims.name}` : ''
+  const ims = fallback.ims ? `, וסיכוי הגשם, הרוח והמשבים מהתחזית של השירות המטאורולוגי ל${fallback.ims.name}` : ''
   const unknown = fallback.noRainChance ? ' אין כרגע נתון על סיכוי הגשם.' : ''
   return `השירות הרגיל לא זמין כרגע, ולכן התחזית ממקור חלופי: מודל אירופי אחד (ECMWF דרך MET Norway)${ims}.${unknown} ${tail}`
 }

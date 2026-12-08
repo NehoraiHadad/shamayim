@@ -31,7 +31,10 @@ const COLUMN: Record<Variable, 1 | 2 | 3> = { temperature: 1, humidity: 2, wind:
 export const IMS_SHARE: Record<Variable, Record<ImsPoint['source'], number>> = {
   temperature: { city: 0.3, inca: 0.3 },
   humidity: { city: 0.2, inca: 0 },
-  wind: { city: 0.4, inca: 0.4 },
+  // INCA wind 0.4 → 0.7 on 8 Dec 2026: on the issues after 1 Dec (not used to choose it, the 2–7 Dec storm included) it
+  // cut the wind error 5.93 → 5.25 km/h, consistent across days (research/verification/results/source_ranking.md).
+  // The city share stays: it helped in dry weather and not in the storm.
+  wind: { city: 0.4, inca: 0.7 },
 }
 /** Full share up to this distance, then linearly to none at END_KM. */
 const FULL_KM = 3
