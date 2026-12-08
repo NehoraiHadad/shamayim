@@ -12,11 +12,17 @@ import { settledOf, type Settled } from './settled'
  * rakes over. No light in it.
  */
 
-/** A texel's reflectance (3 each), then its fall across, its fall away from the eye and its open sky (3 each). */
-export interface GroundForm { rho: Float32Array; form: Float32Array }
+/**
+ * A texel's reflectance (3 each), then its fall across, its fall away from the eye and its open sky (3 each); what covers
+ * it (`COVER` each: scrub, stone, grass, green, cleared by a town, 0–1) and how near the eye it lies (0 at the crest, 1 at the
+ * foot), for the marks laid over it at the screen's own px (`marks.ts`).
+ */
+export interface GroundForm { rho: Float32Array; form: Float32Array; cover: Float32Array; near: Float32Array }
+/** The channels of `cover`. */
+export const COVER = 5
 
 /** How flat the slant makes a mark; how far it follows the crest's line, eased over this many px; how far the marks are bent (px). */
-const FLAT = 1.8, FOLLOW = 0.7, EASED = 30, BENT = 18
+const FLAT = 1.3, FOLLOW = 0.7, EASED = 30, BENT = 18
 /** The marks' octaves (px across). */
 const OCTAVES = [3, 6, 12, 24, 48, 96] as const
 /** The depths the octaves' weights are kept for; the least weight an octave is read at. */
@@ -31,20 +37,29 @@ const LEDGE = 1.6, UNDER = 0.22, BELOW = 0.35
 /** The size (px) of the drifts that gather rock in one place and leave bare rests in another. */
 const DRIFT = 150
 /** How much of the ground each takes: rock (more where the land is dry, most in a desert), scrub (by the model's green), how hard their edges. */
-const ROCKY = [0.06, 0.14] as const, DESERT_ROCK = 0.45, SCRUBBY = [0.03, 0.3] as const, EDGE = 0.24
+const ROCKY = [0.06, 0.14] as const, DESERT_ROCK = 0.45, SCRUBBY = [0.03, 0.3] as const, EDGE = 0.12
 /** The dryness (the plane's mean of its not-green) over which a land turns to desert: no grass, its rock bare. */
 const ARID = [0.3, 0.62] as const
 /** The tints (linear, of the ground's own): red soil, dry grass, scrub where green and where dry; limestone and its share. */
 const SOIL = [1.06, 0.96, 0.88], GRASS = [1.08, 1.07, 0.88], SCRUBS = [0.5, 0.6, 0.42], STONES = [0.66, 0.62, 0.56]
 const LIME = [0.5, 0.47, 0.4], LIMED = 0.45
+/** How much of the scrub's dark the texels carry, by plane: on the near plane its crowns are marks of their own (`marks.ts`). */
+const BLOT: Record<LayerOf<'plane'>['plane'], number> = { back: 1, far: 1, near: 0.75 }
 /** The broad calm swell of the whole; the grain's strength; the warmth given to a grey palette. */
-const BROAD = 0.1, GRAIN = 0.07, WARM = 0.07
+const BROAD = 0.1, GRAIN = 0.04, WARM = 0.07
 /** The swells' heights (px at the foot's size): layout, rock, scrub; a fold's depth and dark bed. */
 const SWELL = 3.2, LIFT = 1.6, BUSH = 1.4, DEEP = 4, BED = 0.3
 /** The sky a px of height takes. */
 const OPEN = 0.02
 /** How far a hill's side, read from the crest above it, turns the ground, over this reach (px) of the crest. */
-const HILL = 0.6, HILL_PX = 16
+const HILL = 0.9, HILL_PX = 16
+/**
+ * The spurs and hollows that run down a hillside toward the eye (as a photograph of a slope shows them, one flank lit and
+ * the other in shade): their width (of the depth's mark size), how much longer they run down than across, their height
+ * (px a px of width), and their share on each plane (the back plane's are lost in the haze).
+ */
+const SPUR = 5.5, SPUR_LONG = 1.8, SPUR_HIGH = 1.8
+const SPURS: Record<LayerOf<'plane'>['plane'], number> = { back: 0.5, far: 0.85, near: 1 }
 
 /** A town's ground: the scrub and rock it clears, the form it treads flat; its dust (tint of the ground's own value), how far it goes. */
 const CLEARED = { scrub: 0.9, rock: 0.35, form: 0.3 } as const, DUST = [1.3, 1.18, 0.9] as const, DUSTED = 0.8
@@ -90,7 +105,8 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
   const folds = foldsOf(t, desc), line = eased(crestY, Math.round(EASED / texel)), [c0, c1] = DEPTH[desc.plane], rough = desc.plane === 'back' ? 0.6 : 1
   const baseOf = new Float32Array(cells * 3), size = new Float32Array(cells), inside = new Uint8Array(cells)
   const layout = new Float32Array(cells), rock = new Float32Array(cells), scrub = new Float32Array(cells), grain = new Float32Array(cells)
-  const broad = new Float32Array(cells), green = new Float32Array(cells), drift = new Float32Array(cells)
+  const broad = new Float32Array(cells), green = new Float32Array(cells), drift = new Float32Array(cells), nearOf = new Float32Array(cells)
+  const spur = new Float32Array(cells)
   // The octaves' weights at each depth, ready: the soil and grass, the rock, the scrub.
   const table = (of: number) => Array.from({ length: LEVELS }, (_, l) => {
     const w = new Float32Array(OCTAVES.length)
@@ -120,6 +136,11 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
     const bend = BENT * (2 * fractal(seed + 5, off, down, 0.006, 0.006, 1) - 1), x = off + bend, d = down + bend
     const level = Math.round(near * (LEVELS - 1))
     size[n] = c
+    nearOf[n] = near
+    // The spurs: wide across, long down the slope, ridges of the noise kept sharp (|n|) so each has a crest line and two flanks.
+    const sw = SPUR * c, sx = off + 0.4 * bend, sy = (y - bounds.y) - 0.6 * line[i]
+    const ridged = 1 - Math.abs(2 * fractal(seed + 211, sx, sy, 1 / sw, 1 / (SPUR_LONG * sw), 1) - 1)
+    spur[n] = SPURS[desc.plane] * SPUR_HIGH * sw * (ridged - 0.5)
     layout[n] = field(11, x, d, wL[level])
     rock[n] = field(41, x / LEDGE, d, wR[level])
     drift[n] = smooth(0.3, 0.7, fractal(seed + 131, off, down, 1 / DRIFT, 1 / DRIFT, 1))
@@ -144,9 +165,9 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
   const at = (s: Float32Array, q: number) => s.length ? s[Math.min(s.length - 1, Math.max(0, Math.floor(q * s.length)))] : 0
   const spread = (s: Float32Array) => Math.max(1e-3, at(s, 0.84) - at(s, 0.16))
   const rocky = ROCKY[0] + (ROCKY[1] - ROCKY[0]) * dry + (DESERT_ROCK - ROCKY[1]) * arid, rockEdge = EDGE * spread(rocks)
-  const soilAt = at(layouts, 0.62), grassAt = at(layouts, 0.36), layoutEdge = 0.35 * spread(layouts), bushEdge = EDGE * spread(bushes)
+  const soilAt = at(layouts, 0.62), grassAt = at(layouts, 0.36), layoutEdge = 0.18 * spread(layouts), bushEdge = EDGE * spread(bushes)
 
-  const rho = new Float32Array(cells * 3), height = new Float32Array(cells)
+  const rho = new Float32Array(cells * 3), height = new Float32Array(cells), cover = new Float32Array(cells * COVER)
   let was = 0, is = 0
   for (let n = 0; n < cells; n++) {
     if (!inside[n]) continue
@@ -171,11 +192,13 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
     bb *= 1 + (SOIL[2] - 1) * soil + (GRASS[2] - 1) * grass
     const lum = 0.2126 * r + 0.7152 * gg + 0.0722 * bb, pale = Math.max(1, lum / LIME[1] * 1.15), lime = LIMED * stone * calm
     r += (LIME[0] * pale - r) * lime; gg += (LIME[1] * pale - gg) * lime; bb += (LIME[2] * pale - bb) * lime
-    const shrub = (c: number) => 1 + (SCRUBS[c] * g + STONES[c] * (1 - g) - 1) * bush * calm
+    const shrub = (c: number) => 1 + (SCRUBS[c] * g + STONES[c] * (1 - g) - 1) * bush * calm * BLOT[desc.plane]
     r *= shrub(0); gg *= shrub(1); bb *= shrub(2)
     const shut = tone * (1 - ledge)
     rho[o] = clamp01(r * shut); rho[o + 1] = clamp01(gg * shut); rho[o + 2] = clamp01(bb * shut)
-    height[n] = rough * k * (SWELL * layout[n] + LIFT * stone + BUSH * bush + 0.5 * grain[n]) * (1 - CLEARED.form * lived) - DEEP * fold
+    height[n] = rough * k * (SWELL * layout[n] + LIFT * stone + BUSH * bush + 0.5 * grain[n]) * (1 - CLEARED.form * lived) - DEEP * fold + spur[n]
+    const cleared = town ? Math.max(lived, town.lane[n], town.yard[n], town.garden[n], town.tree[n]) : 0
+    cover[n * COVER] = bush; cover[n * COVER + 1] = stone; cover[n * COVER + 2] = grass; cover[n * COVER + 3] = g; cover[n * COVER + 4] = cleared
     was += 0.2126 * b0 + 0.7152 * b1 + 0.0722 * b2
     is += 0.2126 * rho[o] + 0.7152 * rho[o + 1] + 0.0722 * rho[o + 2]
   }
@@ -185,7 +208,7 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
   const form = formOf(height, t)
   // The houses take the sky from the ground at their feet.
   if (town) for (let n = 0; n < cells; n++) form[n * 3 + 2] *= 1 - town.held[n]
-  return { rho, form }
+  return { rho, form, cover, near: nearOf }
 }
 
 /**

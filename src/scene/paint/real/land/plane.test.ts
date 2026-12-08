@@ -42,7 +42,8 @@ it('keeps a plane near its mean colour', () => {
   for (const sun of [0, 0.5, 1]) {
     const own = mean(raster(paintRealPlane, desc(field(sun), lamp(90)))), plain = mean(raster(paintPlaneLight, desc(field(sun))))
     // The model's mottle lifts the mean; the ground takes part of that lift (`KEPT`), as much as the land's noon target leaves.
-    own.forEach((c, k) => expect(Math.abs(c - plain[k])).toBeLessThan(0.06))
+    // The near plane's raster carries only part of its scrub's dark (the rest is its marks', laid over it), so a little more.
+    own.forEach((c, k) => expect(Math.abs(c - plain[k])).toBeLessThan(0.08))
   }
 })
 

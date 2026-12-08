@@ -7,6 +7,7 @@ import type { OwnGround, PlaneTexelCtx } from '../../shared/land/planeTexel'
 import { raisedOutline } from '../../shared/land/townGround'
 import { groundFormOf, type GroundForm } from './groundForm'
 import { paintGroundDetail } from './detail'
+import { paintGroundMarks, type MarkLight } from './marks'
 import { TEXELS } from './texels'
 
 export { TEXELS }
@@ -15,17 +16,42 @@ export { TEXELS }
 
 /** How hard the light rakes the form, the height of a lamp it eases at; the visibility a grazed slope is read against; the least and most of a beam. */
 const RAKE = 1.5, HIGH = 0.35, GRAZED = 0.16, LEAST = 0.4, MOST = 1.8
-/** How far daylight opens the land's colour, none by night. */
-const CHROMA = 0.12
+/** How far daylight opens the land's colour, none by night: the near plane's most, the back's greyed by the air. */
+const CHROMA: Record<LayerOf<'plane'>['plane'], number> = { back: -0.12, far: 0.04, near: 0.2 }
+/**
+ * The air between the eye and each plane, over the model's own haze (a share of the way to the haze's colour): the far
+ * ridges step paler and bluer and flatter than the near, and the near plane's crest a little more than its foot.
+ */
+const AIR: Record<LayerOf<'plane'>['plane'], readonly [number, number]> = { back: [0.22, 0.22], far: [0.12, 0.07], near: [0.045, 0] }
+/** How long the marks' shadows are for a sun at this height (of `cos / sin`), and their most. */
+const SHADOW = 0.5, SHADOW_MOST = 3.2
 /** How far the sun's reach on a hillside is drawn apart from the plane's mean, so its slopes read lit and shaded. */
-const APART = 1.8
+const APART = 2.6
 
 export function paintRealPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintEnv): void {
   // The near plane prints the place's own ground over its crest where the model raises it there.
   const raised = raisedOutline(given.outline, given.town?.land), desc = raised === given.outline ? given : { ...given, outline: raised }
   // Its detail finer than the texels at the screen's own px (every plane, by its distance), in place of the paper's grain.
-  paintPlaneLight(ctx, desc, env, (t) => lit(t, groundFormOf(t, desc), desc.lamp), TEXELS[desc.plane],
-    (target) => paintGroundDetail(target, desc, env, Math.min(1, env.hand.grain) * sunlit(desc.light.litField)))
+  let held: { t: PlaneTexelCtx; ground: GroundForm; light: MarkLight } | undefined
+  paintPlaneLight(ctx, desc, env, (t) => {
+    const ground = groundFormOf(t, desc), light = markLight(t, desc.lamp)
+    held = { t, ground, light }
+    return lit(t, ground, desc.plane, light, desc.lamp)
+  }, TEXELS[desc.plane], (target) => {
+    const amount = Math.min(1, env.hand.grain)
+    paintGroundDetail(target, desc, env, amount * sunlit(desc.light.litField))
+    if (held) paintGroundMarks(target, held.t, desc, env, held.ground, held.light, target === ctx, amount)
+  })
+}
+
+/** The light the marks take: where the sun reaches (filled as the texels are lit), its share, and the way its shadows fall. */
+function markLight(t: PlaneTexelCtx, lamp?: Lamp): MarkLight {
+  const { eSun, eSky } = t.litField, share = eSun[1] / Math.max(1e-4, eSun[1] + eSky[1])
+  const day = Math.min(1, Math.max(0, (eSun[1] + eSky[1]) / 0.35))
+  if (!lamp || lamp.body !== 'sun' || lamp.altitude <= 0) return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share: lamp?.body === 'sun' ? share : 0, day, fall: [0, 0], long: 0 }
+  const turned = (lamp.x - t.bounds.x - t.bounds.w / 2) / t.bounds.w * spanDeg() * Math.PI / 180, alt = lamp.altitude * Math.PI / 180
+  const long = Math.min(SHADOW_MOST, SHADOW * Math.cos(alt) / Math.max(0.05, Math.sin(alt)))
+  return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share, day, fall: [-Math.sin(turned), 0.45 * Math.cos(turned)], long }
 }
 
 /** How much of the ground's detail the light shows: its stones' lit tops and shadows are the sun's; under the sky alone (dusk, overcast) less. */
@@ -41,9 +67,10 @@ function meanSun({ grid }: PlaneTexelCtx['litField']): number {
   return seen ? sum / seen / 255 : 0
 }
 
-function lit(t: PlaneTexelCtx, { rho, form }: GroundForm, lamp?: Lamp): OwnGround {
+function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'plane'>['plane'], light: MarkLight, lamp?: Lamp): OwnGround {
   const [across, away] = toward(t, lamp), moon = lamp?.body === 'moon', mean = meanSun(t.litField)
-  const day = Math.min(1, t.litField.eSun[1]), chroma = 1 + CHROMA * day
+  const day = Math.min(1, t.litField.eSun[1]), chroma = 1 + CHROMA[plane] * day, [airCrest, airFoot] = AIR[plane]
+  const air = (0.5 + 0.5 * light.day) * (0.6 + 0.4 * light.share)
   return {
     rho: (n, out) => {
       const r = rho[n * 3], g = rho[n * 3 + 1], b = rho[n * 3 + 2], y = 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -56,7 +83,15 @@ function lit(t: PlaneTexelCtx, { rho, form }: GroundForm, lamp?: Lamp): OwnGroun
       // Where the sun comes, its hillsides apart: the far side of the mean darker, the near side brighter.
       if (s.sVis > 0) s.sVis = Math.min(1, Math.max(0.25 * s.sVis, mean + (s.sVis - mean) * APART))
       const slope = form[n * 3] * across[i] + form[n * 3 + 1] * away[i]
-      if (!moon) return raked(s.sVis, slope)
+      const thick = air * (airCrest + (airFoot - airCrest) * near[n])
+      s.haze = 1 - (1 - s.haze) * (1 - thick)
+      if (!moon) {
+        const turned = raked(s.sVis, slope)
+        light.sun[n] = s.sVis * turned
+        light.clear[n] = 1 - s.haze
+        return turned
+      }
+      light.clear[n] = 1 - s.haze
       s.mVis *= raked(s.mVis, slope)
       return 1
     },
