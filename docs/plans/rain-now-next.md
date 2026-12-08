@@ -218,12 +218,29 @@ comes later.
 **How.**
 
 - The same stations, wet definition and rule, with the app's frame age and motion step (from R6).
-- Sources:
+- Sources, each alone and side by side at the gauges (the data repo's `scripts/rain_now/cross_sources.py` builds the
+  table, `score_cross.py` scores it; first night in `scorecard_log/rain-now-2026-12.md`):
   - IMS 5-min;
   - IMS on the 10-min frames only, so the gain from the cadence is seen apart from the gain from the radar;
-  - RainViewer raw zoom 7;
-  - RainViewer raw zoom 6.
+  - RainViewer raw zoom 7 (the zoom-6 tiles are no longer archived, from 8 Dec);
+  - the IMS composite (:00 and :30 only);
+  - Meteosat cloud mask and cloud-top height (EUMETView, served months back);
+  - Open-Meteo's precipitation (historical forecast API);
+  - the gauges' own humidity, as the app's rule uses it.
+- Combinations worth a decision:
+  - both radars, and either radar;
+  - a radius narrower than 5 km on IMS (2 km led on the first night);
+  - echo under a clear sky or low cloud tops as clutter;
+  - the composite instead of the IMS radar alone.
 - By region: coast, hills, valley, north (Hula, Golan, Upper Galilee).
+
+**First night (7–8 Dec, 84 gauges, 564 wet intervals): leads, not results.**
+
+- IMS equals RainViewer at 5 km (CSI 0.60). It is better under the app's rule (0.66 vs 0.62) and at 2 km (0.70 vs
+  0.60).
+- The composite led on its rows (0.63).
+- The satellite's "no cloud" ruled out rain well.
+- The model added nothing.
 
 **Also measure.**
 
@@ -235,7 +252,8 @@ comes later.
 1. its CSI is at least 0.03 above RainViewer's, with no worse false-alarm rate;
 2. it does so overall and in at least two regions.
 
-Otherwise RainViewer stays, and the IMS archive is stopped.
+Otherwise RainViewer stays, and the IMS archive is stopped. Any combination above that passes the same test (CSI
++0.03, no worse false-alarm rate, overall and in two regions) is adopted the same way, through R10 and R11.
 
 Accept: a scorecard section with the tables and the decision.
 
