@@ -56,7 +56,7 @@ R0–R4) with R5–R11. Every step is scored before it is trusted, as before.
 R5  perf-test fix (own small PR)            independent; unblocks green CI
 R6  "is it ending" on the archived week     now, no deploy needed
 R7  archive the IMS radar (Worker)          built 7 Dec; starts the clock once deployed
-R8  decode and place the IMS image          in parallel with R7's first days
+R8  decode and place the IMS image          done 8 Dec (data repo)
 R9  head-to-head: IMS vs RainViewer         after ≥ 7 rainy days in the archive
 R10 app reads the IMS radar                 only if R9 says so
 R11 re-score the thresholds on what the app reads   with R9's data
@@ -173,6 +173,21 @@ Accept:
 Still to accept, after deploy: the first day's objects listed from R2 and counted against the listing.
 
 ### R8: decode and place the IMS image (data repo)
+
+**Done 8 Dec** in the data repo (`scripts/rain_now/ims_radar.py`; results in `scorecard_log/rain-now-2026-12.md`),
+on the archive's first night (72 frames, 91 gauges, 1,200 wet 10-minute intervals):
+
+- **Colour → mm/h → dBZ.** All colours in use lie near the colour bar's path. IMS reads +2.6 dBZ over RainViewer;
+  RainViewer's 15/30/40 dBZ match IMS 16/34/39 by share, so the app's bands carry over provisionally.
+- **Placement.** Web Mercator between the site's bounds, as the site overlays it, with no correction. Against the
+  gauges it is within ~1–2 km of the best shift. A radar-centred grid fitted to RainViewer fit RainViewer better and the
+  gauges worse.
+- **Time.** Frame T shows the rain of T..T+10 min and matches RainViewer's frame T+10, so the IMS picture is about
+  10 minutes fresher at the same label.
+- **Left for R9:** the coverage map (blind sectors), which needs many more frames.
+
+The original task:
+
 
 1. **Colour → mm/h.**
    - The PNG's palette is smooth, not the 16 stops.
