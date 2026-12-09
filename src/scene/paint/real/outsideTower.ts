@@ -2,11 +2,13 @@ import { facadeDetail } from '../../model/buildingDetail'
 import { receiverMaterial } from '../../model/buildingMaterial'
 import type { BuildingFaces } from '../../model/buildingLight'
 import type { OutsideItem, RGB, Shine, Tones } from '../../model/types'
-import { boxFaces, capDepth, topPlane } from '../shared/town/buildingFaces'
+import { capDepth, topPlane } from '../shared/town/buildingFaces'
 import type { Lamp } from '../shared/town/glyphs/kit'
 import { css, mix, type Ctx2D } from '../shared/base/hand'
 import { paintTowerWindows } from './outsideWindows'
 import type { Alley } from './town/alleys'
+import { facetDetail, facetOf, realFaces } from './town/facets'
+import { dressFaces, finishOf } from './town/material'
 import { albedoOf, alleyShade, capTone, frontForm, ownPlaster, quarryOf, seat } from './town/bodyForm'
 
 type Tower = Extract<OutsideItem, { kind: 'tower' }>
@@ -18,26 +20,30 @@ export function towerSetback(tw: Tower) { return tw.crown === 1 ? Math.min(tw.h 
 function mastHeight(tw: Tower) { return Math.min(5, 1.5 + tw.h * .08) }
 
 export function paintTower(ctx: Ctx2D, tw: Tower, t: Tones, s: Shine, lamps: Lamp[], faces: BuildingFaces, scale: number,
-  alley?: Alley, ground?: RGB) {
+  alley?: Alley, ground?: RGB, haze = 0) {
   const x0 = tw.x - tw.w / 2, top = tw.base - tw.h
   const setback = towerSetback(tw), shaftTop = top + setback
   const podium = tw.full ? Math.min(2.6, tw.h * .12) : 0
   const shaftBase = tw.base - podium
   // A glass shaft keeps more of its sky than a house's windows do: its grey is drawn in less.
   const glass = receiverMaterial(tw.receiver).glass ? TOWER_GLASS * (1 - s.night) : 0
-  const f = ownPlaster(faces, albedoOf(tw.seed), { stone: tw.industrial ? 0 : s.stone ?? 0, quarry: quarryOf(tw.seed), glass })
+  const stone = tw.industrial ? 0 : s.stone ?? 0
+  const plaster = ownPlaster(faces, albedoOf(tw.seed), { stone, quarry: quarryOf(tw.seed), glass })
+  const f = glass || tw.industrial ? plaster : dressFaces(plaster, finishOf(tw.seed, stone, true), t.mist, haze)
+  const facet = facetOf(f, tw.seed, tw.w)
   const block = (x: number, y: number, w: number, h: number) => {
     const detail = facadeDetail(w, h), cap = capDepth(w, h)
-    boxFaces(ctx, x, y, w, h, f, detail, .18)
+    const span = realFaces(ctx, x, y, w, h, f, { side: facet.side, w: facet.w * w / tw.w }, facetDetail(w, h), .18)
     topPlane(ctx, x, y, w, cap, mix(capTone(f), f.front.wall, .2))
-    frontForm(ctx, x, y, w, y + h, f, t, s, detail, false)
+    frontForm(ctx, x, y, w, y + h, f, t, s, detail, false, false)
+    return span
   }
   alleyShade(ctx, alley, t, s)
-  block(x0, shaftTop, tw.w, shaftBase - shaftTop)
+  const front = block(x0, shaftTop, tw.w, shaftBase - shaftTop)
   if (f.band) {
     const frequency = Math.max(1.5, tw.h / tw.storeys * 2)
     ctx.fillStyle = css(f.band, .33)
-    for (let y = shaftTop + 1.2; y < shaftBase - .6; y += frequency) ctx.fillRect(x0, y, tw.w, Math.min(.45, .48 / scale))
+    for (let y = shaftTop + 1.2; y < shaftBase - .6; y += frequency) ctx.fillRect(front[0], y, front[1] - front[0], Math.min(.45, .48 / scale))
   }
   if (podium) block(x0 - 1.1, shaftBase, tw.w + 2.2, podium)
   if (setback > 0) block(tw.x - tw.w * .31, top, tw.w * .62, setback + .2)
@@ -50,5 +56,5 @@ export function paintTower(ctx: Ctx2D, tw: Tower, t: Tones, s: Shine, lamps: Lam
   }
   const lit = Math.max(.5, Math.min(1.6, tw.w * (tw.full ? .3 : .24)))
   const edge = Math.max(.4, Math.min(1, tw.w * .2))
-  paintTowerWindows(ctx, tw, t, s, lamps, shaftTop, tipY, faces.recess, Math.max(lit, edge) * .85)
+  paintTowerWindows(ctx, tw, t, s, lamps, shaftTop, tipY, faces.recess, Math.max(lit, edge) * .85, front)
 }

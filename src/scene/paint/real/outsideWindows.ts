@@ -21,13 +21,14 @@ export const towerResolved = (tw: Tower, shaftTop: number) =>
   tw.w >= 2 && (tw.base - shaftTop) / tw.storeys >= MIN_STOREY_PX * .7
 
 export function paintBoxWindows(ctx: Ctx2D, b: Box, t: Pick<Tones, 'shade' | 'deep' | 'win'>, s: Shine, lamps: Lamp[], r: () => number,
-  warm: RGB, recess: RGB, specular: RGB, scale: number) {
+  warm: RGB, recess: RGB, specular: RGB, scale: number, front?: readonly [number, number]) {
   const x0 = b.x - b.w / 2, h = b.foot - b.top
   // Keep the window grid and its seeded lamp draws independent of the facade's facing.
   const storey = h / b.storeys
   if (boxResolved(b)) {
+    // The openings on the front alone (`front`: its span beside the body's return), else inside its two edges.
     const face = Math.min(1, b.w * .26)
-    const inner0 = x0 + face + .25, inner1 = x0 + b.w - face - .2
+    const inner0 = front ? front[0] + .35 : x0 + face + .25, inner1 = front ? front[1] - .3 : x0 + b.w - face - .2
     const glint = (s.glint ?? 0) * (1 - s.night)
     const fade = Math.min(1, Math.max(0, (s.night - .6) / .2))
     const wh = Math.min(.6, storey * .5)
@@ -74,9 +75,10 @@ export function paintBoxWindows(ctx: Ctx2D, b: Box, t: Pick<Tones, 'shade' | 'de
   } else if (b.w >= 1.6 && h >= 2) {
     // Storeys too fine to stand apart: their window rows as a fine horizontal texture, a row every px or so.
     const pitch = storey * Math.ceil(ROW_PITCH / storey), face = Math.min(1, b.w * .26)
+    const [r0, r1] = front ? [front[0] + .3, front[1] - .25] : [x0 + face, x0 + b.w - .8 * face]
     ctx.fillStyle = css(recess, ROWS * (1 - .5 * s.night))
     ctx.beginPath()
-    for (let y = b.top + BOX_WINDOW_INSET_TOP; y + ROW_H < b.foot - .5; y += pitch) ctx.rect(x0 + face, y, b.w - 1.8 * face, ROW_H)
+    if (r1 > r0) for (let y = b.top + BOX_WINDOW_INSET_TOP; y + ROW_H < b.foot - .5; y += pitch) ctx.rect(r0, y, r1 - r0, ROW_H)
     ctx.fill()
   }
 }
@@ -107,12 +109,12 @@ function shadeTopWindows(ctx: Ctx2D, b: Box, t: Pick<Tones, 'shade' | 'deep'>, s
 }
 
 export function paintTowerWindows(ctx: Ctx2D, tw: Tower, t: Tones, s: Shine, lamps: Lamp[], shaftTop: number, tipY: number,
-  windowRecess: RGB, faceW: number) {
+  windowRecess: RGB, faceW: number, front?: readonly [number, number]) {
   const x0 = tw.x - tw.w / 2
   const storey = (tw.base - shaftTop) / tw.storeys
   if (towerResolved(tw, shaftTop)) {
     const r = rng(tw.seed * 7 + 1)
-    const inner0 = x0 + faceW + .3, inner1 = x0 + tw.w - faceW - .25
+    const inner0 = front ? front[0] + .35 : x0 + faceW + .3, inner1 = front ? front[1] - .3 : x0 + tw.w - faceW - .25
     const warm = mix(t.wall, t.win, .85)
     for (let y = shaftTop + 1; y < tw.base - 1.2; y += Math.max(storey, 1.1)) {
       for (let x = inner0; x + .5 <= inner1; x += 1.1) {
@@ -131,7 +133,8 @@ export function paintTowerWindows(ctx: Ctx2D, tw: Tower, t: Tones, s: Shine, lam
     const pitch = storey * Math.ceil(ROW_PITCH / storey)
     ctx.fillStyle = css(windowRecess, ROWS * (1 - .5 * s.night))
     ctx.beginPath()
-    for (let y = shaftTop + 1; y + ROW_H < tw.base - 1.2; y += pitch) ctx.rect(x0 + faceW, y, tw.w - 2 * faceW, ROW_H)
+    const [r0, r1] = front ? [front[0] + .3, front[1] - .3] : [x0 + faceW, x0 + tw.w - faceW]
+    if (r1 > r0) for (let y = shaftTop + 1; y + ROW_H < tw.base - 1.2; y += pitch) ctx.rect(r0, y, r1 - r0, ROW_H)
     ctx.fill()
   }
   if (tw.full || tw.storeys >= 30) lamps.push(aviationLamp(tw.x, tipY - .4, s))

@@ -77,7 +77,7 @@ export function outsideLayer(world: WorldState, box: SceneBox, clear: readonly B
   const moving = (out.some((item) => item.kind === 'tree') && (shine.sway ?? 0) > 0.005) || Boolean(sea && (sea.ripples.length || sea.glint))
   return {
     kind: 'outside', id: 'outside', surface: 'land', z: Z, bounds: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, key: formKey,
-    items: out, tiers: tones, sea, shine, land: landDesc, receivers,
+    items: out, tiers: tones, sea, shine, land: landDesc, receivers, haze: wallKms.map((km) => hazeAt(world, km)),
     accessories: look ? [] : wallKms.map((km, i) => shape.heaters.has(i) ? accessoryTones(world, km) : null),
     ...(look?.own === undefined ? {} : { own: look.own }),
     ...(moving ? { animated: { mode: 'frames' as const, frames: SWAY_FRAMES } } : {}),

@@ -94,7 +94,9 @@ export const quarryOf = (seed: number) => rng(seed * 53 + 11)() * 2 - 1
  */
 export function capTone(f: BuildingFaces): RGB {
   const wall = f.front.wall, top = mix(f.unresolved, f.top, .75)
-  const held = mix(wall, top, CAP_TOP), over = lum(held) / Math.max(1e-3, lum(wall) * CAP_OVER_WALL)
+  // Held under the body's brightest wall, not its front: with the sun behind a town its sunlit roofs are its bright line.
+  const bright = Math.max(lum(wall), lum(f.left.wall), lum(f.right.wall))
+  const held = mix(wall, top, CAP_TOP), over = lum(held) / Math.max(1e-3, bright * CAP_OVER_WALL)
   return over > 1 ? scale(held, 1 / over) : held
 }
 
@@ -116,14 +118,17 @@ export function alleyShade(ctx: Ctx2D, rects: Alley | undefined,
  * parapet for the eave's shadow.
  */
 export function frontForm(ctx: Ctx2D, x: number, top: number, w: number, foot: number, f: BuildingFaces,
-  t: Pick<Tones, 'deep'>, s: Shine, detail: number, roofed: boolean) {
+  t: Pick<Tones, 'deep'>, s: Shine, detail: number, roofed: boolean, turn = true) {
   if (!detail) return
   const h = foot - top, band = Math.min(TURN_MAX, w * TURN)
-  const across = s.faces.across * Math.min(1, s.direct * 4)
-  ctx.fillStyle = css(t.deep, TURN_DEPTH * detail * Math.max(0, across))
-  ctx.fillRect(x, top, band, h)
-  ctx.fillStyle = css(t.deep, TURN_DEPTH * detail * Math.max(0, -across))
-  ctx.fillRect(x + w - band, top, band, h)
+  // A body drawn with its own return (`town/facets`) turns from the light by it: no band.
+  if (turn) {
+    const across = s.faces.across * Math.min(1, s.direct * 4)
+    ctx.fillStyle = css(t.deep, TURN_DEPTH * detail * Math.max(0, across))
+    ctx.fillRect(x, top, band, h)
+    ctx.fillStyle = css(t.deep, TURN_DEPTH * detail * Math.max(0, -across))
+    ctx.fillRect(x + w - band, top, band, h)
+  }
   if (roofed) {
     // The eave's shadow on the wall under the tiles.
     ctx.fillStyle = css(t.deep, EAVE * Math.max(.4, detail) * (1 - .5 * s.night))

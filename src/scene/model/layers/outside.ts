@@ -33,5 +33,7 @@ export type OutsideLayers =
       /** The place's own ground over the ridge line (C5b + Stage 3): its top/base lines, living-land tone stops and crest. */
       land: OutsideLandDesc | null
       receivers: Record<number, BuildingFaces>[]; accessories: (ReturnType<typeof accessoryTones> | null)[]
+      /** The air's share in each tier's walls (0–1, `hazeAt` at its wall distance): how far a material's own colour still shows. */
+      haze?: number[]
       /** What a style's own light adds, for its painter alone (`OutsideLook.own`). */
       own?: Plain }
