@@ -118,7 +118,7 @@ function marks(ctx: Ctx2D, s: SeaDesc, left: number, right: number, deep: number
 }
 
 /** The swell's sets: the rows from one to the next and where the first falls, how sharp a set's crest rows are, and what the calm keeps of a crest, and the more the nearer. */
-const SET = { rows: 4.6, phase: 1.3, sharp: 1.5, calm: 0.35, near: 0.3 } as const
+const SET = { rows: 4.6, phase: 1.3, sharp: 1.5, calm: 0.5, near: 0.3 } as const
 /** The foam caps: the nearness (of the band) they come in from, the set's strength they need, the share of crests (the most
  *  curled), their width against the crest's, their strength. */
 const FOAM = { from: 0.3, set: 0.4, share: 0.45, thick: 1.6, alpha: 0.9 } as const
