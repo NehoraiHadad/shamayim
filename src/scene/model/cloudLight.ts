@@ -34,9 +34,10 @@ export interface CloudLight { x: number; y: number; rgb: RGB; strength: number; 
 /**
  * The light on one layer: the sun while it is up, its strength after the cloud above the layer (a low bank under an
  * overcast of mid cloud is lit by the sky alone); after sunset and before sunrise the afterglow from under the horizon,
- * which the higher layers keep longest (`litUnderside`, the world's); by night the moon by its phase and height.
+ * which the higher layers keep longest (`litUnderside`, the world's; or, given the height `km` it is lit at, as long as that
+ * stands over Earth's shadow, `sunsetLit`); by night the moon by its phase and height.
  */
-export function lightOn(world: WorldState, box: SceneBox, geom: SkyGeom, layer: CloudLayer): CloudLight | null {
+export function lightOn(world: WorldState, box: SceneBox, geom: SkyGeom, layer: CloudLayer, km?: number): CloudLight | null {
   const { sun, moon } = world.bodies
   const covers = coversOf(world)
   const upper = world.cloudField?.field.layers.filter(({ lattice }) =>
@@ -53,9 +54,9 @@ export function lightOn(world: WorldState, box: SceneBox, geom: SkyGeom, layer: 
       under: layer.litUnderside, seen: 1 - veilOf(world) }
   }
   const after = world.light.afterglow
-  if (after && layer.litUnderside > 0.02) {
-    return { x: geom.left + after.x * geom.s, y: geom.horizon + 60, rgb: after.rgb, strength: layer.litUnderside, above, sun: false,
-      under: layer.litUnderside, seen: 0 }
+  const under = km === undefined ? layer.litUnderside : sunsetLit(sun.altitude, km)
+  if (after && under > 0.02) {
+    return { x: geom.left + after.x * geom.s, y: geom.horizon + 60, rgb: after.rgb, strength: under, above, sun: false, under, seen: 0 }
   }
   if (moon.up && world.night.dark > 0.1 && moon.illumination > 0.05) {
     return { x: geom.left + moon.x * geom.s, y: box.landTop + moon.y, rgb: MOON_RGB,
@@ -63,6 +64,18 @@ export function lightOn(world: WorldState, box: SceneBox, geom: SkyGeom, layer: 
   }
   return null
 }
+
+const EARTH_KM = 6371
+/**
+ * How far below the horizon the sun stands (deg) when a point `km` up falls into Earth's shadow: the geometric dip
+ * √(2h/R), the air's refraction (~0.5°) carrying the beam a little further round, the screening lowest kilometre of air
+ * taking it out sooner, and its scattered last light (×1.3). Low cumulus (1–2 km) goes grey a few minutes after sunset,
+ * altocumulus (4 km) after ~15, cirrus (9 km) after ~25 — at ~1°, ~3° and ~4.5° below.
+ */
+export const shadowDip = (km: number) => 0.5 + 1.3 * Math.sqrt(2 * Math.max(0, km - 0.7) / EARTH_KM) * 180 / Math.PI
+
+/** How much of the last sun a point `km` up still has after sunset (1 lit … 0 in Earth's shadow); 1 while the sun is up. */
+export const sunsetLit = (altitude: number, km: number) => smoothstep(-0.8, 0, shadowDip(km) + Math.min(0, altitude))
 
 /** The copy of a band x (every `period`) nearest `ref`. */
 export const nearest = (x: number, ref: number, period: number) => x + Math.round((ref - x) / period) * period

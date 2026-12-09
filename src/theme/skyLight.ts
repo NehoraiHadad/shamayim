@@ -87,8 +87,20 @@ export function skyLight(input: SkyLightInput): SkyLight {
   const daylight = Math.min(1, Math.max(0, (input.altitude + 6) / 10))
   const dust = dustVeilPotential(input.pm10) * 0.9 * daylight
   const cloudDaylight = smoothstep(-6, 12, input.altitude)
+  // The sky's own colours under broken cloud: by day the overcast grey; from sunset through civil twilight the clear twilight
+  // sky a little dimmer and greyer (its gaps show the clear sky; cloud elsewhere dims it only mildly); by night the clear night.
+  const twilit = smoothstep(-12, -4, input.altitude)
+  const skyDaylight = smoothstep(0, 12, input.altitude)
+  const dusk = smoothstep(-14, -8, input.altitude)
+  const overcastTwilight = (hex: string, night: string) => {
+    const { l, a, b } = hexToOklab(hex)
+    const grey = 1 - 0.25 * twilit
+    return mixOklab(night, oklabToHex({ l: l * (1 - 0.06 * twilit), a: a * grey, b: b * grey }), dusk)
+  }
   for (const field of Object.keys(result) as (keyof SkyLight)[]) {
-    const cloudTarget = mixOklab(SKY_THEMES.night[field], SKY_THEMES.cloudy[field], cloudDaylight)
+    const sky = field === 'top' || field === 'mid' || field === 'horizon'
+    const cloudTarget = sky ? mixOklab(overcastTwilight(result[field], SKY_THEMES.night[field]), SKY_THEMES.cloudy[field], skyDaylight)
+      : mixOklab(SKY_THEMES.night[field], SKY_THEMES.cloudy[field], cloudDaylight)
     result[field] = mixOklab(result[field], cloudTarget, cloudWeight)
     if (input.wet > 0) result[field] = mixOklab(result[field], SKY_THEMES.rain[field], 0.7 * Math.min(1, input.wet))
     if (input.pm10 != null) result[field] = mixOklab(result[field], SKY_THEMES.dust[field], Math.min(0.9, dust * (field === 'horizon' ? 1.3 : 1)))

@@ -54,4 +54,24 @@ describe('continuous sky light', () => {
             `${field} at ${altitude}, rising=${rising}`).toBeLessThan(0.03)
       }
   })
+
+  it('keeps the clear twilight sky in the gaps of broken cloud, not an early night', () => {
+    for (const altitude of [3, 0, -2, -4, -6]) for (const rising of [true, false]) {
+      const clear = light(altitude, rising), cloudy = light(altitude, rising, 85)
+      for (const field of fields) {
+        const kept = oklab.hexToOklab(cloudy[field]).l / oklab.hexToOklab(clear[field]).l
+        expect(kept, `${field} at ${altitude}°`).toBeGreaterThan(0.9)
+      }
+      // Still blue overhead, not grey.
+      expect(-oklab.hexToOklab(cloudy.top).b, `top at ${altitude}°`).toBeGreaterThan(0.06)
+    }
+    // By night cloud leaves the night as it was.
+    for (const field of fields) expect(oklab.deltaE(light(-20, false, 85)[field], SKY_THEMES.night[field])).toBeLessThan(0.01)
+  })
+
+  it.each([0, 50, 90])('changes continuously in twilight at %s%% cover', (cloudCover) => {
+    for (let altitude = -16; altitude < 14; altitude += 0.5)
+      for (const field of fields) expect(oklab.deltaE(light(altitude, false, cloudCover)[field], light(altitude + 0.5, false, cloudCover)[field]),
+        `${field} at ${altitude}`).toBeLessThan(0.03)
+  })
 })
