@@ -10,7 +10,7 @@ import { cloudSheetOf, OVERCAST_HORIZON } from './cloudSheet'
 import { skyBoxKey } from './keys'
 import { coversOf, skyStops, stopAt } from './skyColour'
 import { skyGeom, type SkyGeom } from './skyGeom'
-import { mixRgb, scaleLight } from './tone'
+import { mixLight, mixRgb, scaleLight } from './tone'
 import { lowSheetRgb, type Beyond } from './towerStorms'
 import type { LayerOf, RGB, SceneBox } from './types'
 
@@ -21,7 +21,9 @@ import type { LayerOf, RGB, SceneBox } from './types'
  */
 
 /** How far the afterglow takes a lit layer's body, and its shade toward a deeper copy of the lit colour (its light × this). */
-const AFTER_BODY = 0.65, AFTER_SHADE = 0.55, AFTER_DEEP = 0.62
+const AFTER_BODY = 0.85, AFTER_SHADE = 0.55, AFTER_DEEP = 0.62
+/** Where the low glowing sky stands down the sky stops, and its share of the airlight before an afterglow-lit deck. */
+const AIRLIGHT_ROW = 0.95, AIRLIGHT_LOW = 0.5
 /** A layer in Earth's shadow under a glowing sky: what of the lit decks' colour its sky light has, how much dimmer than the
  *  sky its body is (linear), its shade against its body, and how far its tones go to these. */
 const SHADOW_GLOW = 0.15, SHADOW_DIM = 0.7, SHADOW_TAKES = 0.7, SHADOW_DEEP = 0.6
@@ -130,6 +132,10 @@ function twilightTones(world: WorldState, light: CloudLight | null, km: number, 
     lit: mixRgb(unlit, scaleLight(sky, 1 / SHADOW_DIM), t) }
   const after = light && light.under > 0 ? light.strength : 0
   if (!after) return inShadow
-  const lit = mixRgb(inShadow.lit, mixRgb(light!.rgb, tones.behind, tones.fade), after)
-  return { lit, body: mixRgb(inShadow.body, lit, AFTER_BODY * after), shade: mixRgb(inShadow.shade, scaleLight(lit, AFTER_DEEP), AFTER_SHADE * after) }
+  // The afterglow adds its light to the sky's, so the lit tones are mixed as light: in Oklab the red-orange glow and the
+  // blue-violet twilight sky met in a magenta no dusk sky shows; added, they keep the glow's rose-orange. The air between
+  // the eye and a lit deck is lit by the same low glow: its airlight is the glowing low sky's as much as the violet above.
+  const air = mixLight(tones.behind, stopAt(stops, AIRLIGHT_ROW), AIRLIGHT_LOW)
+  const lit = mixLight(inShadow.lit, mixLight(light!.rgb, air, tones.fade), after)
+  return { lit, body: mixLight(inShadow.body, lit, AFTER_BODY * after), shade: mixLight(inShadow.shade, scaleLight(lit, AFTER_DEEP), AFTER_SHADE * after) }
 }
