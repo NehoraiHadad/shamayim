@@ -75,6 +75,8 @@ export interface OutsidePlace {
   beyondTowns: BeyondBlock[]
   seatMark: SeatMark | null
   sea: CoastalSea | null
+  /** Whether a spot of the screen (layout px) is on the water drawn in front of the land (the sea's, a near lake's). */
+  onWater: (x: number, y: number) => boolean
   /** The near ridge's distance at the dot (km): the place's nearest row takes this haze. */
   baseKm: number
   /** The place's trees (layout px), and where its fabric came from (the land cover's cells, or the raster's squares). */
@@ -863,5 +865,5 @@ export function outsidePlace(input: OutsideInput): OutsidePlace {
   })
   return { frame, village, skyline, bounds, topM, lie, beyond: beyondTowers(shaped, frame, lie, baseKm),
     ...beyondTowns(shaped, frame, lie, baseKm), trees, fabric: fabric.source,
-    sea, baseKm, land, vscale: vscale && village ? { ...vscale, dotY: village.dotY } : vscale, nearLine }
+    sea, onWater, baseKm, land, vscale: vscale && village ? { ...vscale, dotY: village.dotY } : vscale, nearLine }
 }

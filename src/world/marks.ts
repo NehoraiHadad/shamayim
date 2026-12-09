@@ -53,7 +53,9 @@ export interface MarksInput {
     /** The village laid on it: its own landmarks stand among its houses, held to their size. */
     village?: VillageLie | null
     /** The place's own ground over the ridge line (C5b): a mark moved across stands on what is there. */
-    land?: { top: readonly (readonly [number, number])[] } | null } | null
+    land?: { top: readonly (readonly [number, number])[] } | null
+    /** Whether a spot of the screen is on the water drawn in front of the land: a field does not lie on it. */
+    onWater?: (x: number, y: number) => boolean } | null
 }
 
 /**
@@ -94,9 +96,9 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
     const i = Math.min(landTop.length - 1, Math.max(0, Math.round(x - landTop[0][0])))
     return Math.min(line, landTop[i][1] + 1)
   }
-  marks = marks.map((mark) => {
+  marks = marks.flatMap((mark): WorldMark[] => {
     const source = own.find((item) => item.id === mark.id)
-    if (!source || !mark.portrait || !ownPlaced.has(mark.id)) return mark
+    if (!source || !mark.portrait || !ownPlaced.has(mark.id)) return [mark]
     const { dx, dy } = offsetKm(place, source)
     const inVillage = village && isOwnLandmark(village.village, dx, dy) ? village : null
     const spec = GLYPH_SPECS[mark.glyphKind]
@@ -120,7 +122,7 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
       const lift = own === null ? lie.lift?.(dx, dy) ?? 0 : 0
       const depth = Math.max(MIN_FIELD_DEPTH, Math.min((mark.depth ?? 2) + Math.max(0, lift), floor - under - fieldReach(mark.glyphKind)))
       const base = under + depth
-      if (own === null) return { ...mark, xPct: x / width * 100, x, base, baseY: base, depth, km }
+      if (own === null) return [{ ...mark, xPct: x / width * 100, x, base, baseY: base, depth, km }]
       // On its own ground the field lies on that ground across its width (its row's ground, west to east), not under the
       // crest behind it; and it is painted behind every house nearer than it (`outsideShape`).
       const n = Math.max(2, Math.round(mark.w))
@@ -128,13 +130,21 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
         const sx = x - mark.w / 2 + i * mark.w / n
         return lieBaseY(lie, ground, sx, at.near, floor, 0, dx + (x - sx) * at.depth / frame.f, dy) - 1 + depth - base
       })
-      return { ...mark, xPct: x / width * 100, x, base, baseY: base, depth, km, fieldGround, northKm: dy }
+      // Never on the water drawn in front of the land (a lake's or the sea's band where the field's spot is dry land seen
+      // over it): down its own ground to the shore, as far as its rows reach; past that it is on the water and not drawn.
+      const wet = outside.onWater
+      const shore = wet ? Array.from({ length: Math.ceil(fieldReach(mark.glyphKind)) + 1 }, (_, i) => i)
+        .find((drop) => (drop === 0 || base + drop <= floor - fieldReach(mark.glyphKind))
+          && fieldGround.every((g, i) => (i % 3 !== 0 && i !== n) || !wet(x - mark.w / 2 + i * mark.w / n, base + g + drop + .5))) : 0
+      if (shore === undefined) return []
+      return [{ ...mark, xPct: x / width * 100, x, base: base + shore, baseY: base + shore, depth: depth + shore, km, fieldGround,
+        northKm: dy }]
     }
     const h = spec.h(hPx)
     // On its own ground; moved across (off the dot), never above the land that stands there.
     const base = Math.max(lieBaseY(lie, ground, x, at.near, floor, 0, dx, dy), Math.min(floor, surfaceAt(x)))
     const held = inVillage ? heldToHouses(h, source.heightM, inVillage.village, at.k / frame.k) : 1
-    return { ...mark, xPct: x / width * 100, x, hPx, h, scale: held, w: spec.w * held, base, baseY: base, km }
+    return [{ ...mark, xPct: x / width * 100, x, hPx, h, scale: held, w: spec.w * held, base, baseY: base, km }]
   }).filter((mark, i, all) => !mark.portrait || mark.absorbed || GLYPH_SPECS[mark.glyphKind].field
     || all.every((other, j) => j >= i || !other.portrait || GLYPH_SPECS[other.glyphKind].field || Math.abs(other.x - mark.x) >= 6))
   const kept = isCity ? marks.filter((mark) => !(mark.portrait && ownPlaced.has(mark.id) && isGenericHighrise(mark.kind, mark.glyph))) : marks
