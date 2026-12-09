@@ -6,6 +6,7 @@ import type { PlaneTexelCtx } from '../../shared/land/planeTexel'
 import type { ReceiverInk } from '../../shared/land/receiverBrush'
 import { pigment, valued } from '../kit/palette'
 import type { Grain } from '../kit/printGrain'
+import { PATCH, patchInk, type Patches } from './patches'
 import { cellAt, type Ground } from './pots'
 import { SHADE, type Shading, type Wipe } from './shadeBlock'
 
@@ -24,7 +25,7 @@ const EDGE = { wide: 0.9, dark: -0.05 } as const
  * The blocks printed, each flat: every pot in the base block's ink, then each lit or shade block's ink within its outline;
  * the shade block's knife edge left a hair darker inside it.
  */
-export function printGround(targets: readonly Ctx2D[], t: PlaneTexelCtx, { pots }: Ground, { levels, wipes }: Shading, grain?: Grain): void {
+export function printGround(targets: readonly Ctx2D[], t: PlaneTexelCtx, { pots }: Ground, { levels, wipes }: Shading, grain?: Grain, patches?: Patches | null): void {
   const { x, y, w, h } = t.bounds
   targets.forEach((ctx, k) => {
     levels.forEach((level, v) => {
@@ -38,6 +39,11 @@ export function printGround(targets: readonly Ctx2D[], t: PlaneTexelCtx, { pots 
         else ctx.fillRect(x, y, w, h)
         grain?.(ctx, t.bounds, p ? shapes : null, v * pots.length + p)
       })
+      // The patchwork's two blocks, in the base block's own ink a step off (the shade block is one flat ink over them).
+      if (patches && !level.path) for (const [shapes, step] of [[patches.dry, PATCH.dry], [patches.lush, PATCH.lush]] as const) {
+        ctx.fillStyle = css(patchInk(level.inks[k][0], step), PATCH.alpha)
+        ctx.fill(shapes)
+      }
       if (v === SHADE && level.path && level.shown[k] > 0.05) {
         ctx.strokeStyle = css(valued(level.inks[k][0], EDGE.dark), 0.8 * level.shown[k])
         ctx.lineWidth = EDGE.wide

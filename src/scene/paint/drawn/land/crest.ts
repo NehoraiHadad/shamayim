@@ -8,6 +8,8 @@ import { fractal } from '../../shared/base/core'
 import { carve, type P } from '../kit/carve'
 import { LINE, KEY_STEP } from '../kit/lines'
 import { pigment } from '../kit/palette'
+import { linearRgbToSrgb } from '../../../model/landRadiance'
+import { dayOf } from './air'
 import { stepped, type GroundInk } from './groundInk'
 
 /*
@@ -18,9 +20,13 @@ import { stepped, type GroundInk } from './groundInk'
 /** How strongly the key line is printed. */
 const SEED = 5501, KEY_ALPHA = 0.8
 /** The near plane's bokashi to its foot: where it starts (share of the plane's depth), and its strength there. */
-export const FOOT = { from: 0.5, alpha: 0.2 } as const
+export const FOOT = { from: 0.45, alpha: 0.26 } as const
 /** The crest's bokashi on far and back planes: how far down it reaches (share of the plane's depth, most px), its wipes, how dark it starts. */
-const CREST = { reach: 0.55, most: 46, wipes: 7, dark: -0.08, alpha: 0.09 } as const
+const CREST = { reach: 0.5, most: 40, wipes: 7, dark: -0.1, alpha: 0.11 } as const
+/** The near plane's crest bokashi: as the far's, shallower (px at most) and lighter, so its ridge stands dark on the mist behind. */
+const NEAR_CREST = { reach: 0.3, most: 14, wipes: 3, dark: -0.12, alpha: 0.15 } as const
+/** The mist at a far or back plane's foot: how far up it reaches (share of the plane's depth, most px), its wipes and strength. */
+const MIST = { reach: 0.6, most: 36, wipes: 6, alpha: 0.085 } as const
 /** The sun's rim: its line (px), the least it must gain on the face below and the least sun, the least columns in a row. */
 const RIM = { wide: 1.5, gain: 0.025, sun: 0.015, run: 3 } as const
 
@@ -36,7 +42,13 @@ export function groundKey(targets: readonly Ctx2D[], brush: ReceiverBrush, desc:
       ctx.fillStyle = wipe
       ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h)
     })
-  } else crestWipe(brush, t, stepped(base, CREST.dark), desc.grain.seed)
+    crestWipe(brush, t, stepped(base, NEAR_CREST.dark), desc.grain.seed, NEAR_CREST)
+  } else {
+    // The valley's mist rises from the foot of every plane behind the near one, so the ridge in front stands on a pale band.
+    const air = linearRgbToSrgb(t.litField.hazeLin), sky = pigment(air, 0, 1.2)
+    footMist(brush, t, [sky, sky], desc.grain.seed, dayOf(air))
+    crestWipe(brush, t, stepped(base, CREST.dark), desc.grain.seed, CREST)
+  }
   rim(brush, t)
   carve(brush.path(), Array.from({ length: Math.ceil(t.wPx / 2) + 1 }, (_, n): P => {
     const i = Math.min(t.wPx - 1, n * 2)
@@ -47,23 +59,45 @@ export function groundKey(targets: readonly Ctx2D[], brush: ReceiverBrush, desc:
 }
 
 /** The far block wiped from its crest: a few wipes laid one in another, each to a wavering depth, so the ink thins downhill. */
-function crestWipe(brush: ReceiverBrush, t: PlaneTexelCtx, ink: ReceiverInk, seed: number) {
+function crestWipe(brush: ReceiverBrush, t: PlaneTexelCtx, ink: ReceiverInk, seed: number, how: { reach: number; most: number; wipes: number; alpha: number }) {
   const { bounds, crestY, footY, wPx } = t, step = Math.max(1, Math.round(4 / TEXEL))
   const columns = Array.from({ length: Math.ceil(wPx / step) + 1 }, (_, n) => Math.min(wPx - 1, n * step))
-  for (let w = 1; w <= CREST.wipes; w++) {
-    const path = brush.path(), share = w / CREST.wipes
+  for (let w = 1; w <= how.wipes; w++) {
+    const path = brush.path(), share = w / how.wipes
     columns.forEach((i, n) => {
       const x = bounds.x + (i + 0.5) * TEXEL
       if (n) path.lineTo(x, crestY[i] - 1)
       else path.moveTo(x, crestY[i] - 1)
     })
     for (let n = columns.length - 1; n >= 0; n--) {
-      const i = columns[n], x = bounds.x + (i + 0.5) * TEXEL, deep = Math.min(CREST.most, CREST.reach * (footY[i] - crestY[i]))
+      const i = columns[n], x = bounds.x + (i + 0.5) * TEXEL, deep = Math.min(how.most, how.reach * (footY[i] - crestY[i]))
       const waver = 0.75 + 0.5 * fractal(seed + w * 17, x, w, 0.03, 0.5, 2)
       path.lineTo(x, crestY[i] + Math.min(footY[i] - crestY[i], deep * share * waver))
     }
     path.closePath()
-    brush.fill(ink, CREST.alpha)
+    brush.fill(ink, how.alpha)
+  }
+}
+
+/** The mist at a plane's foot: wipes laid one in another up from the foot, each to a wavering height, thinning uphill. */
+function footMist(brush: ReceiverBrush, t: PlaneTexelCtx, ink: ReceiverInk, seed: number, day: number) {
+  if (day <= 0.05) return
+  const { bounds, crestY, footY, wPx } = t, step = Math.max(1, Math.round(4 / TEXEL))
+  const columns = Array.from({ length: Math.ceil(wPx / step) + 1 }, (_, n) => Math.min(wPx - 1, n * step))
+  for (let w = 1; w <= MIST.wipes; w++) {
+    const path = brush.path(), share = w / MIST.wipes
+    columns.forEach((i, n) => {
+      const x = bounds.x + (i + 0.5) * TEXEL
+      if (n) path.lineTo(x, footY[i] + 2)
+      else path.moveTo(x, footY[i] + 2)
+    })
+    for (let n = columns.length - 1; n >= 0; n--) {
+      const i = columns[n], x = bounds.x + (i + 0.5) * TEXEL, deep = Math.min(MIST.most, MIST.reach * (footY[i] - crestY[i]))
+      const waver = 0.7 + 0.6 * fractal(seed + 31 + w * 23, x, w, 0.02, 0.5, 2)
+      path.lineTo(x, footY[i] - Math.min(footY[i] - crestY[i], deep * share * waver))
+    }
+    path.closePath()
+    brush.fill(ink, MIST.alpha * day)
   }
 }
 

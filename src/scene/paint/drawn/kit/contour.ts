@@ -75,3 +75,46 @@ function round(path: CanvasPath, raw: readonly number[], { cols, rows }: Grid, f
   for (let i = 0; i < n; i++) path.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2)
   path.closePath()
 }
+
+/**
+ * Adds the outline of `grid > level` as knife facets: each loop eased once, then cut to the fewest straight sides that
+ * keep within `within` px of it (Douglas–Peucker), so a block's edge is a few planes of the knife, never a soft bowl.
+ */
+export function traceFacets(path: CanvasPath, grid: Grid, level: number, f: Frame, least = 6, within = 2.5): void {
+  const { cols, rows } = grid, sx = f.w / Math.max(1, cols - 1), sy = f.h / Math.max(1, rows - 1)
+  for (const raw of loopsOver(grid, level)) {
+    if (raw.length < least * 2) continue
+    const loop = eased(raw, 1), n = loop.length / 2, pts: [number, number][] = []
+    for (let i = 0; i < n; i++) pts.push([f.x + Math.min(cols - 1, Math.max(0, loop[i * 2])) * sx, f.y + Math.min(rows - 1, Math.max(0, loop[i * 2 + 1])) * sy])
+    // Split the loop at its farthest point from its first, so each half is an open run to simplify.
+    let far = 0, best = -1
+    for (let i = 1; i < n; i++) { const d = (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2; if (d > best) { best = d; far = i } }
+    const keep = new Uint8Array(n + 1)
+    pts.push(pts[0])
+    keep[0] = keep[far] = keep[n] = 1
+    simplify(pts, 0, far, within, keep)
+    simplify(pts, far, n, within, keep)
+    const kept = pts.filter((_, i) => keep[i] && i < n)
+    if (kept.length < 3) continue
+    kept.forEach(([x, y], i) => (i ? path.lineTo(x, y) : path.moveTo(x, y)))
+    path.closePath()
+  }
+}
+
+/** Marks in `keep` the fewest points of the run `from` … `to` that keep within `within` of it (Douglas–Peucker). */
+function simplify(pts: readonly [number, number][], from: number, to: number, within: number, keep: Uint8Array) {
+  const stack = [from, to]
+  while (stack.length) {
+    const b = stack.pop()!, a = stack.pop()!
+    if (b - a < 2) continue
+    const [ax, ay] = pts[a], dx = pts[b][0] - ax, dy = pts[b][1] - ay, d = Math.hypot(dx, dy)
+    let most = -1, at = a
+    for (let i = a + 1; i < b; i++) {
+      const [px, py] = pts[i], off = d > 1e-6 ? Math.abs((px - ax) * dy - (py - ay) * dx) / d : Math.hypot(px - ax, py - ay)
+      if (off > most) { most = off; at = i }
+    }
+    if (most <= within) continue
+    keep[at] = 1
+    stack.push(a, at, at, b)
+  }
+}
