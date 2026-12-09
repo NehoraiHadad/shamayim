@@ -5,7 +5,7 @@ import { SCENE_PLACES } from '../test/scenePlaces'
 import { loadPlaces, stubPublicFetch, worldInput } from '../test/sceneWorld'
 import { flightTerrain } from './flightTerrain'
 import type { LifeInput } from './life'
-import { AHEAD_S, AHEAD_STEP_S } from './lifeAhead'
+import { AHEAD_S, AHEAD_STEP_S, HIGH_STEP_S } from './lifeAhead'
 import { lifeInputAt } from './lifeDay'
 import { dayBefore, flockAt, highAt, lifeAt, lifeSchedule, lowAt, secondsOf, type ScheduleContext } from './lifeSchedule'
 import { placeEnvOf, type PlaceEnv } from './placeEnv'
@@ -102,20 +102,21 @@ describe('the life schedule', () => {
   it('grows a persistent trail from its plane, each puff aging and drifting with the upper wind', () => {
     const p = lifeSchedule(ctx(), day()).high.find((e) => e.persists)!
     expect(p).toBeDefined()
-    const t = p.t0 + 600
-    const now = highAt(p, t), later = highAt(p, t + 120)
+    // Paced (`airPace`): its crossing and its trail's life run `pace` times as fast as the real ones.
+    const t = p.t0 + 0.3 * (p.t1 - p.t0), dt = 120 / p.pace
+    const now = highAt(p, t), later = highAt(p, t + dt)
     // Its newest puff is at the plane; its oldest is the oldest age.
     const head = now.trail.at(-1)!
     expect(head.ageS).toBe(0)
     expect(Math.hypot(head.e - now.plane!.e, head.n - now.plane!.n)).toBeLessThan(1e-9)
     expect(now.trail[0].ageS).toBeGreaterThan(now.trail.at(-1)!.ageS)
-    // The same puff two minutes on: two minutes older, carried east by the 30 m/s wind (3.6 km).
+    // The same puff two real minutes on: that much older, carried east by the 30 m/s wind (3.6 km).
     const same = later.trail.find((q) => q.seed === now.trail[3].seed)!
-    expect(same.ageS - now.trail[3].ageS).toBeCloseTo(120, 6)
+    expect(same.ageS - now.trail[3].ageS).toBeCloseTo(dt, 6)
     expect(same.e - now.trail[3].e).toBeCloseTo(3.6, 3)
     // Past its plane's crossing the trail lives on, then is gone with its age.
-    expect(highAt(p, p.t1 + 60).plane).toBeNull()
-    expect(highAt(p, p.t1 + 60).trail.length).toBeGreaterThan(0)
+    expect(highAt(p, p.t1 + 0.1 * p.lifeS).plane).toBeNull()
+    expect(highAt(p, p.t1 + 0.1 * p.lifeS).trail.length).toBeGreaterThan(0)
     expect(highAt(p, p.t1 + p.lifeS + 30).trail).toEqual([])
   })
 
@@ -139,9 +140,11 @@ describe('the life schedule', () => {
     expect(bird.samples![last].azimuth).toBe(flockAt(flock, flock.t1).azimuth)
     expect(movement.samples).toHaveLength(last + 1)
     expect(movement.samples![last].at).toEqual(lowAt(low, low.t1).at)
-    expect(liner.samples).toHaveLength(last + 1)
-    expect(liner.samples!.slice(0, 2)).toEqual([liner.plane, highAt(high, high.t1 - 1).plane])
-    expect(liner.samples!.slice(2)).toEqual(Array(last - 1).fill(null))
+    // A paced airliner's dome path is sampled finer (`HIGH_STEP_S`).
+    const fine = AHEAD_S / HIGH_STEP_S, held = Math.floor(3 / HIGH_STEP_S)
+    expect(liner.samples).toHaveLength(fine + 1)
+    expect(liner.samples!.slice(0, 2)).toEqual([liner.plane, highAt(high, high.t1 - 3 + HIGH_STEP_S).plane])
+    expect(liner.samples!.slice(held + 1)).toEqual(Array(fine - held).fill(null))
     const fresh = liner.futureTrail!.at(-1)!, end = highAt(high, high.t1).plane!
     expect(fresh.ageS).toBe(0)
     expect(fresh.e + 3 * liner.driftE).toBeCloseTo(end.e, 8)

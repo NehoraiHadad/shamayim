@@ -218,6 +218,8 @@ export interface HighPlane {
   /** Upper wind in km/s, fixed at the crossing's start. */
   driftE: number
   driftN: number
+  /** Its stylised pace (`lifeSchedule.ts` `airPace`): speed, drift and aging are this many times real; 1 at real pace. */
+  pace: number
   samples?: (FlightPoint | null)[]
   /** Age-zero puffs ahead of the head, with their positions referred to the start of this window. */
   futureTrail?: TrailPuff[]
@@ -242,7 +244,9 @@ export interface LowPlane {
   airport: string
   kind: 'arrive' | 'depart'
   light: boolean
+  /** Its drawn speed (m/s): its real speed times its stylised `pace` (`lifeSchedule.ts` `airPace`). */
   speedMs: number
+  pace: number
   at: { e: number; n: number; up: number }
   ahead: { e: number; n: number; up: number }
   /** How far along its path from the runway it is (km), and how high over the field (m): on the ground at 0. */

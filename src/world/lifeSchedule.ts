@@ -10,7 +10,7 @@ import {
   birdScores, CRUISE_M, dayOfYear, headingOf, METEOR_FLASH_S, meteorLook, meteorsOf, PREVALENCE, SHAPES, trailLight,
   type Aircraft, type BirdKind, type Flock, type HighPlane, type LifeInput, type LowPlane, type MeteorFlash, type SkyLife,
 } from './life'
-import { AHEAD_S, flockAhead, highAhead, lowAhead, trailAhead, trailPuffSeed } from './lifeAhead'
+import { AHEAD_S, flockAhead, highAhead, lowAhead, onTrailGrid, trailAhead, trailPuffSeed } from './lifeAhead'
 import { smoothstep } from './ridgeLighting'
 import { apparentAltitude } from './skyProjection'
 
@@ -84,6 +84,24 @@ export const PACE_AT_KM = 30
 export const PACE_EXP = 0.3
 export const lifePace = (nearM: number) => PACE_AT_KM * Math.max(0.05, nearM / 1000) ** PACE_EXP
 
+/**
+ * The aircraft's pace (the owner's ask of 2026-12-09: at real speed an airliner took ~30 minutes to cross the phone's
+ * width and an approach ~45, so they read as frozen): like the flocks (`lifePace`), each flies its path this many times
+ * its real speed, growing gently with its closest distance (km, 3D), so farther is still slower on screen. Paced, a
+ * cruising airliner sweeps the width in ~40–90 s and an approach or departure moves visibly. Its whole event is the
+ * real one in faster time: a contrail is laid on the same grid of the plane's own track (every real 20 s of it), drifts
+ * on the upper wind and spreads and fades by the same share of its life, all `pace` times as fast, so the trail behind
+ * the plane has the shape the real one has at the same distance flown. The traffic comes that much more often, so each
+ * route's share of the time a plane is in view (and the share of the sky's time with a trail) stays the model's; the
+ * hourly movement count is the stylised one.
+ */
+export const AIR_PACE = { high: { at: 12, km: 40 }, low: { at: 35, km: 15 } } as const
+const AIR_KM = { high: 62, low: 40 } as const
+export const airPace = (kind: 'high' | 'low', nearKm: number) =>
+  AIR_PACE[kind].at * Math.max(0.25, Math.min(AIR_KM[kind], nearKm) / AIR_PACE[kind].km) ** PACE_EXP
+/** The fastest pace of each: the traffic is drawn at the base rate × this, each movement kept by its own pace's share. */
+const AIR_TOP = { high: airPace('high', AIR_KM.high), low: airPace('low', AIR_KM.low) } as const
+
 /** The most flocks under way at once (a new one does not start while this many fly). */
 export const MAX_FLOCKS = 3
 /** The most persistent contrails at once (live or old). */
@@ -92,8 +110,9 @@ export const MAX_TRAILS = 4
 const CRUISE_REACH_KM = 150
 /** Airliners crossing the sky in view an hour, at most (the busiest air, the surest trails). */
 const CRUISE_RATE = 3.2
-/** A contrail's emission is sampled every this many seconds (each sample a puff of the trail, aging on its own). */
-export const TRAIL_STEP_S = 20
+/** A contrail's emission is sampled every this many real seconds (each sample a puff of the trail, aging on its own): ~2 km
+ * of its track, so the curve through them follows its plane's arc closely even on an overhead pass. */
+export const TRAIL_STEP_S = 10
 /** The meteors drawn at a minute are those of the next this many seconds, each at its own moment of the composite loop. */
 export const METEOR_WINDOW_S = 900
 /** The share of the sky a meteor seen over the scene falls in (the dome over the land). */
@@ -159,9 +178,12 @@ export interface HighEvent {
   shortKm: number
   /** Width (m) a persistent trail has spread to by the end of its life. */
   spreadM: number
-  /** The upper wind it drifts with (km/s east, north). */
+  /** The upper wind it drifts with (km/s east, north; paced). */
   driftE: number
   driftN: number
+  /** Its pace (`airPace`) and its trail's emission step (s: `TRAIL_STEP_S` / pace). */
+  pace: number
+  stepS: number
   seed: number
 }
 
@@ -174,7 +196,9 @@ export interface LowEvent {
   t1: number
   /** Its path in flight order, every 0.5 km (km east and north of the eye, m above the eye; `flightPaths.ts`). */
   path: { e: number; n: number; up: number }[]
+  /** Drawn speed (m/s): real × `pace` (`airPace`). */
   speedMs: number
+  pace: number
   seed: number
 }
 
@@ -426,7 +450,7 @@ function highEvents(ctx: ScheduleContext, inputs: LifeInput[], sampleAt: (t: num
     const sa = cruiseOf(input)
     return sa.forms ? ((1.2 + 2 * smoothstep(1, 8, sa.margin)) * cruiseSeen(input)) / CRUISE_RATE : 0
   })
-  const events = arrivals(seedOf('high'), CRUISE_RATE, (t) => readAt(rate, t)).map(({ t: t0, ordinal }): HighEvent => {
+  const events = arrivals(seedOf('high'), CRUISE_RATE * AIR_TOP.high, (t) => readAt(rate, t)).flatMap(({ t: t0, ordinal }): HighEvent[] => {
     const input = sampleAt(t0)
     const sa = cruiseOf(input)
     const seed = seedOf(`high:${ordinal}`)
@@ -436,20 +460,28 @@ function highEvents(ctx: ScheduleContext, inputs: LifeInput[], sampleAt: (t: num
     const azC = camera.heading + (r() - 0.5) * 160
     const headingDeg = azC + (r() < 0.5 ? 90 : -90) + (r() - 0.5) * 10
     const L = Math.sqrt(CRUISE_REACH_KM ** 2 - side ** 2)
-    const speedMs = 220 + 25 * r()
+    const realMs = 220 + 25 * r()
     const persists = sa.persists
     const shortKm = 0.6 + Math.min(4, sa.margin / 3) * (0.6 + 0.4 * r())
-    const lifeS = persists ? 60 * (18 + 30 * r()) : shortKm * 1000 / speedMs
+    const realLifeS = persists ? 60 * (18 + 30 * r()) : shortKm * 1000 / realMs
+    const upM = CRUISE_M - 300 * r() - input.groundM
+    const spreadM = persists ? 1400 + 2200 * r() : 60
+    // Paced by its closest distance; kept by its pace's share of the top rate, so its time in view is the model's.
+    const pace = airPace('high', Math.hypot(side, upM / 1000))
+    if (r() >= pace / AIR_TOP.high) return []
+    const speedMs = realMs * pace
     // The upper wind: the shown hour's at cruise level (300 hPa where the forecast has it), else the surface's turned.
     const wind = input.highWind ?? { towardDeg: input.wind.towardDeg, ms: input.wind.ms * 3 }
-    return {
-      id: `${ctx.date}:high:${ordinal}`, t0, t1: t0 + (2 * L * 1000) / speedMs, lifeS, cE: side * Math.sin(azC * RAD), cN: side * Math.cos(azC * RAD),
-      headingDeg, speedMs, upM: CRUISE_M - 300 * r() - input.groundM, persists, shortKm, spreadM: persists ? 1400 + 2200 * r() : 60,
-      driftE: (wind.ms / 1000) * Math.sin(wind.towardDeg * RAD), driftN: (wind.ms / 1000) * Math.cos(wind.towardDeg * RAD), seed,
-    }
+    const drift = (wind.ms / 1000) * pace
+    return [{
+      id: `${ctx.date}:high:${ordinal}`, t0, t1: t0 + (2 * L * 1000) / speedMs, lifeS: realLifeS / pace, cE: side * Math.sin(azC * RAD),
+      cN: side * Math.cos(azC * RAD), headingDeg, speedMs, upM, persists, shortKm, spreadM,
+      driftE: drift * Math.sin(wind.towardDeg * RAD), driftN: drift * Math.cos(wind.towardDeg * RAD), pace, stepS: TRAIL_STEP_S / pace, seed,
+    }]
   })
   // At most a few persistent trails at once: a newcomer with a trail waits while the sky is full of them.
-  const trails = capped(events.filter((e) => e.persists), (e) => e.t1 + e.lifeS, MAX_TRAILS)
+  // A paced crossing is laid ahead of its start (`lifeAt`): counted from then, so no more are laid at once either.
+  const trails = capped(events.filter((e) => e.persists), (e) => e.t1 + e.lifeS + AHEAD_S, MAX_TRAILS)
   return [...trails, ...events.filter((e) => !e.persists)].sort((a, b) => a.t0 - b.t0)
 }
 
@@ -457,7 +489,7 @@ function highEvents(ctx: ScheduleContext, inputs: LifeInput[], sampleAt: (t: num
 const PATH_KM = { jet: 50, light: 25 }
 
 /** The airport routes laid over each land (a path is the same every day of a place). */
-const ROUTES = new WeakMap<FlightTerrain, Map<string, PathPt[] | null>>()
+const ROUTES = new WeakMap<FlightTerrain, Map<string, { path: PathPt[]; pace: number } | null>>()
 
 function lowEvents(ctx: ScheduleContext, inputs: LifeInput[], sampleAt: (t: number) => LifeInput, seedOf: (p: string) => number): LowEvent[] {
   const first = inputs[0]
@@ -481,23 +513,29 @@ function lowEvents(ctx: ScheduleContext, inputs: LifeInput[], sampleAt: (t: numb
     let routes = ROUTES.get(terrain)
     if (!routes) ROUTES.set(terrain, routes = new Map())
     for (const kind of ['arrive', 'depart'] as const) {
-      arrivals(seedOf(`${airport.icao}:${kind}`), top, (t) => readAt(rate, t)).forEach(({ t: t0, ordinal }) => {
+      arrivals(seedOf(`${airport.icao}:${kind}`), top * AIR_TOP.low, (t) => readAt(rate, t)).forEach(({ t: t0, ordinal }) => {
         const input = sampleAt(t0)
         const seed = seedOf(`${airport.icao}:${kind}:${ordinal}`)
+        const r = seeded(seed)
         // On the runway the wind picks at its start, down (or up) its path.
         const heading = runwayInUse(airport, input.wind.fromDeg, input.wind.ms)
-        const way = kind === 'depart' ? Math.floor(seeded(seed)() * 6) * 60 : 0
+        const way = Math.floor(r() * 6) * 60 * (kind === 'depart' ? 1 : 0)
         const key = `${airport.icao}:${kind}:${heading}:${way}:${km}:${ae.toFixed(3)}:${an.toFixed(3)}`
         if (!routes!.has(key)) {
           const field = { airport, ae, an, heading }
           const path = kind === 'arrive' ? approachPath(field, terrain, km).reverse() : departurePath(field, terrain, km, way)
-          routes!.set(key, path.some((p) => Math.hypot(p.e, p.n) <= airport.reachKm) ? path : null)
+          // Paced by the route's closest pass (km, 3D).
+          const near = Math.min(...path.map((p) => Math.hypot(p.e, p.n, p.up / 1000)))
+          routes!.set(key, path.some((p) => Math.hypot(p.e, p.n) <= airport.reachKm) ? { path, pace: airPace('low', near) } : null)
         }
-        const path = routes!.get(key)
-        if (!path) return
-        const lengthKm = (path.length - 1) * PATH_STEP_KM
+        const route = routes!.get(key)
+        if (!route) return
+        // Kept by its pace's share of the top rate: the route's time in view stays the model's.
+        const { path, pace } = route
+        if (r() >= pace / AIR_TOP.low) return
+        const lengthKm = (path.length - 1) * PATH_STEP_KM, speedMs = speeds[kind] * pace
         out.push({ id: `${input.at.slice(0, 10)}:${airport.icao}:${kind}:${ordinal}`, airport: airport.icao, kind, light: airport.light, t0,
-          t1: t0 + (lengthKm * 1000) / speeds[kind], path, speedMs: speeds[kind], seed })
+          t1: t0 + (lengthKm * 1000) / speedMs, path, speedMs, pace, seed })
       })
     }
   }
@@ -540,9 +578,10 @@ export function flockAt(e: FlockEvent, t: number, sight?: SightOf): Flock {
   }
 }
 
-/** Where an airliner's track puts it `dt` s after its closest approach (km east, north of the eye). */
+/** Where an airliner's track puts it at `tt` (km east, north of the eye). */
 const highPoint = (e: HighEvent, tt: number) => {
-  const s = (e.speedMs * (tt - (e.t0 + e.t1) / 2)) / 1000
+  // Before its crossing begins (laid ahead, `lifeAt`) it waits at the start, beyond the haze.
+  const s = (e.speedMs * (Math.max(tt, e.t0) - (e.t0 + e.t1) / 2)) / 1000
   const h = e.headingDeg * RAD
   return { e: e.cE + s * Math.sin(h), n: e.cN + s * Math.cos(h) }
 }
@@ -562,16 +601,17 @@ export function highAt(e: HighEvent, t: number): HighPlane {
       const p = highPoint(e, tau)
       const age = t - tau
       const E = p.e + e.driftE * age, N = p.n + e.driftN * age
-      trail.push({ e: E, n: N, up: e.upM, ageS: age, liveTip, seed: trailPuffSeed(e.id, tau) })
+      trail.push({ e: E, n: N, up: e.upM, ageS: age, liveTip, seed: liveTip ? hashId(`${e.id}:tip`) : trailPuffSeed(e.id, tau, e.stepS) })
     }
     // On a fixed grid of emission moments, so each puff keeps its own place and shape from frame to frame.
-    for (let tau = Math.ceil(from / TRAIL_STEP_S) * TRAIL_STEP_S; tau < head; tau += TRAIL_STEP_S) puff(tau)
-    if (head > from) puff(head, head < e.t1 && head % TRAIL_STEP_S !== 0 ? true : undefined)
+    for (let k = Math.ceil(from / e.stepS - 1e-9); k * e.stepS < head; k++) puff(k * e.stepS)
+    if (head > from) puff(head, head < e.t1 && !onTrailGrid(head, e.stepS) ? true : undefined)
   }
   const crossing = { start: { ...highPoint(e, e.t0), up: e.upM }, centre: { e: e.cE, n: e.cN, up: e.upM },
     end: { ...highPoint(e, e.t1), up: e.upM } }
   return { id: e.id, plane: plane && { ...plane, up: e.upM }, crossing, headingDeg: e.headingDeg, speedMs: e.speedMs, persists: e.persists,
-    shortKm: e.shortKm, lifeS: e.lifeS, spreadM: e.spreadM, trail, trailEndInS: e.t1 - t, seed: e.seed, driftE: e.driftE, driftN: e.driftN }
+    shortKm: e.shortKm, lifeS: e.lifeS, spreadM: e.spreadM, trail, trailEndInS: e.t1 - t, seed: e.seed, driftE: e.driftE, driftN: e.driftN,
+    pace: e.pace }
 }
 
 /** A point along a polyline every 0.5 km, `km` from its start. */
@@ -587,7 +627,7 @@ export function lowAt(e: LowEvent, t: number, sight?: SightOf): LowPlane {
   const km = (e.speedMs * (t - e.t0)) / 1000
   const length = (e.path.length - 1) * 0.5
   const at = along(e.path, km)
-  return { id: e.id, airport: e.airport, kind: e.kind, light: e.light, speedMs: e.speedMs, seed: e.seed, at,
+  return { id: e.id, airport: e.airport, kind: e.kind, light: e.light, speedMs: e.speedMs, pace: e.pace, seed: e.seed, at,
     ahead: along(e.path, km + 0.5), fieldKm: e.kind === 'arrive' ? length - km : km, pathKm: length,
     overFieldM: at.up - (e.kind === 'arrive' ? e.path.at(-1)! : e.path[0]).up, blockedKm: sight ? sight(at.e, at.n, at.up) : null }
 }
@@ -605,14 +645,15 @@ export function lifeAt(days: { schedule: LifeSchedule; offsetS: number }[], t: n
       flock.samples = flockAhead(tt, e.t1, flock, (tau) => flockAt(e, tau))
       birds.push(flock)
     }
-    for (const e of schedule.high) if (e.t0 <= tt && tt <= e.t1 + e.lifeS) {
+    // Paced, a crossing lasts about a minute: one starting within the look-ahead is laid now, still beyond the haze.
+    for (const e of schedule.high) if (e.t0 <= tt + AHEAD_S && tt <= e.t1 + e.lifeS) {
       const plane = highAt(e, tt)
       const at = (tau: number) => ({ ...highPoint(e, tau), up: e.upM })
       plane.samples = highAhead(tt, e.t1, plane.plane, at)
-      if (plane.persists) plane.futureTrail = trailAhead(plane, tt, e.t1, TRAIL_STEP_S, at)
+      if (plane.persists) plane.futureTrail = trailAhead(plane, tt, e.t0, e.t1, e.stepS, at)
       high.push(plane)
     }
-    for (const e of schedule.low) if (e.t0 <= tt && tt <= e.t1) {
+    for (const e of schedule.low) if (e.t0 <= tt + AHEAD_S && tt <= e.t1) {
       const plane = lowAt(e, tt, sight)
       plane.samples = lowAhead(tt, e.t1, plane, (tau) => lowAt(e, tau))
       low.push(plane)

@@ -14,13 +14,13 @@ interface Pose { x: number; y: number; scale: number; alpha: number; turn?: numb
 
 const angleDelta = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
 
-export function openTrack(path: Pt[], life: LifeClock): Track {
-  return { path, step: AHEAD_STEP_S, open: true, at: life.sinceS - life.laidAt }
+export function openTrack(path: Pt[], life: LifeClock, step = AHEAD_STEP_S): Track {
+  return { path, step, open: true, at: life.sinceS - life.laidAt }
 }
 
-export function poseTrack(poses: Pose[], life: LifeClock, azimuthRange?: SkyGeom['azimuthRange']): Track {
+export function poseTrack(poses: Pose[], life: LifeClock, azimuthRange?: SkyGeom['azimuthRange'], step = AHEAD_STEP_S): Track {
   const first = poses[0]
-  const track = openTrack(poses.map((p) => [p.x - first.x, p.y - first.y]), life)
+  const track = openTrack(poses.map((p) => [p.x - first.x, p.y - first.y]), life, step)
   track.scale = poses.map((p) => p.scale / first.scale)
   track.alpha = poses.map((p) => p.alpha / trackBaseAlpha(first))
   if (azimuthRange) track.wrapX = { min: azimuthRange.min - first.x, period: azimuthRange.period }
@@ -70,7 +70,8 @@ export function lowPose(world: WorldState, geom: SkyGeom, plane: LowPlane, sampl
   const d = airDirection(sample.at.e, sample.at.n, sample.at.up), n = airDirection(sample.ahead.e, sample.ahead.n, sample.ahead.up)
   const x = geom.x(d.azimuth), y = geom.y(d.altitude)
   const reach = world.night.dark > 0.5 ? 50 : plane.light ? 18 : 45
-  const vertical = plane.speedMs * Math.max(0.02, sample.overFieldM / Math.max(500, sample.fieldKm * 1000))
+  // Its real climb or sink (the drawn speed is paced, `airPace`): the haze it lifts out of is the real air's.
+  const vertical = (plane.speedMs / (plane.pace || 1)) * Math.max(0.02, sample.overFieldM / Math.max(500, sample.fieldKm * 1000))
   const alpha = (1 - smoothstep(0.2 * reach, reach, d.km)) * smoothstep(0, NEAR_FIELD_S * vertical, sample.overFieldM) *
     smoothstep(0, 0.45 * plane.pathKm, plane.pathKm - sample.fieldKm)
   const turn = screenAngle(x, y, geom.x(n.azimuth), geom.y(n.altitude), geom.azimuthRange.period)

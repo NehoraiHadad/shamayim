@@ -1,7 +1,6 @@
 import { AHEAD_S } from '../../world/lifeAhead'
 import { smoothstep } from '../../world/ridgeLighting'
 import { trackAt } from './anim'
-import { rotateScale } from './contrailFrame'
 import type { LayerOf, Pt, Track } from './types'
 
 export interface TrailProjection { point: Pt; widthPerM: number; visibility: number }
@@ -16,15 +15,42 @@ export interface ContrailMotion {
 
 export interface LaidPuff { point: Pt; width: number; alpha: number; ageS: number; seed: number | null }
 
-// Linear between whole minutes. The worst midpoint position error was 0.0025 CSS px in the three fixture views.
-// Adjacent windows share the same endpoints and segment after a handoff.
-export const TRAIL_DRIFT_STEP_S = AHEAD_S / 2
+// Linear between samples this many seconds apart. A paced trail (`lifeSchedule.ts` `airPace`) drifts ~30 times as fast as
+// the real one, so its projected drift is sampled finely: 5 s keeps the worst midpoint error under ~0.5 CSS px in the
+// three fixture views (60 s steps were 40–65 px off). Adjacent windows share the same samples after a handoff.
+export const TRAIL_DRIFT_STEP_S = 5
 
 export function trailTimeAt(layer: LayerOf<'contrail'>, phase: number, still: boolean): number {
   return still ? 0 : Math.min(AHEAD_S, Math.max(0, phase + layer.animated!.flight!.at))
 }
 
+/** A paced trail's drift and aging are laid anew this many times a second (its puffs move ≲ 2 px/s: half a px a step). */
+export const TRAIL_LAY_HZ = 4
+/**
+ * Slow movers (`Track.coarse`) are judged for a new lay on this grid (a second's ticks): all of them on the same ticks, so
+ * two planes in view do not step in turn (a union of their steps), and a fast close pass steps ≲ 2 px at most.
+ */
+export const COARSE_HZ = 15
+export const coarsePhase = (phase: number) => Math.floor(phase * COARSE_HZ) / COARSE_HZ
+
+/**
+ * What the compositor keys a trail's frame on (`Track.coarse`): off while none of its puffs is yet emitted or all have died
+ * (a trail laid ahead of its plane's crossing keeps no loop busy); else its head's whole device px while its plane flies,
+ * and its drift in steps of `TRAIL_LAY_HZ`.
+ */
+export function trailState(layer: LayerOf<'contrail'>, phase: number, still: boolean, dpr: number): string {
+  const t = trailTimeAt(layer, phase, still), { puffs, lifeS, head, endInS } = layer.trail
+  if (!layer.animated!.flight!.coarse) return `${t}`
+  if (!puffs.some((p) => p.ageS + t >= 0 && p.ageS + t <= lifeS)) return 'off'
+  const tip = head && t < endInS ? trackAt(head, coarsePhase(phase), still) : null
+  return `${Math.floor(trailTimeAt(layer, coarsePhase(phase), still) * TRAIL_LAY_HZ)}${tip ? `@${Math.round(tip.x * dpr)},${Math.round(tip.y * dpr)}` : ''}`
+}
+
 const mix = (a: number, b: number, f: number) => a + (b - a) * f
+const rotateScale = ([x, y]: Pt, turn: number, scale: number): Pt => {
+  const c = scale * Math.cos(turn), s = scale * Math.sin(turn)
+  return [c * x - s * y, s * x + c * y]
+}
 
 /** Advance age on the scene timeline, independently for each emission. Widths are CSS px at each puff's altitude. */
 export function trailAt(layer: LayerOf<'contrail'>, phase: number, still = false): LaidPuff[] {
@@ -35,7 +61,7 @@ export function trailAt(layer: LayerOf<'contrail'>, phase: number, still = false
   const turn = (base.turn ?? 0) + flight.turn, scale = base.scale * flight.scale
   const x = base.x + flight.x, y = base.y + flight.y
   const sample = t / TRAIL_DRIFT_STEP_S
-  const i = Math.min(1, Math.floor(sample)), f = sample - i
+  const i = Math.min(AHEAD_S / TRAIL_DRIFT_STEP_S - 1, Math.floor(sample)), f = sample - i
   const lay = (point: Pt, widthPerM: number, visibility: number, ageS: number, seed: LaidPuff['seed']): LaidPuff => {
     const age = ageS / lifeS
     const width = Math.max(0.6, Math.min(10, mix(40, spreadM, age) * widthPerM))

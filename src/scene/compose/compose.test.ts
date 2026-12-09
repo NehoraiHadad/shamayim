@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { AHEAD_S } from '../../world/lifeAhead'
+import { TRAIL_DRIFT_STEP_S } from '../model/contrailMotion'
 import { EMPTY_VEGETATION } from '../model/vegDescriptor'
 import type { LayerDesc, LayerOf } from '../model/types'
 import type { Painter } from '../paint/contract'
@@ -124,7 +126,7 @@ describe('surface and schedule', () => {
   it('composes a widening trail at each phase without a cached raster and holds it under reduced motion', () => {
     const canvas = fakeCanvas(375, 428), surface = new Surface(canvas, { factory: fakeCanvas })
     surface.resize(375, 428, 1)
-    const projection = (x: number) => Array.from({ length: 3 }, () => ({ point: [x, 20] as [number, number], widthPerM: 0.02, visibility: 0.8 }))
+    const projection = (x: number) => Array.from({ length: AHEAD_S / TRAIL_DRIFT_STEP_S + 1 }, () => ({ point: [x, 20] as [number, number], widthPerM: 0.02, visibility: 0.8 }))
     const trail: LayerOf<'contrail'> = {
       id: 'contrail.a', kind: 'contrail', surface: 'sky', z: 6, key: 'trail',
       bounds: { x: 0, y: 0, w: 375, h: 300 }, rgb: [0.9, 0.9, 0.9], shade: [0.8, 0.8, 0.8],

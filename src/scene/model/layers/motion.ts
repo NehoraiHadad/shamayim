@@ -100,7 +100,10 @@ export interface Sway { pivot: Pt; period: number; delay: number; lift: number; 
  */
 export type Track = { path: Pt[]; step: number; at: number; scale?: number[]; alpha?: number[]; turn?: number[]
   /** Exact azimuth span, relative to the placed origin, for tracks crossing the camera's rear seam. */
-  wrapX?: { min: number; period: number } }
+  wrapX?: { min: number; period: number }
+  /** A slow mover (a paced aircraft): the compositor lays it anew only once it has moved a whole device px, judged on a
+   * shared 15 a second grid (`COARSE_HZ`), not on every sub-pixel step of the 30 fps loop. */
+  coarse?: true }
   & ({ open: true; cycle?: number } | { open?: false; cycle: number })
 
 /** A timed ramp of the phase (s): from `from` to `to` over `at … at + dur`, eased in and out. */

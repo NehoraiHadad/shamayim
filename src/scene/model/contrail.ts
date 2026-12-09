@@ -1,8 +1,9 @@
 import type { FlightPoint, HighPlane, TrailPuff } from '../../world/life'
+import { AHEAD_S, HIGH_STEP_S } from '../../world/lifeAhead'
 import { skyDirection } from '../../world/lifeSchedule'
 import { smoothstep } from '../../world/ridgeLighting'
 import type { WorldState } from '../../world/types'
-import { contrailFrame } from './contrailFrame'
+import { periodDelta } from './anim'
 import { layerKey, skyBoxKey } from './keys'
 import { cruiseFar, openTrack, poseTrack, RAD } from './lifeTracks'
 import { skyAt, type SkyGeom } from './sky'
@@ -14,7 +15,16 @@ import type { LayerOf, LifeClock, Pt, RGB, SceneBox } from './types'
 export function contrailLayer(world: WorldState, box: SceneBox, geom: SkyGeom, plane: HighPlane, life: LifeClock,
   lightAt: RGB, shown: number): LayerOf<'contrail'> | null {
   if (!plane.persists) return null
-  const frame = contrailFrame(world, geom, plane)
+  // Every puff is laid where it is on the dome, as the plane is (`highPose`): the trail is the plane's own path behind it,
+  // its curve on the panorama the path's curve, each puff staying where the upper wind carries it. (A trail fitted rigidly
+  // to its head swung round the plane as the head's way turned over the top of its arc: unseen at real speed, a clock
+  // hand at the paced one.) Unwrapped round the crossing's centre, so a trail never jumps the panorama's seam.
+  const { centre } = plane.crossing
+  const cx = geom.x(skyDirection(centre.e, centre.n, centre.up).azimuth), period = geom.azimuthRange.period
+  const onDome = (p: FlightPoint): Pt => {
+    const d = skyDirection(p.e, p.n, p.up)
+    return [cx + periodDelta(geom.x(d.azimuth) - cx, period), geom.dome(d.altitude)]
+  }
   const optics = (p: FlightPoint) => {
     const d = skyDirection(p.e, p.n, p.up)
     return {
@@ -25,25 +35,24 @@ export function contrailLayer(world: WorldState, box: SceneBox, geom: SkyGeom, p
     }
   }
   const puffAt = (puff: TrailPuff, t: number): TrailProjection | null => {
-    // The frame's origin stays at the crossing centre. Advect each puff in km before projection so differential
-    // perspective is preserved, including at the far end where the centre's translation alone misses.
+    // Advected in km before projection, so differential perspective is kept.
     const p = { e: puff.e + plane.driftE * t, n: puff.n + plane.driftN * t, up: puff.up }
-    const point = frame.point(p)
-    return point && { point, ...optics(p) }
+    return { point: onDome(p), ...optics(p) }
   }
   const puffs = [...plane.trail, ...(plane.futureTrail ?? [])].flatMap((puff) => {
     if (puff.liveTip) return []
-    const samples = [puffAt(puff, 0), puffAt(puff, TRAIL_DRIFT_STEP_S), puffAt(puff, 2 * TRAIL_DRIFT_STEP_S)]
+    const samples = Array.from({ length: AHEAD_S / TRAIL_DRIFT_STEP_S + 1 }, (_, k) => puffAt(puff, k * TRAIL_DRIFT_STEP_S))
     if (!samples.every((sample) => sample !== null)) return []
     return [{ samples, seed: puff.seed, ageS: puff.ageS - (puff.inS ?? 0) }]
   })
   if (!puffs.length) return null
 
   const heads = (plane.samples ?? [plane.plane]).map((p) => p ?? plane.crossing.end)
-  const fits = heads.map(frame.at)
-  const poses = fits.map((fit) => ({ x: fit.origin[0], y: fit.origin[1], scale: fit.scale, turn: fit.turn, alpha: 1 }))
-  const flight = poseTrack(poses, life)
-  const head = plane.plane ? openTrack(fits.map(({ x, y }): Pt => [x, y]), life) : null
+  // The layer is laid as painted (its puffs are in surface px); its head is the plane's own dome path.
+  const still = { x: 0, y: 0, scale: 1, turn: 0, alpha: 1 }
+  const flight = poseTrack(heads.map(() => still), life, undefined, HIGH_STEP_S)
+  const head = plane.plane ? openTrack(heads.map(onDome), life, HIGH_STEP_S) : null
+  flight.coarse = true
   if (head) {
     const looks = heads.map(optics)
     head.scale = looks.map((look) => look.widthPerM)
@@ -55,6 +64,6 @@ export function contrailLayer(world: WorldState, box: SceneBox, geom: SkyGeom, p
   const id = `contrail.${plane.id}`
   return { kind: 'contrail', id, surface: 'sky', z: 6.1, bounds: { x: 0, y: 0, w: geom.width, h: geom.horizon },
     rgb: mixRgb(lightAt, behind, 0.15), shade: mixRgb(behind, [0.55, 0.58, 0.66], 0.3),
-    key: layerKey(id, skyBoxKey(box, true)), placed: poses[0], animated: { mode: 'settle', flight },
+    key: layerKey(id, skyBoxKey(box, true)), placed: still, animated: { mode: 'settle', flight },
     trail: { puffs, head, lifeS: plane.lifeS, spreadM: plane.spreadM, endInS: plane.trailEndInS ?? Infinity } }
 }
