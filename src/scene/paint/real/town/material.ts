@@ -112,8 +112,21 @@ export function dressed(c: RGB, k: RGB, air: readonly number[], haze: number, pi
   const { lin, own, surface } = seenOf(c, air, haze), y = surface * lum(k)
   const curve = pivot > 0 && y > 0 ? Math.min(2, (y / pivot) ** (CURVE - 1)) : 1
   const out: number[] = [0, 0, 0]
-  for (let i = 0; i < 3; i++) out[i] = Math.min(1, Math.max(0, toSrgb(lin[i] * (1 + own * (k[i] * curve - 1)) + (bounce?.[i] ?? 0))))
-  return out as unknown as RGB
+  for (let i = 0; i < 3; i++) out[i] = Math.max(0, lin[i] * (1 + own * (k[i] * curve - 1)) + (bounce?.[i] ?? 0))
+  return gamut(out)
+}
+
+/**
+ * A linear colour into sRGB, a channel over the top taken back with its hue held: toward its own luminance (white over
+ * it), never clipped alone. A sunlit honey wall's red clipped alone and its green ran on: the stone came out lemon.
+ */
+function gamut(lin: number[]): RGB {
+  const most = Math.max(lin[0], lin[1], lin[2])
+  if (most > 1) {
+    const y = Math.min(1, lum(lin)), k = (1 - y) / (most - y)
+    for (let i = 0; i < 3; i++) lin[i] = y + (lin[i] - y) * k
+  }
+  return [toSrgb(Math.min(1, lin[0])), toSrgb(Math.min(1, lin[1])), toSrgb(Math.min(1, lin[2]))]
 }
 
 /**
@@ -137,8 +150,8 @@ function planed(c: RGB, base: RGB, air: readonly number[], haze: number): RGB {
   if (p.surface <= 0 || b.surface <= 0) return c
   const k = Math.min(1.8, Math.max(.4, (p.surface / b.surface) ** (TILE_CURVE - 1)))
   const out: number[] = [0, 0, 0]
-  for (let i = 0; i < 3; i++) out[i] = Math.min(1, Math.max(0, toSrgb(p.lin[i] * (1 + p.own * (k - 1)))))
-  return out as unknown as RGB
+  for (let i = 0; i < 3; i++) out[i] = Math.max(0, p.lin[i] * (1 + p.own * (k - 1)))
+  return gamut(out)
 }
 
 /** A body's faces in its finish (the walls, and a clay roof in the real hand's terracotta; the flat roof and the openings

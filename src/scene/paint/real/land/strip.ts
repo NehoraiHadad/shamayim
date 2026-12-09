@@ -44,8 +44,8 @@ const BASE_ROW = 2
 const PATCH = 26, FLAT = [2.0, 1.15] as const
 /** The patches' strength (a share of the ground's value), the grit's, and its size (px of ground). */
 const PATCHY = 0.16, GRIT = 0.22, GRIT_PX = 0.8
-/** The salt and pepper of the ground (its pale grit and dark crumbs, as the plane's detail lays it): how much of it, how strong. */
-const SPECKS = 0.2, SPECKED = 0.3
+/** The salt and pepper of the ground (its pale grit, as the plane's detail lays it): how much of it, how strong; its dark crumbs fewer and softer. */
+const SPECKS = 0.2, SPECKED = 0.3, CRUMBS = 0.28, CRUMBED = 0.2
 /** The mottle the plane's foot shows (its soil's clods and the scrub's dark blots), its size (px of ground) and strength. */
 const MOTTLE = 4.5, MOTTLED = 0.16, BLOT = 0.3
 /** The strip's ground a little darker than the foot's lit texels: the plane's marks and detail darken those as painted. */
@@ -69,7 +69,7 @@ const BARE_TINT: RGB = [0.56, 0.5, 0.42], SNOW_LIFT = 0.45, BARE_PX = 7
 /** The tints (of the ground's own) of soil, dry grass and bare stone, as in the plane's form (`groundForm.ts`). */
 const SOIL: RGB = [1.07, 0.97, 0.88], GRASS: RGB = [1.06, 1.07, 0.86], BARE: RGB = [0.94, 0.94, 0.95]
 /** Marks per 1000 px² of ground where their cover is whole (stones, scrub, tufts) and where it is not. */
-const DENSITY = { gravel: 60, stone: 8, scrub: 4, tuft: 8 } as const, LONE = { gravel: 14, stone: 1, scrub: 0.15, tuft: 0.6 } as const
+const DENSITY = { gravel: 40, stone: 8, scrub: 4, tuft: 8 } as const, LONE = { gravel: 14, stone: 1, scrub: 0.15, tuft: 0.6 } as const
 /** Each kind's radius (css px) at the strip's top; it grows by `NEARER` to its bottom. */
 const RADIUS = { gravel: 0.5, stone: 1.2, scrub: 2.5, tuft: 2.0 } as const
 /** A scrub crown's tints (its body's multiply) where green and where dry, how far its lit leaves come back, its sky-lit top. */
@@ -78,8 +78,8 @@ const CROWN: RGB = [0.34, 0.44, 0.3], CROWN_DRY: RGB = [0.44, 0.44, 0.38], LEAF_
 const LEAF_LIFT = 0.55, TUFT_FOOT = 0.4
 /** How much of the marks' dark an even sky leaves (of the sun's). */
 const QUIET = 0.6
-/** A stone's lit top (an overlay lift), its sunny face, its shaded face's dark (multiply), the crevice under it. */
-const STONE_TOP = 0.5, STONE_SKY = 0.16, STONE_SHADE = 0.42, CREVICE = 0.35
+/** A stone's lit top (an overlay lift), its sunny face, its shaded side's dark (multiply), the soft dark of its contact with the ground. */
+const STONE_TOP = 0.5, STONE_SKY = 0.16, STONE_SHADE = 0.42, CONTACT = 0.45
 /** A cast shadow's length (of a mark's radius) for the sun's own `long`, and how much of the sun it takes. */
 const CAST_LONG = 1.6, CAST = 0.62
 /** How much of the marks snow buries (their share kept under whole snow; tufts are buried whole under more than `TUFT_SNOW`). */
@@ -327,7 +327,7 @@ function makeLand(t: PlaneTexelCtx, ground: GroundForm, top: number, bottom: num
       const soil = Math.max(-1, Math.min(1, 4 * pat)), q = at(lay)
       const grassy = clamp01(4 * q) * grass * open, rocky = clamp01(-4 * q) * stone
       const g = zoomed(seed + 7, px, gy, s, 1 / GRIT_PX, 1 / GRIT_PX, 3) - 0.5, grit = g * 2 * GRIT
-      const speck = SPECKED * Math.sign(g) * clamp01((Math.abs(g) - SPECKS) * 12) * (0.6 + 0.4 * (stone + (1 - open)))
+      const speck = (g > 0 ? SPECKED * clamp01((g - SPECKS) * 12) : -CRUMBED * clamp01((-g - CRUMBS) * 12)) * (0.6 + 0.4 * (stone + (1 - open)))
       const m = at(mottle), blot = BLOT * clamp01((-m - 0.22 + 0.25 * bush) * 8) * (0.3 + 0.7 * bush) * open
       // Under snow the ground's grit and tints are gone; its swells stay (raked by the light), its mottle a soft unevenness.
       const shows = 1 - covered, lift = white > 0.02 && white < 0.98 ? covered * SNOW_LIFT * (1 - white) : 0
@@ -528,6 +528,10 @@ function layMarks(land: Land, B: Uint8ClampedArray): Lit {
     const o = n * 4
     B[o] = 255 * k0; B[o + 1] = 255 * k1; B[o + 2] = 255 * k2
   }
+  const mix = (n: number, k0: number, k1: number, k2: number, part: number) => {
+    const o = n * 4
+    B[o] += (255 * k0 - B[o]) * part; B[o + 1] += (255 * k1 - B[o + 1]) * part; B[o + 2] += (255 * k2 - B[o + 2]) * part
+  }
   const least = (n: number, k: number) => {
     const o = n * 4
     B[o] = Math.min(B[o], 255 * k); B[o + 1] = Math.min(B[o + 1], 255 * k); B[o + 2] = Math.min(B[o + 2], 255 * k * 0.92)
@@ -543,7 +547,7 @@ function layMarks(land: Land, B: Uint8ClampedArray): Lit {
   }
   for (const b of marks.get('stone')!) {
     const [x, y, r] = at(b)
-    stone(x, y, r, b, W, H, snow[b.i], put, lift, owned)
+    stone(x, y, r, b, W, H, snow[b.i], put, least, mix, lift, owned)
   }
   for (const b of marks.get('scrub')!) {
     const [x, y, r] = at(b)
@@ -602,9 +606,13 @@ function tuft(x: number, y: number, r: number, b: Body, W: number, H: number, da
   }
 }
 
-/** A stone: an irregular low block bedded in the ground, its top toward the sky, its sun's face lit, its other in shade, a crevice under it. */
+/**
+ * A stone: a rounded, irregular body bedded in the ground (its outline a lumpy ellipse, its edge soft), its top toward the
+ * sky, its sun's side lit, its foot in its own shade, a soft dark where it meets the ground.
+ */
 function stone(x: number, y: number, r: number, b: Body, W: number, H: number, white: number,
-  put: (n: number, k0: number, k1: number, k2: number) => void, lift: Lift, owned: Uint8Array) {
+  put: (n: number, k0: number, k1: number, k2: number) => void, least: (n: number, k: number) => void,
+  mix: (n: number, k0: number, k1: number, k2: number, part: number) => void, lift: Lift, owned: Uint8Array) {
   if (r < 1.2) {
     const xx = Math.round(x), yy = Math.round(y)
     if (xx < 0 || xx >= W || yy < 1 || yy >= H) return
@@ -612,45 +620,44 @@ function stone(x: number, y: number, r: number, b: Body, W: number, H: number, w
     lift((yy - 1) * W + xx, STONE_SKY, STONE_TOP, 0)
     return
   }
-  // A small one rounder (its corners worn, too small to show), a large one a broken block.
-  const corners = r < 4 ? 12 : 6 + Math.floor(hash(b.s, 1) * 3), flat = 0.55 + 0.25 * hash(b.s, 2), rx = r * (0.9 + 0.35 * b.tone), ry = r * flat
-  const by = y - 0.35 * ry, vx: number[] = [], vy: number[] = []
-  for (let m = 0; m < corners; m++) {
-    const a = (m + 0.7 * (hash(b.s, 10 + m) - 0.5)) / corners * 2 * Math.PI, reach = r < 4 ? 0.85 + 0.15 * hash(b.s, 30 + m) : 0.62 + 0.45 * hash(b.s, 30 + m)
-    // Bedded: its foot cut flat where it meets the ground.
-    vx.push(x + Math.cos(a) * rx * reach); vy.push(Math.min(by + 0.7 * ry, by + Math.sin(a) * ry * reach))
+  // Its outline: an ellipse its lumps push out and in (a small one rounder), a little flatter under (bedded).
+  const flat = 0.55 + 0.25 * hash(b.s, 2), rx = r * (0.9 + 0.35 * b.tone), ry = r * flat, by = y - 0.35 * ry
+  const lumpy = r < 4 ? 0.09 : 0.2, h1 = lumpy * hash(b.s, 30), h2 = lumpy * hash(b.s, 31), h3 = 0.6 * lumpy * hash(b.s, 32)
+  const p1 = 6.283 * hash(b.s, 10), p2 = 6.283 * hash(b.s, 11), p3 = 6.283 * hash(b.s, 12)
+  const reach = (a: number) => 1 + h1 * Math.cos(2 * a + p1) + h2 * Math.cos(3 * a + p2) + h3 * Math.cos(5 * a + p3)
+  const edge = Math.max(1, Math.min(rx, ry))
+  // Its contact: a soft dark on the ground at its foot, under its body and a little past it.
+  const cy = by + 0.55 * ry, crx = rx * 1.05, cry = Math.max(1, ry * 0.32)
+  const ca = Math.max(0, Math.floor(x - crx)), cb = Math.min(W - 1, Math.ceil(x + crx)), cya = Math.max(0, Math.floor(cy - cry)), cyb = Math.min(H - 1, Math.ceil(cy + cry))
+  for (let yy = cya; yy <= cyb; yy++) for (let xx = ca; xx <= cb; xx++) {
+    const u = (xx + 0.5 - x) / crx, v = (yy + 0.5 - cy) / cry, e = 1 - (u * u + v * v)
+    if (e > 0) least(yy * W + xx, 1 - CONTACT * e * e)
   }
-  const xa = Math.max(0, Math.floor(x - 1.2 * rx)), xb = Math.min(W - 1, Math.ceil(x + 1.2 * rx))
-  const ya = Math.max(0, Math.floor(by - 1.2 * ry)), yb = Math.min(H - 1, Math.ceil(by + 0.6 * ry))
-  // Pale limestone or dark flint: how much darker than the ground its shaded face is, how much its top lifts.
-  const pale = b.tone, slant = (hash(b.s, 7) - 0.5) * 0.9, top = 0.7 + 0.6 * pale
+  const xa = Math.max(0, Math.floor(x - 1.3 * rx)), xb = Math.min(W - 1, Math.ceil(x + 1.3 * rx))
+  const ya = Math.max(0, Math.floor(by - 1.3 * ry)), yb = Math.min(H - 1, Math.ceil(by + 0.9 * ry))
+  // Pale limestone or dark flint: how much darker than the ground its shaded side is, how much its top lifts.
+  const pale = b.tone, slant = (hash(b.s, 7) - 0.5) * 0.6, top = 0.7 + 0.6 * pale
   const shadeK = 1 - STONE_SHADE * (1.25 - 0.5 * pale), varnish = 1 - 0.22 * (1 - pale)
   const capped = white > 0.3
   for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) {
-    const px = xx + 0.5, py = yy + 0.5
-    let inside = false
-    for (let m = 0, l = corners - 1; m < corners; l = m++) {
-      if ((vy[m] > py) !== (vy[l] > py) && px < (vx[l] - vx[m]) * (py - vy[m]) / (vy[l] - vy[m]) + vx[m]) inside = !inside
-    }
-    if (!inside) continue
-    const n = yy * W + xx, up = (by - py) / ry, across = (px - (x + (py - by) * slant)) / rx
-    owned[n] = 1
-    // Rounded: from its shaded foot up to its top toward the sky, a large one's top broken off flatter (a facet).
-    const rise = clamp01((up + 0.35) / (r < 4 ? 1.1 : 0.7)), t = r < 4 ? rise * rise * (3 - 2 * rise) : rise > 0.55 + 0.25 * hash(b.s, 5) ? 1 : rise * 0.6
-    const k = shadeK + (1 - shadeK) * t
-    put(n, k * varnish, k * varnish * 0.98, k * varnish * 0.95)
-    if (capped && t > 0.5) lift(n, 0.55 * white * t, 0, 0)
+    const px = xx + 0.5, py = yy + 0.5, u = (px - x - (py - by) * slant) / rx, v0 = (py - by) / ry, v = v0 > 0 ? v0 * 1.25 : v0
+    const rho = Math.hypot(u, v) / reach(Math.atan2(v, u))
+    const cov = clamp01((1 - rho) * edge + 0.5)
+    if (cov <= 0.02) continue
+    const n = yy * W + xx
+    if (cov > 0.5) owned[n] = 1
+    // A dome: lit from above as its surface turns up, its foot and lower rim in its own shade.
+    const dome = Math.sqrt(Math.max(0, 1 - rho * rho)), up = -v0
+    const rise = clamp01(0.5 + 0.55 * up + 0.25 * dome), t = rise * rise * (3 - 2 * rise)
+    const k = (shadeK + (1 - shadeK) * t) * varnish
+    // Its edge blends with what lies under it (its contact's dark, a farther mark).
+    mix(n, k, k * 0.98, k * 0.95, cov)
+    if (capped && t > 0.5) lift(n, 0.55 * white * t * cov, 0, 0)
     else {
       // The top the sky's and the sun's; the side toward the sun lit as it faces it.
-      const lit = top * t * t * (0.85 + 0.3 * hash(b.s + xx, yy))
-      lift(n, 0.6 * STONE_SKY * lit, STONE_TOP * lit, 0.4 * STONE_SKY * lit, 0.55 * (STONE_SKY + STONE_TOP) * top * 1.6 * (1 - t), -2 * across, up)
+      const lit = top * t * t * (0.9 + 0.2 * hash(b.s + xx, yy)) * cov
+      lift(n, 0.6 * STONE_SKY * lit, STONE_TOP * lit, 0.4 * STONE_SKY * lit, 0.55 * (STONE_SKY + STONE_TOP) * top * 1.6 * (1 - t) * cov, -2 * u, up)
     }
-  }
-  // The crevice where it meets the ground.
-  const yy = Math.round(by + 0.55 * ry)
-  if (yy >= 0 && yy < H) for (let xx = Math.max(0, Math.round(x - 0.55 * rx)); xx <= Math.min(W - 1, Math.round(x + 0.55 * rx)); xx++) {
-    put(yy * W + xx, CREVICE + 0.4, CREVICE + 0.4, CREVICE + 0.45)
-    owned[yy * W + xx] = 1
   }
 }
 
@@ -706,7 +713,7 @@ function pebble(x: number, y: number, r: number, b: Body, W: number, H: number, 
   put: (n: number, k0: number, k1: number, k2: number) => void, lift: Lift) {
   if (white > 0.5 && b.tone > 0.3) return
   const xx = Math.round(x), yy = Math.round(y), wide = Math.max(1, Math.round(r * (0.8 + 0.4 * b.tone))), tall = Math.max(1, Math.round(r * 0.55))
-  const dark = 1 - (0.45 - 0.25 * b.tone), top = 0.5 + b.tone
+  const dark = 1 - (0.36 - 0.2 * b.tone), top = 0.5 + b.tone
   for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) {
     const px = xx + i - (wide >> 1), py = yy - j
     if (px < 0 || px >= W || py < 0 || py >= H) continue

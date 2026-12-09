@@ -81,7 +81,8 @@ it('shows the field as the eye sees it at a bounded work a node', () => {
   expect(open / cells).toBeLessThanOrEqual(0.12)
   // The field and its air are read once a node, the air only above the join.
   expect(depths).toBeLessThanOrEqual(nodes)
-  expect(noise / nodes).toBeLessThanOrEqual(0.4)
+  // The split rows overhead (`OVERHEAD_FINE`) lie where a near heap's edges are: more of their nodes read the noise.
+  expect(noise / nodes).toBeLessThanOrEqual(0.45)
   // The sectors leave a node a few cells to ask, the ranges fewer to redraw.
   expect(candidates / nodes).toBeLessThanOrEqual(1)
   expect(changes / nodes).toBeLessThanOrEqual(0.35)
