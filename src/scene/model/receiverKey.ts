@@ -13,7 +13,7 @@ export function receiverLightKey(world: WorldState) {
   // The pane's directional lobe can change chroma at fixed diffuse irradiance.
   const pane = twilight > 0 ? srgbRgbToLinear(afterglowHorizon(world.light, irr.sunAlt)) : []
   return [
-    ...irr.eSunVec, ...irr.eMoonVec, ...irr.eSkyVec, ...ground, ...air, irr.yHorizon, irr.skyBias, facadeTwilight(irr.sunAlt),
+    ...irr.eSunVec, ...irr.eMoonVec, ...irr.eSkyVec, ...irr.eGlowVec, ...ground, ...air, irr.yHorizon, irr.skyBias, facadeTwilight(irr.sunAlt),
     s.across * irr.eSunPi, s.ahead * irr.eSunPi, s.up * irr.eSunPi,
     m.across * irr.eMoonPi, m.ahead * irr.eMoonPi, m.up * irr.eMoonPi,
     ...pane.map(channel => twilight * channel),

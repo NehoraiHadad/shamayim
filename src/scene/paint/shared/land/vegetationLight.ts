@@ -1,5 +1,5 @@
 import { albedoLinear, linearRgbToSrgb, shadeLinearRgb } from '../../../model/landRadiance'
-import { fieldSample, shadowBeam, vegetationField } from '../../../model/planeField'
+import { fieldSample, shadowBeam, skyLight, vegetationField } from '../../../model/planeField'
 import type { Box, PlaneLitField, Pt, RGB } from '../../../model/types'
 import type { ReceiverInk } from './receiverBrush'
 
@@ -14,7 +14,7 @@ export function vegetationLight(
   const diffuse = shadowBeam(field)
   return (i, x, y) => {
     sample(x, y, light)
-    const tone = (beam: RGB) => linearRgbToSrgb(shadeLinearRgb(palette[i] ?? palette[0], beam, field.eMoon, field.eSky,
+    const tone = (beam: RGB) => linearRgbToSrgb(shadeLinearRgb(palette[i] ?? palette[0], beam, field.eMoon, skyLight(field, light.glow),
       light.sVis, light.mVis, light.vSky, field.yHorizon, light.haze, field.hazeLin))
     const lit = tone(field.eSun)
     return [lit, paired && light.sVis ? tone(diffuse) : undefined]

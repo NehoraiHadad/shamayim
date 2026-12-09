@@ -84,6 +84,13 @@ export interface PlaneLitField {
   cloudDiffuse?: readonly [number, number, number]
   eMoon: readonly [number, number, number]
   eSky: readonly [number, number, number]
+  /**
+   * The colour of the sky's sun-side half (`LandIrradiance.eGlowVec`), and per node the signed share of a receiver's sky
+   * light that leans toward it (`Int8`, ±127 = ±1; + toward the sun): `eSky·(1 − g) + eGlow·g` is the sky's light there.
+   * Absent while the sky's light has no lean of another colour.
+   */
+  eGlow?: readonly [number, number, number]
+  glow?: Int8Array
   /** Linear RGB of `hazeOf(world)` and linear display exposure in the sky reference frame. */
   hazeLin: readonly [number, number, number]
   yHorizon: number

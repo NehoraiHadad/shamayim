@@ -55,7 +55,11 @@ function worldReceivers(world: WorldState, light: StyleLight) {
   const surfaceOf = snowed ? (rho: RGB, irradiance: RGB) => surface(snowed(rho), irradiance) : surface
   const topLight = incident(top)
   const tileAverage = average.map((v, i) => .5 * (v + topLight[i])) as unknown as RGB
-  const wall = screen ? surface : (rho: RGB, irradiance: RGB) => facade(surface(rho, irradiance))
+  // The even, sunless light of a wall (its two opposite sides' mean: the sky's sun-side lean cancels, no beam), which the
+  // twilight hold of a facade is read from (`exposedColors.facade`).
+  const even = [incident(left, .82, 0, 1), incident(right, .82, 0, 1)]
+  const evenWall = even[0].map((v, i) => .5 * (v + even[1][i])) as unknown as RGB
+  const wall = screen ? surface : (rho: RGB, irradiance: RGB) => facade(surface(rho, irradiance), surface(rho, evenWall))
   function showAt(km: number) {
     let show = shown.get(km)
     if (!show) shown.set(km, show = through(hazeAt(world, km)))

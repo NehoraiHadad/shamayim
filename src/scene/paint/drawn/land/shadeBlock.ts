@@ -1,5 +1,5 @@
 import { linearRgbToSrgb, shadeLinearRgb } from '../../../model/landRadiance'
-import { fieldSample, shadowBeam, type FieldSample } from '../../../model/planeField'
+import { fieldSample, shadowBeam, skyLight, type FieldSample } from '../../../model/planeField'
 import { TEXEL } from '../../../model/planeBands'
 import { labOf, rgbOfLab } from '../../../model/tone'
 import type { RGB } from '../../../model/types'
@@ -28,7 +28,12 @@ import { frameOf, type Ground } from './pots'
  * stains, so none is cut. Which tiers take a shade block at all.
  */
 export const BASE = 0, LIT = 1, SHADE = 2
-const SHADED: Readonly<Record<Tier, boolean>> = { near: true, far: false, back: false }
+/*
+ * The far plane takes its shade side too: its mountains' flanks turn from the sun as the near hills' do, and the light
+ * moving over them through the day is what the print shows of the hour (Yoshida's and Hasui's mid-distance ranges carry
+ * a shade block); the back plane stays one flat block in its air.
+ */
+const SHADED: Readonly<Record<Tier, boolean>> = { near: true, far: true, back: false }
 /**
  * The relief that makes a shade side: the spread of the plane's light (its 80th less its 20th percentile, against its mean;
  * the sky's even light is in it, so a steep sunny hillside spreads it by a tenth or so) under which no block is cut, and at
@@ -86,9 +91,10 @@ export function shadingOf(t: PlaneTexelCtx, ground: Ground, tier: Tier, paired: 
     l.mVis += fields[1][n]
     l.vSky += fields[2][n]
     l.haze += fields[3][n]
+    l.glow! += fields[4][n]
   }
-  const cut = lights.map((l) => (l.n ? { n: l.n, sVis: l.sVis / l.n, mVis: l.mVis / l.n, vSky: l.vSky / l.n, haze: l.haze / l.n } : null))
-  if (!cut[BASE]) cut[BASE] = cut.find((c) => c) ?? { ...fieldSample(), n: 0 }
+  const cut = lights.map((l) => (l.n ? { n: l.n, sVis: l.sVis / l.n, mVis: l.mVis / l.n, vSky: l.vSky / l.n, haze: l.haze / l.n, glow: l.glow! / l.n } : null))
+  if (!cut[BASE]) cut[BASE] = cut.find((c) => c) ?? { ...fieldSample(), glow: 0, n: 0 }
   // One air for the plane's blocks of light, cut in one wood (the air is in the base ink); a nearer ground's block its own.
   const air = cut.map((l, v) => Math.round((v >= NEARER && l ? l : cut[BASE]!).haze * 20) / 20)
   const beams = paired ? [f.eSun, shadowBeam(f)] : [f.eSun], inks = beams.map((beam) => inksOf(t, ground, cut, beam, air, tier))
@@ -100,7 +106,7 @@ export function shadingOf(t: PlaneTexelCtx, ground: Ground, tier: Tier, paired: 
 /** The light of every cell against the plane's mean, where it truly lies, and the four fields it comes from. */
 function lightOn(t: PlaneTexelCtx, { pots, label, on }: Ground) {
   const { wPx: cols, hPx: rows, litField: f, bounds } = t, cells = cols * rows
-  const fields = [0, 1, 2, 3].map(() => new Float32Array(cells)), light = new Float32Array(cells)
+  const fields = [0, 1, 2, 3, 4].map(() => new Float32Array(cells)), light = new Float32Array(cells)
   const s = { ...fieldSample(), rho: [0, 0, 0] as [number, number, number] }, sun = lum(f.eSun), moon = lum(f.eMoon), sky = lum(f.eSky)
   let sum = 0, held = 0
   for (let j = 0, n = 0; j < rows; j++) for (let i = 0; i < cols; i++, n++) {
@@ -109,6 +115,7 @@ function lightOn(t: PlaneTexelCtx, { pots, label, on }: Ground) {
     fields[1][n] = s.mVis
     fields[2][n] = s.vSky
     fields[3][n] = s.haze
+    fields[4][n] = s.glow ?? 0
     light[n] = sun * s.sVis + moon * s.mVis + sky * s.vSky
     if (!on[n]) continue
     sum += light[n]
@@ -297,7 +304,7 @@ function outlined(t: PlaneTexelCtx, at: Float32Array): Path2D {
 /** The inks of every block and pot under one beam: the base the model's, the others its value stepped, hue held. */
 function inksOf({ litField: f }: PlaneTexelCtx, { pots }: Ground, cut: readonly (Light | null)[], beam: RGB, airs: readonly number[], tier: Tier): RGB[][] {
   const air = airs[BASE], labOn = (rho: RGB, l: Light, by = air) =>
-    labOf(linearRgbToSrgb(shadeLinearRgb(rho, beam, f.eMoon, f.eSky, l.sVis, l.mVis, l.vSky, f.yHorizon, by, f.hazeLin)))
+    labOf(linearRgbToSrgb(shadeLinearRgb(rho, beam, f.eMoon, skyLight(f, l.glow), l.sVis, l.mVis, l.vSky, f.yHorizon, by, f.hazeLin)))
   // How much the sun is the light here: none in a cloud's shadow or at night, where no step is made that the model does not make.
   const sunny = smoothstep(0.25, 0.65, lum(beam) / Math.max(1e-6, lum(beam) + lum(f.eSky) + lum(f.eMoon)))
   const sky = linearRgbToSrgb(f.hazeLin)

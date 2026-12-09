@@ -19,6 +19,20 @@ import { landFootOf } from './layers/base'
 const byte = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 255)
 const incidence = (n: Normal, s: LightDir) => n[0] * s.across + n[1] * s.ahead + n[2] * s.up
 
+/**
+ * The relief the light reads, over the DEM's: a node's across slope is the DEM's over its grid column (several px, hundreds
+ * of metres at the far plane), which averages away a hillside's spurs and gullies; they run down the slope toward the eye,
+ * so their flanks face left and right, steeper than the mean (the across slopes measure median 3–9° in the baseline
+ * places), and it is on those flanks that the land turns lit and shaded as the sun swings from east to west. As a
+ * hillshade's z-factor, the across slope is raised for the beams' incidence and the sky's lean; the slope toward the eye,
+ * which the panorama resolves row by row, the sky view's even part and the ray-traced terrain shadows keep the DEM's.
+ */
+export const LIGHT_RELIEF = 2.6
+const relieved = (nx: number, ny: number, nz: number): Normal => {
+  const x = nx * LIGHT_RELIEF, k = 1 / Math.hypot(x, ny, nz)
+  return [x * k, ny * k, nz * k]
+}
+
 /** A crest backed by a farther ridge rather than by the sky: how much of a backlit rim still shows against it (it is lit too). */
 const RIDGE_BACKED = 0.25
 
@@ -66,6 +80,9 @@ export function planeLight(world: WorldState, box: SceneBox, name: PlaneName, pl
   const sunVisible = irr.eSunPi > irr.eSkyPi / 150 ? terrainVisibility(world.flightTerrain, geom, irr.sunAz, irr.sunAlt, irr.sunDir) : undefined
   const moonVisible = irr.eMoonPi > irr.eSkyPi / 150 && terrainVisibility(world.flightTerrain, geom, irr.moonAz, irr.moonAlt, irr.moonDir)
   const grid = new Uint8Array(cols * rows * 4)
+  // The sky's sun-side half in its own colour, where its lean is enough to show (a byte's worth of a vertical face's sky).
+  const leans = irr.skyBias > 0.01 && irr.eGlowVec.some((g, k) => Math.abs(g - irr.eSkyVec[k]) > 0.02 * irr.eSkyPi)
+  const glow = leans ? new Int8Array(cols * rows) : undefined
   const columns = Array.from(xs)
   const hazeRows = Array.from({ length: rows }, (_, r) =>
     hazeAlong(columns, Array.from({ length: cols }, (_, c) => hazeAt(world, km[r * cols + c]))))
@@ -74,12 +91,16 @@ export function planeLight(world: WorldState, box: SceneBox, name: PlaneName, pl
     const m = hasMoon ? dirAtBearing(irr.moonAz, irr.moonAlt, bearing[c], world.camera.handed) : irr.moonDir
     for (let r = 0; r < rows; r++) {
       const i = r * cols + c
-      const n: Normal = [nx[i], ny[i], nz[i]]
+      const n = relieved(nx[i], ny[i], nz[i])
       const sun = hasSun ? incidence(n, s) : 0
       const moon = hasMoon ? incidence(n, m) : 0
       grid[i * 4] = byte(sun > 0 ? sun * (sunVisible?.(i) ?? 1) : 0)
       grid[i * 4 + 1] = byte(moon > 0 ? moon * (moonVisible ? moonVisible(i) : 1) : 0)
-      grid[i * 4 + 2] = byte(skyView(n, s, irr.skyBias))
+      // The sky's even part from the land's true slope, its sun-side lean from the relief the light reads.
+      const iso = Math.min(1, (1 + nz[i]) * 0.5), view = Math.min(1, Math.max(0, skyView(n, s, irr.skyBias) - Math.min(1, (1 + n[2]) * 0.5) + iso))
+      grid[i * 4 + 2] = byte(view)
+      // Only the sun-side lean takes the glow's colour; the far side takes less of the dome in its own (`skyOn`).
+      if (glow) glow[i] = Math.round(127 * Math.max(0, Math.min(1, (view - iso) / Math.max(1e-3, view))))
       grid[i * 4 + 3] = byte(hazeRows[r][c])
     }
   }
@@ -92,11 +113,12 @@ export function planeLight(world: WorldState, box: SceneBox, name: PlaneName, pl
   }))
   const skyBehind = skyBehindOf(world, box, name, plane)
   const key = layerKey('plane.light', geom.geomKey, byteKey(grid), skyBehind ? byteKey(skyBehind) : '',
-    JSON.stringify([irr.eSunVec, irr.eMoonVec, irr.eSkyVec, hazeLin, irr.yHorizon, snow, snowSeam, sunAir]))
+    glow ? byteKey(new Uint8Array(glow.buffer)) : '',
+    JSON.stringify([irr.eSunVec, irr.eMoonVec, irr.eSkyVec, glow ? irr.eGlowVec : 0, hazeLin, irr.yHorizon, snow, snowSeam, sunAir]))
   return {
     key, blend: 'source-over',
     litField: {
-      cols, rows, grid, eSun: irr.eSunVec, eMoon: irr.eMoonVec, eSky: irr.eSkyVec,
+      cols, rows, grid, eSun: irr.eSunVec, eMoon: irr.eMoonVec, eSky: irr.eSkyVec, ...(glow ? { glow, eGlow: irr.eGlowVec } : {}),
       hazeLin, yHorizon: irr.yHorizon, snow, snowSeam, sunAir, ...(skyBehind ? { skyBehind } : {}),
     },
   }
