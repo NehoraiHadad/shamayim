@@ -1,133 +1,105 @@
 import { smoothstep } from '../../../domain/smoothstep'
-import { addLight } from '../../model/tone'
 import type { LayerOf, RGB } from '../../model/types'
 import { css, mix, type Ctx2D } from '../shared/base/hand'
 import type { CloudInks } from './cloudInks'
-import { traceOver, type Frame } from './kit/contour'
+import { traceOver, type Frame, type Grid } from './kit/contour'
 import { pigment, valued } from './kit/palette'
-import { fieldAt } from './sheetField'
-import type { Cut, Eased } from './sheetEdge'
+import { sizeAt } from './sheetCap'
+import type { SheetField } from './sheetField'
 
 /*
- * A broken sheet by night, as a night print cuts it (Hasui's moonlit clouds): not a smooth wipe but a few flat blocks of value
- * laid one over the other: the shaded feet a block darker, the lit flanks a block lighter, and where the moon is up its
- * light on the tops a last, palest block, on the side of the sky it stands; over a lit town, the bellies of the cloud the
- * town's light reaches a warm block. Every block is where the model's light is (its place in its mass, its own tone, the
- * moon's side, the towns' weight): the hand only cuts it into steps. Pure: the desc, its field and its light.
+ * A broken sheet by night, as a night print cuts it (Hasui's moonlit clouds): over the night's calm wash, the moon's light
+ * is a second printing along the edges of the cloud that face it, its outline offset in toward the mass (so every block of it
+ * hangs on a lit edge and follows the cloud's own billows), a paler one inside that on the nearest of them. How much of it
+ * there is is the model's: the moon's beam and where it stands. Pure: the desc, its cut and its inks.
  */
 
 type Sheet = LayerOf<'cloudSheet'>
+type Outline = { grid: Grid; frame: Frame }
 
-/** Sky px per cell of the steps' grid. */
-const CELL = 4
-/** The fewest points a block's loop keeps: no small islands or holes. */
-const LEAST = 24
-/** The cells the light is eased over (each way) before it is cut. */
-const SOFT = 4
-/** The light (0 foot … 1 lit) under which a place is in the foot's block, and over which in the lit one, and the moon's. */
-const FOOT = 0.32, LIT = 0.62, CREST = 0.78
-/** The ink each block stands for (as `printed` reads a light), the foot's … the crest's. */
-const STANDS = [0.12, 0.5, 0.74, 0.95] as const
-/** How far down (px) from the field's top the light of a cloud that goes on over it comes in (none of that top is a cloud's
- *  top), and how near under the field's top (px) a cloud must stand to be one that goes on over it. */
-const TOP = 110, TOP_NEAR = 12
-/** How much lighter (Oklab value) the moonlit inks are cut than the model's own light (the crest's, the flank's), and how silver. */
-const MOON_LIFT = { crest: 0.07, flank: 0.035 } as const, SILVER = 0.25
-/** The moon's beam and its altitude (degrees) over which it lights the tops whole. */
-const MOON_BEAM = [0.004, 0.03] as const, MOON_HIGH = [1, 10] as const
-/** The blocks' strengths: the foot's, the lit flank's, the moon's crest; how far the billows bend their edges. */
-const STRENGTH = { foot: 0.4, lit: 0.8, crest: 0.85 } as const, BEND = 0.35
-/** The towns' light: the weight that is a full warm belly, the share of it laid on the half-tone's ink, the least weight that
- *  shows, the block's strength, how deep (px) the belly is over the cut's underside, the share of the most weight it is laid
- *  over, and the chroma its warm ink takes (a glow, not a stain). */
-const TOWN = { full: 0.08, light: 0.6, least: 0.015, strong: 0.4, deep: 22, core: 0.55, gain: 1.8 } as const
-
-/** How far the moon lights the tops (0 none … 1). */
+/** The moon's beam that lights the edges fully (a bright full moon high up), and the altitude (degrees) it does so over. */
+const MOON_FULL = 0.15, MOON_HIGH = [1, 12] as const
+/** The edge's two printings: how deep each is against the hand's size there (least, most px), how much lighter than the
+ *  model's own light it is cut (Oklab, at a full moon), its strength; a crest is printed only over this much moon. */
+const FLANK = { deep: 0.55, least: 1.5, most: 6, lift: 0.05, strong: 0.85 } as const
+const CREST = { deep: 0.22, least: 1, most: 2.5, lift: 0.1, strong: 0.9, from: 0.2 } as const
+/** The way in from a lit edge: up, leaning this far (of up) to the moon's side, wholly that far (px) from it across; how far the
+ *  billows bend the depth. */
+const TOWARD = 0.6, ACROSS = 120, BEND = 0.6
+/** How silver the moon's ink is, at most. */
+const SILVER = 0.25
+/** The fewest points a loop of a printing keeps: no specks. */
+const LEAST = 10
+/** The rows of the cut at the field's top where an edge is the field's, not the cloud's. */
+const FIRST = 3
+/** Half the run (px) over which an edge that stays level is the field's cut and not a cloud's top. */
+const LEVEL = 12
+/** How far the moon lights the edges facing it (0 none … 1 a full moon high up): the model's beam, as it is. */
 export function moonOf({ lamp }: Sheet): number {
   if (!lamp || lamp.body !== 'moon') return 0
-  return smoothstep(MOON_BEAM[0], MOON_BEAM[1], lamp.strength) * smoothstep(MOON_HIGH[0], MOON_HIGH[1], lamp.altitude)
+  return Math.min(1, lamp.strength / MOON_FULL) * smoothstep(MOON_HIGH[0], MOON_HIGH[1], lamp.altitude)
 }
 
-/** A night's inks: the lit and the local lifted, silvered, by the moon (`moon` 0 … 1), as far as it is night (`dark`). */
-export function moonlit(t: CloudInks, moon: number, dark: number): CloudInks {
-  const k = moon * dark
-  if (k < 0.01) return t
-  const silver = (rgb: RGB, by: number) => valued(mix(rgb, pigment([0.8, 0.84, 0.94], 0, 1), SILVER * k), by * k)
-  return { ...t, lit: silver(t.lit, MOON_LIFT.crest), local: silver(t.local, MOON_LIFT.flank) }
-}
+/** A night ink silvered by the moon and lifted by `lift` at a full moon (and somewhat under a weak one: an edge, never a mass). */
+const silvered = (rgb: RGB, lift: number, moon: number): RGB => valued(mix(rgb, pigment([0.8, 0.84, 0.94], 0, 1), SILVER * moon), lift * (0.4 + 0.6 * moon))
 
 /**
- * The light the night's blocks are cut from at a px: the model's (`own`, at its place in its mass) bent by the mass's billows
- * (`bend`); where the cloud goes on over the field's top, that top is no cloud's top, and is not lit as one.
+ * The moon's printings along the edges that face it, inside `block`: a place is in one where the cloud ends within its depth
+ * toward the moon. `bend` the mass's billows at a px (about 0), which move that depth so the inner edge follows them.
  */
-export function nightLight(f: Eased['f'], cut: Cut, own: (x: number, y: number) => number, bend: (x: number, y: number) => number): (x: number, y: number) => number {
-  return (x, y) => {
-    const v = own(x, y) + BEND * bend(x, y)
-    if (v <= 0.5 || cut.inside(x, f.y0 + TOP_NEAR) <= 0) return v
-    return 0.5 + (v - 0.5) * smoothstep(0, TOP, y - f.y0)
-  }
-}
-
-/** The light a block stands for, for what is laid over it (a cap, a cloudlet): the block's own, flat. */
-export function stepped(u: number, moon: number): number {
-  return u < FOOT ? STANDS[0] : u < LIT ? STANDS[1] : u < CREST || moon <= 0.05 ? STANDS[2] : STANDS[3]
-}
-
-/**
- * Lays the night's blocks inside `block`: `lightAt` the light at a px (`nightLight`), the moon's
- * strength; the towns' weight on the undersides.
- */
-export function nightSteps(ctx: Ctx2D, block: Path2D, desc: Sheet, { f }: Eased, cut: Cut, t: CloudInks, lightAt: (x: number, y: number) => number, moon: number, alpha: number): void {
-  const cols = Math.ceil(f.width / CELL) + 1, rows = Math.ceil(f.height / CELL) + 1, frame: Frame = { x: f.x0, y: f.y0, w: f.width, h: f.height }
-  const u = new Float32Array(cols * rows), town = new Float32Array(cols * rows)
-  let townMost = 0
-  for (let j = 0, n = 0; j < rows; j++) {
-    const y = f.y0 + (j / (rows - 1)) * f.height, gy = (j / (rows - 1)) * (f.rows - 1)
-    for (let i = 0; i < cols; i++, n++) {
-      const x = f.x0 + (i / (cols - 1)) * f.width, gx = (i / (cols - 1)) * (f.cols - 1)
-      if (cut.inside(x, y) < -8) { u[n] = 0.5; continue }
-      u[n] = lightAt(x, y)
-      // The towns light the undersides: where the cloud ends a little below.
-      if (desc.city && cut.inside(x, y + TOWN.deep) < 0) {
-        town[n] = fieldAt(f.city, f.cols, f.rows, gx, gy)
-        townMost = Math.max(townMost, town[n])
-      }
-    }
-  }
-  // Broad blocks: the light eased first, so no small island or hole of a step is cut.
-  blur(u, cols, rows, SOFT)
-  blur(u, cols, rows, SOFT)
-  const lay = (level: number, below: boolean, ink: RGB, strength: number, grid = u) => {
-    const at = below ? grid.map((v) => level - v) : grid.map((v) => v - level), shape = new Path2D()
-    traceOver(shape, { cols, rows, at }, 0, frame, LEAST, 2)
-    ctx.globalAlpha = alpha * strength
-    ctx.fillStyle = css(ink)
+export function moonEdges(ctx: Ctx2D, block: Path2D, f: SheetField, past: Outline, desc: Sheet, t: CloudInks, moon: number, alpha: number, bend: (x: number, y: number) => number): void {
+  const lamp = desc.lamp
+  if (!lamp || moon < 0.02) return
+  for (const step of moon >= CREST.from ? [FLANK, CREST] : [FLANK]) {
+    const shape = facing(f, past, lamp, (x, y, gy) => {
+      const by = step.deep * sizeAt(f, gy) * (1 + BEND * bend(x, y))
+      return Math.min(step.most, Math.max(step.least, by))
+    })
+    if (!shape) continue
+    ctx.save()
+    ctx.clip(block)
+    ctx.globalAlpha = alpha * step.strong * Math.sqrt(moon)
+    ctx.fillStyle = css(silvered(t.lit, step.lift, moon))
     ctx.fill(shape)
+    ctx.restore()
   }
-  ctx.save()
-  ctx.clip(block)
-  lay(FOOT, true, t.foot, STRENGTH.foot)
-  lay(LIT, false, t.local, STRENGTH.lit)
-  if (moon > 0.05) lay(CREST, false, t.lit, STRENGTH.crest * smoothstep(0.05, 0.4, moon))
-  if (desc.city && townMost > TOWN.least) {
-    const k = Math.min(1, townMost / TOWN.full)
-    lay(TOWN.core * townMost, false, pigment(addLight(t.half, desc.city.rgb, TOWN.light * k), 1, TOWN.gain), TOWN.strong * smoothstep(TOWN.least, TOWN.full, townMost), town)
-  }
-  ctx.restore()
 }
 
-/** A box blur of a grid in place, `r` cells each way, along rows then columns. */
-function blur(at: Float32Array, cols: number, rows: number, r: number): void {
-  const line = new Float32Array(Math.max(cols, rows))
-  for (const [count, length, step, stride] of [[rows, cols, 1, cols], [cols, rows, cols, 1]] as const) {
-    for (let k = 0; k < count; k++) {
-      const base = k * stride
-      for (let i = 0; i < length; i++) {
-        let sum = 0, n = 0
-        for (let d = -r; d <= r; d++) { const m = i + d; if (m >= 0 && m < length) { sum += at[base + m * step]; n++ } }
-        line[i] = sum / n
-      }
-      for (let i = 0; i < length; i++) at[base + i * step] = line[i]
+/** The places of the cut whose edge toward the moon lies within `depth` px, as a path (null none). */
+function facing(f: SheetField, { grid, frame }: Outline, lamp: { x: number }, depth: (x: number, y: number, gy: number) => number): Path2D | null {
+  const { cols, rows, at } = grid, sx = frame.w / (cols - 1), sy = frame.h / (rows - 1), band = new Float32Array(at.length).fill(-1)
+  const read = (i: number, j: number) => {
+    // Over the field's top and past its sides the cloud goes on: those edges are the picture's, not the cloud's.
+    j = Math.max(0, j)
+    i = Math.min(cols - 1, Math.max(0, i))
+    if (j > rows - 1) return -1
+    const i0 = Math.floor(i), j0 = Math.floor(j), i1 = Math.min(cols - 1, i0 + 1), j1 = Math.min(rows - 1, j0 + 1), u = i - i0, v = j - j0
+    const top = at[j0 * cols + i0] + (at[j0 * cols + i1] - at[j0 * cols + i0]) * u, foot = at[j1 * cols + i0] + (at[j1 * cols + i1] - at[j1 * cols + i0]) * u
+    return top + (foot - top) * v
+  }
+  let any = false
+  for (let j = 0; j < rows; j++) {
+    const y = frame.y + j * sy
+    if (y > f.y0 + f.height) break
+    const gy = Math.min(f.rows - 1, Math.max(0, ((y - f.y0) / f.height) * (f.rows - 1)))
+    for (let i = 0; i < cols; i++) {
+      const n = j * cols + i
+      if (at[n] <= 0) continue
+      // Up, leaning to the moon's side: the moon stands over the horizon, so its light comes down on the tops.
+      const x = frame.x + i * sx, ux = TOWARD * Math.tanh((lamp.x - x) / ACROSS), uy = -1, k = Math.hypot(ux, uy)
+      const by = depth(x, y, gy)
+      const up = j + ((uy / k) * by) / sy
+      // An edge in the field's first rows is where the model's field begins, a level line, not a cloud's top.
+      const across = i + ((ux / k) * by) / sx
+      if (up <= FIRST || read(across, up) > 0) continue
+      // A long level edge is the model's field cut straight (its far rows' foot), not a billow's top: no light on it.
+      if (read(across - LEVEL / sx, up) <= 0 && read(across + LEVEL / sx, up) <= 0 && read(i - LEVEL / sx, j) > 0 && read(i + LEVEL / sx, j) > 0) continue
+      band[n] = at[n]
+      any = true
     }
   }
+  if (!any) return null
+  const shape = new Path2D()
+  traceOver(shape, { cols, rows, at: band }, 0, frame, LEAST, 2)
+  return shape
 }
