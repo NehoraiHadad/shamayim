@@ -2,7 +2,8 @@ import { smoothstep } from '../../../domain/smoothstep'
 import type { LayerOf } from '../../model/types'
 import { rng } from '../shared/base/core'
 import { DRAWN, HEADS, headsAt, sizeAt, type SheetCap } from './sheetCap'
-import type { Cut, Eased } from './sheetEdge'
+import { nearAt, type Cut, type Eased } from './sheetEdge'
+import { fieldAt } from './sheetField'
 import { placesOf, type Places } from './sheetPlaces'
 import { OUT, rimAt, RIMS } from './sheetRim'
 
@@ -22,6 +23,10 @@ const STRAY = 0.85
 const EAST = 7919, NORTH = 104_729, TIER = 1_299_709, LOWEST = 64
 /** The places along and across that are one group on a rim, and its own seed. */
 const GROUP = 3, GROUPS = 179_424_673
+/** Far off a broad cover's caps thin to a few, so that the far rows close into flat banks (a lone cloud keeps its own): the share
+ *  kept farthest, the nearness (`nearAt`) from which all are and under which the fewest, the cloud round a place (its wide
+ *  alpha) that is a broad cover, how far one fades as its place nears its draw, and the draw's own seed. */
+const THIN = { far: 0.14, near: [0.12, 0.6], banked: [0.45, 0.8], ease: 0.12, seed: 32_452_843 } as const
 
 /** The caps, the mass's top first, so that a lower one stands before it. */
 export function sheetCaps(desc: Sheet, read: Eased, cut: Cut, seed: number): SheetCap[] {
@@ -39,8 +44,11 @@ export function sheetCaps(desc: Sheet, read: Eased, cut: Cut, seed: number): She
         if (!at) continue
         const spot = { x: at.x, y: at.y, half: (pitch / 2) * at.perKm, weight: weight * at.there, seed: own }
         const rim = rimAt(read, cut, spot, random, () => rng(seed + GROUPS + Math.floor(i / GROUP) * EAST + Math.floor(j / GROUP) * NORTH + level)())
-        if (rim) out.push(rim)
-        else out.push(...headsAt(read, cut, spot, random, dark))
+        for (const cap of rim ? [rim] : headsAt(read, cut, spot, random, dark)) {
+          const banked = smoothstep(THIN.banked[0], THIN.banked[1], fieldAt(read.wide, f.cols, f.rows, cap.gx, cap.gy))
+          const kept = 1 - (1 - THIN.far) * banked * (1 - smoothstep(THIN.near[0], THIN.near[1], nearAt(f, cap.gy))), r = cap.r * smoothstep(0, THIN.ease, kept - rng(cap.seed + THIN.seed)())
+          if (r > DRAWN) out.push({ ...cap, r })
+        }
       }
     }
   }

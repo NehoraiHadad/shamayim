@@ -1,14 +1,17 @@
 import { rng } from '../shared/base/core'
 import { css, type Ctx2D } from '../shared/base/hand'
 import type { CapInks } from './cloudInks'
+import { carve, type P } from './kit/carve'
 import type { Grid } from './kit/contour'
 
 /*
  * The small clouds of a broken sheet as the print cuts them: a piece of the cut too small to carry caps of its own is no
- * shape of the model's outline but a cloudlet in the hand of the large ones: a few billows on a flat foot, lit on their
- * tops over a shaded foot, inside a key line; the smaller and farther, the fewer billows, and the thinnest a flat band. It
- * stands where its piece of the model's cloud stands, as wide, as tall as its middle (never taller than it is wide).
- * Pure: the cut grid and the seed.
+ * shape of the model's outline but a cloudlet cut by hand as the large ones' caps are: a hull over its foot, its outline
+ * broken into bumps of very uneven width all round it. Most are heaps, their head downwind of the middle so that they lean
+ * with the wind; some are flat rolls of low wide cells, the farther the more of them; some small ones are ragged fractus,
+ * torn on top and below; the thinnest is a flat band. The foot sags or slants a little. Each is lit on its top over a shaded
+ * foot, inside a key line. It stands where its piece of the model's cloud stands, as wide, as tall as its middle (never
+ * taller than it is wide). Pure: the cut grid, the air and the seed.
  */
 
 /** A piece is small (a cloudlet) under this height or this area (px, px²), and never over this width (px): a far bank stays the cut's. */
@@ -17,36 +20,54 @@ const SMALL_H = 34, SMALL_AREA = 2000, WIDEST = 150
 const CAPPED = { tall: 20, caps: 3, r: 4.5 } as const
 /** A cloudlet's height against its width at most, and the height under which it is a flat band; the shortest kept (px). */
 const SQUAT = 0.5, BAND = 3, LEAST = 1.2
-/** Billows: a middle one's radius against the height, an end one's against that, how far apart they stand (of a radius), the most. */
-const RADIUS = 0.56, END_R = 0.72, APART = 1.3, MANY = 12
-/** How far a billow strays (of the spacing), an end one's height against the middle's, and the least crown (of its radius): a dome, no plate. */
-const STRAY = 0.3, LOW = 0.66, DOME = 0.8
-/** A billow's width against its height (a radius across of its radius up). */
-const OVAL = 1.18
-/** The smaller billows on a large one's shoulders: the radius (px) it has them from, the share of shoulders that do, their size
- *  (of its radius), where they stand across (of its half width), how far under its crown they sit and over it they rise (of theirs). */
-const SHOULDER = { from: 4.5, share: 0.6, r: 0.42, at: 0.62, under: 0.2, over: 0.55 } as const
-/** The lit step down from the top (of the height) and the shaded foot's (from the foot); the key line (px) at most and of the height. */
-const LIT = 0.3, FOOT = 0.26, LINE = 0.75, LINE_OF = 0.1
-/** The height (px) over which a cloudlet shows its billows' arcs inside it, their strength against the key line, how far (px) in
- *  they must run, the share of a half turn left off each end, and the steps along one. */
-const ARCS = 7, ARC_LINE = 0.7, ARC_IN = 0.8, ARC_FROM = 0.12, ARC_STEPS = 24
-/** Px between the points along a top; the cells round a place that count as on a cloudlet. */
+/** Rolls: the width against the height from which a heap may be one, the share that is near and what the far adds; and ragged
+ *  ones: under this height (px), the share of them. */
+const ROLLS = { aspect: 4, share: 0.16, far: 0.55 } as const, RAGS = { under: 11, share: 0.3 } as const
+
+/** Each kind's cut: its hull's height (of the cloudlet's), how square its shoulders are and how full its sides (the hull is
+ *  (1 − |v|^square)^full), how far its head stands downwind (of the width) and at random; its bumps' mean length (of the height),
+ *  how far they bulge (least, more, of their length), and how uneven they are (the share of a long one). */
+interface Hand { high: number; square: number; full: number; wind: number; stray: number; bump: number; out: readonly [number, number]; uneven: number }
+const HANDS: Record<'heap' | 'roll' | 'rag', Hand> = {
+  heap: { high: 0.78, square: 2.2, full: 0.6, wind: 0.18, stray: 0.26, bump: 0.55, out: [0.16, 0.24], uneven: 1.7 },
+  roll: { high: 0.72, square: 3, full: 0.45, wind: 0.08, stray: 0.2, bump: 0.85, out: [0.2, 0.14], uneven: 0.8 },
+  rag: { high: 0.85, square: 1.5, full: 0.9, wind: 0.25, stray: 0.4, bump: 0.4, out: [0.04, 0.36], uneven: 2.2 },
+}
+/** A roll's height against a heap's; the least length of a bump (px), the least bumps on a cloudlet, the most. */
+const ROLL_TALL = 0.7, BUMP_LEAST = 2.2, FEWEST = 3, MOST = 26
+/** Where along a bump its points stand. */
+const ALONG = [0, 0.04, 0.12, 0.25, 0.4, 0.6, 0.75, 0.88, 0.96]
+/** The foot: how far it sags at most (of the height), how much it slants; a ragged one's jag (of the height) and its step (px). */
+const SAG = 0.08, SLANT = 0.1, JAG = 0.2, JAG_STEP = 2.2
+/** The lit step down from the top (of the height) and the shaded foot's (from the foot), a roll's; the key line's width (px). */
+const LIT = 0.32, FOOT = 0.28, ROLL_LIT = 0.42, KEY = 0.55
+/** A carved line along a heap's top as on the large clouds' caps: the height (px) it comes in over, its width (px), its strength,
+ *  and the share that run the whole top. */
+const CARVED = { from: 4, w: 0.62, alpha: 0.6, whole: 0.3 } as const
+/** The bumps' arcs inside a cloudlet: the length (px) of a bump that shows one, and the most (of the height), how far in (of its
+ *  length) it stands and its size (of the bump's), how far up a bump must face to show one, their strength against the key line,
+ *  and the share left off each end. */
+const ARC = { from: 5, most: 0.9, in: 0.36, size: 0.8, up: 0.45, line: 0.7, ends: 0.15 } as const
+/** Px between the points along a hull; the cells round a place that count as on a cloudlet. */
 const STEP = 0.75, NEAR = 2
+
+/** The air the cloudlets stand in: which way the wind carries them (-1 left … 1 right), and how near a place (px down) is (0 far … 1). */
+export interface Air { wind: number; near: (y: number) => number }
+
+type Kind = 'heap' | 'roll' | 'rag' | 'band'
 
 export interface Cloudlet {
   /** Its left and right, its foot and the height of its top over it (px). */
   x0: number; x1: number; foot: number; tall: number
   /** Its middle (px), for its light. */
   x: number; y: number
-  /** The top's points left to right (px); the foot closes it. */
-  top: [number, number][]
-  /** Its billows: the middle of each across, its radius and how high its crown stands over the foot (px). */
-  billows: Billow[]
-  band: boolean
+  /** The outline over the foot, from the foot's left end round to its right; the foot under it, left to right (px). */
+  top: P[]; base: P[]
+  /** Its bumps, each as its points along the outline. */
+  bumps: P[][]
+  kind: Kind
+  seed: number
 }
-
-interface Billow { x: number; r: number; crown: number }
 
 export interface Cloudlets {
   lets: Cloudlet[]
@@ -58,24 +79,8 @@ export interface Cloudlets {
 
 /** The cut's small pieces as cloudlets, on a grid laid over the frame `x0, y0` with `sx, sy` px a cell; a piece that carries
  *  `caps` enough of its own stays the cut's. */
-export function cloudletsOf(edge: Grid, x0: number, y0: number, sx: number, sy: number, seed: number, caps: readonly { x: number; y: number; r: number }[]): Cloudlets {
-  const { cols, rows, at } = edge, label = new Int32Array(cols * rows).fill(-1), pieces: { cells: number[]; i0: number; i1: number; j0: number; j1: number }[] = []
-  const rest = Float32Array.from(at), stack: number[] = []
-  for (let start = 0; start < at.length; start++) {
-    if (at[start] <= 0 || label[start] >= 0) continue
-    const id = pieces.length, piece = { cells: [] as number[], i0: cols, i1: 0, j0: rows, j1: 0 }
-    pieces.push(piece)
-    label[start] = id
-    stack.push(start)
-    while (stack.length) {
-      const n = stack.pop()!, i = n % cols, j = (n - i) / cols
-      piece.cells.push(n)
-      piece.i0 = Math.min(piece.i0, i); piece.i1 = Math.max(piece.i1, i); piece.j0 = Math.min(piece.j0, j); piece.j1 = Math.max(piece.j1, j)
-      for (const m of [i ? n - 1 : -1, i < cols - 1 ? n + 1 : -1, j ? n - cols : -1, j < rows - 1 ? n + cols : -1]) {
-        if (m >= 0 && at[m] > 0 && label[m] < 0) { label[m] = id; stack.push(m) }
-      }
-    }
-  }
+export function cloudletsOf(edge: Grid, x0: number, y0: number, sx: number, sy: number, seed: number, caps: readonly { x: number; y: number; r: number }[], air: Air): Cloudlets {
+  const { cols, rows, at } = edge, { label, pieces } = piecesOf(edge), rest = Float32Array.from(at)
   const cell = (x: number, y: number) => {
     const i = Math.round((x - x0) / sx), j = Math.round((y - y0) / sy)
     return i < 0 || j < 0 || i >= cols || j >= rows ? -1 : j * cols + i
@@ -94,7 +99,7 @@ export function cloudletsOf(edge: Grid, x0: number, y0: number, sx: number, sy: 
   pieces.forEach(({ cells, i0, i1 }, id) => {
     if (!small[id]) return
     for (const n of cells) rest[n] = -Math.max(0.01, at[n])
-    const let_ = cloudlet(at, cols, cells, i0, i1, x0, y0, sx, sy, seed + id * 7919)
+    const let_ = cloudlet(at, cols, cells, i0, i1, x0, y0, sx, sy, seed + id * 7919, air)
     if (let_) lets.push(let_)
   })
   const on = (x: number, y: number) => {
@@ -108,8 +113,32 @@ export function cloudletsOf(edge: Grid, x0: number, y0: number, sx: number, sy: 
   return { lets, on, rest: { cols, rows, at: rest } }
 }
 
-/** A piece's cloudlet: its foot where most of its cloud ends below, its top from the piece's own heights. */
-function cloudlet(at: Float32Array, cols: number, cells: readonly number[], i0: number, i1: number, x0: number, y0: number, sx: number, sy: number, seed: number): Cloudlet | null {
+/** A piece of the cut: its cells (row-major) and the columns and rows it spans. */
+export interface Piece { cells: number[]; i0: number; i1: number; j0: number; j1: number }
+
+/** The cut's pieces (the cells over 0 that touch side by side), and each cell's piece (−1 none). */
+export function piecesOf(edge: Grid): { label: Int32Array; pieces: Piece[] } {
+  const { cols, rows, at } = edge, label = new Int32Array(cols * rows).fill(-1), pieces: Piece[] = [], stack: number[] = []
+  for (let start = 0; start < at.length; start++) {
+    if (at[start] <= 0 || label[start] >= 0) continue
+    const id = pieces.length, piece = { cells: [] as number[], i0: cols, i1: 0, j0: rows, j1: 0 }
+    pieces.push(piece)
+    label[start] = id
+    stack.push(start)
+    while (stack.length) {
+      const n = stack.pop()!, i = n % cols, j = (n - i) / cols
+      piece.cells.push(n)
+      piece.i0 = Math.min(piece.i0, i); piece.i1 = Math.max(piece.i1, i); piece.j0 = Math.min(piece.j0, j); piece.j1 = Math.max(piece.j1, j)
+      for (const m of [i ? n - 1 : -1, i < cols - 1 ? n + 1 : -1, j ? n - cols : -1, j < rows - 1 ? n + cols : -1]) {
+        if (m >= 0 && at[m] > 0 && label[m] < 0) { label[m] = id; stack.push(m) }
+      }
+    }
+  }
+  return { label, pieces }
+}
+
+/** A piece's cloudlet: its foot where most of its cloud ends below, its height from the piece's own. */
+function cloudlet(at: Float32Array, cols: number, cells: readonly number[], i0: number, i1: number, x0: number, y0: number, sx: number, sy: number, seed: number, air: Air): Cloudlet | null {
   // The crossing of the cut between a cell and the next, so that the cloudlet moves as smoothly as the cut does.
   const cross = (a: number, b: number) => (a > 0 && b <= 0 ? a / (a - b) : 0.5)
   const tops = new Float32Array(i1 - i0 + 1).fill(Infinity), feet = new Float32Array(i1 - i0 + 1).fill(-Infinity)
@@ -122,101 +151,118 @@ function cloudlet(at: Float32Array, cols: number, cells: readonly number[], i0: 
     weight += at[n]; sumX += at[n] * (x0 + i * sx); sumY += at[n] * (y0 + j * sy)
   }
   const xa = x0 + (i0 - 0.5) * sx, xb = x0 + (i1 + 0.5) * sx, wide = xb - xa
-  // The foot: the low edge of the piece where it is thickest, level.
+  // The foot: the low edge of the piece where it is thickest.
   const order = [...feet].filter(Number.isFinite).sort((a, b) => a - b), foot = order[Math.floor(0.7 * (order.length - 1))]
-  const high = [...tops].filter(Number.isFinite), most = foot - Math.min(...high)
-  const tall = Math.min(most, SQUAT * wide)
-  if (tall < LEAST || wide < 2 * LEAST) return null
-  const random = rng(seed), band = tall < BAND
-  const heightAt = (x: number) => {
-    const k = Math.min(tops.length - 1, Math.max(0, Math.round((x - xa) / sx - 0.5)))
-    return Number.isFinite(tops[k]) ? Math.min(tall, foot - tops[k]) : 0
+  const high = [...tops].filter(Number.isFinite), most = foot - Math.min(...high), whole = Math.min(most, SQUAT * wide)
+  if (whole < LEAST || wide < 2 * LEAST) return null
+  const random = rng(seed), near = air.near(foot), pick = random()
+  const kind: Kind = whole < BAND ? 'band'
+    : (wide / whole > ROLLS.aspect && pick < ROLLS.share + ROLLS.far * (1 - near)) || pick < 0.5 * ROLLS.far * (1 - near) ? 'roll'
+    : whole < RAGS.under && pick > 1 - RAGS.share ? 'rag' : 'heap'
+  const tall = kind === 'roll' ? Math.max(BAND, ROLL_TALL * whole) : whole, baseAt = footOf(xa, wide, foot, tall, kind, random)
+  const cut = kind === 'band' ? { outline: bandTop(xa, wide, tall, baseAt), bumps: [] } : bumpsOf(hullOf(xa, wide, tall, baseAt, HANDS[kind], air.wind, random), tall, HANDS[kind], random)
+  const many = Math.max(4, Math.ceil(wide / STEP)), base = Array.from({ length: many + 1 }, (_, k): P => [xa + (k / many) * wide, baseAt(xa + (k / many) * wide)])
+  return { x0: xa, x1: xb, foot, tall, x: weight ? sumX / weight : (xa + xb) / 2, y: weight ? sumY / weight : foot - tall / 2, top: cut.outline, base, bumps: cut.bumps, kind, seed }
+}
+
+/** The foot along a cloudlet (px down at a place): sagging or slanting a little, a ragged one's torn. */
+function footOf(xa: number, wide: number, foot: number, tall: number, kind: Kind, random: () => number): (x: number) => number {
+  const sag = kind === 'band' ? 0 : SAG * tall * (1.5 * random() - 0.4), slant = SLANT * tall * 2 * (random() - 0.5)
+  const jags = kind === 'rag' ? Array.from({ length: Math.ceil(wide / JAG_STEP) + 2 }, () => JAG * tall * (1.6 * random() - 0.5)) : []
+  return (x) => {
+    const u = Math.min(1, Math.max(0, (x - xa) / wide))
+    let y = foot + sag * Math.sin(Math.PI * u) + slant * (u - 0.5)
+    if (jags.length) {
+      const g = (u * wide) / JAG_STEP, k = Math.min(jags.length - 2, Math.floor(g))
+      y += jags[k] + (jags[k + 1] - jags[k]) * (g - k)
+    }
+    return y
   }
-  const billows = band ? [] : billowsOf(xa, wide, tall, heightAt, random), top = band ? bandTop(xa, wide, tall, foot) : billowTop(billows, foot)
-  return { x0: xa, x1: xb, foot, tall, x: weight ? sumX / weight : (xa + xb) / 2, y: weight ? sumY / weight : foot - tall / 2, top, billows, band }
 }
 
 /** A flat band's top: level, rounded down at its ends. */
-function bandTop(xa: number, wide: number, tall: number, foot: number): [number, number][] {
+function bandTop(xa: number, wide: number, tall: number, baseAt: (x: number) => number): P[] {
   const many = Math.max(4, Math.ceil(wide / STEP)), end = Math.min(0.5, (1.2 * tall) / wide)
-  return Array.from({ length: many + 1 }, (_, k): [number, number] => {
-    const u = k / many, off = Math.max(0, Math.abs(2 * u - 1) - (1 - 2 * end)) / (2 * end)
-    return [xa + u * wide, foot - tall * Math.sqrt(Math.max(0, 1 - off * off))]
+  return Array.from({ length: many + 1 }, (_, k): P => {
+    const u = k / many, off = Math.max(0, Math.abs(2 * u - 1) - (1 - 2 * end)) / (2 * end), x = xa + u * wide
+    return [x, baseAt(x) - tall * Math.sqrt(Math.max(0, 1 - off * off))]
   })
 }
 
-/** A cloudlet's billows: round, across it, the middle ones the tallest, the ends lower and resting on the foot. */
-function billowsOf(xa: number, wide: number, tall: number, heightAt: (x: number) => number, random: () => number): Billow[] {
-  const rb = RADIUS * tall, re = END_R * rb, many = Math.max(1, Math.min(MANY, 1 + Math.round((wide - 2 * OVAL * re) / (APART * OVAL * rb))))
-  const apart = many > 1 ? (wide - 2 * OVAL * re) / (many - 1) : 0
-  // Of two, one leads: a cloudlet has a head, never a pair of buns.
-  const out: Billow[] = [], lead = Math.floor(random() * 2)
-  for (let k = 0; k < many; k++) {
-    const u = many > 2 ? k / (many - 1) : many === 2 ? (k === lead ? 0.5 : k) : 0.5
-    const middle = 1 - Math.abs(2 * u - 1), end = many > 1 && (k === 0 || k === many - 1) && middle < 1
-    const r = Math.max(end ? re : rb, (0.55 * apart) / OVAL) * (end ? 0.9 : 0.8 + 0.4 * middle) * (0.9 + 0.25 * random())
-    const x = many > 1 ? xa + OVAL * re + k * apart + (end ? 0 : STRAY * apart * (random() - 0.5)) : xa + wide / 2
-    const own = Math.max(0.5 * tall, Math.min(tall, heightAt(x))) * (end ? LOW : 0.72 + 0.28 * middle) * (0.9 + 0.1 * random())
-    const crown = Math.min(tall, Math.max(own, DOME * r))
-    out.push({ x, r, crown })
-    // A large billow's shoulders break into smaller ones, as the large clouds' caps do.
-    if (end || r < SHOULDER.from) continue
-    for (const side of [-1, 1]) {
-      if (random() > SHOULDER.share) continue
-      const small = SHOULDER.r * r * (0.8 + 0.4 * random())
-      out.push({ x: x + side * SHOULDER.at * OVAL * r, r: small, crown: Math.min(tall, crown - SHOULDER.under * r + SHOULDER.over * small) })
-    }
-  }
-  return out
+/** The hull over the foot, left to right: highest at its head, which stands downwind, so that its downwind side is the steeper. */
+function hullOf(xa: number, wide: number, tall: number, baseAt: (x: number) => number, hand: Hand, wind: number, random: () => number): P[] {
+  const head = Math.min(0.75, Math.max(0.25, 0.5 + hand.wind * wind + hand.stray * (random() - 0.5)))
+  const many = Math.max(8, Math.ceil(wide / STEP)), high = hand.high * tall
+  return Array.from({ length: many + 1 }, (_, k): P => {
+    const u = k / many, v = u < head ? (head - u) / head : (u - head) / (1 - head), x = xa + u * wide
+    return [x, baseAt(x) - high * Math.max(0, 1 - v ** hand.square) ** hand.full]
+  })
 }
 
-/** The top the billows make together. */
-function billowTop(billows: readonly Billow[], foot: number): [number, number][] {
-  const from = Math.min(...billows.map((b) => b.x - OVAL * b.r)), to = Math.max(...billows.map((b) => b.x + OVAL * b.r))
-  const steps = Math.max(4, Math.ceil((to - from) / STEP)), out: [number, number][] = []
-  for (let k = 0; k <= steps; k++) {
-    const x = from + ((to - from) * k) / steps
-    let h = 0
-    for (const b of billows) {
-      const dx = x - b.x
-      const u = dx / (OVAL * b.r)
-      if (u * u < 1) h = Math.max(h, b.crown - b.r + b.r * Math.sqrt(1 - u * u))
-    }
-    out.push([x, foot - Math.max(0, h)])
+/** The hull broken into bumps of uneven length all along it, each bulging out: the outline, and each bump's points. */
+function bumpsOf(hull: readonly P[], tall: number, hand: Hand, random: () => number): { outline: P[]; bumps: P[][] } {
+  const gone = [0]
+  for (let k = 1; k < hull.length; k++) gone.push(gone[k - 1] + Math.hypot(hull[k][0] - hull[k - 1][0], hull[k][1] - hull[k - 1][1]))
+  const total = gone[gone.length - 1], room = Math.max(2, Math.floor(total / BUMP_LEAST))
+  const many = Math.min(room, MOST, Math.max(FEWEST, Math.round(total / (hand.bump * tall))))
+  const widths = Array.from({ length: many }, () => 0.3 + hand.uneven * random() ** 2), sum = widths.reduce((a, b) => a + b, 0)
+  let k = 0, run = 0
+  const pointAt = (s: number): P => {
+    while (k < gone.length - 2 && gone[k + 1] < s) k++
+    const u = Math.min(1, Math.max(0, (s - gone[k]) / Math.max(1e-6, gone[k + 1] - gone[k])))
+    return [hull[k][0] + (hull[k + 1][0] - hull[k][0]) * u, hull[k][1] + (hull[k + 1][1] - hull[k][1]) * u]
   }
-  return out
+  const ends: P[] = [hull[0]]
+  for (const w of widths) { run += w; ends.push(run >= sum ? hull[hull.length - 1] : pointAt((run / sum) * total)) }
+  const bumps = widths.map((_, i) => bump(ends[i], ends[i + 1], hand.out[0] + hand.out[1] * random()))
+  return { outline: [...bumps.flatMap((b) => b.slice(0, -1)), ends[ends.length - 1]], bumps }
 }
 
-/** The cloudlet's outline: its top, then its level foot. */
-function trace(path: CanvasPath, { top, foot }: Cloudlet, down = 0): void {
+/** One bump from `a` to `b`, round at once at both ends, bulging to the left of the way by `out` of its length. */
+function bump([ax, ay]: P, [bx, by]: P, out: number): P[] {
+  const dx = bx - ax, dy = by - ay
+  return [...ALONG, 1].map((u): P => {
+    const up = out * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2))
+    return [ax + dx * u + dy * up, ay + dy * u - dx * up]
+  })
+}
+
+/** The cloudlet's outline: round from its foot's left end to its right, then the foot back; `down` moves all of it. */
+function trace(path: CanvasPath, { top, base }: Cloudlet, down = 0): void {
   top.forEach(([x, y], i) => (i ? path.lineTo(x, y + down) : path.moveTo(x, y + down)))
-  path.lineTo(top[top.length - 1][0], foot + down)
-  path.lineTo(top[0][0], foot + down)
+  for (let k = base.length - 1; k >= 0; k--) path.lineTo(base[k][0], base[k][1] + down)
   path.closePath()
 }
 
-/** Where a billow's own top runs inside the cloudlet (under the outline): the arcs a large one shows of its billows. */
-function arcs(path: CanvasPath, { billows, top, foot }: Cloudlet): void {
-  const from = top[0][0], step = (top[top.length - 1][0] - from) / (top.length - 1)
-  const outline = (x: number) => top[Math.min(top.length - 1, Math.max(0, Math.round((x - from) / step)))][1]
-  for (const { x, r, crown } of billows) {
-    const cy = foot - crown + r
-    let open = false
-    for (let k = 0; k <= ARC_STEPS; k++) {
-      const a = Math.PI * (1 + ARC_FROM + ((1 - 2 * ARC_FROM) * k) / ARC_STEPS), px = x + OVAL * r * Math.cos(a), py = cy + r * Math.sin(a)
-      const inside = py > outline(px) + ARC_IN && py < foot - ARC_IN
-      if (inside && open) path.lineTo(px, py)
-      else if (inside) path.moveTo(px, py)
-      open = inside
-    }
+/** The band `deep` px over the foot, and on down past it. */
+function footBand(path: CanvasPath, { base, tall }: Cloudlet, deep: number): void {
+  base.forEach(([x, y], i) => (i ? path.lineTo(x, y - deep) : path.moveTo(x, y - deep)))
+  for (let k = base.length - 1; k >= 0; k--) path.lineTo(base[k][0], base[k][1] + tall)
+  path.closePath()
+}
+
+/** The arcs inside a cloudlet that the bumps facing up show of their billows: each a smaller copy of its bump, set in under it. */
+function arcs(path: CanvasPath, { bumps, tall }: Cloudlet): void {
+  for (const all of bumps) {
+    const [a, b] = [all[0], all[all.length - 1]], len = Math.hypot(b[0] - a[0], b[1] - a[1]), cut = Math.round(ARC.ends * (all.length - 1))
+    if (len < ARC.from || len > ARC.most * tall) continue
+    const pts = all.slice(cut, all.length - cut)
+    const nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len
+    if (ny > -ARC.up) continue
+    const mx = (a[0] + b[0]) / 2 - nx * ARC.in * len, my = (a[1] + b[1]) / 2 - ny * ARC.in * len
+    pts.forEach(([x, y], i) => {
+      const px = mx + (x - (a[0] + b[0]) / 2) * ARC.size, py = my + (y - (a[1] + b[1]) / 2) * ARC.size
+      if (i) path.lineTo(px, py)
+      else path.moveTo(px, py)
+    })
   }
 }
 
-/** A cloudlet printed: its lit top, its own tone stepped under it, a level shaded foot, all inside its key line (`line` its strength). */
-export function paintCloudlet(ctx: Ctx2D, c: Cloudlet, ink: CapInks, line: number): void {
+/** A cloudlet printed: its lit top, its own tone stepped under it, a shaded foot, all inside its key line (`line` its strength,
+ *  as the large clouds' outline has it) and, on a heap, a carved line along part of its top (`carved`, as their caps have it). */
+export function paintCloudlet(ctx: Ctx2D, c: Cloudlet, ink: CapInks, line: number, carved: number): void {
   const shape = new Path2D()
   trace(shape, c)
-  const width = Math.min(LINE, Math.max(0.5, LINE_OF * c.tall + 0.35))
   if (line > 0.02) {
     // Its outer half alone: none of it is seen through the print.
     const outside = new Path2D()
@@ -225,7 +271,7 @@ export function paintCloudlet(ctx: Ctx2D, c: Cloudlet, ink: CapInks, line: numbe
     ctx.save()
     ctx.clip(outside, 'evenodd')
     ctx.strokeStyle = css(ink.key, Math.min(1, line))
-    ctx.lineWidth = 2 * width
+    ctx.lineWidth = 2 * KEY
     ctx.lineJoin = 'round'
     ctx.stroke(shape)
     ctx.restore()
@@ -235,19 +281,28 @@ export function paintCloudlet(ctx: Ctx2D, c: Cloudlet, ink: CapInks, line: numbe
   ctx.save()
   ctx.clip(shape)
   const step = new Path2D()
-  trace(step, c, Math.max(0.6, LIT * c.tall))
+  trace(step, c, Math.max(0.6, (c.kind === 'roll' ? ROLL_LIT : LIT) * c.tall))
   ctx.fillStyle = css(ink.local)
   ctx.fill(step)
-  if (!c.band) {
+  if (c.kind !== 'band') {
+    const band = new Path2D()
+    footBand(band, c, FOOT * c.tall)
     ctx.fillStyle = css(ink.shade)
-    ctx.fillRect(c.x0 - c.tall, c.foot - FOOT * c.tall, c.x1 - c.x0 + 2 * c.tall, c.tall)
+    ctx.fill(band)
   }
-  if (c.tall > ARCS && line > 0.02) {
+  if (line > 0.02 && c.kind !== 'rag') {
     const inner = new Path2D()
     arcs(inner, c)
-    ctx.strokeStyle = css(ink.key, Math.min(1, ARC_LINE * line))
-    ctx.lineWidth = width
+    ctx.strokeStyle = css(ink.key, Math.min(1, ARC.line * line))
+    ctx.lineWidth = KEY
     ctx.stroke(inner)
   }
   ctx.restore()
+  if (c.kind === 'heap' && c.tall > CARVED.from && carved > 0.05) {
+    const random = rng(c.seed + 1), last = c.top.length - 1, cut = random() < CARVED.whole ? [0.04, 0.96] : [0.1 + 0.3 * random(), 0.9 - 0.3 * random()]
+    const cutLine = new Path2D()
+    carve(cutLine, c.top.slice(Math.round(cut[0] * last), Math.round(cut[1] * last)), CARVED.w * Math.min(1.25, 0.6 + c.tall / 26), c.seed, 1)
+    ctx.fillStyle = css(ink.key, CARVED.alpha * carved)
+    ctx.fill(cutLine)
+  }
 }
