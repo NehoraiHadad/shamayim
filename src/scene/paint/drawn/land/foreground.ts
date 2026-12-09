@@ -9,6 +9,7 @@ import { CUT_LINE } from '../kit/lines'
 import { kept } from '../kit/kept'
 import { pigment } from '../kit/palette'
 import type { GroundInk, InkAt } from './groundInk'
+import { inField } from './fields'
 import { cellAt, columnAt, type Ground } from './pots'
 
 /*
@@ -34,7 +35,9 @@ const GREEN = 0.03, SNOW = 0.86
  * body, its key under the foot; a stone's face and the cut under it; a tuft's blades; a mark's cast on the ground.
  */
 const SHRUB = { by: -0.2, a: -0.03, b: 0.012 } as const, CAP = 0.075, KEY = -0.3
-const STONE = { by: 0.13, night: 0.05 } as const, TUFT = { by: -0.15, a: -0.022, b: 0.02 } as const, CAST = -0.09
+const STONE = { by: 0.13 } as const, TUFT = { by: -0.15, a: -0.022, b: 0.02 } as const, CAST = -0.09
+/** By night: the least size a shrub keeps (px) and the step it takes darker, a silhouette on its ground. */
+const NIGHT = { least: 3.2, by: -0.28 } as const
 /** The value under which a step is made smaller with the ink's own (as `stepped`). */
 const DIM = 0.7, DIMMEST = 0.35
 const SEED = 6607
@@ -60,14 +63,17 @@ export function printCover(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: Plan
   const marks = placed([desc.key, bounds.x, bounds.y, bounds.w, bounds.h].join('|'), () => placeMarks(desc, t, ground))
     .map((m): Mark => ({ ...m, at: inkAt(m.x, m.y), from: m }))
   const wide = CUT_LINE[tier]
-  layer(brush, 'cast', marks, (m) => m.kind !== 'tuft' && m.s > 3.5, (m) => turned(m.at, CAST), (path, m) => cast(path, m))
-  layer(brush, 'shrub', marks, (m) => m.kind === 'shrub', (m) => turned(m.at, SHRUB.by, SHRUB.a * green01(m), SHRUB.b, -0.4), (path, m) => shrub(path, m))
-  layer(brush, 'cap', marks, (m) => m.kind === 'shrub' && m.s > 2.4, (m) => turned(m.at, SHRUB.by + CAP, SHRUB.a * green01(m), SHRUB.b + 0.01, 0.6), (path, m) => cap(path, m))
-  // A stone's pale face is the sun's: by night it is a dark clod, a step under its ground.
-  layer(brush, 'stone', marks, (m) => m.kind === 'stone', (m) => turned(m.at, STONE.by * daylit(m.at) - STONE.night * (1 - daylit(m.at)), 0, 0.004, 0.3), (path, m) => stone(path, m))
-  layer(brush, 'tuft', marks, (m) => m.kind === 'tuft', (m) => turned(m.at, TUFT.by, TUFT.a, TUFT.b, -0.3), (path, m) => tuft(path, m, wide))
+  // By night the ground's small marks are gone into it: only the larger shrubs stand, as silhouettes a clear step darker.
+  const seen = (m: Mark) => daylit(m.at) > 0.5 || (m.kind === 'shrub' && m.s > NIGHT.least)
+  const night = (m: Mark) => 1 - daylit(m.at)
+  layer(brush, 'cast', marks, (m) => m.kind !== 'tuft' && m.s > 3.5 && daylit(m.at) > 0.5, (m) => turned(m.at, CAST), (path, m) => cast(path, m))
+  layer(brush, 'shrub', marks, (m) => m.kind === 'shrub' && seen(m),
+    (m) => turned(m.at, SHRUB.by + NIGHT.by * night(m), SHRUB.a * green01(m), SHRUB.b, -0.4), (path, m) => shrub(path, m))
+  layer(brush, 'cap', marks, (m) => m.kind === 'shrub' && m.s > 2.4 && daylit(m.at) > 0.5, (m) => turned(m.at, SHRUB.by + CAP, SHRUB.a * green01(m), SHRUB.b + 0.01, 0.6), (path, m) => cap(path, m))
+  layer(brush, 'stone', marks, (m) => m.kind === 'stone' && seen(m), (m) => turned(m.at, STONE.by * daylit(m.at), 0, 0.004, 0.3), (path, m) => stone(path, m))
+  layer(brush, 'tuft', marks, (m) => m.kind === 'tuft' && seen(m), (m) => turned(m.at, TUFT.by, TUFT.a, TUFT.b, -0.3), (path, m) => tuft(path, m, wide))
   // The key cuts under the shrubs' feet and the stones', in one ink.
-  layer(brush, 'key', marks, (m) => (m.kind === 'shrub' && m.s > 1.6) || (m.kind === 'stone' && m.s > 1.4), (m) => turned(m.at, KEY),
+  layer(brush, 'key', marks, (m) => seen(m) && ((m.kind === 'shrub' && m.s > 1.6) || (m.kind === 'stone' && m.s > 1.4)), (m) => turned(m.at, KEY),
     (path, m) => (m.kind === 'shrub' ? foot(path, m, wide) : under(path, m, wide)))
 }
 
@@ -96,6 +102,8 @@ function placeMarks(desc: LayerOf<'plane'>, t: PlaneTexelCtx, ground: Ground): P
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * REACH * far * (0.4 + reach), size = r(), lean = r() - 0.5, form = r()
       const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * 0.4, i = columnAt(t, x), deep = depthAt(t, i, y)
       if (deep === null || y < t.crestY[i] + 2 || ground.label[cellAt(t, x, y)] !== p0) continue
+      // A field is its own block with its rows: no scrub or stones in it.
+      if (inField(desc.vegetation.fields, x, y)) continue
       const s = scale * (SIZE.crest + (SIZE.foot - SIZE.crest) * deep ** SIZE.grow) * (0.55 + 0.7 * size * size)
       if (s < 0.6) continue
       // The greener the pot, the more shrubs and tufts; a dry one is mostly stones, with a dark bush here and there.

@@ -51,7 +51,9 @@ export function groundFields(brush: ReceiverBrush, fields: Float32Array, inkAt: 
 }
 
 /** Hatches a plane takes per 1000 px² of its shade block; a cut's length (px) at the foot, its spread of width; how much darker than the block. */
-const HATCH = { near: 40, far: 10, back: 0 } as const
+const HATCH = { near: 40, far: 34, back: 0 } as const
+/** A far ridge's hatches: the share of them kept (more toward its foot) and their step of value. */
+const FAR_OPEN = 0.6, FAR_DARK = -0.11
 const LONG = [4, 16] as const, WIDE = [0.75, 1.1] as const, DARK = -0.11
 /** Cuts a hatch holds at most, the px between them at the foot; how far along the crest the contour is read (cells). */
 const CUTS = 4, BESIDE = 1.7, REACH = 12
@@ -72,8 +74,11 @@ export function groundDabs(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: Plan
     const i = columnAt(t, x), deep = depthAt(t, i, y)
     if (deep === null || y < t.crestY[i] + 2) continue
     const at = inkAt(x, y)
+    // A far ridge has no shade block: the graver works its whole face lightly, along its contour, so it is never an empty ink.
+    const open = tier === 'far'
     // None where the block is wiped back toward the foot: the graver cuts the wood that prints.
-    if (at.level !== SHADE || close > (0.35 + 0.65 * deep) * at.shown * (1 - 1.4 * (at.wiped ?? 0))) continue
+    if (!open && (at.level !== SHADE || close > (0.35 + 0.65 * deep) * at.shown * (1 - 1.4 * (at.wiped ?? 0)))) continue
+    if (open && close > FAR_OPEN * (0.4 + 0.6 * deep)) continue
     const len = (LONG[0] + (LONG[1] - LONG[0]) * long * long) * (0.4 + 0.6 * deep)
     let ink = inks.get(at.key)
     if (!ink) inks.set(at.key, ink = { at, dabs: [] })
@@ -81,11 +86,14 @@ export function groundDabs(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: Plan
     ink.dabs.push({ x, y, len, dy: len * slopeAt(t, i) * (1 - 0.75 * deep), bow, wide: wideness, deep, seed: SEED + n, cuts: 1 + Math.floor(close * CUTS) })
   }
   // A cut stands wholly inside its block, every point of its centre line at least `IN` px from the block's edge.
-  const fits = (x: number, y: number, wide: number) => (inkAt(x, y).inside ?? 0) >= IN + wide / 2
+  // On a far ridge, inside its land (below its crest, above its foot) is enough.
+  const fits = tier === 'far'
+    ? (x: number, y: number) => { const i = columnAt(t, x); return y > t.crestY[i] + 1.5 && y < t.footY[i] - 1 }
+    : (x: number, y: number, wide: number) => (inkAt(x, y).inside ?? 0) >= IN + wide / 2
   for (const { at, dabs } of inks.values()) {
     const path = brush.path()
     for (const dab of dabs) hatch(path, dab, fits)
-    brush.fill(stepped(at, DARK), 0.85)
+    brush.fill(stepped(at, tier === 'far' ? FAR_DARK : DARK), tier === 'far' ? 0.7 : 0.85)
   }
 }
 

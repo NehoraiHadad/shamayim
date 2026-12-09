@@ -17,7 +17,11 @@ import { settledOf, type Settled } from './settled'
  * it (`COVER` each: scrub, stone, grass, green, cleared by a town, 0–1) and how near the eye it lies (0 at the crest, 1 at the
  * foot), for the marks laid over it at the screen's own px (`marks.ts`).
  */
-export interface GroundForm { rho: Float32Array; form: Float32Array; cover: Float32Array; near: Float32Array }
+export interface GroundForm { rho: Float32Array; form: Float32Array; cover: Float32Array; near: Float32Array
+  /** How much of a desert the plane's land is (0 green … 1 bare rock and gravel). */
+  arid: number
+  /** The model's field each texel lies in (its index + 1; 0 in none): its rows are the marks', not scrub and stones. */
+  field: Uint8Array }
 /** The channels of `cover`. */
 export const COVER = 5
 
@@ -208,7 +212,28 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
   const form = formOf(height, t)
   // The houses take the sky from the ground at their feet.
   if (town) for (let n = 0; n < cells; n++) form[n * 3 + 2] *= 1 - town.held[n]
-  return { rho, form, cover, near: nearOf }
+  return { rho, form, cover, near: nearOf, arid, field: fieldsOf(t, desc) }
+}
+
+/** The field (index + 1) each texel's centre lies in, of the model's field quads (convex, any winding); 0 in none. */
+function fieldsOf({ wPx: cols, hPx: rows, bounds, texel }: PlaneTexelCtx, desc: LayerOf<'plane'>): Uint8Array {
+  const out = new Uint8Array(cols * rows), f = desc.vegetation.fields
+  for (let o = 0, k = 1; o + 9 <= f.length && k < 255; o += 9, k++) {
+    const xs = [f[o], f[o + 2], f[o + 4], f[o + 6]], ys = [f[o + 1], f[o + 3], f[o + 5], f[o + 7]]
+    const i0 = Math.max(0, Math.floor((Math.min(...xs) - bounds.x) / texel)), i1 = Math.min(cols - 1, Math.ceil((Math.max(...xs) - bounds.x) / texel))
+    const j0 = Math.max(0, Math.floor((Math.min(...ys) - bounds.y) / texel)), j1 = Math.min(rows - 1, Math.ceil((Math.max(...ys) - bounds.y) / texel))
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const x = bounds.x + (i + 0.5) * texel, y = bounds.y + (j + 0.5) * texel
+      let pos = 0, neg = 0
+      for (let e = 0; e < 4; e++) {
+        const ax = xs[e], ay = ys[e], bx = xs[(e + 1) % 4], by = ys[(e + 1) % 4], c = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+        if (c > 0) pos++
+        else if (c < 0) neg++
+      }
+      if (!pos || !neg) out[j * cols + i] = k
+    }
+  }
+  return out
 }
 
 /**

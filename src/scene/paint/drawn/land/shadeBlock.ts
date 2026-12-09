@@ -4,6 +4,7 @@ import { TEXEL } from '../../../model/planeBands'
 import { labOf, rgbOfLab } from '../../../model/tone'
 import type { RGB } from '../../../model/types'
 import { smoothstep } from '../../../../domain/smoothstep'
+import { fractal } from '../../shared/base/core'
 import { samplePlaneTexel, type PlaneTexelCtx } from '../../shared/land/planeTexel'
 import { traceFacets } from '../kit/contour'
 import { ease } from '../kit/ease'
@@ -43,7 +44,7 @@ const RELIEF = { least: 0.045, full: 0.12 } as const, MOST = 0.46, TURN = 0.2
  * half-width of a run across the slope (cells); the longest a run may be against its mean width (a longer one is a ruled
  * strip or a tongue, not a hillside's side).
  */
-const RIDGE = 0.15, TAPER = 0.3, NARROW = 1, LONG = 4
+const RIDGE = 0.15, TAPER = 0.3, NARROW = 1, LONG = 2.4
 /** The wipe at a run's foot: where it starts down the run (share of its depth), and how far past its foot it reaches (px). */
 const WIPE = { from: 0.4, past: 1 } as const
 /** The least step of value (Oklab, a share of the base's) a lit and a shade block take in full sun; their chroma against the base's. */
@@ -56,6 +57,8 @@ const SHOWN = 0.04
 const AREA = 40, AREA_SHARE = 0.025, SOFT = 1, LEAST_SHAPE = 6
 /** How far a block's knife facets may stand off its traced edge (px). */
 const FACET = 2.2
+/** The light's ease across (cells); how far its edge swings either way at the foot (px), and the noise's scale (px across, down). */
+const ACROSS = 3, FACETS = { px: 32, across: 40, down: 9, lean: 14 } as const, SEED = 9137
 
 interface Light extends FieldSample { n: number }
 /** A block: its outline (none for the base), its inks by target and pot, the clear air in front of it, how plainly it shows by target (0 … 1). */
@@ -112,8 +115,29 @@ function lightOn(t: PlaneTexelCtx, { pots, label, on }: Ground) {
   }
   const mean = Math.max(1e-9, sum / Math.max(1, held))
   for (let n = 0; n < cells; n++) light[n] /= mean
-  ease(light, cols, rows, Array<number>(rows).fill(1), Array<number>(rows).fill(0.7))
-  return { light, fields }
+  // The model's light steps from column to column of its own field: eased wide across, so a shade side is a hillside's
+  // and not one column's, then its edge broken into the knife's facets (`warped`).
+  ease(light, cols, rows, Array<number>(rows).fill(ACROSS), Array<number>(rows).fill(0.7))
+  return { light: warped(t, light), fields }
+}
+
+/**
+ * The light read a little to one side or the other, by a noise that runs down the slope in short facets and swings wider
+ * toward the foot: a field that varies only across (a hillside lit from one side) would cut a plumb line; read so, its
+ * edge is a run of facets that lean and step as a knife's would.
+ */
+function warped({ wPx: cols, hPx: rows, bounds, crestY, footY, seed }: PlaneTexelCtx, light: Float32Array): Float32Array {
+  const out = new Float32Array(light.length)
+  for (let j = 0, n = 0; j < rows; j++) for (let i = 0; i < cols; i++, n++) {
+    const x = bounds.x + (i + 0.5) * TEXEL, y = bounds.y + (j + 0.5) * TEXEL
+    const deep = Math.min(1, Math.max(0, (y - crestY[i]) / Math.max(1, footY[i] - crestY[i])))
+    // The side of a hill's shade leans out toward the lit side down the slope, as a ridge's spur falls away from its peak.
+    const g = light[j * cols + Math.min(cols - 1, i + 3)] - light[j * cols + Math.max(0, i - 3)], lean = -Math.sign(g) * Math.min(1, Math.abs(g) / 0.04)
+    const swing = (2 * fractal(SEED + seed, x, y, 1 / FACETS.across, 1 / FACETS.down, 3) - 1) * FACETS.px * (0.65 + 0.35 * deep) + FACETS.lean * lean * deep
+    const at = Math.min(cols - 1, Math.max(0, i + swing / TEXEL)), k = Math.min(cols - 2, Math.floor(at)), f = at - k
+    out[n] = cols > 1 ? light[j * cols + k] * (1 - f) + light[j * cols + k + 1] * f : light[n]
+  }
+  return out
 }
 
 /**

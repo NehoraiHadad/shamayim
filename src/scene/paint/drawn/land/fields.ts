@@ -19,7 +19,7 @@ import { cellAt, type Ground } from './pots'
  */
 
 /** The least a field's or a cut's weight in the model must be to be printed; the patchwork's steps of value (Oklab). */
-const LEAST = 0.25, PATCH = [-0.035, 0, 0.025] as const
+const LEAST = 0.25, PATCH = [-0.07, -0.025, 0.02, 0.05] as const
 /** How far a field's material may turn its ground's ink, each channel (linear, a factor each way). */
 const TURN = 2.2
 /** How much of the step of value between the ground's material and the field's the field keeps. */
@@ -29,7 +29,9 @@ const DUSK = { from: 0.3, to: 0.5, keep: 0.4 } as const
 /** The furrows a ploughed field takes, their ink's step; a stratum's and a row's step of value and their width (share of the tier's cut). */
 /** A stratum's runs and the gaps between them (px). */
 const RUN = [10, 26] as const, GAP = [4, 12] as const
-const FURROWS = 3, FURROW_DARK = -0.08, CUT_DARK = -0.11, SEED = 7711
+const FURROW_DARK = -0.16, CUT_DARK = -0.11, SEED = 7711
+/** A field's rows: the least width (px, its near side) to take any, the most, and the px between them at its near side (sown, ploughed); their inks' steps. */
+const ROWS = { least: 6, most: 16, apart: [3.2, 2.4], cut: 0.9, lit: 0.7 } as const, DRILL = -0.2, STUBBLE = 0.1, CROP_LIT = 0.1
 
 /** The strata and the fields, each field in its carved edge. */
 export function printFields(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: PlaneTexelCtx, ground: Ground, inkAt: InkAt): void {
@@ -57,22 +59,32 @@ export function printFields(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: Pla
     const cx = (at[0][0] + at[1][0] + at[2][0] + at[3][0]) / 4, cy = (at[0][1] + at[1][1] + at[2][1] + at[3][1]) / 4
     const under = inkAt(cx, cy), pot = ground.pots[under.key % ground.pots.length]
     const tone = tones[fieldMeta[i * 2 + 1]] ?? tones[0], patch = PATCH[Math.floor(h01(veg.seed, at[0][0], at[0][1], 41) * PATCH.length)]
-    const ink = turned(under.ink, pot.rho, tone, patch)
+    const ink = turned(under.ink, pot.rho, tone, patch), state = fieldMeta[i * 2]
     const path = brush.path()
     at.forEach(([x, y], k) => (k ? path.lineTo(x, y) : path.moveTo(x, y)))
     path.closePath()
     brush.fill(ink, 1)
-    // A ploughed field's furrows: a few cuts along its near side's run.
-    if (fieldMeta[i * 2] === 1 && tier === 'near') {
-      const cuts = brush.path()
-      for (let r = 1; r <= FURROWS; r++) {
-        const f = r / (FURROWS + 1), from: P = [at[0][0] + (at[3][0] - at[0][0]) * f, at[0][1] + (at[3][1] - at[0][1]) * f]
-        const to: P = [at[1][0] + (at[2][0] - at[1][0]) * f, at[1][1] + (at[2][1] - at[1][1]) * f]
-        const inset = (a: P, b: P): P => [a[0] + (b[0] - a[0]) * 0.08, a[1] + (b[1] - a[1]) * 0.08]
-        carve(cuts, [inset(from, to), inset(to, from)], CUT_LINE[tier] * 0.8, SEED + o + r, 0)
+    // Its rows, cut down its length toward the eye (they gather toward the far side, as the land's perspective has them):
+    // a ploughed field's dark furrows, a sown one's darker drills between paler rows of the crop, a stubble's pale lines.
+    const wide = Math.hypot(at[2][0] - at[3][0], at[2][1] - at[3][1]), deep = Math.abs((at[2][1] + at[3][1]) - (at[0][1] + at[1][1])) / 2
+    if (tier !== 'near' || wide < ROWS.least || deep < 2) continue
+    const count = Math.min(ROWS.most, Math.max(3, Math.round(wide / ROWS.apart[state === 1 ? 1 : 0])))
+    const cuts = brush.path(), lit = brush.path(), lean = (h01(veg.seed, at[0][0], at[0][1], 23) - 0.5) * 0.3
+    for (let r = 1; r < count; r++) {
+      const f = r / count, g = Math.min(1, Math.max(0, f + lean * (1 - f) * f))
+      const from: P = [at[0][0] + (at[1][0] - at[0][0]) * g, at[0][1] + (at[1][1] - at[0][1]) * g]
+      const to: P = [at[3][0] + (at[2][0] - at[3][0]) * f, at[3][1] + (at[2][1] - at[3][1]) * f]
+      const inset = (a: P, b: P, k: number): P => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]
+      carve(cuts, [inset(from, to, 0.04), inset(to, from, 0.03)], ROWS.cut * (state === 1 ? 1.15 : 1), SEED + o + r, 0.25)
+      if (state !== 1) {
+        const h = (r + 0.5) / count, back: P = [at[0][0] + (at[1][0] - at[0][0]) * h, at[0][1] + (at[1][1] - at[0][1]) * h]
+        const front: P = [at[3][0] + (at[2][0] - at[3][0]) * h, at[3][1] + (at[2][1] - at[3][1]) * h]
+        if (r < count - 1) carve(lit, [inset(back, front, 0.1), inset(front, back, 0.05)], ROWS.lit, SEED + o + 31 * r, 0.5)
       }
-      brush.fill(stepped({ ...under, ink }, FURROW_DARK), 0.9)
     }
+    const own = { ...under, ink }
+    brush.fill(stepped(own, state === 1 ? FURROW_DARK : state === 2 ? STUBBLE : DRILL), 0.9)
+    if (state !== 1) brush.fill(stepped(own, CROP_LIT), 0.75)
   }
   groundFields(brush, fields, inkAt)
 }
@@ -102,4 +114,20 @@ function turned([lit, shade]: ReceiverInk, rho: RGB, tone: RGB, patch: number): 
       a: under.a + (lab.a - under.a) * hue, b: under.b + (lab.b - under.b) * hue })
   }
   return [turn(lit), shade && turn(shade)]
+}
+
+/** Whether a place lies in one of the model's fields (their quads, convex, either winding). */
+export function inField(fields: Float32Array, x: number, y: number): boolean {
+  for (let o = 0; o + 9 <= fields.length; o += 9) {
+    if (fields[o + 8] < LEAST) continue
+    let pos = 0, neg = 0
+    for (let e = 0; e < 4; e++) {
+      const ax = fields[o + e * 2], ay = fields[o + e * 2 + 1], bx = fields[o + ((e + 1) % 4) * 2], by = fields[o + ((e + 1) % 4) * 2 + 1]
+      const c = (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+      if (c > 0) pos++
+      else if (c < 0) neg++
+    }
+    if (!pos || !neg) return true
+  }
+  return false
 }
