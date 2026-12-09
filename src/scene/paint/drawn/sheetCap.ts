@@ -41,18 +41,26 @@ export const onGrid = (f: SheetField, x: number, y: number) => ({ gx: ((x - f.x0
 /** The most a head may be at a place this far in. */
 const roomAt = (size: number, inside: number) => Math.max(0, OUT * size * smoothstep(0, 0.3 * size, inside) + IN * inside)
 
-/** The head at a place, and those round it. */
-export function headsAt(read: Eased, cut: Cut, { x, y, half, weight, seed }: Spot, random: () => number): SheetCap[] {
+/** By night (`dark` 1) the heads are fewer and larger, on the mass's lit top near its edge: the least size against the day's,
+ *  how far in (of the size) they let go over, the place in the mass (its side) they let go under, how far, and the share kept. */
+const NIGHT_LEAST = 1.9, NIGHT_IN = [1.5, 4] as const, NIGHT_SIDE = [-0.3, 0.4] as const, NIGHT_GONE = 0.75, NIGHT_KEPT = 0.5
+
+/** The head at a place, and those round it; `dark` (0 day … 1 night) calms the mass's inside. */
+export function headsAt(read: Eased, cut: Cut, { x, y, half, weight, seed }: Spot, random: () => number, dark = 0): SheetCap[] {
   const { f, wide } = read, at = onGrid(f, x, y), size = sizeAt(f, at.gy), q = half / size
   const there = smoothstep(HEADS[0], HEADS[1], q) * (1 - smoothstep(HEADS[2], HEADS[3], q))
   if (!there) return []
   const inside = cut.inside(x, y), into = smoothstep(INTO[0] * size, INTO[1] * size, inside)
   if (!into) return []
   const side = cut.sideAt(x, y), own = half * (SIZES[0] + (SIZES[1] - SIZES[0]) * random() ** SELDOM), stays = smoothstep(0, STAYS, KEPT - random())
-  const r = Math.min(roomAt(size, inside), own) * there * into * stays * smoothstep(SUNK[0], SUNK[1], side)
-  if (r <= DRAWN) return []
+  // Deep in the mass or on its shaded side a head is let go by night, but for a few.
+  const deep = Math.max(smoothstep(NIGHT_IN[0] * size, NIGHT_IN[1] * size, inside), 1 - smoothstep(NIGHT_SIDE[0], NIGHT_SIDE[1], side))
+  const night = dark * deep * (random() < NIGHT_KEPT ? 0 : NIGHT_GONE)
+  const r = Math.min(roomAt(size, inside), own) * there * into * stays * smoothstep(SUNK[0], SUNK[1], side) * (1 - night)
+  const least = DRAWN * (1 + (NIGHT_LEAST - 1) * dark)
+  if (r <= least) return []
   const head = { x, y, r, ...at, side, seed, tilt: LEAN * leanAt(wide, f, at.gx, at.gy) + SWAY * (random() - 0.5), lit: 1 }
-  return [head, ...crowd(f, cut, head)].map((cap) => ({ ...cap, r: cap.r * weight })).filter((cap) => cap.r > DRAWN)
+  return [head, ...(dark < 0.5 ? crowd(f, cut, head) : [])].map((cap) => ({ ...cap, r: cap.r * weight })).filter((cap) => cap.r > least)
 }
 
 /** The heads round a large one: smaller behind its crown, shoulders before its foot. */

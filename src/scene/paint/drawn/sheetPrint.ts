@@ -7,6 +7,8 @@ import { capTop, paintCap, traceCap, traceTop } from './cloudCaps'
 import { capInks, printed } from './cloudInks'
 import { traceOver, type Frame, type Grid } from './kit/contour'
 import { sheetCaps } from './sheetCaps'
+import { onGrid } from './sheetCap'
+import { cloudletsOf, paintCloudlet } from './sheetCloudlets'
 import { cutOf, nearAt, type Cut, type Eased } from './sheetEdge'
 import { fieldAt, type SheetField } from './sheetField'
 import { sheetLight, type SheetLight } from './sheetLight'
@@ -22,13 +24,15 @@ type Sheet = LayerOf<'cloudSheet'>
 type Opaque = (gx: number, gy: number) => number
 
 /** The print's opacity over its thin and its thick cloud. */
-const THIN = 0.72, THICK = 0.95
+const THIN = 0.86, THICK = 0.95
 /** Sky px per cell of its light, and how far (px) out from the edge that is laid: over what its caps reach. */
 const WASH = 6, REACH = 30
 /** The key line (px, half of it behind the block), its strength, and what of it a far cloud keeps. */
 const LINE = 1.1, STRONG = 0.5, FAR = 0.15
 /** How far in (of its size) a cap no longer reaches over the edge. */
 const OUTER = 1.4
+/** Where in its mass a cloudlet's light is read (1 top … −1 foot), and its key line's strength. */
+const LET_SIDE = 0.25, LET_LINE = 0.32
 /** The steps of the key line's fade down the sky. */
 const STEPS = 12
 
@@ -37,10 +41,13 @@ export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, 
   const { f } = read, seed = hashId(desc.id)
   const cut = cutOf(read, seed)
   if (!cut.edge.at.some((v) => v > 0)) return beneath()
-  const light = sheetLight(desc, read), { t } = light, caps = sheetCaps(desc, read, cut, seed), tops = caps.map(capTop), key = new Path2D()
+  const all = sheetCaps(desc, read, cut, seed), { cols, rows } = cut.edge
+  const lets = cloudletsOf(cut.edge, f.x0, f.y0, f.width / (cols - 1), f.height / (rows - 1), seed, all)
+  const light = sheetLight(desc, read), { t } = light, caps = all.filter((cap) => !lets.on(cap.x, cap.y))
+  const tops = caps.map(capTop), key = new Path2D()
   const air = desc.through ? rowValues(desc.ys, desc.through, 1) : () => 1
   const opaque: Opaque = (gx, gy) => air(f.y0 + (gy / (f.rows - 1)) * f.height) * (THIN + (THICK - THIN) * Math.min(1, fieldAt(read.alpha, f.cols, f.rows, gx, gy)))
-  const { grid, frame } = outline(f, cut.edge, desc.below)
+  const { grid, frame } = outline(f, lets.rest, desc.below)
   traceOver(key, grid, 0, frame)
   const block = new Path2D(key)
   caps.forEach((cap, i) => {
@@ -67,6 +74,11 @@ export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, 
     ink.setTransform({ a, d, e: f.x0 - 0.5 * a, f: f.y0 - 0.5 * d })
     ctx.fillStyle = ink
     ctx.fill(block)
+  }
+  for (const c of lets.lets) {
+    const at = onGrid(f, c.x, c.y), inks = capInks(t, light.at(at.gx, at.gy, LET_SIDE), light.crest), under = (rgb: RGB) => light.under(rgb, at.gx, at.gy)
+    ctx.globalAlpha = alpha * air(c.foot) * THICK
+    paintCloudlet(ctx, c, { lit: under(inks.lit), local: under(inks.local), shade: under(inks.shade), key: inks.key }, LET_LINE * t.line * (FAR + (1 - FAR) * nearAt(f, at.gy)) ** 0.5)
   }
   caps.forEach((cap, i) => {
     if (!cap.lit) return
