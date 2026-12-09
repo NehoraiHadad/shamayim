@@ -22,7 +22,9 @@ const CAPPED = { tall: 20, caps: 3, r: 4.5 } as const
 const SQUAT = 0.5, BAND = 3, LEAST = 1.2
 /** Rolls: the width against the height from which a heap may be one, the share that is near and what the far adds; and ragged
  *  ones: under this height (px), the share of them. */
-const ROLLS = { aspect: 4, share: 0.16, far: 0.55 } as const, RAGS = { under: 11, share: 0.3 } as const
+const ROLLS = { aspect: 4, share: 0.16, far: 0.75, wider: 0.6, flat: 0.85 } as const
+/** How much taller (of `BAND`) a far piece may be and still be a band; how much flatter a far roll is (of its height). */
+const FAR_BAND = 1.2, ROLL_FLAT = 0.3, RAGS = { under: 11, share: 0.3 } as const
 
 /** Each kind's cut: its hull's height (of the cloudlet's), how square its shoulders are and how full its sides (the hull is
  *  (1 − |v|^square)^full), how far its head stands downwind (of the width) and at random; its bumps' mean length (of the height),
@@ -155,11 +157,12 @@ function cloudlet(at: Float32Array, cols: number, cells: readonly number[], i0: 
   const order = [...feet].filter(Number.isFinite).sort((a, b) => a - b), foot = order[Math.floor(0.7 * (order.length - 1))]
   const high = [...tops].filter(Number.isFinite), most = foot - Math.min(...high), whole = Math.min(most, SQUAT * wide)
   if (whole < LEAST || wide < 2 * LEAST) return null
-  const random = rng(seed), near = air.near(foot), pick = random()
-  const kind: Kind = whole < BAND ? 'band'
-    : (wide / whole > ROLLS.aspect && pick < ROLLS.share + ROLLS.far * (1 - near)) || pick < 0.5 * ROLLS.far * (1 - near) ? 'roll'
+  const random = rng(seed), near = air.near(foot), far = 1 - near, pick = random()
+  // Far off, low over the horizon, the small pieces are stratus: flat bands and long low rolls, few heaps.
+  const kind: Kind = whole < BAND * (1 + FAR_BAND * far) ? 'band'
+    : (wide / whole > ROLLS.aspect * (1 - ROLLS.wider * far) && pick < ROLLS.share + ROLLS.far * far) || pick < ROLLS.flat * far * far ? 'roll'
     : whole < RAGS.under && pick > 1 - RAGS.share ? 'rag' : 'heap'
-  const tall = kind === 'roll' ? Math.max(BAND, ROLL_TALL * whole) : whole, baseAt = footOf(xa, wide, foot, tall, kind, random)
+  const tall = kind === 'roll' ? Math.max(BAND, (ROLL_TALL - ROLL_FLAT * far) * whole) : kind === 'band' ? Math.min(whole, BAND + far) : whole, baseAt = footOf(xa, wide, foot, tall, kind, random)
   const cut = kind === 'band' ? { outline: bandTop(xa, wide, tall, baseAt), bumps: [] } : bumpsOf(hullOf(xa, wide, tall, baseAt, HANDS[kind], air.wind, random), tall, HANDS[kind], random)
   const many = Math.max(4, Math.ceil(wide / STEP)), base = Array.from({ length: many + 1 }, (_, k): P => [xa + (k / many) * wide, baseAt(xa + (k / many) * wide)])
   return { x0: xa, x1: xb, foot, tall, x: weight ? sumX / weight : (xa + xb) / 2, y: weight ? sumY / weight : foot - tall / 2, top: cut.outline, base, bumps: cut.bumps, kind, seed }

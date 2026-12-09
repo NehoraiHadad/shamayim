@@ -32,7 +32,8 @@ export function paintDrawnWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEn
   const cloud = desc.mirror
   // Under a deck the water is printed in its silver grey, a shade deeper near; under scattered cloud, barely.
   const deck = cloud ? OVERCAST * cloud.cover ** 3 : 0, grey = cloud ? silver(cloud.rgb) : [0, 0, 0] as RGB
-  const bands = deck > 0.01 ? desc.bands.map((b) => ({ ...b, stops: b.stops.map(([u, rgb]): [number, RGB] => [u, mix(rgb, mix(grey, [0, 0, 0], 0.1 * u), deck)]) })) : desc.bands
+  const greyed = deck > 0.01 ? desc.bands.map((b) => ({ ...b, stops: b.stops.map(([u, rgb]): [number, RGB] => [u, mix(rgb, mix(grey, [0, 0, 0], 0.1 * u), deck)]) })) : desc.bands
+  const bands = greyed.map((b) => (b.salt ? { ...b, stops: brined(b.stops, b.salt * clear(b.stops[0][1]), dayOf(b.stops[0][1])) } : b))
   bands.forEach((band, n) => layWater(ctx, band, 71 + n,
     skied(mix(mix(band.stops[0][1], band.rim.rgb, 0.4), cloud?.rgb ?? band.rim.rgb, CLOUDS * (cloud?.cover ?? 0)))))
   ctx.globalCompositeOperation = 'source-atop'
@@ -59,6 +60,20 @@ export function paintDrawnWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEn
   ctx.restore()
 }
 
+/** The brine by day, as the drawn hand inks it: a pale milky aquamarine, near whiter (the haze over it) far; how far the day's
+ *  white light takes the water to it. */
+const BRINE: RGB = [0.5, 0.8, 0.8], BRINE_FAR: RGB = [0.76, 0.89, 0.88], MILK = 0.72
+
+/** How white the day's light on the water is (0 under a warm low sun or an afterglow … 1), by how much bluer than red its far tone is. */
+const clear = ([r, , b]: RGB) => Math.min(1, Math.max(0, (b - r) * 12))
+/** How much of the day's light the far water shows (0 night … 1), by its value: the layer keeps no hour. */
+const dayOf = ([r, g, b]: RGB) => Math.min(1, Math.max(0, (0.3 * r + 0.59 * g + 0.11 * b - 0.16) / 0.3))
+
+/** A salt lake's inks: the day's milk of its brine over the mirrored sky, as much as there is white light for it to scatter. */
+function brined(stops: readonly (readonly [number, RGB])[], salt: number, day: number): [number, RGB][] {
+  return stops.map(([u, rgb]): [number, RGB] => [u, mix(rgb, mix(BRINE_FAR, BRINE, Math.sqrt(u)), MILK * salt * day * day * (0.75 + 0.25 * u))])
+}
+
 /** The salt crust's tone, before the light of the hour. */
 const SALT: RGB = [0.97, 0.95, 0.88]
 
@@ -68,7 +83,7 @@ const SALT: RGB = [0.97, 0.95, 0.88]
  */
 function shore(ctx: Ctx2D, band: LayerOf<'water'>['bands'][number], hair: number): void {
   const near = band.points.slice(band.far.length), salt = band.salt ?? 0, edge = band.bottom - 0.4
-  const [r, g, b] = band.stops[0][1], day = Math.min(1, Math.max(0, (0.3 * r + 0.59 * g + 0.11 * b - 0.16) / 0.3))
+  const day = dayOf(band.stops[0][1])
   const ink = salt ? mix(SALT, band.stops[0][1], 0.3 + 0.5 * (1 - day)) : mix(band.rim.rgb, [1, 1, 1], 0.6 * day)
   ctx.beginPath()
   for (let i = 1; i < near.length; i++) {

@@ -1,4 +1,6 @@
-import type { RGB } from '../../model/types'
+import { smoothstep } from '../../../domain/smoothstep'
+import type { RGB, Tones } from '../../model/types'
+import { valued } from './kit/palette'
 import { css, outline, type Ctx2D } from '../shared/base/hand'
 import { LINE, type Tier } from './kit/lines'
 import type { Edges, Run } from './townSilhouette'
@@ -82,4 +84,29 @@ export function block(ctx: Ctx2D, points: readonly (readonly [number, number])[]
   ctx.fillStyle = css(rgb)
   outline(ctx, points)
   ctx.fill()
+}
+
+/** The sky's rim on a skyline at dusk and by night: how much lighter (Oklab value) than the air before the town it is cut,
+ *  the night over which it is whole, and its strength. */
+const SKY_RIM = { lift: 0.09, night: [0.12, 0.45], alpha: 0.75 } as const
+
+/** The ink and strength of the sky's light along a skyline (null by day, when the lit roofs carry it). */
+export function skyRimOf(t: Tones, night: number): { ink: RGB; alpha: number } | null {
+  const k = smoothstep(SKY_RIM.night[0], SKY_RIM.night[1], night)
+  return k > 0.02 ? { ink: valued(t.mist, SKY_RIM.lift), alpha: SKY_RIM.alpha * k } : null
+}
+
+/**
+ * The sky's light along a body's head where it meets the sky: one device pixel of the low sky's ink just under the key, as a
+ * night print lifts its roofs off the dark (the runs of the head that are keyed, or all of it).
+ */
+export function skyRim(ctx: Ctx2D, x: number, top: number, w: number, rim: { ink: RGB; alpha: number } | null, pen: Pen, runs?: readonly Run[]) {
+  if (!rim) return
+  const px = 1 / pen.scale, k = pen.line
+  ctx.fillStyle = css(rim.ink, rim.alpha)
+  for (const r of runs ?? [{ from: x, to: x + w, key: true }]) {
+    if (!r.key) continue
+    const from = Math.max(x + px, snap(r.from, pen.scale)), to = Math.min(x + w - px, snap(r.to, pen.scale))
+    if (to > from) ctx.fillRect(from, top + k, to - from, px)
+  }
 }

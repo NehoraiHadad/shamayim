@@ -1,6 +1,7 @@
 import type { RGB, Tones } from '../../model/types'
 import type { Lamp } from '../shared/town/glyphs/kit'
 import { css, mix, type Ctx2D } from '../shared/base/hand'
+import { pigment } from './kit/palette'
 import { snap, type Pen } from './townKey'
 import type { TownLight } from './townLight'
 
@@ -18,6 +19,8 @@ const LEAST = 3.6
 const DARK = 0.5, DARK_NIGHT = 0.35
 /** The halo's share, radius (px) and strength. */
 const HALO = 0.2, HALO_R = 1.5, HALO_A = 0.28
+/** A lit window's ink as the print cuts it: the model's lamp turned to a warm ink, and how far, by night. */
+const WARM: RGB = [1, 0.7, 0.32], WARMED = 0.3
 
 interface Front { top: number; foot: number; storeys: number }
 
@@ -28,7 +31,7 @@ export function townWindows(ctx: Ctx2D, b: Front, t: Tones, l: TownLight, across
     // A small body cuts no notch by day; by night one lamp of it may burn, as many as the model's share.
     if (lit > 0 && r() < lit && room > 0 && h > 0) {
       const x = snap((across.x0 + across.x1) / 2 - WIDE / 2, pen.scale), y = snap(b.top + h * 0.35, pen.scale)
-      ctx.fillStyle = css(mix(face, t.win, 0.92))
+      ctx.fillStyle = css(mix(face, burnt(t, l), 0.92))
       ctx.fillRect(x, y, Math.max(1 / pen.scale, snap(WIDE * 0.8, pen.scale)), Math.max(1 / pen.scale, snap(1, pen.scale)))
     }
     return false
@@ -37,7 +40,7 @@ export function townWindows(ctx: Ctx2D, b: Front, t: Tones, l: TownLight, across
   const many = Math.max(1, Math.floor(room / PITCH)), s = pen.scale
   const pitch = h / rows, step = room / many
   const wide = Math.max(1 / s, snap(WIDE, s)), tall = Math.max(2 / s, snap(Math.min(TALL, pitch * 0.55), s))
-  const dark = css(mix(face, t.deep, DARK + (DARK_NIGHT - DARK) * l.night)), burning = css(mix(face, t.win, 0.92))
+  const dark = css(mix(face, t.deep, DARK + (DARK_NIGHT - DARK) * l.night)), burning = css(mix(face, burnt(t, l), 0.92))
   const fade = Math.min(1, Math.max(0, (l.night - 0.6) / 0.2))
   for (let k = 0; k < rows; k++) {
     const y = snap(b.top + MARGIN + k * pitch + (pitch - tall) * 0.4, s)
@@ -51,3 +54,6 @@ export function townWindows(ctx: Ctx2D, b: Front, t: Tones, l: TownLight, across
   }
   return true
 }
+
+/** A lit window's ink: the model's lamp, warmer the darker it is about it. */
+const burnt = (t: Tones, l: TownLight): RGB => pigment(mix(t.win, WARM, WARMED * l.night), 0.8 * l.night, 1.3)

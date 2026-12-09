@@ -3,7 +3,7 @@ import { rng } from '../shared/base/core'
 import { aviationLamp, type Lamp } from '../shared/town/glyphs/kit'
 import { css, mix, type Ctx2D } from '../shared/base/hand'
 import { bodyPlanes, type Print } from './townBlock'
-import { joint, keyedBox, snap, type Pen } from './townKey'
+import { joint, keyedBox, skyRim, skyRimOf, snap, type Pen } from './townKey'
 import { planesOf, plasterOf, sideWidth, type Planes, type TownLight } from './townLight'
 import { townWindows } from './townWindows'
 
@@ -41,11 +41,15 @@ export function paintDrawnTower(ctx: Ctx2D, tw: Extract<OutsideItem, { kind: 'to
   roofEdge(x0, shaft, w)
   // Where the plane cuts the tower's seat, its foot is the plane's ground line (and the podium stands over it).
   keyedBox(ctx, x0, shaft, w, base - shaft, planes.ink, pen, true, !print.seated || tw.full)
+  // At dusk and by night the low sky's light along its heads.
+  const rim = skyRimOf(t, s.night)
+  skyRim(ctx, x0, shaft, w, rim, pen)
   if (setback) {
     const cw = snap(w * SETBACK_W, k), cx = snap(tw.x - cw / 2, k)
     bodyPlanes(ctx, cx, top, cw, setback, sideWidth(l, cw), planes, pen)
     roofEdge(cx, top, cw)
     keyedBox(ctx, cx, top, cw, setback + pen.line, planes.ink, pen)
+    skyRim(ctx, cx, top, cw, rim, pen)
   }
   let tip = top
   if (tw.crown === 2) {
