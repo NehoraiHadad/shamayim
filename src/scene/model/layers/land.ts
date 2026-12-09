@@ -87,6 +87,13 @@ export interface PlaneLitField {
   /** Linear RGB of `hazeOf(world)` and linear display exposure in the sky reference frame. */
   hazeLin: readonly [number, number, number]
   yHorizon: number
+  /**
+   * The sky's solar glows (box px, display sRGB, as the sky lays them): the air between the eye and the land is lit as the
+   * sky beside it is, so a hand may lay them over its haze share (forward-scattered light toward the sun).
+   */
+  sunAir?: readonly { x: number; y: number; r: number; ry?: number; rgb: RGB; alpha: number }[]
+  /** What stands behind the skyline at each css px column (`0..255`): 255 the sky, less where a farther ridge rises over it. */
+  skyBehind?: Uint8Array
   /** Small crest-edge occlusion accent on overlapping snowy planes. */
   snowSeam?: number
   /** Optional ragged snow-line edge (`[x, y]` in box px) and snow cover (`0..1`), blended into reflectance before lighting. */

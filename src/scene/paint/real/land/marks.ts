@@ -53,6 +53,8 @@ const TINY_PX = 1.4, TINY = { near: 0.6, far: 0.3 } as const
 const CAST_AHEAD = 0.7
 /** A cast shadow's dark under the full sun; how long a shadow is (of the mark's size) at the most. */
 const CAST = 0.5, LONGEST = 3.2
+/** The share of its shadow's length a stone keeps at the crest of the near plane and beyond; a desert rock's corners. */
+const REACH_FAR = 0.3, CORNERS = 7
 /** A stone's lit top (a lift of the ground's value), its shaded face and the dark crevice under it. */
 const STONE_TOP = 0.42, STONE_TOP_SKY = 0.12, STONE_FACE = 0.3, CREVICE = 0.45
 /** A tuft's dark foot and lit tip. */
@@ -73,6 +75,8 @@ export interface MarkLight {
   fall: readonly [number, number]; long: number
   /** How strongly a low sun ahead of the eye rims the crest with light (0 … 1). */
   rim: number
+  /** That rim at a css px column of the skyline: near the sun's bearing, where the sky stands behind it (0 … 1). */
+  rimAt: (x: number) => number
   /** How far the sun stands ahead of the eye and low (0 … 1): the marks are seen from their shade side, rimmed. */
   ahead: number
   /** The sun's colour (its largest channel 1): the light a backlit rim lets through. */
@@ -264,14 +268,13 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
       if (sun > 0.1) raise((yy - 1) * w + xx, 0.8 * top)
       return
     }
-    const rx = (0.9 + 0.7 * tone) * R, ry = (0.5 + 0.35 * hash(k, 3, 1)) * R, by = cy - 0.45 * ry
-    if (sun > 0.02 && stamp(cx + fx * long * rx * 0.55, cy + 0.15 * ry + fy * long * ry, rx * (0.95 + 0.3 * long * Math.abs(fx)), 0.45 * ry, w, h)) {
-      shade(cast, w, 0.9 * CAST * sun * strength * small)
-    }
-    // Its outline: six corners at broken angles round it, the foot cut flat.
+    const rx = (0.75 + 0.7 * tone) * R, ry = (0.5 + 0.45 * hash(k, 3, 1)) * R, by = cy - 0.45 * ry
+    if (sun > 0.02) cast2(cx, cy + 0.15 * ry, rx, 0.45 * ry, reach(k), 0.9 * CAST * sun * strength * small)
+    // Its outline: seven corners at broken angles and reaches round it (a block split and worn, never an even oval),
+    // the foot cut flat.
     const vx: number[] = [], vy: number[] = []
-    for (let m = 0; m < 6; m++) {
-      const a = (m + 0.5 * (hash(k, m, 11) - 0.5)) / 6 * 2 * Math.PI, d = 0.84 + 0.24 * hash(k, m, 13)
+    for (let m = 0; m < CORNERS; m++) {
+      const a = (m + 0.7 * (hash(k, m, 11) - 0.5)) / CORNERS * 2 * Math.PI, d = 0.62 + 0.48 * hash(k, m, 13)
       vx.push(cx + Math.cos(a) * rx * d); vy.push(Math.min(by + 0.5 * ry, by + Math.sin(a) * ry * d))
     }
     const x0 = Math.max(0, Math.floor(cx - 1.2 * rx)), x1 = Math.min(w - 1, Math.ceil(cx + 1.2 * rx))
@@ -279,23 +282,43 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
     const slant = (hash(k, 7, 17) - 0.5) * 0.9, lit = sx >= 0 ? 1 : -1, warm = 0.6 + 0.4 * tone
     for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
       const px = xx + 0.5, py = yy + 0.5
-      let inside = true
-      for (let m = 0; m < 6 && inside; m++) {
-        const ax = vx[m], ay = vy[m], bx = vx[(m + 1) % 6], b2 = vy[(m + 1) % 6]
-        if ((bx - ax) * (py - ay) - (b2 - ay) * (px - ax) < 0) inside = false
+      // Even-odd: the worn outline is not convex.
+      let inside = false
+      for (let m = 0, l = CORNERS - 1; m < CORNERS; l = m++) {
+        if ((vy[m] > py) !== (vy[l] > py) && px < (vx[l] - vx[m]) * (py - vy[m]) / (vy[l] - vy[m]) + vx[m]) inside = !inside
       }
       if (!inside) continue
-      const p = yy * w + xx, facing = (px - (cx + (py - by) * slant)) * lit
-      darken(body, p, dark * 0.55 * warm, VARNISH[0], VARNISH[1], VARNISH[2])
-      if (facing > 0) raise(p, top * (0.6 + 0.4 * Math.min(1, (by - py) / ry + 0.5)))
-      else darken(body, p, dark * (0.2 + 0.25 * sun), 0.3, 0.28, 0.3)
+      // Three faces, as a block shows them: its top (the upper part, taking the sky and a high sun), the face toward the
+      // sun lit, the face away in its own shade, each a step apart, so it reads as a stone and not a flat dark slab.
+      const p = yy * w + xx, facing = (px - (cx + (py - by) * slant)) * lit, up = (by - py) / ry
+      if (up > 0.15 + 0.25 * hash(k, 5, 7)) {
+        darken(body, p, dark * 0.25 * warm, VARNISH[0], VARNISH[1], VARNISH[2])
+        raise(p, top * (0.8 + 0.4 * Math.min(1, up)))
+      } else if (facing > 0) {
+        darken(body, p, dark * 0.35 * warm, VARNISH[0], VARNISH[1], VARNISH[2])
+        raise(p, 0.6 * top)
+      } else darken(body, p, dark * (0.45 + 0.25 * sun) * warm, VARNISH[0] * 0.8, VARNISH[1] * 0.8, VARNISH[2] * 0.85)
     }
-    // The crevice under its foot.
-    const yy = Math.round(by + 0.55 * ry)
-    if (yy >= 0 && yy < h) for (let xx = Math.max(0, Math.round(cx - 0.6 * rx)); xx <= Math.min(w - 1, Math.round(cx + 0.6 * rx)); xx++) {
-      darken(body, yy * w + xx, dark * CREVICE, 0.05, 0.05, 0.08)
+    // The crevice under its foot, where it meets the ground (its middle, not a line beyond it).
+    const yy = Math.round(by + 0.5 * ry)
+    if (R > 2.2 && yy >= 0 && yy < h) for (let xx = Math.max(0, Math.round(cx - 0.4 * rx)); xx <= Math.min(w - 1, Math.round(cx + 0.4 * rx)); xx++) {
+      darken(body, yy * w + xx, dark * CREVICE * 0.7, 0.05, 0.05, 0.08)
     }
   }
+  /**
+   * A stone's cast shadow, tapered: its dark core at the foot and a fainter tail out along the beam (a long shadow's far
+   * end is the penumbra's, soft and light), `along` its length in the stone's own widths.
+   */
+  const cast2 = (x: number, y: number, rx: number, ry: number, along: number, by: number) => {
+    const ax = fx * along, ay = fy * along
+    if (stamp(x + ax * rx * 0.3, y + ay * ry * 0.6, rx * (0.95 + 0.15 * along * Math.abs(fx)), ry, w, h)) shade(cast, w, 0.65 * by)
+    if (along > 0.4 && stamp(x + ax * rx * 0.7, y + ay * ry * 1.2, rx * (0.6 + 0.3 * along * Math.abs(fx)), 0.7 * ry, w, h)) shade(cast, w, 0.4 * by)
+  }
+  /**
+   * How long a stone's shadow is drawn: the sun's length near the eye, shorter up the plane and beyond, where a stone is a
+   * few px and a long cast would join it into a dark slab (the eye reads its shadow there as its dark side, not a streak).
+   */
+  const reach = (k: number) => long * (desc.plane === 'near' ? REACH_FAR + (1 - REACH_FAR) * ground.near[marks.n[k]] ** 1.5 : REACH_FAR)
   // The sun's side of a mark on the screen: toward the lamp, and from above.
   // The px-sized marks (flecks, pebbles, crowns a px across) are the sun's grit: under an even sky, and with distance, quieter.
   const tiny = desc.plane === 'near' ? TINY.near + (1 - TINY.near) * light.share : TINY.far + (1 - TINY.far) * light.share
@@ -380,9 +403,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
         darken(body, (yy + 1) * w + xx, quiet * small * CREVICE * 0.6, 0.1, 0.1, 0.12)
         continue
       }
-      if (sun > 0.02 && stamp(cx + fx * long * rx * 0.55, cy + 0.2 * ry + fy * long * ry, rx * (0.9 + 0.3 * long * Math.abs(fx)), 0.5 * ry, w, h)) {
-        shade(cast, w, 0.8 * CAST * sun * strength * small)
-      }
+      if (sun > 0.02) cast2(cx, cy + 0.2 * ry, rx, 0.5 * ry, reach(k), 0.8 * CAST * sun * strength * small)
       if (stamp(cx, by, rx, ry, w, h)) {
         const { x0, y0, cols, rows, cover, u: us, v: vs } = oval, face = quiet * small * STONE_FACE
         for (let j = 0, q = 0; j < rows; j++) for (let i = 0, o = ((y0 + j) * w + x0) * 4; i < cols; i++, q++, o += 4) {
@@ -422,7 +443,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
 }
 
 /** The rim's reach under the crest (device px) and its lift at the crest (an overlay's, a share of the ground's value). */
-const RIM_PX = 3, RIM_LIFT = 1
+const RIM_PX = 2, RIM_LIFT = 1
 
 /**
  * Against a low sun the crest's dry grass and stones catch the light through them: a thin bright line along the plane's
@@ -434,10 +455,10 @@ function rimmed(t: PlaneTexelCtx, w: number, h: number, s: number, dx: number, d
   for (let x = 0; x < w; x++) {
     const cx = (x + 0.5 - dx) / s, gi = (cx - bounds.x) / texel - 0.5, i = Math.min(wPx - 2, Math.max(0, Math.floor(gi))), f = Math.min(1, Math.max(0, gi - i))
     const top = (crestY[i] + (crestY[i + 1] - crestY[i]) * f) * s + dy, j = Math.min(hPx - 1, Math.max(0, Math.floor((crestY[i] + 1 - bounds.y) / texel)))
-    const n = j * wPx + i, by = RIM_LIFT * light.rim * amount * light.clear[n] * Math.min(1, light.sun[n] / 0.06)
+    const n = j * wPx + i, by = RIM_LIFT * light.rimAt(cx) * amount * light.clear[n] * Math.min(1, light.sun[n] / 0.06)
     if (by <= 0.01) continue
-    // Its depth with the pose (a css px and a half), its edge the skyline's own (antialiased by the plane's mask).
-    const deep = Math.max(RIM_PX, Math.round(1.5 * s))
+    // Its depth with the pose (a css px), its edge the skyline's own (antialiased by the plane's mask).
+    const deep = Math.max(RIM_PX, Math.round(s))
     for (let k = 0; k < deep; k++) {
       const y = Math.floor(top) + k, f = 1 - k / deep
       if (y < 0 || y >= h) continue
