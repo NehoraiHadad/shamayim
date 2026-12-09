@@ -4,6 +4,8 @@ import type { WorldState } from '../../world/types'
 import { colourCode, colourKey, landBoxKey, layerKey } from './keys'
 import { glyphAtmosphereKey, refreshLandmarkGlyph, refreshLandmarkItems } from './landmarkAtmosphere'
 import { hazeAt } from './landVeil'
+import { smoothstep } from '../../domain/smoothstep'
+import { eveningShare } from '../../world/livingLight'
 import type { DrawnMass } from './markOcclusion'
 import { facesKey, shineOf, SWAY_FRAMES, tonesAt } from './marks'
 import { outsideLandDesc } from './outsideGround'
@@ -29,6 +31,23 @@ import type { Box, LayerOf, SceneBox, Shine, Tones } from './types'
 
 const Z = 38
 
+/** The share of an evening's lit windows (`shineOf`: two in five) that already shows from outside at sunset. */
+const EVENING_WINDOWS = .4
+/** The sun's altitudes (°) over which a lit room starts to show against its wall: from just over the horizon (the
+ *  walls already in the sky's shade) to the civil dusk, when the world's own lit share has taken over. */
+const SHOWS: readonly [number, number] = [1.5, -3]
+
+/**
+ * The plain (real) hand's windows at dusk: the rooms are lit in the late afternoon of a winter's day (`eveningShare`),
+ * and their light shows from outside as soon as the walls lose the sun, before the world's lit share (faded in from −2°
+ * to −6°) counts them. The larger of the two.
+ */
+function duskWindows(world: WorldState, shine: Shine): Shine {
+  const hour = Number(world.at.slice(11, 13)) + Number(world.at.slice(14, 16)) / 60
+  const shows = smoothstep(SHOWS[0], SHOWS[1], world.bodies.sun.altitude) * eveningShare(hour) * EVENING_WINDOWS
+  return shows > shine.windows ? { ...shine, windows: shows } : shine
+}
+
 const tonesKey = (t: Tones) => (Object.keys(t) as (keyof Tones)[]).map((k) => colourCode(t[k]))
 
 export function outsideMass(world: WorldState, box: SceneBox, clear: readonly Box[]): readonly DrawnMass[] {
@@ -47,7 +66,7 @@ export function outsideLayer(world: WorldState, box: SceneBox, clear: readonly B
   const sx = box.width / SCENE_W
   const shape = outsideShape(world, box, clear)
   const look = light.outside?.({ world, box, shape, sx })
-  const shine: Shine = look?.shine ?? shineOf(world)
+  const shine: Shine = look?.shine ?? duskWindows(world, shineOf(world))
   // The hour's tones per tier, and the marks' glyphs in them (the rest of the shapes kept as they are).
   const tones = look?.tiers ?? shape.kms.map((km) => tonesAt(world, km))
   const air = wallAir(world, shape.groundKm), wallKms = shape.wallKms.map(air)

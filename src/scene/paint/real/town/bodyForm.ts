@@ -42,6 +42,9 @@ const PLINTH = .22, PLINTH_MAX = 1.1, PLINTH_DEPTH = .9
 /** A flat roof's cap: how far it goes from the wall's tone to the sky-lit top's, and at most how much brighter than the
  *  lit wall it stands (the sun on a roof is real; the stripes of the brightest caps in a town were not). */
 const CAP_TOP = .6, CAP_OVER_WALL = 1.3
+/** Under a sky without the sun (dusk, an overcast), the roofs take the open sky the walls see half of: the cap goes this
+ *  much further to the sky-lit top, and may stand this much more over the walls, so the town's roofs part from its fronts. */
+const CAP_SKY = .4, CAP_SKY_OVER = .9
 /** The soft edge's reach (px) and strength. */
 const SOFT = .3, SOFT_ALPHA = .3
 
@@ -88,15 +91,18 @@ export function dulledClay(f: BuildingFaces, s: Pick<Shine, 'direct' | 'faces'>)
 /** A body's own quarry (−1…1), a draw of its own seed apart from its plaster's. */
 export const quarryOf = (seed: number) => rng(seed * 53 + 11)() * 2 - 1
 
+/** The roofs' open sky over the sun (0–1): none with the sun on the town, all of it at dusk, by night or under an overcast. */
+export const skyShare = (s: Pick<Shine, 'faces'>) => 1 - Math.min(1, s.faces.top * 2.5)
+
 /**
  * The flat roof's cap seen from a little above: the sky-lit plane, held near the lit wall so the caps do not stripe the
  * town as its brightest marks.
  */
-export function capTone(f: BuildingFaces): RGB {
-  const wall = f.front.wall, top = mix(f.unresolved, f.top, .75)
+export function capTone(f: BuildingFaces, sky = 0): RGB {
+  const wall = f.front.wall, top = mix(f.unresolved, f.top, .75 + .25 * sky)
   // Held under the body's brightest wall, not its front: with the sun behind a town its sunlit roofs are its bright line.
   const bright = Math.max(lum(wall), lum(f.left.wall), lum(f.right.wall))
-  const held = mix(wall, top, CAP_TOP), over = lum(held) / Math.max(1e-3, bright * CAP_OVER_WALL)
+  const held = mix(wall, top, CAP_TOP + CAP_SKY * sky), over = lum(held) / Math.max(1e-3, bright * (CAP_OVER_WALL + CAP_SKY_OVER * sky))
   return over > 1 ? scale(held, 1 / over) : held
 }
 
@@ -134,7 +140,7 @@ export function frontForm(ctx: Ctx2D, x: number, top: number, w: number, foot: n
     ctx.fillStyle = css(t.deep, EAVE * Math.max(.4, detail) * (1 - .5 * s.night))
     ctx.fillRect(x, top + EAVE_GAP, w, Math.min(.36, h * .3))
   } else {
-    ctx.fillStyle = css(mix(f.top, f.front.wall, .3), PARAPET_SKY * detail * (1 - .7 * s.night))
+    ctx.fillStyle = css(mix(f.top, f.front.wall, .3 * (1 - skyShare(s))), PARAPET_SKY * detail * (1 - .4 * s.night))
     ctx.fillRect(x, top, w, Math.min(PARAPET, h * .25))
   }
 }
