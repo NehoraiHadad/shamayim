@@ -127,7 +127,9 @@ it.each(IDS)('%s hands off moving layers at a nonzero offset inside the next min
   expect(trailWorst.pairs).toBeGreaterThan(0)
   expect(worst.birds.count).toBeGreaterThan(0)
   expect(worst.high.count + worst.low.count).toBeGreaterThan(0)
-})
+  // 16 hours of minute hand-offs: the paced flocks (`lifePace`) bring more, shorter passes a minute (~25 s alone; more under
+  // a parallel full run).
+}, 90_000)
 
 it('advances a selected minute for 65 real minutes, keeping the shown environment and matching the live path samples', () => {
   const build = makeWorldBuilder(), selected = '2026-11-17T09:00'
