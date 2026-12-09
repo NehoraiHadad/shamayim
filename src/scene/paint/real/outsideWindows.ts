@@ -40,7 +40,21 @@ export function paintBoxWindows(ctx: Ctx2D, b: Box, t: Pick<Tones, 'shade' | 'de
     const blind = bays.map(() => r() < BLIND_BAY)
     // One colour for a body's dark openings and one for its glints, each made once (a fill rect a window is the fast path).
     const dark = css(recess, RECESS[0] + (RECESS[1] - RECESS[0]) * s.night), shine = glint > 0 ? css(specular, .9 * glint * s.faces.front) : dark
-    let style = ''
+    // A storey's dark openings in one fill and its glints over them in another (a fill is the cost, at thousands of
+    // windows a town): the openings of a storey never share a device px (a bay's gap is .7 px), and nothing else of the
+    // storey lies on them (its lit windows are other bays), so they cover as the rectangles one by one did.
+    const darks: number[] = [], glints: number[] = []
+    const fillRow = (xs: number[], style: string, wy: number) => {
+      if (!xs.length) return
+      ctx.fillStyle = style
+      if (xs.length === 1) ctx.fillRect(xs[0], wy, BOX_WINDOW_WIDTH, wh)
+      else {
+        ctx.beginPath()
+        for (const wx of xs) ctx.rect(wx, wy, BOX_WINDOW_WIDTH, wh)
+        ctx.fill()
+      }
+      xs.length = 0
+    }
     for (let k = 0; k < b.storeys; k++) {
       const wy = b.top + BOX_WINDOW_INSET_TOP + k * storey
       if (wy + .5 > b.foot - .4) break
@@ -51,22 +65,18 @@ export function paintBoxWindows(ctx: Ctx2D, b: Box, t: Pick<Tones, 'shade' | 'de
         const on = threshold < s.windows
         if (on) {
           emitWindow(ctx, wx, wy, BOX_WINDOW_WIDTH, wh, warm)
-          style = ''
           if (k === 0) litTop.push(wx)
         } else {
-          if (style !== dark) ctx.fillStyle = style = dark
-          ctx.fillRect(wx, wy, BOX_WINDOW_WIDTH, wh)
-        }
-        if (!on && catches && glint > 0) {
-          if (style !== shine) ctx.fillStyle = style = shine
-          ctx.fillRect(wx, wy, BOX_WINDOW_WIDTH, wh)
+          darks.push(wx)
+          if (catches && glint > 0) glints.push(wx)
         }
         if (on && halo) lamps.push({ x: wx + .27, y: wy + .3, r: 1.3, c: t.win, a: .25 * s.night, fade })
       }
+      fillRow(darks, dark, wy)
+      fillRow(glints, shine, wy)
       for (const [x, k] of [[x0 + face * .3, s.faces.left], [x0 + b.w - face * .7, s.faces.right]] as const) {
         if (r() < .5 && glint > 0) {
           ctx.fillStyle = css(specular, glint * k)
-          style = ''
           ctx.fillRect(x, wy, Math.max(.3, face * .4), wh)
         }
       }
@@ -121,8 +131,9 @@ export function paintTowerWindows(ctx: Ctx2D, tw: Tower, t: Tones, s: Shine, lam
         const threshold = r(), recess = r() < .55
         const on = threshold < s.windows * .8
         if (on) emitWindow(ctx, x, y, .5, .55, warm)
-        else {
-          ctx.fillStyle = css(windowRecess, tw.full && recess ? .25 * (1 - s.night) : 0)
+        // An unlit opening shows its recess on a full tower's glass alone (elsewhere it is the wall's: nothing to lay).
+        else if (tw.full && recess) {
+          ctx.fillStyle = css(windowRecess, .25 * (1 - s.night))
           ctx.fillRect(x, y, .5, .55)
         }
       }

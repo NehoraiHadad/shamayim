@@ -71,7 +71,8 @@ export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, 
   const { cols, rows } = cut.edge, sx = f.width / (cols - 1), sy = f.height / (rows - 1)
   // A hole in a capped sheet is a rent in it: its rim torn as a ragged deck's edge, and no caps stand round it.
   const holes = torn ? null : holesOf(cut.edge), rim = holes ? holeAt(holes, cut.edge, f.x0, f.y0, sx, sy) : null
-  if (rim) cut = cutOf(read, seed, tearRound(tearOf(f, seed, windOf(desc)), rim))
+  // Only the cells round a hole are cut anew: the rest of the first cut stands as it was.
+  if (rim && holes) cut = cutOf(read, seed, tearRound(tearOf(f, seed, windOf(desc)), rim), { cut, only: holes })
   // A torn deck is one ragged block: no caps, no cloudlets, no level feet; its rags are the block's own.
   const all = torn ? [] : sheetCaps(desc, read, cut, seed).filter((cap) => !rim || rim(cap.x, cap.y) < HOLE_CAPS)
   const lets = torn ? UNCUT(cut.edge) : cloudletsOf(cut.edge, f.x0, f.y0, sx, sy, seed, all, { wind: windOf(desc), near: (y) => nearAt(f, onGrid(f, 0, y).gy) })

@@ -137,7 +137,16 @@ export function alleyShade(ctx: Ctx2D, rects: Alley | undefined,
   if (!rects) return
   const across = Math.abs(s.faces.across) * Math.min(1, s.direct * 4)
   ctx.fillStyle = shadeOf(t.deep, ALLEY_SKY * (1 - .6 * s.night) + ALLEY_SUN * across)
-  for (const [x, y, w, h] of rects) ctx.fillRect(x, y, w, h)
+  if (rects.length === 1) {
+    const [x, y, w, h] = rects[0]
+    ctx.fillRect(x, y, w, h)
+    return
+  }
+  // The strips in one fill: they lie a body's width apart (left, right) or one under another on the same side, never
+  // overlapping (`town/alleys` merges a side's spans).
+  ctx.beginPath()
+  for (const [x, y, w, h] of rects) ctx.rect(x, y, w, h)
+  ctx.fill()
 }
 
 /**

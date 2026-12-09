@@ -38,15 +38,25 @@ export const nearAt = (f: SheetField, gy: number) => Math.min(1, spacingAt(f, gy
 export type Tear = (x: number, y: number, side: number) => readonly [number, number]
 const NO_TEAR = [0, 0] as const
 
-/** `tear`: a torn deck's tear (`sheetTorn`). */
-export function cutOf({ f, alpha }: Eased, seed: number, tear?: Tear): Cut {
+/**
+ * `tear`: a torn deck's tear (`sheetTorn`). `over`: a cut of the same read this one differs from only where `only` is over 0
+ * (a tear laid round a capped sheet's holes, `sheetHoles`): its cells are taken as they are, the rest cut anew.
+ */
+export function cutOf({ f, alpha }: Eased, seed: number, tear?: Tear, over?: { cut: Cut; only: Float32Array }): Cut {
   const cols = Math.ceil(f.width / CELL) + 1, rows = Math.ceil(f.height / CELL) + 1, edge: Grid = { cols, rows, at: new Float32Array(cols * rows) }
   const side = new Float32Array(cols * rows), sx = f.width / (cols - 1), sy = f.height / (rows - 1)
-  const top = (Math.max(0, f.spacing.findIndex((s) => s < ROWS[1] * NEAR)) / (f.rows - 1)) * f.height, far = farRows(f, alpha, top, seed)
+  const top = (Math.max(0, f.spacing.findIndex((s) => s < ROWS[1] * NEAR)) / (f.rows - 1)) * f.height
+  // The far rows only where a cell is arched and cut here (made once, on the first).
+  let far: ReturnType<typeof farRows> | undefined
   for (let j = 0, n = 0; j < rows; j++) {
     const gy = (j * (f.rows - 1)) / (rows - 1), near = nearAt(f, gy), arched = 1 - smoothstep(ROWS[0], ROWS[1], near)
     const level = EDGE + (FAR_EDGE - EDGE) * (1 - near), parted = PARTED * (1 - near)
     for (let i = 0; i < cols; i++, n++) {
+      if (over && !over.only[n]) {
+        edge.at[n] = over.cut.edge.at[n]
+        side[n] = over.cut.side[n]
+        continue
+      }
       const gx = (i * (f.cols - 1)) / (cols - 1)
       side[n] = fieldAt(f.side, f.cols, f.rows, gx, gy)
       // A torn deck's cloud is read off a place carried along the wind, and its level moved: rags along the wind.
@@ -54,12 +64,14 @@ export function cutOf({ f, alpha }: Eased, seed: number, tear?: Tear): Cut {
       const tx = Math.min(f.cols - 1, Math.max(0, gx + (shift * (f.cols - 1)) / f.width))
       edge.at[n] = fieldAt(alpha, f.cols, f.rows, tx, gy) + lift - level - parted * Math.max(0, Math.abs(side[n]) - MIDDLE)
       if (!arched) continue
-      const arch = far(i * sx, j * sy)
+      const arch = (far ??= farRows(f, alpha, top, seed))(i * sx, j * sy)
       edge.at[n] += arched * (arch.edge - edge.at[n])
       side[n] += arched * (arch.side - side[n])
     }
   }
-  const d = distances(edge), px = (sx + sy) / 2, within = (v: number, most: number) => Math.max(0, Math.min(most, v))
+  // How far in each cell is: made on the first read (a cut redone round its holes is never read).
+  let d: Grid | undefined
+  const px = (sx + sy) / 2, within = (v: number, most: number) => Math.max(0, Math.min(most, v))
   const read = (grid: Float32Array, x: number, y: number) => fieldAt(grid, cols, rows, within((x - f.x0) / sx, cols - 1), within((y - f.y0) / sy, rows - 1))
-  return { edge, side, inside: (x, y) => px * read(d.at, x, y), sideAt: (x, y) => read(side, x, y) }
+  return { edge, side, inside: (x, y) => px * read((d ??= distances(edge)).at, x, y), sideAt: (x, y) => read(side, x, y) }
 }
