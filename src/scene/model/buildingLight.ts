@@ -59,7 +59,10 @@ function worldReceivers(world: WorldState, light: StyleLight) {
   // twilight hold of a facade is read from (`exposedColors.facade`).
   const even = [incident(left, .82, 0, 1), incident(right, .82, 0, 1)]
   const evenWall = even[0].map((v, i) => .5 * (v + even[1][i])) as unknown as RGB
-  const wall = screen ? surface : (rho: RGB, irradiance: RGB) => facade(surface(rho, irradiance), surface(rho, evenWall))
+  // A pane's hold is its wall's: the glass is already bounded by the stone wall it is set in (`glassIncidence`), and a
+  // unit reflectance under the even light (a white wall's) would hold it down twice, under its own front.
+  const wall = screen ? surface
+    : (rho: RGB, irradiance: RGB, held: RGB = rho) => facade(surface(rho, irradiance), surface(held, evenWall))
   function showAt(km: number) {
     let show = shown.get(km)
     if (!show) shown.set(km, show = through(hazeAt(world, km)))
@@ -150,7 +153,7 @@ export function buildingLight(world: WorldState, km: number, light: StyleLight =
   return Object.assign(receive, {
     unresolved: (rho: RGB) => show(set.unresolved(rho)),
     glass: (n: Normal, mullion = false, stone = STONE, open = 1, beam = open) =>
-      show(set.wall(mullion ? PALE_METAL : UNIT_REFLECTANCE, set.sky(n, stone, set.incident(n, open, beam), mullion))),
+      show(set.wall(mullion ? PALE_METAL : UNIT_REFLECTANCE, set.sky(n, stone, set.incident(n, open, beam), mullion), stone)),
   })
 }
 

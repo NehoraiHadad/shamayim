@@ -49,8 +49,18 @@ export async function buildingColorChecks() {
     const sameStone = buildingFaces(world, air(shape.wallKms[i.tier]), i.receiver ^ 1)
     const faces = ['front', 'left', 'right'].map(face => y(sameStone[face].wall))
     const shaded = Math.min(...faces), bright = Math.max(...faces)
+    // The pane's light and its wall's, each with its air taken off, B/R: the pane is the sky's mirror over a room the same
+    // sky lights; the wall has that sky and the ground's bounce. A pane redder than the light on its own wall glows.
+    const haze = hazeAt(world, air(shape.wallKms[i.tier])), { stone } = receiverMaterial(i.receiver ^ 1)
+    const paneBR = hue(lightOf(pane, [1, 1, 1], haze, airLin)), wallBR = hue(lightOf(sameStone.front.wall, stone, haze, airLin))
     return { x: i.x, width: i.w, paneY: y(pane), wallY: shaded, ratio: y(pane) / shaded,
-      frontRatio: y(pane) / faces[0], brightRatio: y(pane) / bright, redMinusBlue: pane[0] - pane[2] }
+      frontRatio: y(pane) / faces[0], brightRatio: y(pane) / bright, redMinusBlue: pane[0] - pane[2], paneBR, wallBR }
   })
-  return { light, glass }
+  // The light the two returns of each body take (the receivers' left and right walls, which the real hand draws a body's
+  // one return in, `town/facets`), apart: linear Y, its median over the bodies.
+  const sides = outside.items.filter(i => i.kind === 'box' && !i.beyond && !receiverMaterial(i.receiver).glass).map(i => {
+    const f = outside.receivers[i.tier][i.receiver]
+    return Math.abs(y(f.left.wall) - y(f.right.wall))
+  }).sort((a, b) => a - b)
+  return { light, glass, returnsApart: sides[sides.length >> 1], groundRho: rho, sunAlt: irr.sunAlt }
 }

@@ -81,16 +81,17 @@ export function finishOf(seed: number, stone: number, tower = false, quarry = 0,
  */
 const CLAY: RGB = [1.75, 1.12, .9]
 /**
- * The camera's curve on a hipped roof's three planes about their mean (`tileBase`): the plane turned to the light stands
- * off the one turned from it, so a village's roofs read as small pyramids with a lit and a dark side, not flat red specks
- * (the receivers' planes differ by their incidence alone, a few per cent under a high sun).
+ * The camera's curve on a hipped roof's three planes about their mean (`tileBase`): the plane turned from the light
+ * deepens under the one turned to it, so a village's roofs read as small pyramids with a lit and a dark side, not flat
+ * red specks (the receivers' planes differ by their incidence alone, a few per cent under a high sun).
  */
 const TILE_CURVE = 2.6
 
 /**
- * A photograph's tone curve on the town's surfaces: a face's light against the body's mean (its unresolved tone) (its finish's included) raised
- * to this power, so a sunlit return stands off a front in the sky's shade, and a white wall off a grey one, as a camera's
- * curve would; the air over them is not curved.
+ * A photograph's tone curve on the town's surfaces: a face's light against the body's mean (its unresolved tone, its
+ * finish's included) raised to this power where it is under that mean, so a return in its street's shade stands off its
+ * front, as a camera's curve would; a lit face keeps its own light (the land about the town takes no curve), and the
+ * air over them is not curved.
  */
 const CURVE = 1.6
 
@@ -110,7 +111,10 @@ function seenOf(c: RGB, air: readonly number[], haze: number) {
  */
 export function dressed(c: RGB, k: RGB, air: readonly number[], haze: number, pivot = 0, bounce?: readonly number[]): RGB {
   const { lin, own, surface } = seenOf(c, air, haze), y = surface * lum(k)
-  const curve = pivot > 0 && y > 0 ? Math.min(2, (y / pivot) ** (CURVE - 1)) : 1
+  // The curve deepens a face under its body's mean (the shade side, a grey wall by a white one) and lifts none over its
+  // own light: the land beside the town takes no such curve, so a lifted sunlit return stood half again over the
+  // sunlit ground under the same sun.
+  const curve = pivot > 0 && y > 0 ? Math.min(1, (y / pivot) ** (CURVE - 1)) : 1
   const out: number[] = [0, 0, 0]
   for (let i = 0; i < 3; i++) out[i] = Math.max(0, lin[i] * (1 + own * (k[i] * curve - 1)) + (bounce?.[i] ?? 0))
   return gamut(out)
@@ -135,7 +139,7 @@ function gamut(lin: number[]): RGB {
  * in the stone's colour. Of the sun-and-sky light on a flat roof (the receiver's lit top, through its .53 albedo), the
  * share a wall's half view of the ground adds: ½ × (.6 − .25) / .53 ≈ .33, times the wall's own plaster (≈ .5).
  */
-const STONE_BOUNCE = .3
+const STONE_BOUNCE = .33 * .5
 
 /** A finish with `grey` of its chroma taken, its luminance kept. */
 function greyed(k: RGB, grey: number): RGB {
@@ -148,7 +152,9 @@ function greyed(k: RGB, grey: number): RGB {
 function planed(c: RGB, base: RGB, air: readonly number[], haze: number): RGB {
   const p = seenOf(c, air, haze), b = seenOf(base, air, haze)
   if (p.surface <= 0 || b.surface <= 0) return c
-  const k = Math.min(1.8, Math.max(.4, (p.surface / b.surface) ** (TILE_CURVE - 1)))
+  // As the walls' curve: the plane turned from the light deepens, the one turned to it keeps its own light (lifted to 1.8
+  // of it, the lit planes of a village's roofs stood redder and brighter than fired clay in the sun can).
+  const k = Math.min(1, Math.max(.4, (p.surface / b.surface) ** (TILE_CURVE - 1)))
   const out: number[] = [0, 0, 0]
   for (let i = 0; i < 3; i++) out[i] = Math.max(0, p.lin[i] * (1 + p.own * (k - 1)))
   return gamut(out)
@@ -160,7 +166,9 @@ export function dressFaces(f: BuildingFaces, own: RGB, mist: RGB, haze: number, 
   // Under a sky of diffuse light the finishes lose the chroma the faces did (no sun warms the stone), and a snowed roof is white.
   const { grey = 0, snow = 0 } = f.weather ?? {}, k = greyed(own, grey)
   const air = [toLinear(mist[0]), toLinear(mist[1]), toLinear(mist[2])]
-  const pivot = seenOf(f.unresolved, air, haze).surface
+  // The curve's pivot is the body's mean in its own finish: the curve parts the faces' light about it, and leaves the
+  // finish its reflectance (pivoted on the bare plaster, it raised a whitewash's to over 1 and sank a sooted one's).
+  const pivot = seenOf(f.unresolved, air, haze).surface * lum(k)
   const ground = stone > 0 ? STONE_BOUNCE * stone * seenOf(f.top, air, haze).surface : 0
   const bounce = ground > 0 ? k.map((c) => c * ground) : undefined
   const wall = (c: RGB) => dressed(c, k, air, haze, pivot, bounce)
