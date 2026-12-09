@@ -18,6 +18,8 @@ const EAVE = 0.25
 const ANCHORED = { front: -0.07, hip: -0.12, hue: 0.25 } as const
 /** A flat roof's slab: against the width and the height, least and most (px). */
 const FLAT = 0.14, FLAT_SHARE = 0.16, FLAT_LEAST = 0.5, FLAT_MOST = 1
+/** Snow lying on a flat roof stands as a cap this much deeper than its slab (at the full share). */
+const SNOW_CAP = 0.8
 /** How far a tile roof goes to the shade with no direct light (dusk, an even sky): its red is the sun's. */
 const ROOF_DULL = 0.45
 /** The least height of a body whose slab takes a joint under it (px): on a smaller one the slab's value step is the join. */
@@ -32,8 +34,10 @@ export function tileRoof(ctx: Ctx2D, b: Block, x0: number, top: number, w: numbe
   const tile = tiled(1 - l.night)
   const lit = (k: number) => tile(mix(mix(mix(t.roof, t.shade, 0.4 * (1 - k)), t.roofLit, Math.min(1, 0.2 + 0.8 * k)), t.shade, dull))
   // The roof's front plane faces the sky and the light as the front does; the hip's end takes the side's light.
-  const front = p.tint(lit(Math.min(1, 0.3 * l.top + 0.7 * l.front + 0.2)), ANCHORED.front, ANCHORED.hue)
-  const hip = p.tint(mix(lit(0), lit(1), sideShare(p)), ANCHORED.hip, ANCHORED.hue)
+  // Under lying snow the tiles are the snow's: its white on the plane to the sky, a step under on the hip.
+  const snow = p.snow ?? { lit: t.roof, shade: t.roof, k: 0 }
+  const front = mix(p.tint(lit(Math.min(1, 0.3 * l.top + 0.7 * l.front + 0.2)), ANCHORED.front, ANCHORED.hue), snow.lit, snow.k)
+  const hip = mix(p.tint(mix(lit(0), lit(1), sideShare(p)), ANCHORED.hip, ANCHORED.hue), snow.shade, snow.k)
   block(ctx, [[e0, top], [e1, top], [r1, peak], [r0, peak]], front)
   // The hip's end: a triangle from the ridge's end down to the eave over the side.
   const corner = p.right ? face.x1 : face.x0
@@ -74,7 +78,7 @@ const sideShare = (p: Planes) => {
 
 /** A flat roof's slab on the body, its heater if it has one. Returns the slab's depth. */
 export function flatRoof(ctx: Ctx2D, b: Block, x0: number, top: number, w: number, h: number, t: Tones, p: Planes, pen: Pen) {
-  const deep = Math.max(1 / pen.scale, snap(Math.max(FLAT_LEAST, Math.min(FLAT_MOST, FLAT * w, FLAT_SHARE * h)), pen.scale))
+  const deep = Math.max(1 / pen.scale, snap(Math.max(FLAT_LEAST, Math.min(FLAT_MOST, FLAT * w, FLAT_SHARE * h)) * (1 + SNOW_CAP * (p.snow?.k ?? 0)), pen.scale))
   ctx.fillStyle = css(p.roof)
   ctx.fillRect(x0, top, w, deep)
   if (h >= SLAB_JOINT) joint(ctx, x0, top + deep, w, false, p.joint, pen)

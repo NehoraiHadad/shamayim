@@ -72,11 +72,12 @@ const lum = (rgb: RGB) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
 
 export function shadingOf(t: PlaneTexelCtx, ground: Ground, tier: Tier, paired: boolean): Shading {
   const { litField: f } = t, { light, fields } = lightOn(t, ground), { levelAt: cells, wipes } = levelsOf(t, ground, light, tier)
+  const bands = SHADED[tier] ? 0 : airBands(t, ground, fields[3], cells), ids = Array.from({ length: NEARER + bands }, (_, v) => v)
   // Each block's outline is its cells eased; a place is in the block its outline holds, so marks and inks follow the cut edge.
-  const soft = [BASE, LIT, SHADE].map((v) => (v === BASE || !cells.includes(v) ? null : softened(t, cells, v))), levelAt = new Uint8Array(cells.length)
+  const soft = ids.map((v) => (v === BASE || !cells.includes(v) ? null : softened(t, cells, v))), levelAt = new Uint8Array(cells.length)
   soft.forEach((at, v) => at?.forEach((k, n) => { if (k > 0.5) levelAt[n] = v }))
   const inside = soft[SHADE] ? distances({ cols: t.wPx, rows: t.hPx, at: soft[SHADE]!.map((k) => k - 0.5) }).at : new Float32Array(cells.length).fill(-1)
-  const lights = [BASE, LIT, SHADE].map((): Light => ({ ...fieldSample(), n: 0 }))
+  const lights = ids.map((): Light => ({ ...fieldSample(), n: 0 }))
   for (let n = 0; n < light.length; n++) {
     if (!ground.on[n]) continue
     const l = lights[levelAt[n]]
@@ -88,12 +89,12 @@ export function shadingOf(t: PlaneTexelCtx, ground: Ground, tier: Tier, paired: 
   }
   const cut = lights.map((l) => (l.n ? { n: l.n, sVis: l.sVis / l.n, mVis: l.mVis / l.n, vSky: l.vSky / l.n, haze: l.haze / l.n } : null))
   if (!cut[BASE]) cut[BASE] = cut.find((c) => c) ?? { ...fieldSample(), n: 0 }
-  // One air for the whole plane: its blocks are cut in one wood, and the air is in the base ink.
-  const air = Math.round(cut[BASE]!.haze * 20) / 20
+  // One air for the plane's blocks of light, cut in one wood (the air is in the base ink); a nearer ground's block its own.
+  const air = cut.map((l, v) => Math.round((v >= NEARER && l ? l : cut[BASE]!).haze * 20) / 20)
   const beams = paired ? [f.eSun, shadowBeam(f)] : [f.eSun], inks = beams.map((beam) => inksOf(t, ground, cut, beam, air, tier))
   // A block whose ink is (nearly) the base's shows no edge and takes no hatches: no outline of a shade that is not there.
   const shown = (v: number) => inks.map((by) => Math.min(1, Math.abs(labOf(by[v][0]).l - labOf(by[BASE][0]).l) / SHOWN))
-  return { levelAt, light, inside, wipes, levels: cut.map((l, v) => l && { path: soft[v] ? outlined(t, soft[v]!) : null, inks: inks.map((by) => by[v]), air: 1 - air, shown: shown(v) }) }
+  return { levelAt, light, inside, wipes, levels: cut.map((l, v) => l && { path: soft[v] ? outlined(t, soft[v]!) : null, inks: inks.map((by) => by[v]), air: 1 - air[v], shown: shown(v) }) }
 }
 
 /** The light of every cell against the plane's mean, where it truly lies, and the four fields it comes from. */
@@ -244,6 +245,43 @@ function islands(cols: number, rows: number, levelAt: Uint8Array, least: number)
   }
 }
 
+/**
+ * A far plane is one block of one air, but its ground is not all at its ridge's distance: a low shore or plain under the
+ * ridge (the Lisan under Moab) is nearer, and in the ridge's ink the water beside it read as torn patches on the
+ * mountain. Its cells as much nearer than their own ridge as `AIR_STEP` of the model's haze (the farthest of their
+ * column) are cut as a block of their own, in their own air, up to `AIR_BANDS` of them; islands under the least area
+ * go back to the block round them.
+ */
+const AIR_STEP = 0.12, AIR_BANDS = 2
+/** How far each nearer block turns from its tier's air to the near plane's (a print's clear step toward the eye). */
+const BAND_TURN = 0.45
+/** The first nearer ground's block. */
+const NEARER = 3
+
+function airBands(t: PlaneTexelCtx, { on }: Ground, haze: Float32Array, levelAt: Uint8Array): number {
+  const { wPx: cols, hPx: rows } = t, ridge = new Float32Array(cols)
+  let held = 0
+  for (let n = 0; n < haze.length; n++) if (on[n]) { ridge[n % cols] = Math.max(ridge[n % cols], haze[n]); held++ }
+  if (!held) return 0
+  const least = Math.max(AREA, AREA_SHARE * held)
+  let bands = 0
+  for (let n = 0; n < haze.length; n++) {
+    const k = on[n] ? Math.min(AIR_BANDS, Math.floor((ridge[n % cols] - haze[n]) / AIR_STEP)) : 0
+    if (k > 0) {
+      levelAt[n] = NEARER + k - 1
+      bands = Math.max(bands, k)
+    }
+  }
+  // From the nearest band out, a run too small for a block of its own goes to the next farther one.
+  for (let k = bands; k > 0; k--) {
+    const v = NEARER + k - 1
+    for (const run of runs(cols, rows, Uint8Array.from(levelAt, (l) => (l === v ? 1 : 0)))) {
+      if (run.length < least) for (const n of run) levelAt[n] = k > 1 ? v - 1 : BASE
+    }
+  }
+  return levelAt.some((l) => l >= NEARER) ? bands : 0
+}
+
 function softened(t: PlaneTexelCtx, levelAt: Uint8Array, v: number): Float32Array {
   const at = Float32Array.from(levelAt, (l) => (l === v ? 1 : 0))
   ease(at, t.wPx, t.hPx, Array<number>(t.hPx).fill(SOFT), Array<number>(t.hPx).fill(SOFT * 0.7))
@@ -257,13 +295,15 @@ function outlined(t: PlaneTexelCtx, at: Float32Array): Path2D {
 }
 
 /** The inks of every block and pot under one beam: the base the model's, the others its value stepped, hue held. */
-function inksOf({ litField: f }: PlaneTexelCtx, { pots }: Ground, cut: readonly (Light | null)[], beam: RGB, air: number, tier: Tier): RGB[][] {
-  const labOn = (rho: RGB, l: Light) =>
-    labOf(linearRgbToSrgb(shadeLinearRgb(rho, beam, f.eMoon, f.eSky, l.sVis, l.mVis, l.vSky, f.yHorizon, air, f.hazeLin)))
+function inksOf({ litField: f }: PlaneTexelCtx, { pots }: Ground, cut: readonly (Light | null)[], beam: RGB, airs: readonly number[], tier: Tier): RGB[][] {
+  const air = airs[BASE], labOn = (rho: RGB, l: Light, by = air) =>
+    labOf(linearRgbToSrgb(shadeLinearRgb(rho, beam, f.eMoon, f.eSky, l.sVis, l.mVis, l.vSky, f.yHorizon, by, f.hazeLin)))
   // How much the sun is the light here: none in a cloud's shadow or at night, where no step is made that the model does not make.
   const sunny = smoothstep(0.25, 0.65, lum(beam) / Math.max(1e-6, lum(beam) + lum(f.eSky) + lum(f.eMoon)))
   const sky = linearRgbToSrgb(f.hazeLin)
   return cut.map((l, v) => pots.map(({ rho }) => {
+    // A nearer ground's block: the base's ink in its own air, a step of the hand's air toward the near plane's each.
+    if (l && v >= NEARER) return aired(skied(rgbOfLab(labOn(rho, l, airs[v])), 0, airs[v]), tier, sky, 1 - BAND_TURN * (v - NEARER + 1))
     const base = labOn(rho, cut[BASE]!)
     if (!l || v === BASE) return aired(skied(rgbOfLab(base), 0, air), tier, sky)
     const own = labOn(rho, l), least = (v === LIT ? STEP.lit : STEP.shade) * base.l * sunny

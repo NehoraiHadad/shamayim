@@ -28,6 +28,8 @@ const CALM = 0.36
 const LEAST = 0.012, COMBED = 1.6
 /** From this cover on no fine edge shows. */
 const EDGELESS = 0.97
+/** How far a cellular heap's outline (sc, ac) is thrown into heads overhead (sky px, at the noise's ±½), down against across; the least reach drawn. */
+const HEADS = 150, THROWN_DOWN = 0.6, LEAST_REACH = 0.5
 /** Low over the horizon a cloud is far: the shares of the sky's height from which and over which it has a body of its own. */
 const FAR = [0.04, 0.37] as const
 
@@ -58,15 +60,37 @@ export function sheetField(desc: LayerOf<'cloudSheet'>): SheetField {
   const w = Math.ceil(width * RASTER) + 1, h = Math.ceil(span * RASTER) + 1, grid = () => new Float32Array(w * h)
   const field: SheetField = { w, h, scale: new Float32Array(h), near: new Float32Array(h), alpha: grid(), cover: grid(), thick: grid(), tone: grid(), source: grid(), city: grid(),
     bend: grid(), wall: grid(), flat: grid(), open, calm: make.calm, grain: cloudGrain(make, hashId(desc.id)) }
-  const { alpha, grain } = field, next = cols * 4
+  const { alpha, grain } = field, next = cols * 4, colPx = width / (cols - 1), rowPx = span / (rows - 1), thrown: [number, number] = [0, 0]
+  const heads = veiled || (desc.genus !== 'sc' && desc.genus !== 'ac') ? 0 : HEADS * open * (1 - make.calm)
   for (let j = 0, p = 0; j < h; j++) {
-    const gy = (j * (rows - 1)) / (h - 1), r = Math.min(rows - 2, Math.floor(gy)), ty = gy - r, y = j / RASTER
-    const size = field.scale[j] = scale[r], near = field.near[j] = smoothstep(FAR[0], FAR[1], 1 - j / h), row = r * next
-    const rowAt = (px: number) => Math.min(rows - 1, Math.max(0, r + Math.sign(px) * Math.max(1, Math.round((Math.abs(px) * size) / ROW)))) * next - row
-    const under = rowAt(FOOT), over = rowAt(-FOOT), into = rowAt(WALL)
+    const gy0 = (j * (rows - 1)) / (h - 1), r0 = Math.min(rows - 2, Math.floor(gy0)), y = j / RASTER
+    const size = field.scale[j] = scale[r0], near = field.near[j] = smoothstep(FAR[0], FAR[1], 1 - j / h)
+    // A heap's outline thrown into heads, as far as it is near and large (its scale): the model's cell is a block of cover
+    // with straight sides, and a cloud has none.
+    const reach = heads * near * size * size
+    let r = r0, ty = gy0 - r0, row = r * next, under = 0, over = 0, into = 0
+    const rowsAt = () => {
+      const rowAt = (px: number) => Math.min(rows - 1, Math.max(0, r + Math.sign(px) * Math.max(1, Math.round((Math.abs(px) * size) / ROW)))) * next - row
+      under = rowAt(FOOT)
+      over = rowAt(-FOOT)
+      into = rowAt(WALL)
+    }
+    rowsAt()
     grain.row(size)
     for (let i = 0; i < w; i++, p++) {
-      const gx = (i * (cols - 1)) / (w - 1), c = Math.min(cols - 2, Math.floor(gx)), tx = gx - c, n = row + c * 4
+      let gx = (i * (cols - 1)) / (w - 1)
+      if (reach > LEAST_REACH) {
+        grain.warp(i / RASTER - width / 2, y, thrown)
+        gx = Math.min(cols - 1, Math.max(0, gx + (thrown[0] * reach) / colPx))
+        const gy = Math.min(rows - 1, Math.max(0, gy0 + (thrown[1] * reach * THROWN_DOWN) / rowPx)), k = Math.min(rows - 2, Math.floor(gy))
+        ty = gy - k
+        if (k !== r) {
+          r = k
+          row = r * next
+          rowsAt()
+        }
+      }
+      const c = Math.min(cols - 2, Math.floor(gx)), tx = gx - c, n = row + c * 4
       const across = (k: number) => buf[k] + (buf[k + 4] - buf[k]) * tx
       const texel = (k: number) => across(n + k) + (across(n + next + k) - across(n + k)) * ty
       const here = texel(3)

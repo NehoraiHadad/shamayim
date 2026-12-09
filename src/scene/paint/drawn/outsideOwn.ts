@@ -8,6 +8,8 @@ export type OwnOutside = {
   form: SkyForm
   /** The ink the near plane prints the town's ground in (`light/meet`): set where the plane cuts the town's seats. */
   ground?: RGB
+  /** The share of the place's lying snow on its roofs (`roofCover`). */
+  snow?: number
 }
 
 /**

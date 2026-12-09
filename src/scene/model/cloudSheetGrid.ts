@@ -9,8 +9,13 @@ import type { SkyGeom } from './sky'
 import type { LayerOf } from './types'
 
 const RAD = Math.PI / 180
-/** N3h: elevation intervals of a cellular sheet, two thirds of them over 5–30° and a sixth each above and below. */
-const CELLULAR_ROWS = 72, OVERHEAD_ROWS = 12, OVERHEAD_ALT = 30
+/**
+ * N3h: elevation intervals of a cellular sheet, 48 over 5–30° and 12 under 5°, and over 30° its 12 each split in
+ * `OVERHEAD_FINE`: a low heap overhead is near (half a km under a 0.6 km base) and the N3h dozen gave it four rows, a
+ * blocky blur. The split rows fall between the N3h ones (every `OVERHEAD_FINE`th is one of them).
+ */
+export const OVERHEAD_FINE = 2, OVERHEAD_ROWS = 12 * OVERHEAD_FINE
+const CELLULAR_ROWS = 60 + OVERHEAD_ROWS, OVERHEAD_ALT = 30
 
 /** As painted, the sheet interpolates between ray centres on non-uniform elevation rows. */
 export function sheetAlphaAt({ xs, ys, alpha }: LayerOf<'cloudSheet'>, x: number, y: number) {

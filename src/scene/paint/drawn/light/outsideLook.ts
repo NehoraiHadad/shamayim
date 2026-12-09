@@ -1,6 +1,7 @@
 import { halfDepthLightOf } from '../../../../world/halfDepthLight'
 import { partKey } from '../../../../world/keys'
 import { isFamousNonOwn } from '../../../../world/neighbourIdentity'
+import { roofCover } from '../../../model/buildingLight'
 import { illustratedHazeOf } from '../../../model/illustratedHaze'
 import { hazeOf } from '../../../model/landVeil'
 import { illustratedTonesAt, type IllustratedTones } from '../../../model/illustratedTones'
@@ -35,6 +36,6 @@ export function drawnOutsideLook({ world, box, shape, sx }: OutsideFacts): Outsi
   })
   const form = skyFormOf(litWorld, box, shape.kms, tiers, sx, seen)
   const shine = shineOf(litWorld)
-  const own: OwnOutside = { form }
-  return { tiers, items, shine, key: partKey([form, shine], 8), own }
+  const snow = roofCover(world), own: OwnOutside = snow ? { form, snow } : { form }
+  return { tiers, items, shine, key: partKey([form, shine, snow], 8), own }
 }

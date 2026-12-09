@@ -29,9 +29,13 @@ export interface PlaneGeomGrid {
   geomKey: string
 }
 
+/**
+ * The far plane's rows as many as the near's: its foot is often a low shore or plain well short of its crest (the Lisan
+ * under Moab), and four rows read it in the crest's distance, slope and haze.
+ */
 const GRID_SPEC: Record<PlaneName, { cols: number; rows: number }> = {
   near: { cols: 49, rows: 8 },
-  far: { cols: 49, rows: 4 },
+  far: { cols: 49, rows: 8 },
   back: { cols: 33, rows: 2 },
 }
 
