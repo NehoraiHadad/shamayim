@@ -707,9 +707,20 @@ export function seaHorizonY(terrain: SceneTerrain): number {
   return angleY(dip)
 }
 
+
 /** Rows of the sea beyond the place's far edge, out toward the horizon (depths growing by this factor). */
-const SEA_BEYOND = 1.35
+const SEA_BEYOND = 1.08
+/** The shore is drawn out to this depth (km); beyond it the sea's bulge hides the waterline and open water meets the sky. */
 const SEA_FAR_DEPTH_KM = 60
+/** The coast's last taper into the horizon runs this many px across at most. */
+const SEA_TAPER_PX = 24
+/** Rows of the sea nearer than the place, toward the eye (depths shrinking by this factor). */
+const SEA_NEARER = 1.06
+/** The coast off the place's rows is smoothed over this many km, or this share of its depth if more (the mask's cells). */
+const SEA_SMOOTH_KM = 0.35
+const SEA_SMOOTH = 0.04
+/** The near coast's bends are smoothed over this many km or this share of their depth, and move it this many px at most. */
+const BENDS_SMOOTH_KM = 0.6, BENDS_SMOOTH = 0.1, SEA_BEND_PX = 10
 
 /**
  * The coastal sea (item 1; C5b item 1): the water seen from outside, on the sea's side of the place, from its shore out to
@@ -738,7 +749,15 @@ function coastalSeaOf(input: OutsideInput, frame: OutsideFrame, baseKm: number, 
       while (x + step >= 0 && x + step <= width && wet(x + step)) x += step
       return x
     }
-    const right = coastFrom(width, -SEA_STEP), left = coastFrom(0, SEA_STEP)
+    // The scan's last wet sample, refined to a tenth of a px between it and the next (dry) one: the mask's own line,
+    // not the scan's 2 px steps.
+    const refine = (x: number | null, step: number) => {
+      if (x === null || x + step < 0 || x + step > width) return x
+      let wetX = x, dryX = x + step
+      for (let i = 0; i < 5; i++) { const mid = (wetX + dryX) / 2; if (wet(mid)) wetX = mid; else dryX = mid }
+      return wetX
+    }
+    const right = refine(coastFrom(width, -SEA_STEP), -SEA_STEP), left = refine(coastFrom(0, SEA_STEP), SEA_STEP)
     // The side whose water reaches further in across the frame.
     const pick = right !== null && (left === null || width - right >= left) ? { side: 'right' as const, coast: right }
       : left !== null ? { side: 'left' as const, coast: left } : null
@@ -778,26 +797,73 @@ function coastalSeaOf(input: OutsideInput, frame: OutsideFrame, baseKm: number, 
   })
   const shore: Pt[] = band.map((r, i) => [xsSmooth[i], yOf(r.dy)])
   // Beyond the place: the shore on south toward the horizon (only where the place's far row itself has the sea).
-  const along = (depths: number[]) => {
-    const out: Pt[] = []
+  // The coast off the place's own rows, from the mask at each depth (km across from the eye's line, `dx`), smoothed over
+  // a few hundred metres (the mask's cells), so its picture is the real coast's own bends in perspective, not a line
+  // ruled from one point. Where the mask's coast leaves the frame (or the sea's side) the last one found runs on.
+  const coastDx = (depths: number[], from: number) => {
+    const raw: number[] = []
+    let last = from
     for (const depth of depths) {
       const pick = coastAt(frame.eyeN - depth)
-      if (!pick || pick.side !== side) break
-      out.push([pick.coast, yOf(frame.eyeN - depth)])
+      const dx = pick && pick.side === side ? (frame.centerX - pick.coast) * depth / frame.f : null
+      // A coast leaving the frame is clamped to its edge: keep going on the depth's true line instead.
+      last = dx !== null && pick!.coast > 0.5 && pick!.coast < width - 0.5 ? dx : last
+      raw.push(last)
     }
-    return out
+    return raw.map((_, i) => {
+      let sum = 0, weight = 0
+      for (let j = 0; j < raw.length; j++) {
+        const w = Math.exp(-(((depths[j] - depths[i]) / Math.max(SEA_SMOOTH_KM, depths[i] * SEA_SMOOTH)) ** 2))
+        sum += raw[j] * w; weight += w
+      }
+      return sum / weight
+    })
   }
+  const xAt = (dx: number, depth: number) => Math.max(0, Math.min(width, frame.centerX - frame.f * dx / depth))
+  const dxOf = (x: number, dy: number) => (frame.centerX - x) * (frame.eyeN - dy) / frame.f
   const depthFar = frame.eyeN - band[0].dy
   const farDepths: number[] = [], nearDepths: number[] = []
   for (let depth = depthFar * SEA_BEYOND; depth <= SEA_FAR_DEPTH_KM; depth *= SEA_BEYOND) farDepths.push(depth)
   const dBottom = C / Math.max(1, SCENE_H - horizon)
-  for (let depth = (frame.eyeN - band.at(-1)!.dy) / 1.15; depth > dBottom; depth /= 1.15) nearDepths.push(depth)
-  const beyond = rows[0].side === side ? along(farDepths) : []
-  // Nearer than the place the shore runs on as the near row's leaves it, straight toward the eye (its x by perspective
-  // alone), so the water in front of the place widens toward the sea's own side, never across the place's foreground.
-  const lastDy = band.at(-1)!.dy, lastDx = (frame.centerX - xsSmooth.at(-1)!) * (frame.eyeN - lastDy) / frame.f
-  const nearer: Pt[] = nearDepths.map((depth) => [Math.max(0, Math.min(width, frame.centerX - frame.f * lastDx / depth)), yOf(frame.eyeN - depth)])
-  const coastTop = (beyond.at(-1) ?? shore[0])[0]
+  for (let depth = (frame.eyeN - band.at(-1)!.dy) / SEA_NEARER; depth > dBottom / SEA_NEARER; depth /= SEA_NEARER) nearDepths.push(depth)
+  // Beyond the place: the shore on toward the horizon (only where the place's far row itself has the sea), as far as the
+  // mask has it on the sea's side.
+  let beyondCount = 0
+  if (rows[0].side === side) {
+    for (const depth of farDepths) {
+      const pick = coastAt(frame.eyeN - depth)
+      if (!pick || pick.side !== side) break
+      beyondCount++
+    }
+  }
+  const beyondDepths = farDepths.slice(0, beyondCount)
+  const beyondDx = coastDx(beyondDepths, dxOf(band[0].coast, band[0].dy))
+  const beyond: Pt[] = beyondDepths.map((depth, i) => [xAt(beyondDx[i], depth), yOf(frame.eyeN - depth)])
+  // Nearer than the place the shore runs on as the near row's leaves it toward the eye (the eye is a stage: its own
+  // ground is not the map's, so the water in front of the place never runs across the place's foreground), with the real
+  // coast's own bends there: the mask's coast at each depth less its straight trend over the stretch (smoothed over its
+  // cells), so the near shore keeps the beach's true wiggle in perspective and not a ruled line.
+  const lastDy = band.at(-1)!.dy, lastDx = dxOf(xsSmooth.at(-1)!, lastDy)
+  const cosLat = Math.cos(place.lat * Math.PI / 180)
+  const isSea = (dx: number, dy: number) => {
+    const body = mask.bodyAt(place.lat + dy / 111.32, place.lon + dx / (111.32 * cosLat))
+    return body !== null && mask.bodies[body]?.kind === 'sea'
+  }
+  const bends = coastBends([lastDy, ...nearDepths.map((depth) => frame.eyeN - depth)], frame.eyeN, isSea, side).slice(1)
+  const nearer: Pt[] = nearDepths.map((depth, i) => {
+    const bend = Math.max(-SEA_BEND_PX, Math.min(SEA_BEND_PX, frame.f * bends[i] / depth))
+    return [Math.max(0, Math.min(width, frame.centerX - frame.f * lastDx / depth - bend)), Math.min(SCENE_H, yOf(frame.eyeN - depth))]
+  })
+  // The coast's last stretch to the horizon: a short taper on toward its own vanishing point (the line through its last
+  // two samples), not a step straight up.
+  const vanish = () => {
+    const last = (beyond.at(-1) ?? shore[0])[0]
+    if (beyondDepths.length < 2) return last
+    const n = beyondDepths.length, k = (beyondDx[n - 1] - beyondDx[n - 2]) / (beyondDepths[n - 1] - beyondDepths[n - 2])
+    const to = frame.centerX - frame.f * k
+    return Math.max(0, Math.min(width, last + Math.max(-SEA_TAPER_PX, Math.min(SEA_TAPER_PX, to - last))))
+  }
+  const coastTop = vanish()
   const coastBottom = (nearer.at(-1) ?? shore.at(-1)!)[0]
   // From the horizon down: the shore, made monotone (a far row never lower than a nearer one), down to the sheet.
   const coast: Pt[] = [[coastTop, horizon], ...[...beyond].reverse(), ...shore, ...nearer, [coastBottom, SCENE_H]]
@@ -812,6 +878,43 @@ function coastalSeaOf(input: OutsideInput, frame: OutsideFrame, baseKm: number, 
 }
 
 const median = (values: number[]) => values.length ? [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] : null
+
+/** How far across (km) the coast's scan reaches from the sea's side, and its step. */
+const BENDS_REACH_KM = 30, BENDS_STEP_KM = 0.05
+
+/**
+ * The coast's bends at each northing `dys` (km, the first the junction): where the sea (`seaKm`, km east and north of the
+ * place) first meets land scanning in from its side, less the coast's straight trend over the stretch (by depth from
+ * the eye), smoothed over the mask's cells, as km across from the first's. 0 where the mask finds no coast.
+ */
+export function coastBends(dys: readonly number[], eyeN: number, seaKm: (dx: number, dy: number) => boolean, side: 'left' | 'right'): number[] {
+  // The screen's right is the west (the eye looks south): the sea's side scans from there east.
+  const dir = side === 'right' ? 1 : -1
+  const coast = dys.map((dy) => {
+    let dx = -dir * BENDS_REACH_KM
+    if (!seaKm(dx, dy)) return null
+    while (Math.abs(dx) <= BENDS_REACH_KM && seaKm(dx + dir * BENDS_STEP_KM, dy)) dx += dir * BENDS_STEP_KM
+    if (Math.abs(dx) > BENDS_REACH_KM) return null
+    let wet = dx, dry = dx + dir * BENDS_STEP_KM
+    for (let i = 0; i < 5; i++) { const mid = (wet + dry) / 2; if (seaKm(mid, dy)) wet = mid; else dry = mid }
+    return wet
+  })
+  const known = dys.map((dy, i) => ({ d: eyeN - dy, c: coast[i] })).filter((p): p is { d: number; c: number } => p.c !== null)
+  if (known.length < 3) return dys.map(() => 0)
+  const n = known.length, md = known.reduce((s, p) => s + p.d, 0) / n, mc = known.reduce((s, p) => s + p.c, 0) / n
+  const slope = known.reduce((s, p) => s + (p.d - md) * (p.c - mc), 0) / Math.max(1e-9, known.reduce((s, p) => s + (p.d - md) ** 2, 0))
+  const rest = known.map((p) => ({ d: p.d, r: p.c - mc - slope * (p.d - md) }))
+  const at = (d: number) => {
+    let sum = 0, weight = 0
+    for (const p of rest) {
+      const w = Math.exp(-(((p.d - d) / Math.max(BENDS_SMOOTH_KM, d * BENDS_SMOOTH)) ** 2))
+      sum += p.r * w; weight += w
+    }
+    return weight > 1e-6 ? sum / weight : 0
+  }
+  const r = dys.map((dy) => at(eyeN - dy))
+  return r.map((v) => v - r[0])
+}
 
 /** Trees of the place a px slot apart at least (the legible tree's width), so the larger trees do not pile into mush. */
 const TREE_SLOT = .9

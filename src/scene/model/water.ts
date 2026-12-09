@@ -9,7 +9,7 @@ import { aerialFor, hazeOf, toneAt } from './landVeil'
 import { skyAt } from './sky'
 import { mixLight, mixRgb, rgbOf } from './tone'
 import type { Box, GlintPath, LayerOf, RGB, SceneBox, Streak, WaterBand } from './types'
-import { angleAt, clamp01, cloudMirror, edgeAt, glintColour, lerp, median, shapeOf, surfaceOf } from './waterSurface'
+import { angleAt, clamp01, cloudMirror, edgeAt, glintColour, lerp, median, shapeOf, surfaceOf, surfOf } from './waterSurface'
 
 type WaterName = 'far' | 'near'
 
@@ -132,7 +132,7 @@ export function waterOnPlane(world: WorldState, box: SceneBox, name: WaterName, 
     const stops = [0, 0.25, 0.5, 0.75, 1].map((t): [number, RGB] => [t, surfaceAt(lerp(shape.top, shape.bottom, t), salt ? milky : body, salt)])
     const rim = { rgb: aerial(mixRgb(sky(0.3), [1, 1, 1], 0.35 * (1 - dark)), far0.km),
       alpha: 0.3 * (1 - 0.55 * dark) * fresnel(Math.max(0.1, far0.dep)) }
-    bands.push({ points: shape.points, far: shape.far, top: shape.top, bottom: shape.bottom, stops, rim, ...(salt ? { salt } : {}) })
+    bands.push({ points: shape.points, far: shape.far, top: shape.top, bottom: shape.bottom, stops, rim, shore: shape.shore, ...(salt ? { salt } : {}) })
     const ruffle = ruffleOf(world, index, box, clear)
     const fadeAt = (y: number) => 1 - 0.9 * world.air.fade(surface.kmAt(y))
     for (const s of ruffle.lit) lit.push({ x: s.x, y: s.y, w: s.w, alpha: s.alpha * fadeAt(s.y) })
@@ -182,7 +182,8 @@ export function waterOnPlane(world: WorldState, box: SceneBox, name: WaterName, 
     h: Math.max(1, Math.min(box.landHeight, Math.ceil(bottom + 2)) - y0) }
   const bandStopsKey = bands.map((b) => b.stops.map(([, c]) => colourKey(c)))
   const mirror = cloudMirror(world)
-  const lightKey = layerKey('water.light', name, colourKey(mirror.rgb), Math.round(mirror.cover * 32), world.keys.terrain, world.keys.water, world.keys.light, world.keys.air,
+  const surf = surfOf(world)
+  const lightKey = layerKey('water.light', name, colourKey(mirror.rgb), Math.round(mirror.cover * 32), Math.round((mirror.rain ?? 0) * 16), Math.round(surf * 16), world.keys.terrain, world.keys.water, world.keys.light, world.keys.air,
     world.keys.ground, bandStopsKey, Math.round(world.wind.ms), Math.sign(Math.round(world.wind.across * 20)),
     world.keys.night, clear.map((b) => [b.x, b.y, b.w, b.h]), landBoxKey(box))
   return {
@@ -195,7 +196,7 @@ export function waterOnPlane(world: WorldState, box: SceneBox, name: WaterName, 
       dark: mixRgb(sky(25), body, 0.5), lit, shade, drift },
     // C7: the ripples run with the wind and the glint's sparks come and go, in a strip of frames (the light canvas only).
     ...(lit.length + shade.length + glints.length ? { animated: { mode: 'frames' as const, frames: WATER_FRAMES } } : {}),
-    glints, clear, mirror,
+    glints, clear, mirror, surf,
   }
 }
 

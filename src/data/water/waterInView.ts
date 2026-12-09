@@ -33,6 +33,8 @@ export interface WaterEdge {
   farKm: number
   farAngle: number
   farY: number
+  /** Whether the near edge is the water's own shore in sight (the land just before it is seen), not land in front hiding it. */
+  nearShore?: boolean
 }
 
 /** A stretch of water in view: one body over neighbouring rays, in screen order (left to right). */
@@ -78,7 +80,7 @@ export function waterInView(p: Panorama, water: WaterLookup, xOf: (i: number) =>
       const { near, far } = run
       runs.set(run.key, { x: xOf(i), azimuth: ray.azimuth, nearKm: distances[near], nearAngle: ray.profile[near].angle,
         nearY: yOf(ray.profile[near].angle), farKm: distances[far], farAngle: ray.profile[far].angle,
-        farY: yOf(ray.profile[far].angle) })
+        farY: yOf(ray.profile[far].angle), nearShore: near === 0 || ray.profile[near - 1].seen })
       open.delete(body)
     }
     for (let j = 0; j < ray.profile.length && j < distances.length; j++) {

@@ -21,15 +21,19 @@ export function layShallows(ctx: Ctx2D, s: SeaDesc): void {
 /** The wet sand, the surf's unbroken line and the foam, over both. */
 export function layShore(ctx: Ctx2D, s: SeaDesc, shine: Shine): void {
   const at = along(s, 1.7), light = (0.45 + 0.35 * Math.min(1, shine.direct)) * (1 - 0.45 * shine.night), foam = mix(s.shore, [1, 1, 1], 0.55 * (1 - shine.night))
+  // The surf the wind raises: a calm sea's wash is a thin line, a gale's breakers wide broken foam.
+  const surf = s.surf ?? 1, reach = 0.35 + 0.65 * surf
   // The sand the last wave wet: darker, a band up the beach, wider toward the eye.
   ctx.fillStyle = css(mix(mix(s.shore, s.stops[s.stops.length - 1][1], 0.55), [0, 0, 0], 0.2), 0.5 * light)
   ribbon(ctx, at, (p) => -0.3 - (0.8 + 2.6 * p.near) * (0.7 + 0.3 * Math.sin(p.x * 0.29)), (p) => 0.1 + 0.3 * p.near)
   // The surf's line where the water runs up: unbroken, bright.
-  ctx.fillStyle = css(foam, 0.7 * light)
-  ribbon(ctx, at, (p) => -0.15 - 0.2 * p.near, (p) => 0.25 + (0.35 + 0.9 * p.near) * (0.75 + 0.25 * Math.sin(p.x * 0.53 + 1)))
+  ctx.fillStyle = css(foam, (0.3 + 0.4 * surf) * light)
+  ribbon(ctx, at, (p) => -0.15 - 0.2 * p.near, (p) => 0.2 + reach * (0.35 + 0.9 * p.near) * (0.75 + 0.25 * Math.sin(p.x * 0.53 + 1)))
   const r = rng(19)
   for (const [off, share, alpha] of [[0.6, 0.8, 0.9], [2.6, 0.45, 0.6], [5, 0.25, 0.4]] as const) {
-    ctx.fillStyle = css(foam, alpha * light)
+    // The rows farther out break only in a stronger wind.
+    if (surf < off / 8) continue
+    ctx.fillStyle = css(foam, alpha * light * Math.min(1, 0.3 + surf))
     ctx.beginPath()
     for (const p of at) {
       const u = r(), v = r(), w = (1.2 + 3.4 * p.near) * (0.5 + v)

@@ -1,7 +1,7 @@
 import type { LayerOf, Pt, RGB } from '../../../model/types'
 import { rng } from '../../shared/base/core'
 import { css, mix, outline, type Ctx2D, type PaintEnv } from '../../shared/base/hand'
-import { hairOf, layGlints, layRim, loopAt } from '../../shared/land/water'
+import { hairOf, layGlints, layRainDimples, layRim, loopAt } from '../../shared/land/water'
 import { deepened, fillDown, layClouds, layHorizon, layPath, layTexture, type Field } from './surface'
 import { layWaves, rising, sparkle, type Water } from './waves'
 
@@ -52,8 +52,9 @@ export function paintRealWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEnv
   layWaves(ctx, water, rising(ruffle.lit, t, ruffle.drift, 0.5), ruffle.light, [ruffle.dark, 0.5], hair, STRONG)
   for (const g of desc.glints) layPath(ctx, g.x, g.top, g.bottom, 0.5 + (g.bottom - g.top) * g.spread * 0.45, mix(g.rgb, [1, 1, 1], 0.3), g.alpha, hair, t, 71)
   layGlints(ctx, desc, t, hair * 1.6, sparkle)
+  layRainDimples(ctx, field, desc.mirror?.rain ?? 0, t, mix(ruffle.light, [1, 1, 1], 0.2), mix(ruffle.dark, [0, 0, 0], 0.3), hair, 211)
   ctx.restore()
-  for (const band of desc.bands) nearShore(ctx, band, hair, day)
+  for (const band of desc.bands) nearShore(ctx, band, hair, day, desc.surf ?? 1)
 }
 
 /** The brine by day: a milky pale aquamarine, the light it scatters back, far whiter (the haze over it) than near. */
@@ -83,19 +84,22 @@ function sheen(ctx: Ctx2D, f: Field, k: number): void {
 const dayOf = ([r, g, b]: RGB) => Math.min(1, Math.max(0, (0.3 * r + 0.59 * g + 0.11 * b - 0.16) / 0.3))
 
 /** The near shore: the water's near edge where land stands in front (not the picture's own bottom), wet, foamed or salted. */
-function nearShore(ctx: Ctx2D, band: LayerOf<'water'>['bands'][number], hair: number, day: number): void {
+function nearShore(ctx: Ctx2D, band: LayerOf<'water'>['bands'][number], hair: number, day: number, surf: number): void {
   const near: Pt[] = band.points.slice(band.far.length), salt = band.salt ?? 0
   if (near.length < 2) return
+  // Only the water's own shore in sight takes a beach: where land in front hides the water, the edge is that land's.
+  const shore = (i: number) => Math.min(band.shore?.[i - 1] ?? 1, band.shore?.[i] ?? 1)
   const edge = band.bottom - 0.4, light = 0.35 + 0.65 * day
-  if (salt) return saltFlats(ctx, near, edge, band, hair, day, salt)
+  if (salt) return saltFlats(ctx, near, edge, band, hair, day, salt, shore)
   const ink = mix(band.rim.rgb, [1, 1, 1], 0.3 * day)
-  // A soft wet band, then the crisp line broken along its length (the surf's foam).
-  for (const [width, alpha, broken] of [[hair * 3, 0.16, 0], [hair * 1.3, 0.55, 1]] as const) {
+  // A soft wet band, then the crisp line broken along its length: the foam, only as much as the wind raises.
+  for (const [width, alpha, broken] of [[hair * 3, 0.16, 0], [hair * 1.3, 0.55 * surf, 1]] as const) {
+    if (alpha < 0.02) continue
     ctx.lineWidth = width
     for (let i = 1; i < near.length; i++) {
       const [ax, ay] = near[i - 1], [bx, by] = near[i]
-      if (Math.max(ay, by) >= edge || Math.abs(bx - ax) < 1e-3) continue
-      const k = broken ? Math.max(0, 0.35 + 0.65 * Math.sin(ax * 0.41 + 2 * Math.sin(ax * 0.13))) : 1
+      if (Math.max(ay, by) >= edge || Math.abs(bx - ax) < 1e-3 || shore(i) < 0.05) continue
+      const k = shore(i) * (broken ? Math.max(0, 0.35 + 0.65 * Math.sin(ax * 0.41 + 2 * Math.sin(ax * 0.13))) : 1)
       if (k < 0.05) continue
       ctx.beginPath()
       ctx.moveTo(ax, ay - width / 3)
@@ -106,47 +110,54 @@ function nearShore(ctx: Ctx2D, band: LayerOf<'water'>['bands'][number], hair: nu
   }
 }
 
-/** The salt flats' reach up the shore in front (px, at most), and the px between their patches' marks. */
-const FLATS = 7, PATCH = 1.6
+/** The salt flats' reach down the shore in front (px, at most), the px between their marks, the mud's tone. */
+const FLATS = 4, PATCH = 1.6, MUD: RGB = [0.42, 0.38, 0.32]
+/** A shore steeper than this on the screen (px down per px across) is a hill's flank, not a beach: no flats on it. */
+const STEEP = 1.2
 
 /**
- * A salt lake's shore: a white crust along the water's edge, and beyond it the salt flats in patches up the shore in
- * front, wide where the shore is low, gone in places, thinning out the farther they lie; a pale turquoise shallow where
- * the brine meets them. Seeded by place.
+ * A salt lake's shore, as calm brine lies on it (the Dead Sea has no surf): a thin line of salt at the water's edge,
+ * broken along it, a band of dark wet mud below it, and pale salt lying in thin level flakes on the flats, wide where the
+ * shore is low, gone in places; a faint pale shallow where the brine meets them. Only on gentle stretches of the water's
+ * own shore in sight. Seeded.
  */
-function saltFlats(ctx: Ctx2D, near: readonly Pt[], edge: number, band: LayerOf<'water'>['bands'][number], hair: number, day: number, salt: number): void {
-  const crust = mix(SALT, band.stops[0][1], 0.15 + 0.6 * (1 - day)), shade = mix(crust, [0.55, 0.5, 0.42], 0.35)
+function saltFlats(ctx: Ctx2D, near: readonly Pt[], edge: number, band: LayerOf<'water'>['bands'][number], hair: number, day: number, salt: number,
+  shore: (i: number) => number): void {
+  const crust = mix(SALT, band.stops[0][1], 0.2 + 0.6 * (1 - day)), mud = mix(MUD, band.stops[0][1], 0.25 + 0.5 * (1 - day))
   const light = (0.3 + 0.7 * day) * salt, r = rng(173)
   const reach = (x: number) => Math.max(0, 0.5 + 0.5 * Math.sin(x * 0.083 + 1.7 * Math.sin(x * 0.031)) + 0.25 * Math.sin(x * 0.29))
-  const marks: [number, number, number, number][] = []
+  const flakes: [number, number, number, number][] = [], line: [number, number, number, number, number][] = []
   for (let i = 1; i < near.length; i++) {
     const [ax, ay] = near[i - 1], [bx, by] = near[i]
-    if (Math.max(ay, by) >= edge || Math.abs(bx - ax) < 1e-3) continue
-    for (let x = Math.min(ax, bx); x < Math.max(ax, bx); x += PATCH * (0.6 + 0.8 * r())) {
-      const y = ay + (by - ay) * (x - ax) / (bx - ax), k = reach(x), wide = hair * 1.2 + FLATS * k * (0.6 + 0.4 * r())
-      marks.push([x, y + hair * 0.3, PATCH * 1.3, hair * (1.1 + 1.2 * k)])
-      for (let d = hair * 2.2; d < wide; d += 1.4 + 2 * r()) if (r() < 0.6 - 0.45 * d / FLATS) marks.push([x + (r() - 0.5) * 2, y + d, PATCH * (1.5 + 3 * r()), 0.6 + 0.8 * r()])
+    if (Math.max(ay, by) >= edge || Math.abs(bx - ax) < 1e-3 || shore(i) < 0.5) continue
+    const gentle = Math.max(0, 1 - Math.abs((by - ay) / (bx - ax)) / STEEP)
+    if (gentle < 0.05) continue
+    line.push([ax, ay, bx, by, gentle])
+    for (let x = Math.min(ax, bx); x < Math.max(ax, bx); x += PATCH * (0.8 + 1.2 * r())) {
+      const y = ay + (by - ay) * (x - ax) / (bx - ax), wide = FLATS * reach(x) * gentle
+      for (let d = hair * 2.4; d < wide; d += 1.2 + 1.6 * r()) if (r() < 0.55 - 0.4 * d / FLATS) flakes.push([x + (r() - 0.5) * 2, y + d, PATCH * (1.4 + 2.6 * r()), hair * (0.5 + 0.5 * r())])
     }
   }
-  // The brine's pale turquoise shallows, a hair out on the water.
+  const stroke = (rgb: RGB, alpha: number, width: number, dy: number, by: (x: number) => number) => {
+    ctx.lineWidth = width
+    for (const [ax, ay, bx, by2, gentle] of line) {
+      ctx.beginPath()
+      ctx.moveTo(ax, ay + dy)
+      ctx.lineTo(bx, by2 + dy)
+      ctx.strokeStyle = css(rgb, alpha * gentle * by(ax))
+      ctx.stroke()
+    }
+  }
+  // The brine's faint pale shallows a hair out on the water, the wet mud below the edge, the salt line on the edge.
+  stroke(mix(BRINE, [1, 1, 1], 0.4), 0.22 * light * day, hair * 2, -hair * 1.2, () => 1)
+  stroke(mud, 0.4 * (0.4 + 0.6 * day) * salt, hair * 2.6, hair * 1.5, () => 1)
+  stroke(crust, 0.6 * light, hair * 0.9, hair * 0.2, (x) => Math.min(1, 0.25 + reach(x)))
   ctx.beginPath()
-  for (let i = 1; i < near.length; i++) {
-    const [ax, ay] = near[i - 1], [bx, by] = near[i]
-    if (Math.max(ay, by) >= edge) continue
-    ctx.moveTo(ax, ay - hair * 1.2)
-    ctx.lineTo(bx, by - hair * 1.2)
+  for (const [x, y, w, h] of flakes) {
+    ctx.moveTo(x - w / 2, y)
+    ctx.quadraticCurveTo(x, y - h * 0.6, x + w / 2, y)
+    ctx.quadraticCurveTo(x, y + h * 0.6, x - w / 2, y)
   }
-  ctx.strokeStyle = css(mix(BRINE, [1, 1, 1], 0.4), 0.35 * light * day)
-  ctx.lineWidth = hair * 2
-  ctx.stroke()
-  for (const [rgb, dy, alpha] of [[shade, 0.35, 0.3], [crust, 0, 0.9]] as const) {
-    ctx.beginPath()
-    for (const [x, y, w, h] of marks) {
-      ctx.moveTo(x - w / 2, y + dy)
-      ctx.quadraticCurveTo(x, y + dy - h * 0.7, x + w / 2, y + dy)
-      ctx.quadraticCurveTo(x, y + dy + h * 0.7, x - w / 2, y + dy)
-    }
-    ctx.fillStyle = css(rgb, alpha * light)
-    ctx.fill()
-  }
+  ctx.fillStyle = css(crust, 0.45 * light)
+  ctx.fill()
 }

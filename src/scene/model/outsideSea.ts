@@ -7,12 +7,14 @@ import { skyAt } from './sky'
 import { mixRgb } from './tone'
 import type { Box, SceneBox, SeaDesc, Streak } from './types'
 import { openWaterTone } from './water'
-import { cloudMirror, glintColour } from './waterSurface'
+import { cloudMirror, glintColour, surfOf } from './waterSurface'
 
 /** The sea's mirrored sky: grazing at the far edge, steeper at the near (deg below the horizon, the virtual eye's). */
 const SEA_DEPRESSION: [number, number] = [1.2, 5]
 const DEEP: RGB = [0.06, 0.17, 0.21]
 const SAND: RGB = [0.86, 0.8, 0.66]
+/** The surf of the open sea's own swell on a calm day. */
+const SWELL = 0.2
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -93,5 +95,7 @@ export function outsideSea(world: WorldState, box: SceneBox, sx: number, clear: 
     top: sea.top, bottom: sea.bottom, shore, glint, ripples, clear, mirror: cloudMirror(world), light: tone(sea.top + 1, midKm), dark: mixRgb(stops.at(-1)![1], DEEP, 0.4),
     horizon: { y: sea.horizon, x0: Math.min(edge, coastX(sea.horizon)), x1: Math.max(edge, coastX(sea.horizon)), rgb: horizonRgb,
       alpha: 0.35 * (1 - 0.55 * world.night.dark) },
+    // The open sea's swell always breaks a little on the beach; the wind raises it to breakers.
+    surf: surfOf(world, SWELL),
     drift: (Math.abs(wind.across) > 0.05 ? Math.sign(wind.across) : 0) * 2.4 * Math.min(1, wind.ms / 9) * sx }
 }

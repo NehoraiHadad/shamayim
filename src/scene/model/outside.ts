@@ -91,7 +91,7 @@ export function outsideLayer(world: WorldState, box: SceneBox, clear: readonly B
   const formKey = layerKey('outside', world.keys.place, landBoxKey(box), shape.key)
   const seaKey = sea ? [sea.stops.map(([, c]) => colourKey(c)), colourKey(sea.shore), sea.glint && [Math.round(sea.glint.x * 4),
     Math.round(sea.glint.alpha * 64), sea.glint.sparks.length, colourKey(sea.glint.rgb)], colourKey(sea.horizon.rgb),
-    sea.mirror && [colourKey(sea.mirror.rgb), Math.round(sea.mirror.cover * 32)]] : null
+    sea.mirror && [colourKey(sea.mirror.rgb), Math.round(sea.mirror.cover * 32), Math.round((sea.mirror.rain ?? 0) * 16)], Math.round((sea.surf ?? 1) * 16)] : null
   const groundKey = landDesc && [colourKey(landDesc.tone), landDesc.stops.map(([at, c]) => [at.toFixed(5), colourKey(c)]), colourKey(landDesc.rim)]
   // C7: its trees sway in the wind and its sea's ripples run with it, in a strip of frames (the light canvas only).
   const moving = (out.some((item) => item.kind === 'tree') && (shine.sway ?? 0) > 0.005) || Boolean(sea && (sea.ripples.length || sea.glint))

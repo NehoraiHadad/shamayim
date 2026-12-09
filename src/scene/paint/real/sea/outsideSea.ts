@@ -1,6 +1,6 @@
 import type { SeaDesc, Shine } from '../../../model/types'
 import { css, mix, outline, type Ctx2D } from '../../shared/base/hand'
-import { glintCore, paintStreaks, twinkling } from '../../shared/land/water'
+import { glintCore, layRainDimples, paintStreaks, twinkling } from '../../shared/land/water'
 import { layShallows, layShore } from './shore'
 import { deepened, fillDown, layClouds, layHorizon, layPath, layTexture, type Field } from './surface'
 import { layWaves, rising, sparkle, type Water } from './waves'
@@ -48,6 +48,7 @@ export function paintRealSea(ctx: Ctx2D, s: SeaDesc, shine: Shine, t: number, ha
     layPath(ctx, glint.x, s.top, s.bottom, foot * 0.8, mix(glint.rgb, [1, 1, 1], 0.3), glint.alpha, hair, t, 67)
     paintStreaks(ctx, twinkling(glint.sparks, t), glint.rgb, hair * 1.6, sparkle)
   }
+  layRainDimples(ctx, field, s.mirror?.rain ?? 0, t, mix(lit, [1, 1, 1], 0.2), mix(s.dark, [0, 0, 0], 0.3), hair, 223)
   ctx.restore()
   layHorizon(ctx, hz.y, hz.x0, hz.x1, hz.rgb, hz.alpha * HORIZON * (1 - 0.5 * shine.night), hair)
   layShore(ctx, s, shine)
