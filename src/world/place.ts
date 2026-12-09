@@ -131,7 +131,8 @@ export function placeOf(input: PlaceInput): { place3: OutsideView; marks: WorldM
   const dot = { x: centerX, y: view.vscale?.dotY ?? drawnGround(centerX) }
   const { marks, seatPool } = marksOf({ place, city, terrain: drawn, landmarks, seatCandidates: input.seatCandidates, width, dot, reachKm,
     homeHalf: homeHalf(reachKm, known), style: style.style, rasterTowers: ownSkyline ? towers : null,
-    outside: { frame: view.frame, isCity: true, lie: view.lie, baseKm: view.baseKm, land: view.land, seatMark: view.seatMark, village: view.village } })
+    outside: { frame: view.frame, isCity: true, lie: view.lie, baseKm: view.baseKm, land: view.land, seatMark: view.seatMark, village: view.village,
+      onWater: view.onWater } })
   const skyline = { ...view.skyline, ...openedAround(marks, view.skyline.boxes, view.skyline.towers) }
   const place3: OutsideView = { kind: 'outside', dot, reachKm, seed, skyline,
     frame: view.frame, bounds: view.bounds, topM: view.topM, beyond: view.beyond, beyondTowns: view.beyondTowns, baseKm: view.baseKm,

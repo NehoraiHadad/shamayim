@@ -11,7 +11,7 @@ import type { SceneTerrain } from '../data/terrain/terrain'
 import { beyondMarks } from './beyondMarks'
 import { beyondKm, type SeatMark } from './beyondSeat'
 import { fieldReach, GLYPH_SPECS } from './glyphSpecs'
-import { DOT_R, SHEET_CLEAR, VISIBLE_BOTTOM, type Point } from './layout'
+import { boxAround, DOT_R, overlaps, SHEET_CLEAR, VISIBLE_BOTTOM, type Point } from './layout'
 import { markCandidates } from './markCandidates'
 import type { SeatedWorldMark, WorldMark } from './markGeometry'
 import { markPerspective } from './markPerspective'
@@ -53,7 +53,9 @@ export interface MarksInput {
     /** The village laid on it: its own landmarks stand among its houses, held to their size. */
     village?: VillageLie | null
     /** The place's own ground over the ridge line (C5b): a mark moved across stands on what is there. */
-    land?: { top: readonly (readonly [number, number])[] } | null } | null
+    land?: { top: readonly (readonly [number, number])[] } | null
+    /** Whether a spot of the screen is on the water drawn in front of the land: a field does not lie on it. */
+    onWater?: (x: number, y: number) => boolean } | null
 }
 
 /**
@@ -94,40 +96,81 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
     const i = Math.min(landTop.length - 1, Math.max(0, Math.round(x - landTop[0][0])))
     return Math.min(line, landTop[i][1] + 1)
   }
-  marks = marks.map((mark) => {
+  marks = marks.flatMap((mark): WorldMark[] => {
     const source = own.find((item) => item.id === mark.id)
-    if (!source || !mark.portrait || !ownPlaced.has(mark.id)) return mark
+    if (!source || !mark.portrait || !ownPlaced.has(mark.id)) return [mark]
     const { dx, dy } = offsetKm(place, source)
     const inVillage = village && isOwnLandmark(village.village, dx, dy) ? village : null
+    const spec = GLYPH_SPECS[mark.glyphKind]
+    const km = beyondKm(outside.frame, baseKm, dx, dy)
+    if (spec.field) {
+      // A field round a village lies on the village's own picture (its frame, its rows' depth and its ground), as its
+      // houses do; where that puts it on the water drawn in front of the land (which is laid on the town's picture), on
+      // the town's picture.
+      const env = { ground, floor, dot, width, onWater: outside.onWater }
+      const laid = (village ? outsideField(mark, dx, dy, km, village, env) : null) ?? outsideField(mark, dx, dy, km, outside, env)
+      return laid ? [laid] : []
+    }
     const { frame, lie } = inVillage ?? outside, look = inVillage ? lookOf(frame, inVillage.village) : townLook
     const at = outsideProject(frame, dx, dy)
     const scale = Math.max(.75, Math.min(1.3, at.k / frame.k))
     const tall = source.heightM >= 40 && (source.kind === 'custom' || source.kind === 'highrise')
     const hPx = tall && isCity ? Math.round(look.px(source.heightM, at.k)) : Math.round(mark.hPx * scale)
-    const spec = GLYPH_SPECS[mark.glyphKind]
     // Clear of the dot, on its own side.
     const clear = DOT_R + 2 + spec.w / 2
     const x = Math.abs(at.x - dot.x) >= clear ? at.x : dot.x + (dx > 0 ? -clear : clear)
-    const km = beyondKm(outside.frame, baseKm, dx, dy)
-    if (spec.field) {
-      // A field lies on the face under the crest at its depth, its row's drop added (down the slope with its row); on the
-      // place's own ground (C5b) its row's ground is the crest it lies under.
-      const ridge = Math.min(...[0, .25, .5, .75, 1].map((t) => ground(x - mark.w / 2 + t * mark.w)))
-      const own = lie.baseY ? lieBaseY(lie, ground, x, at.near, floor, 0, dx, dy) - 1 : null
-      const under = own ?? ridge
-      const lift = own === null ? lie.lift?.(dx, dy) ?? 0 : 0
-      const depth = Math.max(MIN_FIELD_DEPTH, Math.min((mark.depth ?? 2) + Math.max(0, lift), floor - under - fieldReach(mark.glyphKind)))
-      return { ...mark, xPct: x / width * 100, x, base: under + depth, baseY: under + depth, depth, km }
-    }
     const h = spec.h(hPx)
     // On its own ground; moved across (off the dot), never above the land that stands there.
     const base = Math.max(lieBaseY(lie, ground, x, at.near, floor, 0, dx, dy), Math.min(floor, surfaceAt(x)))
     const held = inVillage ? heldToHouses(h, source.heightM, inVillage.village, at.k / frame.k) : 1
-    return { ...mark, xPct: x / width * 100, x, hPx, h, scale: held, w: spec.w * held, base, baseY: base, km }
+    return [{ ...mark, xPct: x / width * 100, x, hPx, h, scale: held, w: spec.w * held, base, baseY: base, km }]
   }).filter((mark, i, all) => !mark.portrait || mark.absorbed || GLYPH_SPECS[mark.glyphKind].field
     || all.every((other, j) => j >= i || !other.portrait || GLYPH_SPECS[other.glyphKind].field || Math.abs(other.x - mark.x) >= 6))
   const kept = isCity ? marks.filter((mark) => !(mark.portrait && ownPlaced.has(mark.id) && isGenericHighrise(mark.kind, mark.glyph))) : marks
   const shown = kept.filter(inBox)
   const churchShown = shown.some((mark) => mark.kind === 'church')
   return { marks: shown, seatPool: churchShown ? seatPool.filter((mark) => mark.kind !== 'church') : oneChurch(seatPool) }
+}
+
+interface FieldEnv { ground: (x: number) => number; floor: number; dot: Point; width: number
+  onWater?: (x: number, y: number) => boolean }
+
+/**
+ * A field of the place in the outside view, on a picture of it (`frame`, `lie`): on its own ground where the picture has
+ * it (across its width, row by row, `fieldGround`), else under the crest at its row's drop. It stands aside from the dot
+ * only where it would cover it, onto dry land; it never lies on the water drawn in front of the land nor on the dot: down its
+ * own ground (to the shore, clear of the dot) as far as its rows reach, aside or at its own spot; else null.
+ */
+export function outsideField(mark: WorldMark, dx: number, dy: number, km: number, { frame, lie }: { frame: OutsideFrame; lie: PlaceLie },
+  { ground, floor, dot, width, onWater }: FieldEnv): WorldMark | null {
+  const at = outsideProject(frame, dx, dy)
+  const reach = fieldReach(mark.glyphKind)
+  const clear = DOT_R + 2 + GLYPH_SPECS[mark.glyphKind].w / 2
+  const aside = Math.abs(at.x - dot.x) >= clear ? at.x : dot.x + (dx > 0 ? -clear : clear)
+  if (!lie.baseY) {
+    // Under the crest at its depth, its row's drop added (down the slope with its row).
+    const x = aside
+    const under = Math.min(...[0, .25, .5, .75, 1].map((t) => ground(x - mark.w / 2 + t * mark.w)))
+    const lift = lie.lift?.(dx, dy) ?? 0
+    const depth = Math.max(MIN_FIELD_DEPTH, Math.min((mark.depth ?? 2) + Math.max(0, lift), floor - under - reach))
+    return { ...mark, xPct: x / width * 100, x, base: under + depth, baseY: under + depth, depth, km }
+  }
+  const under = lieBaseY(lie, ground, at.x, at.near, floor, 0, dx, dy) - 1
+  const depth = Math.max(MIN_FIELD_DEPTH, Math.min(mark.depth ?? 2, floor - under - reach))
+  const base = under + depth
+  const n = Math.max(2, Math.round(mark.w))
+  const onDot = (cx: number, top: number) => overlaps({ left: cx - mark.w / 2, right: cx + mark.w / 2, top: top - 1.6,
+    bottom: top + reach }, boxAround(dot.x, dot.y, DOT_R))
+  const lay = (cx: number): WorldMark | null => {
+    const fieldGround = Array.from({ length: n + 1 }, (_, i) => {
+      const sx = cx - mark.w / 2 + i * mark.w / n
+      return lieBaseY(lie, ground, sx, at.near, floor, 0, dx + (cx - sx) * at.depth / frame.f, dy) - 1 + depth - base
+    })
+    const shore = Array.from({ length: Math.ceil(reach) + 1 }, (_, i) => i)
+      .find((drop) => (drop === 0 || base + drop <= floor - reach) && !onDot(cx, base + drop)
+        && fieldGround.every((g, i) => (i % 3 !== 0 && i !== n) || !onWater?.(cx - mark.w / 2 + i * mark.w / n, base + g + drop + .5)))
+    return shore === undefined ? null : { ...mark, xPct: cx / width * 100, x: cx, base: base + shore, baseY: base + shore,
+      depth: depth + shore, km, fieldGround, northKm: dy }
+  }
+  return (onDot(at.x, base) ? lay(aside) : null) ?? lay(at.x)
 }

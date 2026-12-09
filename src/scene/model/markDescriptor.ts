@@ -10,6 +10,8 @@ import type { GlyphDesc, Tones } from './types'
 const grounds = new WeakMap<object, (x: number) => number>()
 function groundUnder(world: WorldState, mark: WorldMark) {
   if (mark.depth === undefined) return undefined
+  // A field on the place's own ground lies on that ground, not under the crest behind it (`marks.ts`).
+  if (mark.fieldGround) return mark.fieldGround
   let ground = grounds.get(world.terrain)
   if (!ground) grounds.set(world.terrain, ground = groundFn(world.terrain.near.points.map(([x, y]): [number,
      number] => [x, y]), SCENE_W))

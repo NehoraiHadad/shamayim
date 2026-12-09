@@ -34,6 +34,29 @@ interface Shape {
   marks: { at: number; km: number }[]
 }
 
+type Standing = ReturnType<typeof outsideBodies>
+type Ordered = { y: number; item: OutsideItem; km?: number }
+/** Below the row it is painted before (px): its glyph stays where it lies. */
+const BEFORE_ROW_PX = .01
+
+/**
+ * A field of the outside view lies on its own ground, and where that ground is lower than the houses nearer the eye
+ * its base can fall among (or under) their feet on the screen. Back to front is by depth: it is painted before every
+ * house nearer than it that it meets across, so a house in front stands over it and it never covers a nearer roof.
+ */
+export function behindNearer(world: Pick<WorldState, 'marks'>, boxes: Standing['boxes'], marks: Ordered[]): Ordered[] {
+  return marks.map((o) => {
+    if (o.item.kind !== 'mark') return o
+    const glyph = o.item.glyph
+    const north = world.marks.find((mark) => mark.id === glyph.sourceId)?.northKm
+    if (north === undefined) return o
+    const half = glyph.w / 2
+    const nearer = boxes.filter(({ box: b, x, w }) => b.dy !== undefined && b.dy > north
+      && x + w / 2 > glyph.x - half && x - w / 2 < glyph.x + half).map(({ box: b }) => rowY(b))
+    return nearer.length ? { ...o, y: Math.min(o.y, Math.min(...nearer) - BEFORE_ROW_PX) } : o
+  })
+}
+
 /** Surviving outside shapes cached by view, width and the spot's clearing, independently of the shown hour. */
 const shapes = new WeakMap<object, Map<string, Shape>>()
 
@@ -92,7 +115,7 @@ export function outsideShape(world: WorldState, box: SceneBox, clear: readonly B
   const localItems = own.map(o => o.item)
   neighbourhood(localItems, sx)
   const home = homeRoofline(localItems, kms)
-  own.push(...outsideMarks(world, box.width, drawnBlocks, clear, behind, mass, home))
+  own.push(...behindNearer(world, standing.boxes, outsideMarks(world, box.width, drawnBlocks, clear, behind, mass, home)))
   own.sort((a, b) => a.y - b.y)
   const marks: Shape['marks'] = []
   for (const o of own) {
