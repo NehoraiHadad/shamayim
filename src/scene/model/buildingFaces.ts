@@ -11,7 +11,8 @@ interface FaceReceivers {
   face(n: Normal): { wall: RGB; foot: RGB; eave: RGB; recess: RGB }
   sky(n: Normal, stone: RGB, wall: RGB, band?: boolean): RGB
   surface(rho: RGB, light: RGB): RGB
-  wall(rho: RGB, light: RGB): RGB
+  /** `held`: the material whose even light holds the face at twilight (a pane's, its wall's stone). */
+  wall(rho: RGB, light: RGB, held?: RGB): RGB
   tile(n: Normal): RGB
 }
 
@@ -55,13 +56,13 @@ export function surfaceFaces(set: FaceReceivers, id: number, tiled: boolean, pla
   }
   const face = (n: Normal) => {
     const rgb = set.face(n)
-    if (glass) return flat(set.wall(UNIT_REFLECTANCE, set.sky(n, stone, rgb.wall)))
+    if (glass) return flat(set.wall(UNIT_REFLECTANCE, set.sky(n, stone, rgb.wall), stone))
     const wall = set.wall(stone, rgb.wall)
     return plain ? flat(wall) : { wall, foot: set.wall(stone, rgb.foot), eave: set.wall(stone, rgb.eave) }
   }
   return { front: face(front), left: face(left), right: face(right), top: set.surface(roof, set.topLight),
     recess: plain ? unresolved : set.wall(stone, set.face(front).recess), unresolved, leftWidth, rightWidth,
-    ...(glass ? { band: set.wall(PALE_METAL, set.sky(front, stone, set.face(front).wall, true)) } : {}),
+    ...(glass ? { band: set.wall(PALE_METAL, set.sky(front, stone, set.face(front).wall, true), stone) } : {}),
     ...(tileBase ? { tile: [set.tile(front), set.tile(left), set.tile(right)] as const, tileBase } : {}),
   }
 }

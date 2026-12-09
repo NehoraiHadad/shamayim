@@ -62,12 +62,18 @@ try {
       console.log(name, JSON.stringify(m))
       if (weather === 'fog') {
         assert.ok(m.n.bare >= 100 && m.n.front >= 150, 'exercise visible walls and their fogged ground')
-        band(m.front, .85, 1.15, 'fogged wall / neighbouring ground Y')
+        // The walls as seen, their finishes in them: the fog is what must bring a white wall and a grey one to the ground.
+        // Tel Aviv's fog is a thin one with the sun's disc in it: its fronts stand in the sky's shade under the veil while
+        // the ground before them takes the sun through it, so the veil closes most of the clear day's gap (fronts .60 of
+        // the ground there), not all of it: .848, since the finishes keep their own reflectance (the light ones were lifted
+        // over it by the curve's pivot, `town/material`) and the ground under the fog is 4 % paler; .82 below that.
+        band(m.frontSeen, .82, 1.15, 'fogged wall / neighbouring ground Y')
         continue
       }
       const colors = await page.evaluate(buildingColorChecks)
       console.log(`${name} colors`, JSON.stringify(colors))
-      assert.ok(m.n.bare >= 100 && m.n.front >= 150 && m.pairs >= 50, 'need visible ground and contacting facades')
+      // Pairs of fronts (`buildingMasks`: a block's tone is its front's): a village's houses show a few px of front each.
+      assert.ok(m.n.bare >= 100 && m.n.front >= 150 && m.pairs >= 12, 'need visible ground and contacting facades')
       if (time === '1200' && !weather) {
         for (const pane of colors.glass) band(pane.ratio, 1, 1.8, 'glass / corresponding shaded wall')
         assert.ok(colors.light.walls >= 20, 'measure the light on shaded walls')
@@ -81,7 +87,8 @@ try {
         // Tiberias: 1.645 while the "פני הים" label kept one block of the front row off the picture, 1.664 with the block drawn
         // (its shaded front joins the fronts' median; no other wall's pixel changed).
         band(m.roof / m.front, 1.17, 1.67, 'flat roof/front')
-        band(m.sun, .69, 1.12, 'sunward return/ground')
+        // Where the town shows one (`buildingMasks`: a body shows one return, by its own turn; Haifa's noon shows none).
+        if (m.returnBodies.sun) band(m.sun, .69, 1.12, 'sunward return/ground')
         // Jerusalem: .248 since its icons read as themselves (Dec 2026): the Chords Bridge's white pylon and the Wall's warm lit
         // stone stand apart from the blocks on purpose (owner); every other place is unchanged.
         band(m.spread, .11, .25, 'all-neighbour spread')
@@ -94,13 +101,28 @@ try {
         if (place === 'rosh-pina') {
           assert.ok(m.n.tile >= 100, 'clay planes should resolve')
           band(m.tile, .56, .85, 'clay roof/ground')
-          const maxRed = Math.min(m.horizonRed, Math.floor(.97 * m.horizonRed) + 4)
-          assert.ok(Math.round(m.tileRed * m.horizonRed) <= maxRed, `tile red exceeds ${maxRed} with raster tolerance`)
+          // The reddest tile as a reflectance: its red over the light the ground's red shows (the ground's red over its own
+          // reflectance), on the most a 30° roof plane can take over the ground (turned square to the sun, its beam alone),
+          // four sRGB levels off for the raster. Fired clay reflects at most about half the red. (The sky's red 26° up was the
+          // bound while the tiles were the receivers' brown clay; the real hand's terracotta, Dec 2026, is the red-orange of
+          // Israeli tiles, and a lit tile plane is redder than a clear sky's red there, as in a photograph.) .19 at noon.
+          const byte = Math.round(m.tileRed * m.horizonRed) - 4, sun = colors.sunAlt * Math.PI / 180
+          const red = byte / 255 <= .04045 ? byte / 3294.6 : ((byte / 255 + .055) / 1.055) ** 2.4
+          const plane = Math.sin(Math.min(Math.PI / 2, sun + Math.PI / 6)) / Math.sin(sun)
+          const clay = red / m.groundRed * colors.groundRho[0] / plane
+          assert.ok(clay <= .5, `tile red ${clay.toFixed(3)} exceeds fired clay's reflectance`)
         }
       }
       if (weather === 'overcast') {
-        band(m.roof / m.front, .97, 1.15, 'overcast cap/facade')
-        assert.ok(Math.abs(m.sun - m.side) < .08, 'overcast returns should have similar radiance')
+        // The fronts are measured on their plaster now, their finish divided out (`buildingRasterMasks`); the cap is its
+        // roof's own and keeps it. 1.07 against the finished fronts is 1.15 against their plaster (the town's median finish
+        // about 1.07), so the top moves with them, to 1.25: still under the light, as the hand holds its caps (`capTone`): a
+        // flat roof under an overcast sees the whole sky, a wall half of it and the dim ground, about half the roof's light.
+        band(m.roof / m.front, .97, 1.25, 'overcast cap/facade')
+        // A body shows one return, its side its own turn (`town/facets`): at Haifa the sun's side is the one its bodies hardly
+        // show (a few one-px slivers), so the two sides' light is compared where the real hand takes each return's tone.
+        if (m.returnBodies.sun >= 3 && m.returnBodies.side >= 3) assert.ok(Math.abs(m.sun - m.side) < .08, 'overcast returns should have similar radiance')
+        assert.ok(colors.returnsApart / m.ground < .08, `overcast returns should have similar radiance (${(colors.returnsApart / m.ground).toFixed(3)} apart)`)
         assert.ok(m.n.cooling >= 4 && m.n.chimney >= 4, 'both industrial silhouettes need samples')
         band(m.chimney, .16, .64, 'chimney/horizon')
         band(m.cooling, .28, .60, 'cooling tower/horizon')
@@ -111,7 +133,11 @@ try {
         if (place === 'haifa' || place === 'tel-aviv') assert.ok(colors.glass.length > 0, 'measure twilight panes')
         for (const pane of colors.glass) {
           band(pane.frontRatio, .75, 1.001, 'twilight glass / corresponding front wall')
-          assert.ok(pane.redMinusBlue < .025, 'no red panes in the twilight skyline')
+          // Against the light on its own wall (`buildingColorChecks`), not a fixed red: the twilight's own light is warm now
+          // (the dome's mean B/R about 1 at sunrise, where it was 1.33), and walls and ground take it alike. A pane facing the
+          // eye mirrors the low sky behind it, the hand's pink band at dawn, over a room the dome lights: .79-.88 of its wall's
+          // B/R at sunrise, .97-1.07 at sunset. A lamp's warm light (B/R a third of the twilight's or less) stands far below.
+          assert.ok(pane.paneBR >= .75 * pane.wallBR, `no red panes in the twilight skyline (B/R ${(pane.paneBR / pane.wallBR).toFixed(3)} of its wall's light)`)
         }
       }
       if (place === 'haifa') {
@@ -119,7 +145,9 @@ try {
         // Twilight gold on the shrine: 21 pixels near byte 77, where one sRGB level is .003 of linear chroma (.0438 to .0479).
         band(m.chroma, time === '1200' ? .09 : .04, .20, 'gold chroma')
         if (time !== '1200') {
-          band(m.dome, 1.95, 3.1, 'gold/ground') // 1.95: the paler lived-on ground under the town (Nov 2026)
+          // 1.95: the paler lived-on ground under the town (Nov 2026). 1.9: at 16:30 the ground takes the haze's warm dusk light
+          // (Dec 2026), 2.5 times what it took; the gold mirrors the same low sky and rose 2.3 times (1.94 of the ground).
+          band(m.dome, 1.9, 3.1, 'gold/ground')
           band(m.spread, .10, .24, 'twilight neighbour spread')
         }
       }
