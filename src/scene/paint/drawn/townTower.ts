@@ -4,7 +4,7 @@ import { aviationLamp, type Lamp } from '../shared/town/glyphs/kit'
 import { css, mix, type Ctx2D } from '../shared/base/hand'
 import { bodyPlanes, type Print } from './townBlock'
 import { joint, keyedBox, skyRim, skyRimOf, snap, type Pen } from './townKey'
-import { planesOf, plasterOf, sideWidth, type Planes, type TownLight } from './townLight'
+import { ANCHOR, planesOf, plasterOf, sideWidth, type Planes, type TownLight } from './townLight'
 import { townWindows } from './townWindows'
 
 /*
@@ -20,6 +20,8 @@ const SETBACK = 0.14, SETBACK_MAX = 4, SETBACK_W = 0.62, MAST = 1.5, MAST_SHARE 
 const PODIUM = 1.2, PODIUM_SHARE = 0.12, PODIUM_MAX = 3
 /** A glass shaft's share of glass and of the sky's light in its front; the bokashi's reach up the shaft and its depth at the foot. */
 const GLASS = 0.55, GLASS_LIT = 0.4, WIPE = 0.45, WIPE_DEEP = 0.3
+/** A glass shaft's step under the masonry in a dull light: it keeps the anchored town's paper, a little darker. */
+const GLASS_DULL = -0.04
 /** The floors' lines where no window is cut: their least spacing (px). */
 const FLOOR = 2.6
 
@@ -32,7 +34,8 @@ export function paintDrawnTower(ctx: Ctx2D, tw: Extract<OutsideItem, { kind: 'to
   const plaster = tw.full ? mix(plasterOf(t, 0.4 * stone), t.glass, GLASS * day) : plasterOf(t, 0.3 + 0.5 * stone)
   const own = planesOf(t, l, plaster, stone, print.tier, print.anchor)
   // A glass shaft's block is one flat tint of its glass, the sky's light in it by day.
-  const planes = tw.full ? { ...own, front: mix(own.front, t.glassLit, GLASS_LIT * day), side: mix(own.side, t.glass, 0.3 * day) } : own
+  const planes = tw.full ? { ...own, front: own.tint(mix(own.front, t.glassLit, GLASS_LIT * day), ANCHOR.front + GLASS_DULL),
+    side: own.tint(mix(own.side, t.glass, 0.3 * day), ANCHOR.side + GLASS_DULL) } : own
   const front = bodyPlanes(ctx, x0, shaft, w, base - shaft, sideWidth(l, w), planes, pen)
   if (tw.full) wiped(ctx, x0, shaft, w, base - shaft, t)
   const cut = townWindows(ctx, { top: shaft + 0.6, foot: base - 1, storeys: tw.storeys }, t, l, front, planes.front, r, lamps,

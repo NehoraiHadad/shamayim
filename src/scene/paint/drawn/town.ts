@@ -1,4 +1,5 @@
 import { smoothstep } from '../../../domain/smoothstep'
+import { labOf, lightness, rgbOfLab } from '../../model/tone'
 import type { LayerOf, OutsideItem, RGB, Tones, TreeDesc } from '../../model/types'
 import { drawLamps, glyphLight, glyphShadow } from '../shared/town/glyphs'
 import type { Lamp } from '../shared/town/glyphs/kit'
@@ -71,7 +72,7 @@ export function paintDrawnOutside(ctx: Ctx2D, desc: LayerOf<'outside'>, env: Pai
   // A full day's light: the direct light past the anchor's, and no night.
   const day = smoothstep(ANCHOR_LIGHT[1], ANCHOR_LIGHT[1] + 0.15, s.direct) * (1 - s.night)
   const anchor = (tier: number, beyond = false): Anchor | undefined =>
-    own ? { ground: beyond ? mix(own, tiers[tier].mist, BEYOND_AIR) : own, k, day } : undefined
+    own ? { ground: beyond ? mix(own, tiers[tier].mist, BEYOND_AIR) : own, air: tiers[tier].mist, k, day } : undefined
   const print = (tier: number, foot: number, beyond = false): Print =>
     ({ tier: tierOf(beyond, foot), anchor: anchor(tier, beyond), seated: seated && !beyond })
   // The place's own ground is the near plane's: printed there in its inks, under its yards and lanes (`land/settlement`).
@@ -91,7 +92,7 @@ export function paintDrawnOutside(ctx: Ctx2D, desc: LayerOf<'outside'>, env: Pai
   }
   const leaf = leafLight(light, lateral)
   const lamps: Lamp[] = []
-  const crown = (tier: number, base: number) => leafy(far(tier, base), anchor(tier))
+  const crown = (tier: number, base: number) => leafy(far(tier, base), s.night, light.on, anchor(tier))
   for (const { block, item } of bodies) {
     if (block) {
       const p = print(block.tier, block.foot, block.beyond)
@@ -112,12 +113,32 @@ const shadeInk = (t: Tones) => mix(t.shade, t.deep, CAST_INK)
 
 /** A crown's shade, as the print cuts it: its own green a step down, not the walls' blue shade over it. */
 const LEAF_SHADE = 0.3
-function leafy(t: Tones, anchor?: Anchor): Tones {
-  const shade = mix(t.green, t.deep, LEAF_SHADE)
-  if (!anchor?.k) return { ...t, shade }
+/** A crown's leaf ink (Oklab a, b): the olive the land's own clumps are printed in. The model's far crowns take their
+ *  air's teal; the print keeps their value and gives them this hue, `OLIVE_K` of the way by day (less by night), so a
+ *  clump among the houses reads as a tree and never as a teal smear or a hail of pale balls. */
+const OLIVE = { a: -0.035, b: 0.055 } as const, OLIVE_K = 0.85
+/** A crown's step of value under the model's (Oklab L), its body's and its lit half's: a clump is a darker ink than the
+ *  masonry about it, as the land's own clumps are. */
+const LEAF_DOWN = { green: -0.09, lit: -0.05 } as const
+/** A crown's darkness under its air (1 − its value over the air's) under which it keeps the least of its olive, over which
+ *  all of it; that least share. */
+const LEAF_AIR = [0.03, 0.22, 0.3] as const
+/** How far a dull light lifts a crown toward its air, against the walls' lift: a clump stays a step under the masonry. */
+const LEAF_LIFT = 0.3
+function leafy(t: Tones, night: number, on: number, anchor?: Anchor): Tones {
+  // Under an even sky the leaf keeps half its olive: the dull light greys it as it greys the land's clumps.
+  // A crown deep in its air (into the sun's glare) keeps less of its olive: the air has taken its colour as its value.
+  const clear = LEAF_AIR[2] + (1 - LEAF_AIR[2]) * smoothstep(LEAF_AIR[0], LEAF_AIR[1], 1 - lightness(t.green) / Math.max(0.05, lightness(t.mist)))
+  const k = OLIVE_K * (1 - 0.7 * night) * (0.5 + 0.5 * on) * clear, day = 1 - night, olive = (rgb: RGB, by: number) => {
+    const lab = labOf(rgb)
+    return rgbOfLab({ l: Math.max(0, lab.l + by * day), a: lab.a + (OLIVE.a - lab.a) * k, b: lab.b + (OLIVE.b - lab.b) * k })
+  }
+  const shade = olive(mix(t.green, t.deep, LEAF_SHADE), LEAF_DOWN.green), green = olive(t.green, LEAF_DOWN.green)
+  const greenLit = olive(t.greenLit, LEAF_DOWN.lit)
+  if (!anchor?.k) return { ...t, green, greenLit, shade }
   // In a dull light a crown is a block of its ground's value, a little darker, still green.
-  const tint = anchorOf(anchor)
-  return { ...t, green: tint(t.green, LEAF_ANCHOR.green, LEAF_ANCHOR.hue), greenLit: tint(t.greenLit, LEAF_ANCHOR.lit, LEAF_ANCHOR.hue),
+  const tint = anchorOf(anchor, LEAF_LIFT)
+  return { ...t, green: tint(green, LEAF_ANCHOR.green, LEAF_ANCHOR.hue), greenLit: tint(greenLit, LEAF_ANCHOR.lit, LEAF_ANCHOR.hue),
     shade: tint(shade, LEAF_ANCHOR.green - 0.04, LEAF_ANCHOR.hue) }
 }
 

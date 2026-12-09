@@ -36,12 +36,18 @@ const SIDE_OPEN = 0.5
 const GROUND_RUN = 0.5
 /** The pen as it stands where none is given (tests, one device pixel per px). */
 const PEN: Pen = { scale: 1, line: 1 }
+/** The least width (device px) of a small tiled house that shows its side. */
+const HOUSE_SIDE_DEVICE = 5
+/** A tiled house's stone, and how far apart two houses' stones stand (of the 0…1 a block's seed spans). */
+const HOUSE_STONE = 0.6, HOUSE_APART = 0.25
 /** A low patch's step from its roof tone toward the key's ink. */
 const PATCH = 0.15
 
 export function paintBlock(ctx: Ctx2D, b: Block, t: Tones, l: TownLight, lamps: Lamp[], windows: number, pen: Pen = PEN,
   seat?: Seat, edges?: Edges, print: Print = PRINT) {
-  const r = rng(b.seed ^ 0x3c1), stone = r(), s = pen.scale
+  // A village's houses are one plaster, a hair apart: their own stone is a speckle at a phone's size.
+  const r = rng(b.seed ^ 0x3c1), seeded = r(), stone = b.roof === 'tile' ? HOUSE_STONE + HOUSE_APART * (seeded - 0.5) : seeded
+  const s = pen.scale
   const x0 = snap(b.x - b.w / 2, s), x1 = snap(b.x + b.w / 2, s), top = snap(b.top, s), foot = snap(b.foot, s)
   const w = Math.max(1 / s, x1 - x0), h = Math.max(1 / s, foot - top), plaster = plasterOf(t, stone)
   const own = planesOf(t, l, plaster, stone, print.tier, print.anchor)
@@ -61,7 +67,10 @@ export function paintBlock(ctx: Ctx2D, b: Block, t: Tones, l: TownLight, lamps: 
   const walled = seat ? terrace(ctx, x0, w, foot, h, seat, t, planes, pen, print.seated) : false
   // The side shows where the body's edge stands to the air: inside a terrace only its end unit shows one.
   const open = (runs: readonly Run[] | undefined) => !runs || runs.reduce((sum, r) => sum + (r.key ? r.to - r.from : 0), 0) >= SIDE_OPEN * h
-  const side = small || !open(planes.right ? edges?.right : edges?.left) ? 0 : sideWidth(l, w)
+  // A tiled house shows its side even small, wide enough to carry a device pixel of it: a village reads as lit and shaded
+  // houses, a light side and a shade side under each roof, not as a speckle of fronts.
+  const sided = !small || (roofed && w * s >= HOUSE_SIDE_DEVICE)
+  const side = !sided || !open(planes.right ? edges?.right : edges?.left) ? 0 : Math.max(sideWidth(l, w), sided && small ? 1 / s : 0)
   const front = bodyPlanes(ctx, x0, top, w, h, side, planes, pen)
   const deep = roofed ? 0 : flatRoof(ctx, b, x0, top, w, h, t, planes, pen)
   // A small body cuts no notch by day (too few pixels), but by night one lamp of it may burn.

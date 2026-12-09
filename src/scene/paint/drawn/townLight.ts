@@ -41,6 +41,8 @@ export const plasterOf = (t: Tones, stone: number): RGB => mix(mix(t.wall, t.sha
 /** The side a body shows against its width, at least and as it turns to the light, and at most (px); a lit side shown
  *  against the light, against the width: never more than about a third of the front, so the front stays the body's face. */
 const SIDE = 0.17, SIDE_LIT = 0.08, SIDE_MAX = 3.2, SHOWN_LIT = 0.25, SHOWN_LIT_MAX = 4
+/** The least step of value (Oklab L) between a body's two faces by day, in any air. */
+const FACE_GAP = 0.075
 /** The least step of value between a body's two faces under the sun: the print never lets them come out alike. */
 const GAP = 0.4
 /** How much of its sunlit step a body keeps under an even sky (overcast, rain, dusk): its faces close toward the plaster. */
@@ -53,6 +55,9 @@ const SHADE_LEAST = 0.52, SHADE_TURN = 0.35, SHADE_SUN = 0.2
 /** The plaster's place on the faces' scale with no direct light (dusk, an even sky): a dull wall is the plaster gone a
  *  share of the way to its own shade, as the model's wall under a dull sky returns about what the ground does. */
 const DULL_FACE = 0.35
+/** The share of that sink a dull day keeps (overcast, rain, dusk): the masonry keeps the paper's value by day, only the
+ *  night takes it down in full. */
+const DULL_DAY = 0.25
 /** A face's own direct light under which it is in its shade, and over which it is lit in full: a front turned from the sun
  *  (the sun in the view, behind the town) is printed at the shade value, never as sunlit paper. */
 const FACE_SHADE = 0.05, FACE_LIT = 0.2
@@ -100,6 +105,9 @@ export const sideWidth = (l: TownLight, w: number) => {
  */
 export interface Anchor {
   ground: RGB; k: number
+  /** The air over the town (its tier's mist): in a dull light the masonry keeps the paper's place between its ground and
+   *  this air, so a town under an even sky or at dusk is a light print on its ground, never a dark slab against its sky. */
+  air?: RGB
   /** How much of a full day's light the town stands in (direct light high, no night): its faces in the sun's shade keep
    *  their stone's colour, a warm step over the lit ground, never mud. */
   day?: number
@@ -120,7 +128,7 @@ export interface Planes {
 
 /** A face's step of value from its ground in a dull light: the front a hair over it, the side a step under, a flat roof's
  *  slab the sky's light on it; how much of the ground's hue they take. */
-export const ANCHOR = { front: 0.02, side: -0.06, slab: 0.02, hue: 0.5 } as const
+export const ANCHOR = { front: 0.02, side: -0.09, slab: 0.04, hue: 0.65 } as const
 
 /** The blocks of a body of this plaster and stone: one value each, the lit one its stone in the light, the other its shade. */
 export function planesOf(t: Tones, l: TownLight, plaster: RGB, stone: number, tier: Tier = 'far', anchor?: Anchor): Planes {
@@ -131,7 +139,7 @@ export function planesOf(t: Tones, l: TownLight, plaster: RGB, stone: number, ti
   // The faces' values: 0 the shade's dark, 0.5 the plaster, 1 the light. Only the direct light lifts a face over its
   // plaster; with none (dusk, an even sky) the lit face sinks below it and the shade face further, a step apart.
   const sun = EVEN + (1 - EVEN) * l.on, gap = GAP * sun, direct = l.on * (1 - l.night)
-  const mid = 0.5 - DULL_FACE * (1 - direct)
+  const mid = 0.5 - DULL_FACE * (1 - direct) * (DULL_DAY + (1 - DULL_DAY) * l.night)
   const up = (light: number) => mid + (LIT_LEAST - 0.5 + (1 - LIT_LEAST) * Math.min(1, LIT_TURN * light)) * direct
   // The lit face takes its own light in the sun, the sky's brighter side under an even one.
   const litUp = up(sideLit ? k : l.front * direct + hi * (1 - direct))
@@ -155,6 +163,11 @@ export function planesOf(t: Tones, l: TownLight, plaster: RGB, stone: number, ti
   }
   const planes = { front: tint(bounced(front, SHADED_STONE.front), ANCHOR.front), side: tint(bounced(side, SHADED_STONE.side), ANCHOR.side), right,
     roof: tint(roof, ANCHOR.slab) }
+  // The print never lets its two faces come out alike, whatever the air has taken from the model's tones (a town into
+  // the sun's glare, its tones all but its air's): the shaded face stands at least a step under the lit one.
+  const apart = FACE_GAP * (1 - l.night), fl = labOf(planes.front).l, sl = labOf(planes.side).l
+  if (sl > fl) planes.front = atMost(planes.front, sl - apart)
+  else planes.side = atMost(planes.side, fl - apart)
   // By day a lit side is paper against the front in shade: a clear step over it.
   const frontL = labOf(planes.front).l
   if (day > 0 && sideLit) planes.side = atLeast(planes.side, frontL + DAY.litSide * day)
@@ -211,12 +224,23 @@ function keyStep(rgb: RGB, by: number, day = 0): RGB {
   return rgbOfLab({ ...lab, l: Math.max(0, lab.l + by * (scaled + (1 - scaled) * day) * (1 + KEY_DAY * day)) })
 }
 
-/** A colour anchored to the ground by `a.k`: its value the ground's and `by`, its hue `hue` of the way to the ground's. */
-export function anchorOf(a: Anchor | undefined): Planes['tint'] {
+/**
+ * How far up from its ground toward its air a dull light's faces stand (the masonry's paper kept, only its hue and ink
+ * shifted), and how much of the hue they take is the air's rather than the ground's.
+ */
+export const LIFT = 0.48, AIR_HUE = 0.25
+
+/**
+ * A colour anchored to the ground by `a.k`: its value the ground's lifted `lift` of the way to its air (`LIFT`), and `by`;
+ * its hue `hue` of the way to the ground's and air's.
+ */
+export function anchorOf(a: Anchor | undefined, lift = 1): Planes['tint'] {
   if (!a || a.k <= 0) return (rgb) => rgb
-  const g = labOf(a.ground), k = Math.min(1, a.k)
+  const g = labOf(a.ground), air = a.air ? labOf(a.air) : g, k = Math.min(1, a.k)
+  const l0 = g.l + (air.l - g.l) * LIFT * lift
+  const ha = g.a + (air.a - g.a) * AIR_HUE, hb = g.b + (air.b - g.b) * AIR_HUE
   return (rgb, by, hue = ANCHOR.hue) => {
     const lab = labOf(rgb), h = hue * k
-    return rgbOfLab({ l: lab.l + (Math.max(0, g.l + by) - lab.l) * k, a: lab.a + (g.a - lab.a) * h, b: lab.b + (g.b - lab.b) * h })
+    return rgbOfLab({ l: lab.l + (Math.max(0, l0 + by) - lab.l) * k, a: lab.a + (ha - lab.a) * h, b: lab.b + (hb - lab.b) * h })
   }
 }
