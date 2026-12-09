@@ -67,10 +67,11 @@ function faceFill(ctx: Ctx2D, x: number, y: number, w: number, h: number, face: 
  *  wall's (the air over it is not occluded). */
 function occluded(ret: RGB, front: RGB, own: number): RGB {
   const k = RETURN_SKY * own
-  return [0, 1, 2].map((i) => {
+  const one = (i: number) => {
     const r = toLinear(ret[i])
     return toSrgb(Math.max(0, r - k * Math.min(r, toLinear(front[i]))))
-  }) as unknown as RGB
+  }
+  return [one(0), one(1), one(2)]
 }
 
 function occludedFace(ret: FaceTones, front: FaceTones, own: number): FaceTones {
@@ -90,8 +91,11 @@ export function returnRows(ctx: Ctx2D, x0: number, x1: number, top: number, foot
   if (x1 - x0 < 1.4 || h < 2.4 || detail < .5) return
   const pitch = storey * Math.ceil(1.1 / storey), band = Math.max(.35, Math.min(.6, pitch * ROW))
   ctx.fillStyle = css(recess, ROW_DEPTH * detail * (1 - .5 * night))
-  // Rectangles, not a path: the raster's fast path.
-  for (let y = top + .7; y + band < foot - .5; y += pitch) ctx.fillRect(x0 + .15, y, x1 - x0 - .3, band)
+  // One fill for the return's rows (a fill is the cost, at a thousand returns a town): rows never share a device px
+  // (a storey's gap is at least half a px), so the path covers as the rectangles one by one did.
+  ctx.beginPath()
+  for (let y = top + .7; y + band < foot - .5; y += pitch) ctx.rect(x0 + .15, y, x1 - x0 - .3, band)
+  ctx.fill()
 }
 
 /** The front and the one return of a body (`facet`); `detail` (0–1) its faces' resolution. Returns the front's span. */

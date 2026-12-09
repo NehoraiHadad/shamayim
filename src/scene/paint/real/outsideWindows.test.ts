@@ -24,5 +24,7 @@ it('lays eave and parapet shade over lit upper panes at dusk without shading the
   expect(tile.form).toEqual([...panes, ...apertureClip, ['fillRect', .25, .275, 6, .35], ['fillRect', .25, .625, 6, .45], ['restore']])
   expect(flat.light.slice(-2)).toEqual([['fillStyle', 'rgb(0 0 51 / 0.350)'], ['fillStyle', 'rgb(0 0 51 / 0.100)']])
   expect(tile.light.slice(-2)).toEqual([['fillStyle', 'rgb(0 0 0 / 0.500)'], ['fillStyle', 'rgb(0 0 0 / 0.180)']])
-  expect(draw(null, 0).form).toEqual(panes)
+  // Unlit, a storey's openings are one fill.
+  const rows = [.825, 3.825].flatMap((y) => [['beginPath'], ...[1.5, 2.75, 4].map((x) => ['rect', x, y, .55, .6]), ['fill']])
+  expect(draw(null, 0).form).toEqual(rows)
 })

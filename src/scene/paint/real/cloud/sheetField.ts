@@ -62,6 +62,10 @@ export function sheetField(desc: LayerOf<'cloudSheet'>): SheetField {
     bend: grid(), wall: grid(), flat: grid(), open, calm: make.calm, grain: cloudGrain(make, hashId(desc.id)) }
   const { alpha, grain } = field, next = cols * 4, colPx = width / (cols - 1), rowPx = span / (rows - 1), thrown: [number, number] = [0, 0]
   const heads = veiled || (desc.genus !== 'sc' && desc.genus !== 'ac') ? 0 : HEADS * open * (1 - make.calm)
+  // The rows a point's underside and wall are read from, by its row, made once a raster row (a thrown point changes row
+  // from one px to the next); and the throw itself, by place, kept for the sheet while its place and grain stand.
+  const offsets = new Int32Array(rows * 3), made = new Int32Array(rows).fill(-1)
+  const throws = heads ? thrownOf(desc, make, w, h, width, scale) : null
   for (let j = 0, p = 0; j < h; j++) {
     const gy0 = (j * (rows - 1)) / (h - 1), r0 = Math.min(rows - 2, Math.floor(gy0)), y = j / RASTER
     const size = field.scale[j] = scale[r0], near = field.near[j] = smoothstep(FAR[0], FAR[1], 1 - j / h)
@@ -70,17 +74,33 @@ export function sheetField(desc: LayerOf<'cloudSheet'>): SheetField {
     const reach = heads * near * size * size
     let r = r0, ty = gy0 - r0, row = r * next, under = 0, over = 0, into = 0
     const rowsAt = () => {
-      const rowAt = (px: number) => Math.min(rows - 1, Math.max(0, r + Math.sign(px) * Math.max(1, Math.round((Math.abs(px) * size) / ROW)))) * next - row
-      under = rowAt(FOOT)
-      over = rowAt(-FOOT)
-      into = rowAt(WALL)
+      if (made[r] !== j) {
+        const rowAt = (px: number) => Math.min(rows - 1, Math.max(0, r + Math.sign(px) * Math.max(1, Math.round((Math.abs(px) * size) / ROW)))) * next - row
+        offsets[r * 3] = rowAt(FOOT)
+        offsets[r * 3 + 1] = rowAt(-FOOT)
+        offsets[r * 3 + 2] = rowAt(WALL)
+        made[r] = j
+      }
+      under = offsets[r * 3]
+      over = offsets[r * 3 + 1]
+      into = offsets[r * 3 + 2]
     }
     rowsAt()
     grain.row(size)
+    const known = throws?.done[j] === 1
+    if (throws && reach > LEAST_REACH) throws.done[j] = 1
     for (let i = 0; i < w; i++, p++) {
       let gx = (i * (cols - 1)) / (w - 1)
       if (reach > LEAST_REACH) {
-        grain.warp(i / RASTER - width / 2, y, thrown)
+        const at = throws!.at
+        if (known) {
+          thrown[0] = at[2 * p]
+          thrown[1] = at[2 * p + 1]
+        } else {
+          grain.warp(i / RASTER - width / 2, y, thrown)
+          at[2 * p] = thrown[0]
+          at[2 * p + 1] = thrown[1]
+        }
         gx = Math.min(cols - 1, Math.max(0, gx + (thrown[0] * reach) / colPx))
         const gy = Math.min(rows - 1, Math.max(0, gy0 + (thrown[1] * reach * THROWN_DOWN) / rowPx)), k = Math.min(rows - 2, Math.floor(gy))
         ty = gy - k
@@ -119,4 +139,23 @@ export function sheetField(desc: LayerOf<'cloudSheet'>): SheetField {
     }
   }
   return field
+}
+
+/** The throws kept (by sheet, its raster, its rows' scales and its grain's make): a few sheets a scene. */
+const THROWS = new Map<string, { at: Float64Array; done: Uint8Array }>()
+const KEPT_THROWS = 8
+
+/**
+ * Where each raster px of a sheet reads its cover from (`grain.warp`, before its reach), as far as it has been read: the
+ * same place, rows and grain give the same throw, so a sheet repainted for its light or its drift reads none again.
+ */
+function thrownOf(desc: LayerOf<'cloudSheet'>, make: { tile: number; along: number }, w: number, h: number, width: number,
+  scale: readonly number[]) {
+  const key = `${desc.id}|${make.tile},${make.along}|${w}x${h}|${width}|${scale.join(',')}`
+  let kept = THROWS.get(key)
+  if (!kept) {
+    if (THROWS.size >= KEPT_THROWS) THROWS.delete(THROWS.keys().next().value!)
+    THROWS.set(key, kept = { at: new Float64Array(2 * w * h), done: new Uint8Array(h) })
+  }
+  return kept
 }

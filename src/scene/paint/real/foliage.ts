@@ -22,18 +22,31 @@ const MANY = 2.4, MOST = 15, CLUMP = 0.33, BREAK = 0.32
 export const LARGE = 2.2
 const CORNERS = [6, 9] as const
 
+/** A layer's corners as laid (x, y pairs), and how many each clump lays (0: not in the layer). */
+interface Laid { points: Float64Array; counts: Uint8Array }
+/**
+ * The crowns' layers as laid, by the crown's place, size and seed and the layer: their form never moves (only their inks
+ * follow the light), and a town's trees are laid again at every step of the light. Bounded.
+ */
+const LAID = new Map<string, Laid>()
+const MOST_LAID = 4096
+
 /** One crown's clumps, ready to be laid a layer at a time. */
 export function foliage(brush: ReceiverBrush, { x, y, rx, ry }: CrownAt, seed: number): (ink: ReceiverInk, alpha: number, layer: Layer) => void {
-  const random = rng(seed), many = Math.min(MOST, 3 + Math.round(rx * MANY)), turn = random() * 6.28, own = Math.round(random() * 1e6)
-  // One clump in the middle, the rest round it, the lower ones drawn in to the crown's flat foot.
-  const clumps = Array.from({ length: many }, (_, n) => {
-    const a = turn + n * 2.39996, out = n ? 0.34 + 0.36 * Math.sqrt(n / many) + 0.12 * random() : 0.1, dy = Math.sin(a) * out
-    return { x: x + Math.cos(a) * out * rx, y: y + (dy > 0 ? dy * 0.72 : dy) * ry, high: -dy, k: CLUMP * (0.82 + 0.36 * random()) }
-  })
-  const corners = CORNERS[rx < LARGE ? 0 : 1]
-  return (ink, alpha, { size, up, across = 0, least }) => {
-    const path = brush.path(), edge = rng(own)
-    for (const c of clumps) {
+  const crown = `${x},${y},${rx},${ry},${seed}`, corners = CORNERS[rx < LARGE ? 0 : 1]
+  let clumps: { x: number; y: number; high: number; k: number }[] | undefined, own = 0
+  const layOut = ({ size, up, across = 0, least }: Layer): Laid => {
+    if (!clumps) {
+      const random = rng(seed), many = Math.min(MOST, 3 + Math.round(rx * MANY)), turn = random() * 6.28
+      own = Math.round(random() * 1e6)
+      // One clump in the middle, the rest round it, the lower ones drawn in to the crown's flat foot.
+      clumps = Array.from({ length: many }, (_, n) => {
+        const a = turn + n * 2.39996, out = n ? 0.34 + 0.36 * Math.sqrt(n / many) + 0.12 * random() : 0.1, dy = Math.sin(a) * out
+        return { x: x + Math.cos(a) * out * rx, y: y + (dy > 0 ? dy * 0.72 : dy) * ry, high: -dy, k: CLUMP * (0.82 + 0.36 * random()) }
+      })
+    }
+    const edge = rng(own), points: number[] = [], counts = new Uint8Array(clumps.length)
+    for (const [m, c] of clumps.entries()) {
       const at = edge() * 6.28
       if (c.high < least) {
         // Its corners' own numbers go by, so every clump keeps its form in every layer.
@@ -43,9 +56,25 @@ export function foliage(brush: ReceiverBrush, { x, y, rx, ry }: CrownAt, seed: n
       const w = c.k * rx, h = c.k * ry
       for (let n = 0; n < corners; n++) {
         const a = at + n / corners * Math.PI * 2, k = size * (1 + BREAK * (edge() * 2 - 1))
-        const px = c.x + across * w + Math.cos(a) * w * k, py = c.y - up * h + Math.sin(a) * h * k
-        if (n) path.lineTo(px, py)
-        else path.moveTo(px, py)
+        points.push(c.x + across * w + Math.cos(a) * w * k, c.y - up * h + Math.sin(a) * h * k)
+      }
+      counts[m] = corners
+    }
+    return { points: Float64Array.from(points), counts }
+  }
+  return (ink, alpha, layer) => {
+    const key = `${crown}|${layer.size},${layer.up},${layer.across ?? 0},${layer.least}`
+    let laid = LAID.get(key)
+    if (!laid) {
+      if (LAID.size >= MOST_LAID) LAID.clear()
+      LAID.set(key, laid = layOut(layer))
+    }
+    const path = brush.path(), { points, counts } = laid
+    for (let m = 0, p = 0; m < counts.length; m++) {
+      if (!counts[m]) continue
+      for (let n = 0; n < counts[m]; n++, p += 2) {
+        if (n) path.lineTo(points[p], points[p + 1])
+        else path.moveTo(points[p], points[p + 1])
       }
       path.closePath()
     }
