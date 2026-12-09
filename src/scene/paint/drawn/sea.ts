@@ -1,7 +1,7 @@
 import type { OutsideItem, RGB, SeaDesc, Shine } from '../../model/types'
 import { rng } from '../shared/base/core'
 import { css, mix, outline, type Ctx2D } from '../shared/base/hand'
-import { along, twinkling } from '../shared/land/water'
+import { along, layRainDimples, twinkling } from '../shared/land/water'
 import { carve, type P } from './kit/carve'
 import { pigment, skied, valued } from './kit/palette'
 
@@ -67,6 +67,7 @@ export function paintDrawnSea(ctx: Ctx2D, s: SeaDesc, shine: Shine, t: number, h
   marks(ctx, s, left, right, deep, hair, t, day)
   if (s.glint) path(ctx, s, deep, hair, t)
   if (shine.night > 0.3) reflections(ctx, s, items, hair, t, shine.night)
+  layRainDimples(ctx, { left, right, top: s.top, bottom: s.bottom }, s.mirror?.rain ?? 0, t, mix(skied(s.light), [1, 1, 1], 0.2), valued(s.dark, -0.07), hair * 1.1, 229)
   ctx.restore()
   // The horizon's key-line.
   const hz = s.horizon
@@ -162,18 +163,20 @@ function path(ctx: Ctx2D, s: SeaDesc, deep: number, hair: number, t: number): vo
 /** The surf: a white key-line along the shore, and a broken second line of little breaking lobes a step out. */
 function surf(ctx: Ctx2D, s: SeaDesc, hair: number, shine: Shine): void {
   const at = along(s, 1.2), light = 1 - 0.55 * shine.night, foam = mix(s.shore, [1, 1, 1], 0.75 * (1 - 0.6 * shine.night))
+  // The wind's surf: a calm sea's wash a fine line and few lobes, a gale's a bold line and many.
+  const surf = s.surf ?? 1
   if (at.length < 2) return
   ctx.beginPath()
   ctx.moveTo(at[0].x, at[0].y)
   for (const p of at) ctx.lineTo(p.x + p.nx * 0.3, p.y + p.ny * 0.3)
-  ctx.strokeStyle = css(foam, 0.95 * light)
-  ctx.lineWidth = hair * 1.6
+  ctx.strokeStyle = css(foam, (0.55 + 0.4 * surf) * light)
+  ctx.lineWidth = hair * (1 + 0.6 * surf)
   ctx.lineJoin = 'round'
   ctx.stroke()
   ctx.beginPath()
   for (let i = 0; i < at.length; i += 3) {
     const p = at[i], out = 1.2 + 2.2 * p.near
-    if (Math.sin(i * 0.9 + p.x * 0.07) < -0.1) continue
+    if (Math.sin(i * 0.9 + p.x * 0.07) < 0.9 - 1.8 * surf) continue
     const w = 1.4 + 2.4 * p.near, x = p.x + p.nx * out, y = p.y + p.ny * out
     carve(ctx, [0, 0.33, 0.66, 1].map((k): P => [x + p.tx * w * k - p.nx * 0.6 * Math.sin(Math.PI * k), y + p.ty * w * k - p.ny * 0.6 * Math.sin(Math.PI * k)]), hair * (0.8 + 0.8 * p.near), i, 0.9)
   }

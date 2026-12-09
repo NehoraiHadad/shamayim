@@ -1,7 +1,7 @@
 import { smoothstep } from '../../../domain/smoothstep'
 import type { LayerOf, RGB, Streak } from '../../model/types'
 import { css, mix, type Ctx2D, type PaintEnv } from '../shared/base/hand'
-import { loopAt, running, twinkling } from '../shared/land/water'
+import { layRainDimples, loopAt, running, twinkling } from '../shared/land/water'
 import { carve, type P } from './kit/carve'
 import { pigment, skied, valued } from './kit/palette'
 import { layWater } from './waterInk'
@@ -55,8 +55,14 @@ export function paintDrawnWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEn
     path(ctx, glint, 1 + BREATHE * Math.sin(2 * Math.PI * t))
     dashes(ctx, twinkling(glint.sparks, t), pigment(glint.rgb, 0.4), 1.5 * hair, 1)
   }
+  const rain = cloud?.rain ?? 0
+  if (rain > 0.02) {
+    const xs = bands.flatMap((b) => b.points.map(([x]) => x))
+    layRainDimples(ctx, { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...bands.map((b) => b.top)), bottom: Math.max(...bands.map((b) => b.bottom)) },
+      rain, t, skied(ruffle.light, 0.2), skied(ruffle.dark, -0.5), hair * 1.1, 227)
+  }
   ctx.globalCompositeOperation = 'source-over'
-  for (const band of bands) shore(ctx, band, hair)
+  for (const band of bands) shore(ctx, band, hair, desc.surf ?? 1)
   ctx.restore()
 }
 
@@ -78,23 +84,28 @@ function brined(stops: readonly (readonly [number, RGB])[], salt: number, day: n
 const SALT: RGB = [0.97, 0.95, 0.88]
 
 /**
- * The near shore's key-line: white where the water meets the land in front (not the picture's own bottom), a salt lake's
- * crust wider and in patches.
+ * The near shore's key-line where the water meets its own shore in sight (not land in front hiding it, nor the
+ * picture's own bottom): the surf's white as much as the wind raises it, on a calm day the water's own ink cut a shade
+ * darker (the beach's wet line); a salt lake's crust wider and in patches.
  */
-function shore(ctx: Ctx2D, band: LayerOf<'water'>['bands'][number], hair: number): void {
+function shore(ctx: Ctx2D, band: LayerOf<'water'>['bands'][number], hair: number, surf: number): void {
   const near = band.points.slice(band.far.length), salt = band.salt ?? 0, edge = band.bottom - 0.4
   const day = dayOf(band.stops[0][1])
-  const ink = salt ? mix(SALT, band.stops[0][1], 0.3 + 0.5 * (1 - day)) : mix(band.rim.rgb, [1, 1, 1], 0.6 * day)
+  const foam = mix(band.rim.rgb, [1, 1, 1], 0.6 * day), wet = skied(valued(band.stops[band.stops.length - 1][1], -KEY))
+  const ink = salt ? mix(SALT, band.stops[0][1], 0.5 + 0.4 * (1 - day)) : mix(wet, foam, surf)
+  const on = (i: number) => Math.min(band.shore?.[i - 1] ?? 1, band.shore?.[i] ?? 1) >= 0.5
   ctx.beginPath()
   for (let i = 1; i < near.length; i++) {
     const [ax, ay] = near[i - 1], [bx, by] = near[i]
-    if (Math.max(ay, by) >= edge || Math.abs(bx - ax) < 1e-3) continue
-    // The salt's crust lies up the shore in front, wider and narrower along it; the surf's line on the water's edge.
-    const wide = salt ? hair * (1 + 3.2 * (0.5 + 0.5 * Math.sin(ax * 0.37 + 2 * Math.sin(ax * 0.11)))) : hair
+    if (Math.max(ay, by) >= edge || Math.abs(bx - ax) < 1e-3 || !on(i)) continue
+    // The salt's crust lies flat on the shore in front, thin, wider and narrower along it (only where the shore is a
+    // gentle beach: a steep stretch is a hill's flank); the surf's line on the water's edge.
+    if (salt && Math.abs((by - ay) / (bx - ax)) > 1.2) continue
+    const wide = salt ? hair * (0.6 + 0.9 * (0.5 + 0.5 * Math.sin(ax * 0.37 + 2 * Math.sin(ax * 0.11)))) : hair
     const off = salt ? wide / 2 - hair * 0.5 : -hair * 0.6
     carve(ctx, [[ax, ay + off], [bx, by + off]], wide, i, 0)
   }
-  ctx.fillStyle = css(ink, (salt ? 0.9 : 0.55) * (0.4 + 0.6 * day))
+  ctx.fillStyle = css(ink, (salt ? 0.55 : 0.4 + 0.25 * surf) * (0.4 + 0.6 * day))
   ctx.fill()
 }
 

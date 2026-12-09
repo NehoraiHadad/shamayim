@@ -21,9 +21,19 @@ export const glintColour = (world: WorldState, byMoon: boolean): RGB =>
 export function cloudMirror(world: WorldState): CloudMirror {
   const cover = 1 - world.clouds.reduce((open, layer) => open * (1 - clamp01(layer.cover)), 1)
   const { light, night } = world
+  const rain = world.rain?.near ? clamp01(world.rain.rateMmH / RAIN_FULL_MMH) : 0
   const base = mixRgb(rgbOf(light.palette.horizon), [1, 1, 1], 0.3 * clamp01(light.direct) * (1 - night.dark))
-  return { cover, rgb: light.afterglow ? mixRgb(base, light.afterglow.rgb, 0.7) : base }
+  // The afterglow lights a deck's underside only toward its broken edge: under a whole deck the water at grazing mirrors
+  // the deck's own grey low over the horizon, darker in the rain falling between.
+  const glow = light.afterglow ? mixRgb(base, light.afterglow.rgb, 0.7 * (1 - 0.9 * cover ** 2) * (1 - rain)) : base
+  const rgb = rain ? mixRgb(glow, [0, 0, 0], 0.3 * rain) : glow
+  return rain ? { cover, rgb, rain } : { cover, rgb }
 }
+/** Rain this heavy (mm/h) dims and dimples the water fully. */
+const RAIN_FULL_MMH = 4
+
+/** The surf the one wind raises (0 calm … 1): a breeze's first whitecaps at ~4 m/s, breakers by ~11 m/s. */
+export const surfOf = (world: WorldState, floor = 0) => Math.max(floor, clamp01((world.wind.ms - 2) / 9))
 
 /** A light 1-2-1 smoothing along the span, as the SVG's water has (the DEM's and the mask's steps out of the edge). */
 const smooth = (values: number[]) => values.map((v, i) =>
@@ -32,6 +42,8 @@ const smooth = (values: number[]) => values.map((v, i) =>
 /** A span's surface in the box: x along it, its far and near edges smoothed (as the SVG's `waterPath`). */
 export interface Shape {
   xs: number[]; farY: number[]; nearY: number[]
+  /** Along the near edge, as `points` has it (right to left): 1 the water's own shore in sight … 0 land in front. */
+  shore: number[]
   points: Pt[]; far: Pt[]; top: number; bottom: number
   /** Medians over the far edge: depression (deg, + below eye level) and distance (km). */
   far0: { dep: number; km: number }
@@ -62,8 +74,9 @@ export function shapeOf(span: WaterSpan, box: SceneBox): Shape {
   const nearY = smooth(edges.map((edge) => edge.nearY)).map((y, i) => Math.max(y, farY[i]))
   const far: Pt[] = xs.map((x, i) => [x, farY[i]])
   const points: Pt[] = [...far, ...xs.map((x, i): Pt => [x, nearY[i]]).reverse()]
+  const shore = smooth(edges.map((edge) => edge.nearShore === false ? 0 : 1)).reverse()
   const shape: Shape = {
-    xs, farY, nearY, points, far, top: Math.min(...farY), bottom: Math.max(...nearY),
+    xs, farY, nearY, points, shore, far, top: Math.min(...farY), bottom: Math.max(...nearY),
     far0: { dep: -median(edges.map((e) => e.farAngle)), km: median(edges.map((e) => e.farKm)) },
   }
   byWidth.set(box.width, shape)

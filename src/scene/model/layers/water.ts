@@ -18,9 +18,17 @@ export interface WaterBand {
   rim: { rgb: RGB; alpha: number }
   /** A salt lake (the Dead Sea): its milky water and the white crust along its shores, 0 none … 1. */
   salt?: number
+  /**
+   * Along the near edge (one a point of `points` after `far`): 1 where it is the water's own shore in sight, 0 where land
+   * in front hides the water (its edge is that land's, no beach, no foam).
+   */
+  shore?: number[]
 }
-/** The clouds the water mirrors: their underside's tone (the afterglow's at dusk) and how much of the sky they cover (0–1). */
-export interface CloudMirror { rgb: RGB; cover: number }
+/**
+ * The clouds the water mirrors: their underside's tone (the afterglow's at dusk, put out under a whole deck) and how much
+ * of the sky they cover (0–1); `rain` (0–1) the rain falling on the water here, dimpling it.
+ */
+export interface CloudMirror { rgb: RGB; cover: number; rain?: number }
 /** A short horizontal stroke on the water (a ripple, a spark): `x` its left end, `w` its length. */
 export interface Streak { x: number; y: number; w: number; alpha: number }
 /**
@@ -55,6 +63,8 @@ export interface SeaDesc {
   mirror?: CloudMirror
   /** The sea's horizon: a fine light line, level, from the shore to the edge (C5b). */
   horizon: { y: number; x0: number; x1: number; rgb: RGB; alpha: number }
+  /** How much surf the one wind raises on the shore (0 a calm sea's thin wash … 1 a gale's breakers); 1 if not given. */
+  surf?: number
 }
 
 export type WaterLayers =
@@ -63,4 +73,6 @@ export type WaterLayers =
       clear?: readonly Box[];
       /** The clouds it mirrors. */
       mirror?: CloudMirror;
+      /** How much foam the one wind raises along the lakes' shores (0 calm … 1); 1 if not given. A salt lake has none. */
+      surf?: number;
       lamp?: Lamp }

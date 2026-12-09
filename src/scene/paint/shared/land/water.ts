@@ -112,6 +112,41 @@ export function layGlints(ctx: Ctx2D, desc: LayerOf<'water'>, t: number, height:
   }
 }
 
+/** Rain's rings on the water: how many per 100 px² at full rain, how wide (px) far and near. */
+const DIMPLES = 2.2, RING = [0.5, 2.4] as const
+
+/**
+ * Rain falling on the water (`rain` 0–1): little rings, each opening and fading once over the loop at its own seeded
+ * moment, smaller and closer toward the far edge (perspective); a light rim over a dark trough. Seeded, pure.
+ */
+export function layRainDimples(ctx: Ctx2D, field: { left: number; right: number; top: number; bottom: number }, rain: number,
+  t: number, light: RGB, dark: RGB, hair: number, seed: number): void {
+  if (rain < 0.02) return
+  const w = field.right - field.left, deep = field.bottom - field.top
+  const many = Math.min(900, Math.round(w * deep / 100 * DIMPLES * rain))
+  let s = seed >>> 0
+  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296)
+  const groups: [number, number, number, number][][] = [[], [], []]
+  for (let i = 0; i < many; i++) {
+    const v = r() ** 0.8, x = field.left + r() * w, y = field.top + 0.4 + v * (deep - 0.4)
+    const u = cycle(i, t, r()), group = Math.min(2, Math.floor(u * 3))
+    groups[group].push([x, y, (RING[0] + (RING[1] - RING[0]) * v) * (0.35 + 0.65 * u), v])
+  }
+  ctx.lineWidth = hair
+  groups.forEach((group, k) => {
+    const fade = rain * (1 - k / 3) * 0.7
+    for (const [rgb, dy, alpha] of [[dark, 0.25, 0.5], [light, -0.15, 1]] as const) {
+      ctx.beginPath()
+      for (const [x, y, rx] of group) {
+        ctx.moveTo(x + rx, y + dy)
+        ctx.ellipse(x, y + dy, rx, Math.max(0.2, rx * 0.28), 0, 0, 2 * Math.PI)
+      }
+      ctx.strokeStyle = css(rgb, fade * alpha)
+      ctx.stroke()
+    }
+  })
+}
+
 /** A hair is the device's px: strokes on the water are one device px thick at least, never thinner. */
 export const hairOf = (env: PaintEnv) => Math.max(0.5, 1 / env.scale)
 
