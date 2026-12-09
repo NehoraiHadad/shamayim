@@ -18,7 +18,7 @@ const BLOCKS = 4, STEP = 0.03, WIPE = 0.45, WIPE_STRENGTH = 0.6
  * A body of water: flat blocks of ink stepping lighter toward the far edge, the far one wiped to `far` (the low sky and
  * the clouds it mirrors: bokashi), with long level wave cuts, closer far off.
  */
-export function layWater(ctx: Ctx2D, { points, stops, top, bottom }: LayerOf<'water'>['bands'][number], seed: number, far?: RGB): void {
+export function layWater(ctx: Ctx2D, { points, far: edge, stops, top, bottom }: LayerOf<'water'>['bands'][number], seed: number, far?: RGB): void {
   const xs = points.map(([x]) => x), x0 = Math.min(...xs), x1 = Math.max(...xs), deep = Math.max(1, bottom - top)
   ctx.save()
   outline(ctx, points)
@@ -34,13 +34,7 @@ export function layWater(ctx: Ctx2D, { points, stops, top, bottom }: LayerOf<'wa
     ctx.fillStyle = css(ink)
     ctx.fill()
   }
-  if (far) {
-    const wipe = ctx.createLinearGradient(0, top, 0, top + deep * WIPE)
-    wipe.addColorStop(0, css(far, WIPE_STRENGTH))
-    wipe.addColorStop(1, css(far, 0))
-    ctx.fillStyle = wipe
-    ctx.fillRect(x0, top - 1, x1 - x0, deep * WIPE + 1)
-  }
+  if (far) wipe(ctx, edge, x0, x1, top, deep, far)
   for (let y = top + FIRST, gap = GAP, n = 0; y < bottom; y += gap, gap *= WIDER, n++) {
     const r = rng(seed + n * 31), u = (y - top) / Math.max(1, bottom - top), ink = inkAt(stops, u)
     for (const [by, share] of [[-WAVE, 0.65], [WAVE, 0.35]] as const) {
@@ -55,6 +49,24 @@ export function layWater(ctx: Ctx2D, { points, stops, top, bottom }: LayerOf<'wa
     }
   }
   ctx.restore()
+}
+
+/** The bokashi's steps: printed as strips that follow the far edge down, so every point of the edge is wiped alike. */
+const WIPES = 7
+
+/** The far water wiped to `far`, in strips that follow its far edge (a level wipe under a ragged edge leaves a ragged band). */
+function wipe(ctx: Ctx2D, edge: readonly P[], x0: number, x1: number, top: number, deep: number, far: RGB): void {
+  const line: P[] = edge.length > 1 ? [...edge].sort((a, b) => a[0] - b[0]) : [[x0, top], [x1, top]]
+  const ends: P[] = [[x0 - 1, line[0][1]], ...line, [x1 + 1, line[line.length - 1][1]]], reach = deep * WIPE
+  for (let n = 0; n < WIPES; n++) {
+    const a = n === 0 ? -2 : reach * (n / WIPES) ** 1.3, b = reach * ((n + 1) / WIPES) ** 1.3
+    ctx.beginPath()
+    ends.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + a) : ctx.moveTo(x, y + a)))
+    for (let i = ends.length - 1; i >= 0; i--) ctx.lineTo(ends[i][0], ends[i][1] + b)
+    ctx.closePath()
+    ctx.fillStyle = css(far, WIPE_STRENGTH * (1 - (n + 0.5) / WIPES) ** 1.2)
+    ctx.fill()
+  }
 }
 
 function inkAt(stops: readonly (readonly [number, RGB])[], u: number): RGB {

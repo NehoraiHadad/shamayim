@@ -7,8 +7,8 @@ import { pigment, skied, valued } from './kit/palette'
 
 /*
  * The coastal sea as a woodblock prints it (Hiroshige's and Hasui's seas): flat blocks of ink stepping lighter toward the
- * horizon, the last of them wiped to the sky's tone (bokashi); carved wave marks, rows of little arcs that close up and
- * thin toward the horizon; a printed light path of short dashes under a low sun or moon; a white key-line along the
+ * horizon, the last of them wiped to the sky's tone (bokashi); carved wave crests, long thin swells hooked at their lee
+ * end in loose rows that close up and thin toward the horizon; a printed light path of short dashes under a low sun or moon; a white key-line along the
  * horizon and the surf's white key-line along the shore. The colours are the model's (in the hand's inks, `inkedSea`).
  */
 
@@ -16,14 +16,18 @@ import { pigment, skied, valued } from './kit/palette'
 const BLOCKS = 5, STEP = 0.035, NEAR = 0.05
 /** The bokashi at the horizon: its depth (share of the band) and strength. */
 const WIPE = 0.4, WIPE_STRENGTH = 0.85
-/** The wave marks' rows: the px between them far and near; an arc's width far and near (px); their strength. */
-const ROW = [1, 4.4] as const, ARC = [2.4, 9] as const, MARKS = 0.7
+/** The light path's rows: the px between them far and near. */
+const ROW = [1, 4.4] as const
+/** The wave crests' rows: the px between them far and near; a crest's length far and near (px); their strength. */
+const CREST_ROW = [1.5, 5.5] as const, CREST = [6, 30] as const, MARKS = 0.85
 /** The clouds' block on the far water: its strength of their cover. */
 const CLOUDS = 0.5
-/** How far a whole deck's grey takes the sea (of the cover, squared). */
-const OVERCAST = 0.5
+/** How far a whole deck's grey takes the sea (of the cover, cubed: scattered cloud barely). */
+const OVERCAST = 0.95
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
+/** A deck's grey as the sea mirrors it: silver, most of its colour gone. */
+const silver = (rgb: RGB): RGB => { const l = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2]; return mix(rgb, [l, l, l], 0.7).map((v) => Math.min(1, v * 1.05)) as unknown as RGB }
 
 function inkAt(stops: readonly (readonly [number, RGB])[], u: number): RGB {
   let n = 1
@@ -37,8 +41,8 @@ export function paintDrawnSea(ctx: Ctx2D, s: SeaDesc, shine: Shine, t: number, h
   const day = 1 - shine.night, sky = s.horizon.rgb
   const far = s.mirror ? mix(sky, skied(s.mirror.rgb), CLOUDS * s.mirror.cover) : sky
   // Under a deck the whole sea is printed in its grey; under scattered cloud, barely.
-  const deck = s.mirror ? OVERCAST * s.mirror.cover ** 2 : 0, grey = s.mirror ? skied(s.mirror.rgb) : sky
-  const stops = s.stops.map(([u, rgb]): [number, RGB] => [u, mix(rgb, grey, deck * (1 - 0.4 * u))])
+  const deck = s.mirror ? OVERCAST * s.mirror.cover ** 3 : 0, grey = s.mirror ? silver(skied(s.mirror.rgb)) : sky
+  const stops = s.stops.map(([u, rgb]): [number, RGB] => [u, mix(rgb, valued(grey, -0.04 * u), deck * (1 - 0.2 * u))])
   ctx.save()
   outline(ctx, s.points)
   ctx.clip()
@@ -73,27 +77,44 @@ export function paintDrawnSea(ctx: Ctx2D, s: SeaDesc, shine: Shine, t: number, h
   surf(ctx, s, hair, shine)
 }
 
-/** The wave marks: rows of little carved arcs, the dark ink's under the light's, closing up and thinning toward the horizon. */
+/**
+ * The wave marks, as the carver cuts them (Hiroshige's and Hasui's seas): long thin crests in loose rows, each a low
+ * swell that rises slowly, tips over and hooks down at its lee end, broken where the knife lifted; the dark ink's cut
+ * under the crest, the light's riding a step above on fewer of them. The rows stagger and swell along their length, and
+ * the crests shorten, thin and close up toward the horizon.
+ */
 function marks(ctx: Ctx2D, s: SeaDesc, left: number, right: number, deep: number, hair: number, t: number, day: number): void {
-  const r = rng(83), shift = 0.4 * (s.drift ?? 0) * Math.sin(2 * Math.PI * t)
-  for (const [rgb, by, share] of [[valued(s.dark, -0.04), 0, 0.5], [mix(s.light, [1, 1, 1], 0.2 * day), -0.45, 0.25]] as const) {
+  const shift = 0.4 * (s.drift ?? 0) * Math.sin(2 * Math.PI * t)
+  for (const [rgb, by, share, seed] of [[valued(s.dark, -0.07), 0, 0.72, 83], [mix(s.light, [1, 1, 1], 0.45 * day), -0.38, 0.45, 89]] as const) {
+    const r = rng(seed)
     ctx.beginPath()
-    for (let y = s.top + 0.9, n = 0; y < s.bottom + 1; n++) {
-      const u = (y - s.top) / deep, w = ARC[0] + (ARC[1] - ARC[0]) * u ** 1.2, h = 0.1 + 0.45 * u, thick = hair * (0.6 + 1.3 * u)
-      const gap = ROW[0] + (ROW[1] - ROW[0]) * u ** 1.4
-      for (let x = left - w * r() + shift; x < right;) {
-        const long = w * (0.7 + 0.6 * r())
-        if (r() < share * (0.6 + 0.4 * u)) {
-          const yy = y + by * gap
-          carve(ctx, [0, 0.2, 0.4, 0.6, 0.8, 1].map((k): P => [x + k * long, yy - h * Math.sin(Math.PI * k ** 0.7)]), thick, n * 7 + Math.round(x), 0.85)
-        }
-        x += long * (1.15 + 0.5 * r())
+    for (let y = s.top + CREST_ROW[0], n = 0; y < s.bottom + 2; n++) {
+      const u = clamp01((y - s.top) / deep), long = CREST[0] + (CREST[1] - CREST[0]) * u ** 1.3
+      const gap = CREST_ROW[0] + (CREST_ROW[1] - CREST_ROW[0]) * u ** 1.5, thick = hair * (0.45 + 1.05 * u), rise = 0.15 + 1.7 * u ** 1.4
+      for (let x = left - long * (0.3 + 0.7 * r()) + shift + (n % 2) * long * 0.5; x < right + long;) {
+        const w = long * (0.6 + 0.8 * r())
+        if (r() < share * (0.7 + 0.3 * u)) crestCut(ctx, x, y + by * gap + 0.6 * gap * Math.sin(x * 0.021 + n * 1.3), w, rise * (0.7 + 0.6 * r()), thick, n * 31 + Math.round(x), r)
+        x += w * (0.95 + 0.7 * r())
       }
       y += gap * (0.85 + 0.3 * r())
     }
     ctx.fillStyle = css(rgb, MARKS * (0.55 + 0.45 * day))
     ctx.fill()
   }
+}
+
+/** A crest's line from its windward foot to its hooked lee end, as shares of its length and of its rise (up is −). */
+const SWELL: readonly P[] = [[0, 0], [0.18, -0.12], [0.36, -0.32], [0.54, -0.58], [0.7, -0.84], [0.8, -0.98], [0.88, -0.98], [0.94, -0.78], [0.97, -0.5], [0.96, -0.3]]
+
+/** One carved crest, `w` long and `rise` high, broken once or twice where the knife lifted. */
+function crestCut(ctx: Ctx2D, x: number, y: number, w: number, rise: number, thick: number, seed: number, r: () => number): void {
+  const pts = SWELL.map(([a, b]): P => [x + a * w, y + b * rise])
+  // The hook is cut only on the longer, nearer crests; the far ones are a bare low swell.
+  const end = w > 10 ? pts.length : 7
+  const cut = r() < 0.55 ? 2 + Math.floor(r() * 3) : -1
+  if (cut < 0) return carve(ctx, pts.slice(0, end), thick, seed, 0.8)
+  carve(ctx, pts.slice(0, cut + 1), thick, seed, 0.8)
+  carve(ctx, pts.slice(cut + 1, end), thick, seed + 1, 0.8)
 }
 
 /** The light's path: stacked short dashes under the light, wider toward the eye, its sparks flashing over the loop. */
