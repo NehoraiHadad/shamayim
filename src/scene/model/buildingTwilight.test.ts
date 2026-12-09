@@ -25,10 +25,9 @@ const lightHue = (rgb: RGB, rho: readonly number[]) => {
  * The light on a wall turned from the sun against the light on the shaded ground, B/R. Both have the sky's; the wall has the
  * ground's bounce (albedo about .15 in blue, .3 in red) as well, so it lies between 1.15 / 1.3 and 1. Over 1 are 3 % for the
  * warm low sky that the neighbours hide from a wall first, up to 5 % since the diffuse of a deck lit low from the sun's side
- * takes the beam's and the afterglow's colour (that low sky), and up to 8 % with the sun 2° up, where a wet deck's walls turned
- * from it see the blue east while the ground has the warm west. Measured .933-1.068 over the five places.
+ * takes the beam's and the afterglow's colour (that low sky). Measured .930-1.041 over the five places.
  */
-const HUE = [.88, 1.08] as const
+const HUE = [.88, 1.05] as const
 const median = (values: number[]) => values.sort((a, b) => a - b)[values.length >> 1]
 let loaded: Awaited<ReturnType<typeof loadPlaces>>
 beforeAll(async () => {

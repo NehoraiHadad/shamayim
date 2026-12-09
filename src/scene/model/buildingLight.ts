@@ -85,13 +85,14 @@ function worldReceivers(world: WorldState, light: StyleLight) {
 /** How much of a colour's chroma a sky that is all diffuse light takes from the town (overcast, rain, snow): no sun to warm it. */
 const GREYED = 0.5
 /** The diffuse share of the light over which the sky is a deck's, and the sun's altitudes (deg) the day comes in over. */
-const DIFFUSE = [0.4, 0.85] as const, DAY = [0, 8] as const
+const DIFFUSE = [0.4, 0.85] as const, DAY = [8, 16] as const
 /** The share of a roof under lying snow: the least, and what a deep cover adds; the metres either side of the snow line it fades over. */
 const ROOF_SNOW = [0.82, 0.14] as const, ROOF_LINE = 25
 
 /** How much of the town's chroma a sky of diffuse light takes (linear surface light); null when the light is direct. */
 function weatherGrade(world: WorldState): number | null {
-  // By day only: a twilight's light is the sky's too, and its colour is the hour's own.
+  // In full day only: a low sun's light, a deck's included, is the hour's warm colour, which the land takes too; greying the
+  // town alone there would turn its walls bluer than the ground about them.
   const grey = GREYED * smoothstep(DIFFUSE[0], DIFFUSE[1], world.light?.diffuse ?? 0) * smoothstep(DAY[0], DAY[1], world.bodies?.sun.altitude ?? 0)
   return grey > 0.01 ? Math.round(grey * 32) / 32 : null
 }
