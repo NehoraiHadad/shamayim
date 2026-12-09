@@ -26,14 +26,20 @@ const LIME_HUE: RGB = [1.09, 1.0, .82], QUARRY: RGB = [.04, 0, -.07]
 const LIME = LIME_HUE.map((c) => c / (.2126 * LIME_HUE[0] + .7152 * LIME_HUE[1] + .0722 * LIME_HUE[2])) as unknown as RGB
 /** How far a glass front is drawn to its own grey by day (it mirrors a pale sky and the town, not a blue). */
 const GLASS_GREY = .55
-/** The street's shade on what stands behind a body: its depth under the sky, and more as the sun rakes along it. */
-const ALLEY_SKY = .16, ALLEY_SUN = .12
+/** The street's shade on what stands behind a body: its depth under the sky, and more as the sun rakes along it and
+ *  the bodies throw their shadows on their neighbours behind them (the one beside a body's edge, `town/alleys`). */
+const ALLEY_SKY = .3, ALLEY_SUN = .26
 /** The front's own turn away from the sun: the share of the width (at most, px) that darkens, and how much. */
 const TURN = .4, TURN_MAX = 1.6, TURN_DEPTH = .1
 /** Where the eave's shadow begins under the tile line (px, the tiles keep their own lower edge), and its depth. */
 const EAVE_GAP = .2, EAVE = .26
 /** The parapet's sky-lit line (px) and its strength. */
 const PARAPET = .4, PARAPET_SKY = .5
+/**
+ * A body against the sun (the light behind the town, `Shine.faces.rim`): its roof line catches the light the front does
+ * not (a contre-jour town's bright outline), at most this much over the parapet's sky line.
+ */
+const RIM_ALPHA = .75
 /** The street at the foot: the height (px, at most, and a share of the wall) that darkens, and how deep. */
 const FOOT = 2.2, FOOT_SHARE = .3, FOOT_DEPTH = .32
 /** The plinth under a body: its depth (px) against the body's width, at most, and its cover where it leaves the wall. */
@@ -110,11 +116,27 @@ export function capTone(f: BuildingFaces, sky = 0): RGB {
  * The street's shade on the bodies standing behind this one, just outside its two edges (`town/alleys`): the street's
  * sky shade, deeper as the sun rakes along it.
  */
+/** One body after another takes its tier's few shades: each made once while it repeats (a fill style is parsed per set). */
+const styles = new Map<RGB, Map<number, string>>()
+function shadeOf(c: RGB, alpha: number) {
+  let byAlpha = styles.get(c)
+  if (!byAlpha) {
+    if (styles.size > 64) styles.clear()
+    styles.set(c, byAlpha = new Map())
+  }
+  let style = byAlpha.get(alpha)
+  if (style === undefined) {
+    if (byAlpha.size > 16) byAlpha.clear()
+    byAlpha.set(alpha, style = css(c, alpha))
+  }
+  return style
+}
+
 export function alleyShade(ctx: Ctx2D, rects: Alley | undefined,
   t: Pick<Tones, 'deep'>, s: Shine) {
   if (!rects) return
   const across = Math.abs(s.faces.across) * Math.min(1, s.direct * 4)
-  ctx.fillStyle = css(t.deep, ALLEY_SKY * (1 - .6 * s.night) + ALLEY_SUN * across)
+  ctx.fillStyle = shadeOf(t.deep, ALLEY_SKY * (1 - .6 * s.night) + ALLEY_SUN * across)
   for (const [x, y, w, h] of rects) ctx.fillRect(x, y, w, h)
 }
 
@@ -124,7 +146,7 @@ export function alleyShade(ctx: Ctx2D, rects: Alley | undefined,
  * parapet for the eave's shadow.
  */
 export function frontForm(ctx: Ctx2D, x: number, top: number, w: number, foot: number, f: BuildingFaces,
-  t: Pick<Tones, 'deep'>, s: Shine, detail: number, roofed: boolean, turn = true) {
+  t: Pick<Tones, 'deep' | 'rim'>, s: Shine, detail: number, roofed: boolean, turn = true) {
   if (!detail) return
   const h = foot - top, band = Math.min(TURN_MAX, w * TURN)
   // A body drawn with its own return (`town/facets`) turns from the light by it: no band.
@@ -140,7 +162,12 @@ export function frontForm(ctx: Ctx2D, x: number, top: number, w: number, foot: n
     ctx.fillStyle = css(t.deep, EAVE * Math.max(.4, detail) * (1 - .5 * s.night))
     ctx.fillRect(x, top + EAVE_GAP, w, Math.min(.36, h * .3))
   } else {
-    ctx.fillStyle = css(mix(f.top, f.front.wall, .3 * (1 - skyShare(s))), PARAPET_SKY * detail * (1 - .4 * s.night))
+    // The parapet's sky line, and against the sun its rim: the sun behind the town lights the roof line the front does not
+    // see (no edge on the sun's side: that is its return's, lit already, `town/facets`). One fill.
+    const rim = RIM_ALPHA * s.faces.rim * Math.min(1, s.direct * 4) * (1 - s.night)
+    const sky = PARAPET_SKY * (1 - .4 * s.night), alpha = sky + (1 - sky) * rim
+    const tone = mix(mix(f.top, f.front.wall, .3 * (1 - skyShare(s))), t.rim, alpha > 0 ? (1 - sky) * rim / alpha : 0)
+    ctx.fillStyle = css(tone, alpha * detail)
     ctx.fillRect(x, top, w, Math.min(PARAPET, h * .25))
   }
 }

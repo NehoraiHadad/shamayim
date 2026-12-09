@@ -7,7 +7,7 @@ import type { OutsideItem } from '../../../model/types'
  */
 
 /** The strip's width (px) beside each edge of a body. */
-export const ALLEY = .9
+export const ALLEY = 1.3
 /** The columns (px) the bodies are indexed by, for the search behind each. */
 const COLUMN = 4
 

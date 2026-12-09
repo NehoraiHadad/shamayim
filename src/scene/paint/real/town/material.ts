@@ -17,13 +17,13 @@ import { rng } from '../../shared/base/core'
 interface Finish { share: number; k: RGB }
 
 const PLASTER: readonly Finish[] = [
-  { share: .26, k: [1.5, 1.47, 1.4] }, // whitewash, white render
-  { share: .22, k: [1.36, 1.22, .94] }, // off-white, cream
-  { share: .15, k: [1.24, 1.06, .74] }, // sand render
-  { share: .07, k: [1.16, .92, .6] }, // ochre
-  { share: .07, k: [1.34, .96, .8] }, // peach
-  { share: .17, k: [.8, .81, .84] }, // grey concrete
-  { share: .06, k: [.62, .62, .62] }, // weathered, sooted concrete
+  { share: .24, k: [1.5, 1.47, 1.4] }, // whitewash, white render
+  { share: .22, k: [1.42, 1.22, .88] }, // off-white, cream
+  { share: .16, k: [1.3, 1.03, .66] }, // sand render
+  { share: .08, k: [1.22, .9, .54] }, // ochre
+  { share: .07, k: [1.42, .95, .76] }, // peach
+  { share: .16, k: [.8, .81, .84] }, // grey concrete
+  { share: .07, k: [.6, .6, .6] }, // weathered, sooted concrete
 ]
 /** A tower's: white and pale render, cladding greys (no ochre or peach high over a town). */
 const TOWER: readonly Finish[] = [
@@ -39,10 +39,10 @@ const TOWER: readonly Finish[] = [
  * (the air over a far quarter stays the air's).
  */
 const STONE: readonly Finish[] = [
-  { share: .3, k: [1.38, 1.44, 1.62] },
+  { share: .3, k: [1.4, 1.42, 1.46] },
   { share: .35, k: [1.42, 1.38, 1.3] },
   { share: .12, k: [1.46, 1.32, 1.36] },
-  { share: .23, k: [1.08, 1.1, 1.18] },
+  { share: .23, k: [1.1, 1.1, 1.12] },
 ]
 /** A house under a clay roof (a village's, a moshav's): mostly whitewash, some cream, a few sand or peach. */
 const HOUSE: readonly Finish[] = [
@@ -56,7 +56,7 @@ const HOUSE: readonly Finish[] = [
  * .80, .67 (red over green over blue 1.23 : 1 : .66 in linear light) to the honey of .86, .75, .55 (1.4 : 1 : .5); each
  * body's quarry turns it about the mean (some honey, some grey), its finish whiter or older.
  */
-const LIME_HUE: RGB = [1.3, 1.0, .58], QUARRY: RGB = [.08, 0, -.14]
+const LIME_HUE: RGB = [1.28, 1.0, .64], QUARRY: RGB = [.06, 0, -.1]
 const LIME = LIME_HUE.map((c) => c / (.2126 * LIME_HUE[0] + .7152 * LIME_HUE[1] + .0722 * LIME_HUE[2]))
 
 function pick(list: readonly Finish[], u: number): RGB {
@@ -80,13 +80,19 @@ export function finishOf(seed: number, stone: number, tower = false, quarry = 0,
  * brown clay (sRGB .43, .28, .19): its surface scaled channel by channel, the air over it left as it was.
  */
 const CLAY: RGB = [1.75, 1.12, .9]
+/**
+ * The camera's curve on a hipped roof's three planes about their mean (`tileBase`): the plane turned to the light stands
+ * off the one turned from it, so a village's roofs read as small pyramids with a lit and a dark side, not flat red specks
+ * (the receivers' planes differ by their incidence alone, a few per cent under a high sun).
+ */
+const TILE_CURVE = 2.6
 
 /**
  * A photograph's tone curve on the town's surfaces: a face's light against the body's mean (its unresolved tone) (its finish's included) raised
  * to this power, so a sunlit return stands off a front in the sky's shade, and a white wall off a grey one, as a camera's
  * curve would; the air over them is not curved.
  */
-const CURVE = 1.4
+const CURVE = 1.6
 
 const lum = (c: readonly number[]) => .2126 * c[0] + .7152 * c[1] + .0722 * c[2]
 
@@ -116,13 +122,23 @@ export function dressed(c: RGB, k: RGB, air: readonly number[], haze: number, pi
  * in the stone's colour. Of the sun-and-sky light on a flat roof (the receiver's lit top, through its .53 albedo), the
  * share a wall's half view of the ground adds: ½ × (.6 − .25) / .53 ≈ .33, times the wall's own plaster (≈ .5).
  */
-const STONE_BOUNCE = .16
+const STONE_BOUNCE = .3
 
 /** A finish with `grey` of its chroma taken, its luminance kept. */
 function greyed(k: RGB, grey: number): RGB {
   if (!grey) return k
   const y = lum(k)
   return [k[0] + (y - k[0]) * grey, k[1] + (y - k[1]) * grey, k[2] + (y - k[2]) * grey]
+}
+
+/** A roof plane's seen colour curved about the roof's mean (`TILE_CURVE`), its air left as it was. */
+function planed(c: RGB, base: RGB, air: readonly number[], haze: number): RGB {
+  const p = seenOf(c, air, haze), b = seenOf(base, air, haze)
+  if (p.surface <= 0 || b.surface <= 0) return c
+  const k = Math.min(1.8, Math.max(.4, (p.surface / b.surface) ** (TILE_CURVE - 1)))
+  const out: number[] = [0, 0, 0]
+  for (let i = 0; i < 3; i++) out[i] = Math.min(1, Math.max(0, toSrgb(p.lin[i] * (1 + p.own * (k - 1)))))
+  return out as unknown as RGB
 }
 
 /** A body's faces in its finish (the walls, and a clay roof in the real hand's terracotta; the flat roof and the openings
@@ -142,8 +158,10 @@ export function dressFaces(f: BuildingFaces, own: RGB, mist: RGB, haze: number, 
   const front = face(f.front)
   const tiles = snow ? greyed(CLAY.map((v) => v + (1 - v) * snow) as unknown as RGB, grey) : greyed(CLAY, grey)
   const clay = (c: RGB) => dressed(c, tiles, air, haze)
+  const base = f.tileBase ? clay(f.tileBase) : undefined
+  const plane = (c: RGB) => base ? planed(clay(c), base, air, haze) : clay(c)
   return { ...f, front, left: f.left === f.front ? front : face(f.left), right: f.right === f.front ? front : face(f.right),
     unresolved: wall(f.unresolved),
-    ...(f.tile ? { tile: [clay(f.tile[0]), clay(f.tile[1]), clay(f.tile[2])] as const } : {}),
-    ...(f.tileBase ? { tileBase: clay(f.tileBase) } : {}) }
+    ...(f.tile ? { tile: [plane(f.tile[0]), plane(f.tile[1]), plane(f.tile[2])] as const } : {}),
+    ...(base ? { tileBase: base } : {}) }
 }

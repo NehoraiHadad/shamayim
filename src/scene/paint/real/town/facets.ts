@@ -1,5 +1,7 @@
 import { smoothstep } from '../../../../domain/smoothstep'
 import type { BuildingFaces, FaceTones } from '../../../model/buildingLight'
+import type { RGB } from '../../../model/types'
+import { toLinear, toSrgb } from '../../../model/tone'
 import { rng } from '../../shared/base/core'
 import { css, mix, type Ctx2D } from '../../shared/base/hand'
 
@@ -20,6 +22,14 @@ const HOUSE_RETURN = .4
 const RETURN_MAX = .5, RETURN_PX = 7
 /** A face's foot darkening with the street's enclosure (as the shared faces). */
 const FOOT = .31
+/**
+ * The sky a return loses to the neighbour across its street (the receivers give every wall the same open sky): of the
+ * light a wall takes from the sky and the ground alone (the front's, where the sun is off it), this share, so a return in
+ * the shade stands darker than its front under any sky (an overcast's, a dusk's), and a sunlit one keeps its sun. Linear.
+ */
+const RETURN_SKY = .36
+/** The return's storey rows (its windows seen edge-on, a dark band a storey): their share of a storey and their depth. */
+const ROW = .42, ROW_DEPTH = .34
 
 export interface Facet { side: -1 | 1; w: number }
 
@@ -53,17 +63,48 @@ function faceFill(ctx: Ctx2D, x: number, y: number, w: number, h: number, face: 
   ctx.fillRect(x, y, w, h)
 }
 
+/** A return's tone with the sky its street takes off it (`RETURN_SKY`); `own`: the share of the seen colour that is the
+ *  wall's (the air over it is not occluded). */
+function occluded(ret: RGB, front: RGB, own: number): RGB {
+  const k = RETURN_SKY * own
+  return [0, 1, 2].map((i) => {
+    const r = toLinear(ret[i])
+    return toSrgb(Math.max(0, r - k * Math.min(r, toLinear(front[i]))))
+  }) as unknown as RGB
+}
+
+function occludedFace(ret: FaceTones, front: FaceTones, own: number): FaceTones {
+  const wall = occluded(ret.wall, front.wall, own)
+  return { wall, foot: ret.foot === ret.wall ? wall : occluded(ret.foot, front.foot, own),
+    eave: ret.eave === ret.wall ? wall : occluded(ret.eave, front.eave, own) }
+}
+
+/**
+ * The return's storey rows: its windows seen edge-on, a dark band to each storey (at least a px apart), so the side of
+ * a block reads as part of the same building as its front, not a pasted panel. `[x0, x1]`: the return's span.
+ */
+export function returnRows(ctx: Ctx2D, x0: number, x1: number, top: number, foot: number, storeys: number, recess: RGB,
+  detail: number, night: number) {
+  const h = foot - top, storey = h / Math.max(1, storeys)
+  // A return under a px and a half, or a body not yet resolved into faces, shows none (each row is a fill: they add up over a town).
+  if (x1 - x0 < 1.4 || h < 2.4 || detail < .5) return
+  const pitch = storey * Math.ceil(1.1 / storey), band = Math.max(.35, Math.min(.6, pitch * ROW))
+  ctx.fillStyle = css(recess, ROW_DEPTH * detail * (1 - .5 * night))
+  // Rectangles, not a path: the raster's fast path.
+  for (let y = top + .7; y + band < foot - .5; y += pitch) ctx.fillRect(x0 + .15, y, x1 - x0 - .3, band)
+}
+
 /** The front and the one return of a body (`facet`); `detail` (0–1) its faces' resolution. Returns the front's span. */
 export function realFaces(ctx: Ctx2D, x: number, y: number, w: number, h: number, faces: BuildingFaces, facet: Facet,
-  detail: number, eave: number, enclosure = 0): [number, number] {
+  detail: number, eave: number, enclosure = 0, haze = 0): [number, number] {
   const coarse = faces.unresolved
   faceFill(ctx, x, y, w, h, faces.front, coarse, detail, eave, enclosure)
   if (!detail) return [x, x + w]
-  const rw = facet.w
+  const rw = facet.w, own = 1 - haze
   if (facet.side < 0) {
-    faceFill(ctx, x, y, rw, h, faces.left, coarse, detail, eave, enclosure)
+    faceFill(ctx, x, y, rw, h, occludedFace(faces.left, faces.front, own), coarse, detail, eave, enclosure)
     return [x + rw, x + w]
   }
-  faceFill(ctx, x + w - rw, y, rw, h, faces.right, coarse, detail, eave, enclosure)
+  faceFill(ctx, x + w - rw, y, rw, h, occludedFace(faces.right, faces.front, own), coarse, detail, eave, enclosure)
   return [x, x + w - rw]
 }
