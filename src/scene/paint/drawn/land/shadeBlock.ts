@@ -5,11 +5,12 @@ import { labOf, rgbOfLab } from '../../../model/tone'
 import type { RGB } from '../../../model/types'
 import { smoothstep } from '../../../../domain/smoothstep'
 import { samplePlaneTexel, type PlaneTexelCtx } from '../../shared/land/planeTexel'
-import { traceOver } from '../kit/contour'
+import { traceFacets } from '../kit/contour'
 import { ease } from '../kit/ease'
 import { distances } from '../kit/distance'
 import type { Tier } from '../kit/lines'
 import { skied } from '../kit/palette'
+import { aired } from './air'
 import { frameOf, type Ground } from './pots'
 
 /*
@@ -34,7 +35,7 @@ const SHADED: Readonly<Record<Tier, boolean>> = { near: true, far: false, back: 
  * dark the cut stands, as a share of the spread (the turn of the slope from the sun is the steepest fall of its light, at
  * the mean, so the edge runs down the ridge or the spur).
  */
-const RELIEF = { least: 0.06, full: 0.14 } as const, MOST = 0.42, TURN = 0.2
+const RELIEF = { least: 0.045, full: 0.12 } as const, MOST = 0.46, TURN = 0.2
 /**
  * A run of shade is a hillside's when it reaches within this depth of the ridge (share of the plane's depth). Down the
  * hillside the cut is drawn in by this much of the spread at the foot (a little: the land flattens toward the foot and takes
@@ -44,13 +45,17 @@ const RELIEF = { least: 0.06, full: 0.14 } as const, MOST = 0.42, TURN = 0.2
  */
 const RIDGE = 0.15, TAPER = 0.3, NARROW = 1, LONG = 4
 /** The wipe at a run's foot: where it starts down the run (share of its depth), and how far past its foot it reaches (px). */
-const WIPE = { from: 0.55, past: 1 } as const
+const WIPE = { from: 0.4, past: 1 } as const
 /** The least step of value (Oklab, a share of the base's) a lit and a shade block take in full sun; their chroma against the base's. */
-const STEP = { lit: 0.06, shade: -0.09 } as const, CHROMA = { lit: 1.02, shade: 0.92 } as const
+const STEP = { lit: 0.06, shade: -0.16 } as const, CHROMA = { lit: 1.02, shade: 0.88 } as const
+/** The cool a shade block's ink leans to (Oklab b, at full sun): the print's shade is a blue-violet of the block's hue. */
+const COOL = -0.018
 /** The step of value (Oklab) at which a block shows in full. */
 const SHOWN = 0.04
 /** The least area a block keeps (cells, and share of the plane), the reach its outline is eased over (cells), the least points of a shape. */
 const AREA = 40, AREA_SHARE = 0.025, SOFT = 1, LEAST_SHAPE = 6
+/** How far a block's knife facets may stand off its traced edge (px). */
+const FACET = 2.2
 
 interface Light extends FieldSample { n: number }
 /** A block: its outline (none for the base), its inks by target and pot, the clear air in front of it, how plainly it shows by target (0 … 1). */
@@ -82,7 +87,7 @@ export function shadingOf(t: PlaneTexelCtx, ground: Ground, tier: Tier, paired: 
   if (!cut[BASE]) cut[BASE] = cut.find((c) => c) ?? { ...fieldSample(), n: 0 }
   // One air for the whole plane: its blocks are cut in one wood, and the air is in the base ink.
   const air = Math.round(cut[BASE]!.haze * 20) / 20
-  const beams = paired ? [f.eSun, shadowBeam(f)] : [f.eSun], inks = beams.map((beam) => inksOf(t, ground, cut, beam, air))
+  const beams = paired ? [f.eSun, shadowBeam(f)] : [f.eSun], inks = beams.map((beam) => inksOf(t, ground, cut, beam, air, tier))
   // A block whose ink is (nearly) the base's shows no edge and takes no hatches: no outline of a shade that is not there.
   const shown = (v: number) => inks.map((by) => Math.min(1, Math.abs(labOf(by[v][0]).l - labOf(by[BASE][0]).l) / SHOWN))
   return { levelAt, light, inside, wipes, levels: cut.map((l, v) => l && { path: soft[v] ? outlined(t, soft[v]!) : null, inks: inks.map((by) => by[v]), air: 1 - air, shown: shown(v) }) }
@@ -223,21 +228,23 @@ function softened(t: PlaneTexelCtx, levelAt: Uint8Array, v: number): Float32Arra
 
 function outlined(t: PlaneTexelCtx, at: Float32Array): Path2D {
   const path = new Path2D()
-  traceOver(path, { cols: t.wPx, rows: t.hPx, at }, 0.5, frameOf(t), LEAST_SHAPE, 1)
+  traceFacets(path, { cols: t.wPx, rows: t.hPx, at }, 0.5, frameOf(t), LEAST_SHAPE, FACET)
   return path
 }
 
 /** The inks of every block and pot under one beam: the base the model's, the others its value stepped, hue held. */
-function inksOf({ litField: f }: PlaneTexelCtx, { pots }: Ground, cut: readonly (Light | null)[], beam: RGB, air: number): RGB[][] {
+function inksOf({ litField: f }: PlaneTexelCtx, { pots }: Ground, cut: readonly (Light | null)[], beam: RGB, air: number, tier: Tier): RGB[][] {
   const labOn = (rho: RGB, l: Light) =>
     labOf(linearRgbToSrgb(shadeLinearRgb(rho, beam, f.eMoon, f.eSky, l.sVis, l.mVis, l.vSky, f.yHorizon, air, f.hazeLin)))
   // How much the sun is the light here: none in a cloud's shadow or at night, where no step is made that the model does not make.
   const sunny = smoothstep(0.25, 0.65, lum(beam) / Math.max(1e-6, lum(beam) + lum(f.eSky) + lum(f.eMoon)))
+  const sky = linearRgbToSrgb(f.hazeLin)
   return cut.map((l, v) => pots.map(({ rho }) => {
     const base = labOn(rho, cut[BASE]!)
-    if (!l || v === BASE) return skied(rgbOfLab(base), 0, air)
+    if (!l || v === BASE) return aired(skied(rgbOfLab(base), 0, air), tier, sky)
     const own = labOn(rho, l), least = (v === LIT ? STEP.lit : STEP.shade) * base.l * sunny
     const step = v === LIT ? Math.max(own.l - base.l, least) : Math.min(own.l - base.l, least), k = v === LIT ? CHROMA.lit : CHROMA.shade
-    return skied(rgbOfLab({ l: Math.min(1, Math.max(0, base.l + step)), a: base.a * k, b: base.b * k }), 0, air)
+    const cool = v === SHADE ? COOL * sunny : 0
+    return aired(skied(rgbOfLab({ l: Math.min(1, Math.max(0, base.l + step)), a: base.a * k, b: base.b * k + cool }), 0, air), tier, sky)
   }))
 }

@@ -5,6 +5,7 @@ import { skied } from '../kit/palette'
 import { dusted, LIVED_ON } from '../land/settlement'
 import type { OwnOutside } from '../outsideOwn'
 import { SEAT_STRIDE, townSeats, type PlaneSeats } from '../townSeats'
+import { aired } from '../land/air'
 import { FOOT } from '../land/crest'
 import { stepped } from '../land/groundInk'
 import { KEY_STEP } from '../kit/lines'
@@ -43,7 +44,7 @@ export function groundInkOf(near: LayerOf<'plane'>, foot?: number): RGB {
   }
   const d = 255 * Math.max(1, n), air = Math.round((haze / d) * 20) / 20
   const lin = shadeLinearRgb(albedoLinear(near.fill), f.eSun, f.eMoon, f.eSky, sVis / d, mVis / d, vSky / d, f.yHorizon, air, f.hazeLin)
-  const base = skied(rgbOfLab(labOf(linearRgbToSrgb(lin))), 0, air), lived = dusted(base, LIVED_ON.by, LIVED_ON.dust)
+  const base = aired(skied(rgbOfLab(labOf(linearRgbToSrgb(lin))), 0, air), 'near', linearRgbToSrgb(f.hazeLin)), lived = dusted(base, LIVED_ON.by, LIVED_ON.dust)
   if (foot === undefined) return lived
   // The plane's bokashi to its foot (`land/crest`), as deep as the town's feet stand in it.
   const { y, h } = near.bounds, deep = Math.min(1, Math.max(0, ((foot - y) / Math.max(1, h) - FOOT.from) / (1 - FOOT.from)))

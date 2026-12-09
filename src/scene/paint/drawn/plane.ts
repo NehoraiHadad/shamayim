@@ -8,6 +8,8 @@ import { groundKey } from './land/crest'
 import { inkAt, printGround, type GroundInk } from './land/groundInk'
 import { printFields, printRows } from './land/fields'
 import { groundDabs, groundLines } from './land/groundMarks'
+import { printCover } from './land/foreground'
+import { patchesOf } from './land/patches'
 import { groundOf } from './land/pots'
 import { printSeats } from './land/seats'
 import { printTown } from './land/settlement'
@@ -36,14 +38,15 @@ export function paintDrawnPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintE
     const ground = groundOf(t, desc), shading = shadingOf(t, ground, desc.plane, targets.length > 1), at = inkAt(t, ground, shading)
     const brush = receiverBrush(ctx, env.shade)
     const grain = printGrain(env, desc.plane)
-    printGround(targets, t, ground, shading, grain)
+    printGround(targets, t, ground, shading, grain, patchesOf(t, desc.plane, desc.key, desc.grain.seed))
     if (desc.town) printTown(targets, brush, t, ground, shading, at, desc.town, grain)
     // The town's seats and casts, cut in the ground's own wood where the hand's light met the town with it (`light/meet`).
     if (desc.town && desc.own) printSeats(brush, desc, at)
     printFields(brush, desc, t, ground, at)
     groundLines(brush, desc, at)
     printRows(brush, desc, at)
-    groundDabs(brush, desc, t, ground, at)
+    groundDabs(brush, desc, t, at)
+    printCover(brush, desc, t, ground, at)
     groundKey(targets, brush, desc, t, baseOf(shading))
   } else for (const target of targets) {
     target.fillStyle = css(pigment(desc.fill))
