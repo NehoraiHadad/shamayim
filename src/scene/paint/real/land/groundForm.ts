@@ -49,8 +49,8 @@ const SOIL = [1.06, 0.96, 0.88], GRASS = [1.08, 1.07, 0.88], SCRUBS = [0.5, 0.6,
 const LIME = [0.5, 0.47, 0.4], LIMED = 0.45
 /** How much of the scrub's dark the texels carry, by plane: on the near plane its crowns are marks of their own (`marks.ts`). */
 const BLOT: Record<LayerOf<'plane'>['plane'], number> = { back: 1, far: 1, near: 0.75 }
-/** The broad calm swell of the whole; the grain's strength; the warmth given to a grey palette. */
-const BROAD = 0.1, GRAIN = 0.04, WARM = 0.07
+/** The broad calm swell of the whole; the grain's strength (a desert's bare ground keeps less of it); the warmth given to a grey palette. */
+const BROAD = 0.1, GRAIN = 0.04, DESERT_GRAIN = 0.4, WARM = 0.07
 /** The swells' heights (px at the foot's size): layout, rock, scrub; a fold's depth and dark bed. */
 const SWELL = 3.2, LIFT = 1.6, BUSH = 1.4, DEEP = 4, BED = 0.3
 /** The sky a px of height takes. */
@@ -162,7 +162,7 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
   }
   dry = seen ? dry / seen : 1
   // A desert (the crater, the cliffs over the Dead Sea) keeps no grass and shows its rock.
-  const arid = smooth(ARID[0], ARID[1], dry), grassy = (1 - arid) * (1 - arid)
+  const arid = smooth(ARID[0], ARID[1], dry), grassy = (1 - arid) * (1 - arid), gritty = 1 - DESERT_GRAIN * arid
   // The fields' own spread and the levels that give each its share of the ground.
   const sorted = (f: Float32Array) => Float32Array.from(f.filter((_, n) => inside[n])).sort()
   const rocks = sorted(rock), bushes = sorted(scrub), layouts = sorted(layout)
@@ -177,7 +177,7 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
     if (!inside[n]) continue
     const o = n * 3, b0 = baseOf[o], b1 = baseOf[o + 1], b2 = baseOf[o + 2], g = green[n], k = size[n] / DEPTH.near[1]
     // Calmer toward the crest, where the air lies over it.
-    const calm = calm0(k), fold = folds[n], tone = (1 + BROAD * broad[n] + calm * GRAIN * grain[n]) * (1 - BED * fold)
+    const calm = calm0(k), fold = folds[n], tone = (1 + BROAD * broad[n] + calm * GRAIN * gritty * grain[n]) * (1 - BED * fold)
     const soil = calm * rough * smooth(soilAt - layoutEdge, soilAt + layoutEdge, layout[n])
     const grass = grassy * calm * rough * smooth(grassAt + layoutEdge, grassAt - layoutEdge, layout[n])
     // Rock gathers in its drifts, scrub in the rests between.
@@ -200,7 +200,7 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
     r *= shrub(0); gg *= shrub(1); bb *= shrub(2)
     const shut = tone * (1 - ledge)
     rho[o] = clamp01(r * shut); rho[o + 1] = clamp01(gg * shut); rho[o + 2] = clamp01(bb * shut)
-    height[n] = rough * k * (SWELL * layout[n] + LIFT * stone + BUSH * bush + 0.5 * grain[n]) * (1 - CLEARED.form * lived) - DEEP * fold + spur[n]
+    height[n] = rough * k * (SWELL * layout[n] + LIFT * stone + BUSH * bush + 0.5 * gritty * grain[n]) * (1 - CLEARED.form * lived) - DEEP * fold + spur[n]
     const cleared = town ? Math.max(lived, town.lane[n], town.yard[n], town.garden[n], town.tree[n]) : 0
     cover[n * COVER] = bush; cover[n * COVER + 1] = stone; cover[n * COVER + 2] = grass; cover[n * COVER + 3] = g; cover[n * COVER + 4] = cleared
     was += 0.2126 * b0 + 0.7152 * b1 + 0.0722 * b2

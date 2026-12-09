@@ -33,7 +33,11 @@ const SHRUBS = 0.5, SHRUBS_LONE = 0.05, STONES = 0.2, STONES_LONE = 0.012, TUFTS
  * of sizes (a few boulders among many small); its rocks' dark varnish (a share of the ground's value, warm), and the
  * share of its stones left pale (limestone among the flint).
  */
-const GRAVELS = 0.11, GRIT = 0.035, SCREE = 2.2, SCREE_UP = 4, PEBBLE = 0.36, BOULDERS = 1.7
+const GRAVELS = 0.05, GRIT = 0.035, SCREE = 2.2, SCREE_UP = 4, PEBBLE = 0.36, BOULDERS = 1.4
+/** A desert's rocks: fewer than a hillside's stones (a share of their count) and larger (of their size), so each reads. */
+const DESERT_STONES = 0.55, DESERT_SIZE = 1.25
+/** The soil's grit by plane: a far plane's is lost in its texels' own grain. */
+const GRITTY: Record<LayerOf<'plane'>['plane'], number> = { back: 0, far: 0.35, near: 1 }
 const VARNISH = [0.5, 0.44, 0.38] as const, PALE = 0.22
 /** The share of each plane's marks (the far planes' fewer under the haze), and their strength. */
 const PLANE: Record<LayerOf<'plane'>['plane'], { count: number; strength: number }> = {
@@ -41,6 +45,12 @@ const PLANE: Record<LayerOf<'plane'>['plane'], { count: number; strength: number
 }
 /** A scrub crown's dark (a share of the ground's value) where green and where dry; how far its lit side comes back. */
 const CROWN_GREEN = [0.34, 0.43, 0.27] as const, CROWN_DRY = [0.46, 0.43, 0.38] as const, CROWN_LIT = 0.62
+/** A backlit crown's rim (a lift of the ground's value, of the rim's strength). */
+const CROWN_RIM = 1.2
+/** Under this radius (device px) a mark is grit; how much of it is left with no sun, on the near plane and beyond. */
+const TINY_PX = 1.4, TINY = { near: 0.6, far: 0.3 } as const
+/** How much of the way a backlit shadow goes to the full beam's (at a sun wholly ahead). */
+const CAST_AHEAD = 0.7
 /** A cast shadow's dark under the full sun; how long a shadow is (of the mark's size) at the most. */
 const CAST = 0.5, LONGEST = 3.2
 /** A stone's lit top (a lift of the ground's value), its shaded face and the dark crevice under it. */
@@ -63,6 +73,10 @@ export interface MarkLight {
   fall: readonly [number, number]; long: number
   /** How strongly a low sun ahead of the eye rims the crest with light (0 … 1). */
   rim: number
+  /** How far the sun stands ahead of the eye and low (0 … 1): the marks are seen from their shade side, rimmed. */
+  ahead: number
+  /** The sun's colour (its largest channel 1): the light a backlit rim lets through. */
+  tint: readonly [number, number, number]
 }
 
 interface Marks { count: number; x: Float32Array; y: Float32Array; r: Float32Array; kind: Uint8Array; tone: Float32Array; n: Uint32Array }
@@ -98,18 +112,19 @@ function marksOf(t: PlaneTexelCtx, desc: LayerOf<'plane'>, ground: GroundForm): 
         const a = hash(seed + 31 * m + k, i * 3 + 1, j * 5 + 2), b = hash(seed + 53 * m + k, j * 7 + 3, i * 11 + 5)
         x.push(bounds.x + (i + a) * texel); y.push(bounds.y + (j + b) * texel)
         // A desert's stones run from grit to boulders, most of them small.
-        const h = hash(seed + 7 * m, i + 17 * k, j), spread = k === STONE && arid > 0.3 ? 0.45 + BOULDERS * h * h * h : 0.6 + 0.85 * h
+        const h = hash(seed + 7 * m, i + 17 * k, j), spread = k === STONE && arid > 0.3 ? 0.6 + BOULDERS * h * h : 0.6 + 0.85 * h
         r.push(radius * spread)
         kind.push(k); tone.push(k === SHRUB ? green : hash(seed + m, j, i + 3 * k)); at.push(n)
       }
     }
     // Scrub is thin where the land is dry: a desert's few bushes are small and far apart.
     each(SHRUB, (SHRUBS * bush + SHRUBS_LONE * (0.3 + green)) * (0.3 + 0.7 * green), size * (0.7 + 0.3 * green))
-    each(STONE, STONES * stone + STONES_LONE * (1 - grass), 0.8 * size)
+    const desert = Math.min(1, Math.max(0, (arid - 0.3) / 0.4))
+    each(STONE, (STONES * stone + STONES_LONE * (1 - grass)) * (1 - (1 - DESERT_STONES) * desert), 0.8 * size * (1 + (DESERT_SIZE - 1) * desert))
     // The desert's gravel: dark flint pebbles over its bare ground, thickest in the scree under a ledge.
     // Elsewhere the soil's own grit between the cover, so the ground under sparse marks is never a smooth wash.
     const up = n - SCREE_UP * cols, scree = up >= 0 ? cover[up * COVER + 1] : 0
-    const gravel = GRAVELS * arid * (1 - 0.6 * stone) * (0.5 + SCREE * scree) + GRIT * (1 - arid) * (1 - 0.5 * grass)
+    const gravel = GRAVELS * arid * (1 - 0.6 * stone) * (0.5 + SCREE * scree) + GRIT * GRITTY[desc.plane] * (1 - arid) * (1 - 0.5 * grass)
     if (gravel > 0.002) each(GRAVEL, gravel * (1 - bush), PEBBLE * (0.6 + 0.5 * v))
     // Grass shows as tufts only where they are a device px and more: down the near plane.
     if (desc.plane === 'near' && v > 0.3) each(TUFT, TUFTS * grass * (1 - bush) * (v - 0.3) / 0.7, 0.55 * size)
@@ -123,7 +138,7 @@ function marksOf(t: PlaneTexelCtx, desc: LayerOf<'plane'>, ground: GroundForm): 
 }
 
 /** The images the marks are laid into (kept between paints of a size), and the light and pose they were last laid for. */
-let images: { w: number; h: number; body: ImageData; cast: ImageData; lift: ImageData } | undefined
+let images: { w: number; h: number; body: ImageData; cast: ImageData; lift: ImageData; glow: ImageData } | undefined
 let laid: { light: MarkLight; ox: number; oy: number; s: number; desc: LayerOf<'plane'> } | undefined
 const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1
 /** A px of each image left as it is: white under a multiply, mid grey under an overlay (both opaque). */
@@ -144,7 +159,7 @@ export function paintGroundMarks(target: Ctx2D, t: PlaneTexelCtx, desc: LayerOf<
   const scratch = env.canvas(w, h)
   if (images?.w !== w || images.h !== h) {
     const make = () => scratch.ctx.createImageData(w, h)
-    images = { w, h, body: make(), cast: make(), lift: make() }
+    images = { w, h, body: make(), cast: make(), lift: make(), glow: make() }
     laid = undefined
   }
   if (laid?.light !== light || laid.ox !== ox || laid.oy !== oy || laid.s !== s || laid.desc !== desc) {
@@ -164,6 +179,7 @@ export function paintGroundMarks(target: Ctx2D, t: PlaneTexelCtx, desc: LayerOf<
   if (!beam) return
   if (light.share > 0.02) put(images.cast, 'multiply')
   put(images.lift, 'overlay')
+  if (light.rim > 0.02) put(images.glow, 'lighter')
 }
 
 /** An oval's px (its box, from `x0`, `y0`): the coverage of each (antialiased over a px) and where in it (−1…1 each way). */
@@ -204,9 +220,10 @@ function shade(into: Uint8ClampedArray, w: number, by: number) {
 }
 
 /** Lays every mark into the images, for a pose of `s` device px a css px, offset (`dx`, `dy`) device px. */
-function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: PlaneTexelCtx, desc: LayerOf<'plane'>, ground: GroundForm,
+function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: ImageData }, t: PlaneTexelCtx, desc: LayerOf<'plane'>, ground: GroundForm,
   light: MarkLight, amount: number, w: number, h: number, s: number, dx: number, dy: number) {
-  const body = images.body.data, cast = images.cast.data, lift = images.lift.data
+  const body = images.body.data, cast = images.cast.data, lift = images.lift.data, glowing = images.glow.data
+  if (light.rim > 0.02) glowing.fill(0)
   new Uint32Array(body.buffer, body.byteOffset, w * h).fill(WHITE)
   new Uint32Array(cast.buffer, cast.byteOffset, w * h).fill(WHITE)
   new Uint32Array(lift.buffer, lift.byteOffset, w * h).fill(MID)
@@ -221,6 +238,12 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: P
     into[o] *= 1 - by * (1 - c0); into[o + 1] *= 1 - by * (1 - c1); into[o + 2] *= 1 - by * (1 - c2)
   }
   const shadow = (p: number, by: number) => { const o = p * 4, k = 1 - by; cast[o] *= k; cast[o + 1] *= k; cast[o + 2] *= k }
+  // The sun's light let through a backlit rim, added to the ground's (an overlay cannot lift a dark crown's edge).
+  const [t0, t1, t2] = light.tint
+  const glow = (p: number, by: number) => {
+    const o = p * 4, k = 255 * by
+    glowing[o] += k * t0; glowing[o + 1] += k * t1; glowing[o + 2] += k * t2; glowing[o + 3] = 255
+  }
   const raise = (p: number, by: number, warm = 0) => {
     const o = p * 4, k = 127.5 * by
     lift[o] += k; lift[o + 1] += k * (1 - 0.15 * warm); lift[o + 2] += k * (0.92 - 0.5 * warm)
@@ -248,7 +271,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: P
     // Its outline: six corners at broken angles round it, the foot cut flat.
     const vx: number[] = [], vy: number[] = []
     for (let m = 0; m < 6; m++) {
-      const a = (m + 0.7 * (hash(k, m, 11) - 0.5)) / 6 * 2 * Math.PI, d = 0.72 + 0.4 * hash(k, m, 13)
+      const a = (m + 0.5 * (hash(k, m, 11) - 0.5)) / 6 * 2 * Math.PI, d = 0.84 + 0.24 * hash(k, m, 13)
       vx.push(cx + Math.cos(a) * rx * d); vy.push(Math.min(by + 0.5 * ry, by + Math.sin(a) * ry * d))
     }
     const x0 = Math.max(0, Math.floor(cx - 1.2 * rx)), x1 = Math.min(w - 1, Math.ceil(cx + 1.2 * rx))
@@ -265,7 +288,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: P
       const p = yy * w + xx, facing = (px - (cx + (py - by) * slant)) * lit
       darken(body, p, dark * 0.55 * warm, VARNISH[0], VARNISH[1], VARNISH[2])
       if (facing > 0) raise(p, top * (0.6 + 0.4 * Math.min(1, (by - py) / ry + 0.5)))
-      else darken(body, p, dark * (0.25 + 0.35 * sun), 0.2, 0.2, 0.24)
+      else darken(body, p, dark * (0.2 + 0.25 * sun), 0.3, 0.28, 0.3)
     }
     // The crevice under its foot.
     const yy = Math.round(by + 0.55 * ry)
@@ -274,14 +297,21 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: P
     }
   }
   // The sun's side of a mark on the screen: toward the lamp, and from above.
+  // The px-sized marks (flecks, pebbles, crowns a px across) are the sun's grit: under an even sky, and with distance, quieter.
+  const tiny = desc.plane === 'near' ? TINY.near + (1 - TINY.near) * light.share : TINY.far + (1 - TINY.far) * light.share
   const lx = -fx, ly = -0.75, ln = Math.hypot(lx, ly), sx = lx / ln, sy = ly / ln, long = Math.min(LONGEST, light.long)
   for (let k = 0; k < marks.count; k++) {
     const seen = light.clear[marks.n[k]]
     if (seen <= 0.02) continue
     const cx = marks.x[k] * s + dx, cy = marks.y[k] * s + dy
-    const R = Math.max(0.55, marks.r[k] * s), small = seen * Math.min(1, marks.r[k] * s / 0.9), tone = marks.tone[k]
+    const R = Math.max(0.55, marks.r[k] * s), small = seen * Math.min(1, marks.r[k] * s / 0.9) * (R < TINY_PX ? tiny : 1), tone = marks.tone[k]
     // The sun on this mark: none where the ground is in shade.
     const sun = light.share * Math.min(1, light.sun[marks.n[k]]), kind = marks.kind[k]
+    // Whether the sun comes to it at all (a backlit crown's rim is lit through, whatever the beam's angle on the ground).
+    const through = light.ahead > 0 ? Math.min(1, light.sun[marks.n[k]] / 0.06) : 0
+    // Its shadow against the light: the ground about it takes the low beam at a graze, but the shadow a bush throws toward
+    // the eye reads long and clear (as a photograph into the sun shows it).
+    const sunCast = sun + (light.share * through - sun) * CAST_AHEAD * light.ahead
     if (kind === SHRUB) {
       const c0 = CROWN_DRY[0] + (CROWN_GREEN[0] - CROWN_DRY[0]) * tone, c1 = CROWN_DRY[1] + (CROWN_GREEN[1] - CROWN_DRY[1]) * tone
       const c2 = CROWN_DRY[2] + (CROWN_GREEN[2] - CROWN_DRY[2]) * tone
@@ -291,14 +321,20 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: P
         if (xx < 1 || xx + 1 >= w || yy < 0 || yy >= h) continue
         darken(body, yy * w + xx, quiet * small * Math.min(1, R * R), c0, c1, c2)
         if (sun > 0.2 && long * Math.abs(fx) > 0.7) shadow(yy * w + xx + (fx > 0 ? 1 : -1), 0.6 * CAST * sun * strength * small)
+        if (sunCast > 0.1 && long * fy > 0.5 && yy + 1 < h) shadow((yy + 1) * w + xx, 0.6 * CAST * sunCast * strength * small)
         continue
       }
       const rx = R, ry = 0.82 * R, by = cy - 0.55 * ry
-      if (sun > 0.02 && stamp(cx + fx * long * R * 0.8, cy + 0.15 * R + fy * long * R * 0.5, R * (0.85 + 0.35 * long * Math.abs(fx)), 0.42 * R, w, h)) {
-        shade(cast, w, CAST * sun * strength * small)
+      // Against the light the shadow runs down the screen toward the eye, as long as the sun is low.
+      const down = Math.max(0, fy) * long
+      if (sunCast > 0.02 && stamp(cx + fx * long * R * 0.8, cy + 0.15 * R + fy * long * R * (0.5 + 0.6 * down), R * (0.85 + 0.35 * long * Math.abs(fx)),
+        0.42 * R * (1 + 1.6 * down), w, h)) {
+        shade(cast, w, CAST * sunCast * strength * small)
       }
       // A crown of a lobe or two (one where it is a px or two): one body, its sun's side lit and its far side in its own shade.
-      const lobes = R < 1.8 ? 1 : 2, by2 = quiet * small, lit = 0.6 * CROWN_LIT * sun * strength * small, shut = 0.35 * sun * strength * small
+      // Seen against the light: the side to the eye in its own shade, the crown's upper edge rimmed where the sun comes through.
+      const lobes = R < 1.8 ? 1 : 2, by2 = quiet * small, lit = 0.6 * CROWN_LIT * sun * strength * small * (1 - 0.75 * light.ahead), shut = 0.35 * sun * strength * small
+      const edge = R < 1.6 ? 0 : CROWN_RIM * light.rim * strength * small * through
       const d0 = by2 * (1 - c0), d1 = by2 * (1 - c1), d2 = by2 * (1 - c2), over = 255 * (1 - 0.5 * d0)
       for (let l = 0; l < lobes; l++) {
         const a = hash(k, l, 5), b = hash(k, l, 9), size = l ? 0.55 + 0.25 * a : 1
@@ -311,6 +347,8 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: P
           if (c <= 0 || (l && body[o] < over)) continue
           body[o] *= 1 - c * d0; body[o + 1] *= 1 - c * d1; body[o + 2] *= 1 - c * d2
           const facing = ((us[q] * rxl + lx0) * sx + (vs[q] * ryl + ly0) * sy) / rx
+          const ring = edge > 0 ? Math.max(0, us[q] * us[q] + vs[q] * vs[q] - 0.62) * Math.max(0, -vs[q] - 0.15) * c : 0
+          if (ring > 0) glow(o >> 2, edge * Math.min(1, 3 * ring))
           if (facing > 0) {
             const up = 127.5 * lit * c * facing
             lift[o] += up; lift[o + 1] += up; lift[o + 2] += 0.92 * up
@@ -378,30 +416,32 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData }, t: P
       }
     }
   }
-  if (light.rim > 0.02) rimmed(t, w, h, s, dx, dy, light, amount, raise)
+  if (light.rim > 0.02) rimmed(t, w, h, s, dx, dy, light, amount, glow)
   terraces(desc, w, h, s, dx, dy, light, strength, quiet, (p, by, c0, c1, c2) => darken(body, p, by, c0, c1, c2), raise)
   fieldRows(t, desc, w, h, s, dx, dy, light, strength, quiet, (p, by, c0, c1, c2) => darken(body, p, by, c0, c1, c2), raise)
 }
 
 /** The rim's reach under the crest (device px) and its lift at the crest (an overlay's, a share of the ground's value). */
-const RIM_PX = 3, RIM_LIFT = 1.3
+const RIM_PX = 3, RIM_LIFT = 1
 
 /**
  * Against a low sun the crest's dry grass and stones catch the light through them: a thin bright line along the plane's
  * skyline, a device px or three deep, fading down; less where the haze is.
  */
 function rimmed(t: PlaneTexelCtx, w: number, h: number, s: number, dx: number, dy: number, light: MarkLight, amount: number,
-  raise: (p: number, by: number, warm?: number) => void) {
+  glow: (p: number, by: number) => void) {
   const { bounds, crestY, texel, wPx, hPx } = t
   for (let x = 0; x < w; x++) {
     const cx = (x + 0.5 - dx) / s, gi = (cx - bounds.x) / texel - 0.5, i = Math.min(wPx - 2, Math.max(0, Math.floor(gi))), f = Math.min(1, Math.max(0, gi - i))
     const top = (crestY[i] + (crestY[i + 1] - crestY[i]) * f) * s + dy, j = Math.min(hPx - 1, Math.max(0, Math.floor((crestY[i] + 1 - bounds.y) / texel)))
-    const n = j * wPx + i, by = RIM_LIFT * light.rim * amount * light.clear[n] * Math.min(1, light.sun[n] * 1.5)
+    const n = j * wPx + i, by = RIM_LIFT * light.rim * amount * light.clear[n] * Math.min(1, light.sun[n] / 0.06)
     if (by <= 0.01) continue
-    for (let k = 0; k < RIM_PX; k++) {
-      const y = Math.floor(top) + k
+    // Its depth with the pose (a css px and a half), its edge the skyline's own (antialiased by the plane's mask).
+    const deep = Math.max(RIM_PX, Math.round(1.5 * s))
+    for (let k = 0; k < deep; k++) {
+      const y = Math.floor(top) + k, f = 1 - k / deep
       if (y < 0 || y >= h) continue
-      raise(y * w + x, by * (1 - k / RIM_PX) * (k ? 1 : 1 - (top - Math.floor(top))), 0.6)
+      glow(y * w + x, by * f * f)
     }
   }
 }
