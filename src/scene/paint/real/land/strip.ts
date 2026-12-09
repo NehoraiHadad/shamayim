@@ -16,8 +16,10 @@ import type { MarkLight } from './marks'
  * swells, the cover showing through only as far as the model leaves it bare; by night it is the foot's dark. Nothing is
  * added that the plane does not hold. Pure: seeded by the plane.
  *
- * Seen in true perspective: a row lower down is nearer, its ground larger by `NEARER` at the bottom (across about the
- * strip's middle, along summed row by row), so the same texture and marks grow toward the eye.
+ * Seen in perspective: a row lower down is nearer, its ground larger by `NEARER` at the bottom, so the same texture and
+ * marks grow toward the eye. The texture grows about the screen's own px (`zoomed`), not about a vanishing point: over
+ * a strip this short and this wide, a mapping that converges drew every feature far from the middle out into diagonal
+ * streaks.
  *
  * Painted as the plane's marks are (`marks.ts`): the foot's colour (a small image a frame, from the foot's texels), and
  * over it two images of the ground's own form at the device px, an overlay (its patches, grit, the swells the sun rakes,
@@ -41,7 +43,7 @@ const BASE_ROW = 2
 /** The patches' size (px of ground) and how much a slant flattens a row's ground at the strip's top and bottom. */
 const PATCH = 26, FLAT = [2.0, 1.15] as const
 /** The patches' strength (a share of the ground's value), the grit's, and its size (px of ground). */
-const PATCHY = 0.1, GRIT = 0.22, GRIT_PX = 0.8
+const PATCHY = 0.16, GRIT = 0.22, GRIT_PX = 0.8
 /** The salt and pepper of the ground (its pale grit and dark crumbs, as the plane's detail lays it): how much of it, how strong. */
 const SPECKS = 0.2, SPECKED = 0.3
 /** The mottle the plane's foot shows (its soil's clods and the scrub's dark blots), its size (px of ground) and strength. */
@@ -49,10 +51,10 @@ const MOTTLE = 4.5, MOTTLED = 0.16, BLOT = 0.3
 /** The strip's ground a little darker than the foot's lit texels: the plane's marks and detail darken those as painted. */
 const DEEPER = 0.95
 /** The swells' size (px of ground) on bare ground and under snow (a drift's swells are broader), and the sun's rake of them. */
-const SWELL = 14, DRIFT = 48, SWELL_RAKE = 9, DRIFT_RAKE = 2
+const SWELL = 14, DRIFT = 48, SWELL_RAKE = 15, DRIFT_RAKE = 2
 /** How much the sky's light shows the swells' hollows (by their cupping), on bare ground and under snow; the most a swell turns its light. */
 const CUP = 0.8, CUP_SNOW = 1.6, TURN_MOST = 0.32
-/** How much of the perspective across the broad patches take (a power of the scale). */
+/** How much of the perspective the broad patches and swells take (a power of the scale). */
 const BROAD = 0.3
 /** How much of their form the swells show at the strip's top and at its bottom (nearer, more: it meets the plane's flatter foot). */
 const SWELL_NEAR = [0.35, 1] as const
@@ -94,6 +96,8 @@ const STEP = { deg: 12, long: 1 / 3, fall: 1 / 10 } as const
 const FACES = [-1, -0.5, 0, 0.5, 1] as const
 /** The slope overlays' gain: 2·S − 1 is this times the slope (a unit of height a px of ground). */
 const SLOPE = SWELL_RAKE * (1 - SKY_PART)
+/** The rake's tint on bare ground: a sunlit side's lift warm (the sun's colour on soil), a shaded side's dark cooler (the sky's fill). */
+const SUNNY: RGB = [1.15, 1, 0.7], SHADY: RGB = [1.08, 1, 0.85]
 
 type Kind = 'gravel' | 'stone' | 'scrub' | 'tuft'
 interface Body { x: number; y: number; r: number; i: number; s: number; tone: number }
@@ -187,6 +191,21 @@ function smoothed(a: Float32Array, cols: number, ch: number, spread: number): Fl
 /** How near the eye a row of the strip is: 1 at its top, `NEARER` at its bottom (the scale its ground is seen at). */
 const scaleAt = (z: number) => 1 + (NEARER - 1) * z
 
+/**
+ * A fractal grown by `s` about the screen's own px: the octave under it and the next coarser, eased between by where `s`
+ * lies between their sizes (at a variance kept even), so a feature grows toward the eye as the ground does without the
+ * lateral convergence of a sheared mapping (over a strip this short, that drew every feature out into diagonal streaks).
+ */
+const TURN = [Math.cos(0.47), Math.sin(0.47)] as const
+function zoomed(seed: number, x: number, y: number, s: number, fx: number, fy: number, oct: number, turned = true): number {
+  const k = Math.log2(Math.max(1, s)), n = Math.floor(k), t = k - n, u = t * t * (3 - 2 * t), a = 2 ** -n
+  // Turned off the screen's axes, so the noise's lattice never shows as rows or squares.
+  // (A field drawn out along the screen's rows on purpose, a drift's ridges across the wind, keeps them.)
+  const rx = turned ? TURN[0] * x - TURN[1] * y : x, ry = turned ? TURN[1] * x + TURN[0] * y : y
+  const p = fractal(seed, rx * a, ry * a, fx, fy, oct) - 0.5, q = fractal(seed + 101, rx * a / 2, ry * a / 2, fx, fy, oct) - 0.5
+  return 0.5 + (p * (1 - u) + q * u) / Math.hypot(1 - u, u)
+}
+
 /** The foot's colour under the strip: a small image (texel columns × `BASE_ROW` px rows), drawn smoothed over it. */
 function paintBase(target: Ctx2D, env: PaintEnv, t: PlaneTexelCtx, land: Land, wide: Float32Array, near: Float32Array, top: number, bottom: number) {
   const cols = t.wPx, rows = Math.ceil(land.h / BASE_ROW)
@@ -243,70 +262,73 @@ function makeLand(t: PlaneTexelCtx, ground: GroundForm, top: number, bottom: num
   }
   const cover = smoothed(coverRaw, cols, COVER, SPREAD), snow = smoothed(snowRaw, cols, 1, SPREAD)
   const x0 = bounds.x, w = Math.max(1, Math.ceil(bounds.w)), y0 = Math.floor(top) - SEAM, h = Math.max(1, Math.ceil(bottom) - y0)
-  const W = w * d, H = h * d, cx = bounds.x + bounds.w / 2, span = Math.max(1, bottom - top)
+  const W = w * d, H = h * d, span = Math.max(1, bottom - top)
   const column = new Int16Array(W)
   for (let xx = 0; xx < W; xx++) column[xx] = Math.max(0, Math.min(cols - 1, Math.floor((xx + 0.5) / d / texel)))
-  // Each device row's nearness and its ground along (rows summed, each nearer and so less ground, a slant flattening
-  // less), for each power of the perspective a field takes (`grown`): across and along alike, so a feature keeps its shape.
+  // Each device row's nearness and its ground along (rows summed, a slant flattening less nearer); the growth with
+  // nearness is the zoom's, across and along alike, so a feature keeps its shape.
   const zs = new Float32Array(H), alpha = new Uint8ClampedArray(H)
-  const along = { full: new Float32Array(H), half: new Float32Array(H), broad: new Float32Array(H) }
-  const powers = { full: 1, half: 0.5, broad: BROAD } as const
+  const along = new Float32Array(H)
   for (let jj = 0; jj < H; jj++) {
     const y = y0 + (jj + 0.5) / d, z = clamp01((y - top) / span)
     zs[jj] = z
     alpha[jj] = 255 * (y < top ? clamp01((y - (top - SEAM)) / SEAM) : 1)
   }
-  for (const k of ['full', 'half', 'broad'] as const) {
-    for (let jj = 0, sum = 0; jj < H; jj++) {
-      const z = zs[jj], row = (FLAT[0] + (FLAT[1] - FLAT[0]) * z) / scaleAt(z) ** powers[k] / d
-      along[k][jj] = sum + row / 2
-      sum += row
-    }
+  for (let jj = 0, sum = 0; jj < H; jj++) {
+    const z = zs[jj], row = (FLAT[0] + (FLAT[1] - FLAT[0]) * z) / d
+    along[jj] = sum + row / 2
+    sum += row
   }
-  // The broad fields (patches, mottle, swells) at the css px of the screen, the grit at the device px. Across, the ground
-  // nearer is narrower a px (true perspective about the strip's middle); the broad patches only part of the way, so a
-  // patch longer than the strip is tall is not drawn out into a wedge toward the middle.
+  // The broad fields (patches, mottle, swells) at the css px of the screen, read at each device px between them; the
+  // grit at the device px, at the screen's own px (no slant: at its size a flattened row aliased into streaks).
   const patch = new Float32Array(w * h), lay = new Float32Array(w * h), mottle = new Float32Array(w * h), form = new Float32Array(w * h * 3), height = new Float32Array(w * h)
-  const heightAt = (gx: number, gy: number, white: number) => {
-    const bare = white < 0.98 ? fractal(seed + 11, gx, gy, 1 / SWELL, 1 / SWELL, 2) : 0
-    const drift = white > 0.02 ? fractal(seed + 13, gx, gy, 1 / DRIFT, 1.6 / DRIFT, 2) : 0
+  const heightAt = (gx: number, gy: number, white: number, sb: number) => {
+    const bare = white < 0.98 ? zoomed(seed + 11, gx, gy, sb, 1 / SWELL, 1 / SWELL, 2) : 0
+    const drift = white > 0.02 ? zoomed(seed + 13, gx, gy, sb, 1 / DRIFT, 1.6 / DRIFT, 2, false) : 0
     return bare + (drift - bare) * Math.min(1, white * 1.5)
   }
   for (let j = 0; j < h; j++) {
-    const jj = Math.min(H - 1, j * d + (d >> 1)), z = zs[jj], s = scaleAt(z), gy = along.broad[jj], gh = along.half[jj], broad = s ** BROAD
+    const jj = Math.min(H - 1, j * d + (d >> 1)), z = zs[jj], s = scaleAt(z), gy = along[jj], sb = s ** BROAD, sh = Math.sqrt(s)
     for (let x = 0; x < w; x++) {
-      const px = x0 + x + 0.5, gb = cx + (px - cx) / broad, gm = cx + (px - cx) / Math.sqrt(s), n = j * w + x, white = snow[column[Math.min(W - 1, x * d)]]
-      patch[n] = fractal(seed, gb, gy, 1 / PATCH, 1 / PATCH, 3) - 0.5
-      lay[n] = fractal(seed + 3, gb, gy, 1 / (PATCH * 0.45), 1 / (PATCH * 0.45), 1) - 0.5
-      mottle[n] = fractal(seed + 9, gm, gh, 1 / MOTTLE, 1 / MOTTLE, 1) - 0.5
-      // The swells' slope across and along the ground (a unit of height a px of ground), and their cupping (hollows < 0).
-      const e = 1.5, f = 10, h0 = heightAt(gb, gy, white), hl = heightAt(gb - e, gy, white), hr = heightAt(gb + e, gy, white)
-      const hu = heightAt(gb, gy - e, white), hd = heightAt(gb, gy + e, white)
-      const around = (heightAt(gb - f, gy, white) + heightAt(gb + f, gy, white) + heightAt(gb, gy - f, white) + heightAt(gb, gy + f, white)) / 4
-      form[n * 3] = (hr - hl) / (2 * e); form[n * 3 + 1] = (hd - hu) / (2 * e); form[n * 3 + 2] = h0 - around
+      const gx = x0 + x + 0.5, n = j * w + x, white = snow[column[Math.min(W - 1, x * d)]]
+      patch[n] = zoomed(seed, gx, gy, sb, 1 / PATCH, 1 / PATCH, 3) - 0.5
+      lay[n] = zoomed(seed + 3, gx, gy, sb, 1 / (PATCH * 0.45), 1 / (PATCH * 0.45), 1) - 0.5
+      mottle[n] = zoomed(seed + 9, gx, gy, sh, 1 / MOTTLE, 1 / MOTTLE, 1) - 0.5
+      // The swells' slope across and along the ground (a unit of height a px of ground, its size grown with the
+      // swell's), and their cupping (hollows < 0).
+      const e = 1.5 * sb, f = 10 * sb, h0 = heightAt(gx, gy, white, sb), hl = heightAt(gx - e, gy, white, sb), hr = heightAt(gx + e, gy, white, sb)
+      const hu = heightAt(gx, gy - e, white, sb), hd = heightAt(gx, gy + e, white, sb)
+      const around = (heightAt(gx - f, gy, white, sb) + heightAt(gx + f, gy, white, sb) + heightAt(gx, gy - f, white, sb) + heightAt(gx, gy + f, white, sb)) / 4
+      form[n * 3] = (hr - hl) / (2 * 1.5); form[n * 3 + 1] = (hd - hu) / (2 * 1.5); form[n * 3 + 2] = h0 - around
       height[n] = h0
     }
   }
   const tone = new Float32Array(W * H * 3), slope = new Float32Array(W * H * 3), snowAt = new Float32Array(W * H), bareAt = new Float32Array(W * H)
   for (let jj = 0; jj < H; jj++) {
-    const j = Math.min(h - 1, Math.floor(jj / d)), s = scaleAt(zs[jj]), gy = along.full[jj], gh = along.half[jj], grow = SWELL_NEAR[0] + (SWELL_NEAR[1] - SWELL_NEAR[0]) * zs[jj]
+    const fy = Math.max(0, Math.min(h - 1, (jj + 0.5) / d - 0.5)), j = Math.floor(fy), j1 = Math.min(h - 1, j + 1), ty = fy - j, s = scaleAt(zs[jj]), gy = y0 + (jj + 0.5) / d, gh = along[jj], sh = Math.sqrt(s), grow = SWELL_NEAR[0] + (SWELL_NEAR[1] - SWELL_NEAR[0]) * zs[jj]
     for (let xx = 0; xx < W; xx++) {
-      const x = Math.min(w - 1, Math.floor(xx / d)), i = column[xx], o = i * COVER, p = j * w + x, n = jj * W + xx
-      const px = x0 + (xx + 0.5) / d, gx = cx + (px - cx) / s
+      const i = column[xx], o = i * COVER, n = jj * W + xx
+      const fx = Math.max(0, Math.min(w - 1.001, (xx + 0.5) / d - 0.5)), x = Math.floor(fx), tx = fx - x
+      const p = j * w + x, p1 = p + 1, p2 = p + (j1 - j) * w, p3 = p2 + 1
+      const at = (a: Float32Array, k = 1, c = 0) => {
+        const top = a[p * k + c] + (a[p1 * k + c] - a[p * k + c]) * tx, low = a[p2 * k + c] + (a[p3 * k + c] - a[p2 * k + c]) * tx
+        return top + (low - top) * ty
+      }
+      const px = x0 + (xx + 0.5) / d
       const bush = cover[o], stone = cover[o + 1], grass = cover[o + 2], open = 1 - cover[o + 4], white = snow[i]
       // Thin snow: the ground bare on the swells' tops and the patches' dark, as much as the snow leaves.
       // Thin snow's bare ground: finer than the swells, in the hollows the wind leaves and on the ridges it scours.
-      const fine = white > 0.02 && white < 0.98 ? fractal(seed + 15, cx + (px - cx) / Math.sqrt(s), gh, 1 / BARE_PX, 1.4 / BARE_PX, 3) - 0.5 : 0
-      const ridge = 0.35 * (height[p] - 0.5) + 0.2 * patch[p] + 0.8 * fine
+      const fine = white > 0.02 && white < 0.98 ? zoomed(seed + 15, px, gh, sh, 1 / BARE_PX, 1.4 / BARE_PX, 3) - 0.5 : 0
+      const pat = at(patch), ridge = 0.35 * (at(height) - 0.5) + 0.2 * pat + 0.8 * fine
       const bare = white > 0.02 && white < 0.98 ? clamp01((ridge - 0.42 * white + 0.18) * 14) : white >= 0.98 ? 0 : 1
       const covered = white * (1 - bare)
       snowAt[n] = covered; bareAt[n] = white > 0.02 ? bare : 0
-      for (let c = 0; c < 3; c++) slope[n * 3 + c] = form[p * 3 + c] * grow
-      const soil = Math.max(-1, Math.min(1, 4 * patch[p])), q = lay[p]
+      for (let c = 0; c < 3; c++) slope[n * 3 + c] = at(form, 3, c) * grow
+      const soil = Math.max(-1, Math.min(1, 4 * pat)), q = at(lay)
       const grassy = clamp01(4 * q) * grass * open, rocky = clamp01(-4 * q) * stone
-      const g = fractal(seed + 7, gx, gy, 1 / GRIT_PX, 1 / GRIT_PX, 3) - 0.5, grit = g * 2 * GRIT
-      const speck = (g > SPECKS ? SPECKED : g < -SPECKS ? -SPECKED : 0) * (0.6 + 0.4 * (stone + (1 - open)))
-      const m = mottle[p], blot = BLOT * clamp01((-m - 0.22 + 0.25 * bush) * 8) * (0.3 + 0.7 * bush) * open
+      const g = zoomed(seed + 7, px, gy, s, 1 / GRIT_PX, 1 / GRIT_PX, 3) - 0.5, grit = g * 2 * GRIT
+      const speck = SPECKED * Math.sign(g) * clamp01((Math.abs(g) - SPECKS) * 12) * (0.6 + 0.4 * (stone + (1 - open)))
+      const m = at(mottle), blot = BLOT * clamp01((-m - 0.22 + 0.25 * bush) * 8) * (0.3 + 0.7 * bush) * open
       // Under snow the ground's grit and tints are gone; its swells stay (raked by the light), its mottle a soft unevenness.
       const shows = 1 - covered, lift = white > 0.02 && white < 0.98 ? covered * SNOW_LIFT * (1 - white) : 0
       const value = DEEPER * (1 + (PATCHY * soil * (0.5 + 0.5 * open) + grit + speck) * shows + MOTTLED * 2 * m * (1 - 0.7 * covered) - blot * shows) + lift
@@ -382,8 +404,8 @@ function fixedOf(env: PaintEnv, land: Land): Fixed {
   // The slope's overlay: 2·S − 1 = ±SLOPE·slope (a drift's swells more), so at alpha α its factor is 1 ± α·SLOPE·slope.
   const slopeImg = (axis: 0 | 1, sign: 1 | -1) => imageOf(env, land, MID, (R) => {
     for (let n = 0; n < N; n++) {
-      const v = 255 * clamp01(0.5 + sign * SLOPE * slope[n * 3 + axis] * (1 + (DRIFT_RAKE - 1) * snowAt[n]) / 2)
-      R[n * 4] = R[n * 4 + 1] = R[n * 4 + 2] = v
+      const by = sign * SLOPE * slope[n * 3 + axis] * (1 + (DRIFT_RAKE - 1) * snowAt[n]) / 2, tint = by > 0 ? SUNNY : SHADY
+      for (let c = 0; c < 3; c++) R[n * 4 + c] = 255 * clamp01(0.5 + by * (1 + (tint[c] - 1) * (1 - snowAt[n])))
     }
   })
   const cupImg = imageOf(env, land, MID, (R) => {
