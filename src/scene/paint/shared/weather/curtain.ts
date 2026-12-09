@@ -53,21 +53,25 @@ export function curtain(ctx: Ctx2D, s: Omit<ShaftDesc, 'id'>, snow: boolean, env
   const [r, g, b] = rgb.map((c) => Math.round(Math.min(1, Math.max(0, c)) * 255))
   // Where it begins under the base wavers across it, by a slow noise of its own (its top is near the base, so read as it stands there).
   const starts = Float32Array.from({ length: cols }, (_, i) => RAGGED * tileAt(tile, ((left + ((i + 0.5) / cols) * wide) / w) * 0.35 + ov, ou))
+  const data = image.data, stops = snow ? SNOW_DOWN : RAIN_DOWN
   for (let j = 0, at = 0; j < rows; j++) {
-    const t = (j + 0.5) / rows, spread = 1 + SPREAD * t
+    const t = (j + 0.5) / rows, spread = 1 + SPREAD * t, virga = smoothstep(VIRGA, 1.2, t)
+    // Past the widest the bell can reach on this row (its fibre at most 1) nothing falls, whatever the noise.
+    const reach = REACH * spread * (1 + WAVER)
     for (let i = 0; i < cols; i++, at += 4) {
-      const across = (left + ((i + 0.5) / cols) * wide - lean * t) / w
+      data[at] = r; data[at + 1] = g; data[at + 2] = b
+      const across = (left + ((i + 0.5) / cols) * wide - lean * t) / w, start = starts[i]
+      // Above its ragged top, or beyond its reach, the curtain lays nothing (its density 0: an alpha of 0).
+      if (t <= start || Math.abs(across) >= reach) { data[at + 3] = 0; continue }
       const noise = 2 * tileAt(tile, across * fibres.rate + ou, t * fibres.rate * fibres.long + ov) - 1
       const fibre = Math.max(-1, Math.min(1, fibres.gather * noise))
-      const start = starts[i]
-      const down = shareDown(snow ? SNOW_DOWN : RAIN_DOWN, Math.max(0, (t - start) / (1 - start)))
+      const down = shareDown(stops, (t - start) / (1 - start))
       const out = Math.min(1, Math.abs(across) / (REACH * spread * (1 + WAVER * fibre)))
       // A soft bell across, with no shoulder: the flank is lost in the air, not cut.
       const q = 1 - out * out, body = q * q * Math.sqrt(q)
-      const short = 1 - smoothstep(VIRGA, 1.2, t) * smoothstep(0.1, -0.5, fibre)
+      const short = virga ? 1 - virga * smoothstep(0.1, -0.5, fibre) : 1
       const density = Math.max(0, HEAVY * down * body * short * (1 + fibres.thick * fibre))
-      image.data[at] = r; image.data[at + 1] = g; image.data[at + 2] = b
-      image.data[at + 3] = Math.round(255 * (1 - (1 - alpha) ** density))
+      data[at + 3] = Math.round(255 * (1 - (1 - alpha) ** density))
     }
   }
   sheet.ctx.putImageData(image, 0, 0)
