@@ -39,6 +39,12 @@ export interface Shine {
   /** A low sun's glint in the windows of the faces turned to it (0–1). */
   glint?: number
   /**
+   * The sky's sun-side lean while the sun is low or just set (`landIrradiance` `lowSkyLean`, the warm glow about the sun):
+   * `across` the side it stands on (−1 left … 1 right, by how far to the side), `k` its strength (0–1), `tint` the glow's
+   * colour against the even sky's (linear, unit luminance), for a hand that warms the walls turned to it.
+   */
+  glow?: { across: number; k: number; tint: readonly [number, number, number] }
+  /**
    * For a hand that lays the cast on the ground: `toward`, the share of its run that comes toward the eye (0–1, a light
    * ahead of it); `run`, its whole run on level ground per px of height (`length` is the run across the screen alone).
    */

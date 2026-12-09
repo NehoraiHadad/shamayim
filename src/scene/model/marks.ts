@@ -10,6 +10,7 @@ import { glyphGeometryKey } from './markDescriptor'
 import type { DrawnMass } from './markOcclusion'
 import type { HomeRoofline } from './neighbourPlacement'
 import { PLAIN_LIGHT, type StyleLight } from './styleLight'
+import { landIrradiance, LOW_LOBE, lowSkyLean } from './landIrradiance'
 
 /** Far and plain marks lie over the far towns and under the near ridge. The portrait lies over the near ridge and its water. */
 const Z = { far: 17, near: 40 }
@@ -43,6 +44,16 @@ export function stoneOf({ lat, lon }: { lat: number; lon: number }): number {
   return smoothstep(31.1, 31.3, lat) * (1 - smoothstep(31.9, 32.05, lat)) * smoothstep(34.92, 35.0, lon) * (1 - smoothstep(35.45, 35.52, lon))
 }
 
+/** The sky's warm sun-side lean (`Shine.glow`), where it is: the sun low or just set, to a side of the view. */
+function glowOf(world: WorldState): Pick<Shine, 'glow'> {
+  const irr = landIrradiance(world), k = lowSkyLean(irr.sunAlt, clamp01(world.light.diffuse)) / LOW_LOBE
+  const flat = Math.hypot(irr.sunDir.across, irr.sunDir.ahead), across = flat > 1e-3 ? irr.sunDir.across / flat : 0
+  if (k < 0.02 || Math.abs(across) < 0.05) return {}
+  const ratio = irr.eGlowVec.map((g, i) => g / Math.max(1e-6, irr.eSkyVec[i])), y = 0.2126 * ratio[0] + 0.7152 * ratio[1] + 0.0722 * ratio[2]
+  const tint = ratio.map((r) => Math.round(r / Math.max(1e-6, y) * 64) / 64) as unknown as [number, number, number]
+  return { glow: { across: Math.round(across * 32) / 32, k: Math.round(k * 32) / 32, tint } }
+}
+
 /**
  * The light the glyphs share: dark, direct light, each face's share of it by its normal (`faces`), cast shadow away from
  * the light, lit windows, aviation lights, lean.
@@ -59,6 +70,7 @@ export function shineOf(world: WorldState): Shine {
     faces: faceLight(light.dir, directK(world)),
     // The low sun's glint in the glass of the faces turned to it (strongest a little over the horizon, none at noon).
     glint: clamp01(light.shares.sun * 1.4) * (1 - smoothstep(6, 22, light.altitude)) * smoothstep(-1, 1.5, light.altitude),
+    ...glowOf(world),
     cast: { dx: light.shadow.dx, length: Math.min(2.5, light.shadow.length),
       alpha: 0.55 * direct * (1 - light.shadow.softness) * moonK, toward: towardOf(light.dir), run: runOf(light.altitude) },
     stone: stoneOf(world.place),
@@ -91,7 +103,7 @@ function boundsOf(boxes: { left: number; right: number; top: number; bottom: num
 }
 
 export const facesKey = (s: Shine) => [s.faces.front, s.faces.left, s.faces.right, s.faces.top, s.faces.rim, s.faces.across,
-  s.glint ?? 0].map((v) => Math.round(v * 64))
+  s.glint ?? 0, ...(s.glow ? [s.glow.across, s.glow.k, ...s.glow.tint] : [])].map((v) => Math.round(v * 64))
   // Both marks and outside use this fragment. Include lamp strength at alpha-byte precision.
   .concat(Math.round(s.aviationStrength * 255))
 const shineKey = (s: Shine) => [facesKey(s), Math.round(s.night * 64), Math.round(s.direct * 64), Math.round(s.cast.dx * 32), Math.round(s.cast.length * 16),

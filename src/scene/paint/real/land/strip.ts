@@ -4,7 +4,7 @@ import { fractal } from '../../shared/base/core'
 import type { Ctx2D, PaintEnv, Scratch } from '../../shared/base/hand'
 import { samplePlaneTexel, shadeTexelSrgb, type OwnGround, type PlaneTexelCtx } from '../../shared/land/planeTexel'
 import { COVER, type GroundForm } from './groundForm'
-import type { MarkLight } from './marks'
+import { castDark, type MarkLight } from './marks'
 
 /*
  * The foreground strip under the modelled land (`sceneBox.ts`): the ground at the eye's feet, seen looking down more
@@ -80,8 +80,11 @@ const LEAF_LIFT = 0.55, TUFT_FOOT = 0.4
 const QUIET = 0.6
 /** A stone's lit top (an overlay lift), its sunny face, its shaded side's dark (multiply), the soft dark of its contact with the ground. */
 const STONE_TOP = 0.5, STONE_SKY = 0.16, STONE_SHADE = 0.42, CONTACT = 0.45
-/** A cast shadow's length (of a mark's radius) for the sun's own `long`, and how much of the sun it takes. */
-const CAST_LONG = 1.6, CAST = 0.62
+/**
+ * A cast shadow's length (of a mark's radius) for the sun's own `long`, how much of the sun it takes, its longest (of
+ * `long`); the casts' image laid at this much of the beam's dark (`castDark`); its blue kept this share more (the sky's).
+ */
+const CAST_LONG = 1.6, CAST = 0.62, CAST_MOST = 4.5, CAST_LAY = 1.45, CAST_BLUE = 0.9
 /** How much of the marks snow buries (their share kept under whole snow; tufts are buried whole under more than `TUFT_SNOW`). */
 const BURIED = 0.3, TUFT_SNOW = 0.3
 const SEED = 4421
@@ -473,9 +476,11 @@ function paintForm(target: Ctx2D, env: PaintEnv, land: Land, light: MarkLight, s
   lay(fixed.bare, 1)
   // The marks' own dark: a crown or a stone's shaded side is darker than the ground under any light, most under the sun.
   lay(fixed.marks, QUIET + (1 - QUIET) * sunny)
-  if (sunny > 0.02 && light.long > 0.05) {
+  // The casts by the beam that throws them (the sun, or the moon's softer ones), as dark as its share of the ground's light.
+  const casting = shaded ? 0 : Math.min(1, CAST_LAY * castDark(light.beam, 0.8))
+  if (casting > 0.02 && light.long > 0.05) {
     target.imageSmoothingEnabled = true
-    lay(castsOf(env, land, light), sunny, land.w, land.h)
+    lay(castsOf(env, land, light), casting, land.w, land.h)
   }
   target.restore()
 }
@@ -483,7 +488,7 @@ function paintForm(target: Ctx2D, env: PaintEnv, land: Land, light: MarkLight, s
 /** The marks' cast shadows (a multiply at the css px, at the whole of the sun: laid at its share) for a step of the sun's fall and length. */
 function castsOf(env: PaintEnv, land: Land, light: MarkLight): Scratch {
   const [fx0, fy0] = light.fall
-  const bearing = q(Math.atan2(fy0, fx0) * 180 / Math.PI, STEP.deg), fall = q(Math.hypot(fx0, fy0), STEP.fall), long = q(Math.min(3, light.long), STEP.long)
+  const bearing = q(Math.atan2(fy0, fx0) * 180 / Math.PI, STEP.deg), fall = q(Math.hypot(fx0, fy0), STEP.fall), long = q(Math.min(CAST_MOST, light.long), STEP.long)
   const key = `${bearing}:${fall}:${long}`
   const had = land.casts.get(key)
   if (had) return had
@@ -576,7 +581,7 @@ function layCasts(land: Land, fx: number, fy: number, long: number, B: Uint8Clam
         const u = (xx + 0.5 - ex) / erx, v = (yy + 0.5 - ey) / ery, e = 1 - Math.sqrt(u * u + v * v)
         if (e <= 0) continue
         const k = 1 - CAST * part * clamp01(e * Math.min(erx, ery) * 1.8), o = (yy * w + xx) * 4
-        B[o] *= k; B[o + 1] *= k; B[o + 2] *= Math.min(1, k * 1.02)
+        B[o] *= k; B[o + 1] *= k; B[o + 2] *= 1 - (1 - k) * CAST_BLUE
       }
     }
   }

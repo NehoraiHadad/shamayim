@@ -1,4 +1,6 @@
+import { spanDeg } from '../../../../domain/camera'
 import { smoothstep } from '../../../../domain/smoothstep'
+import { EXPOSURE_GAMMA } from '../../../model/landRadiance'
 import { labOf, rgbOfLab, toSrgb } from '../../../model/tone'
 import type { LayerOf, RGB } from '../../../model/types'
 import { fractal, rng } from '../../shared/base/core'
@@ -13,6 +15,7 @@ import { dayOf } from './air'
 import type { GroundInk, InkAt } from './groundInk'
 import { inField } from './fields'
 import { cellAt, columnAt, type Ground } from './pots'
+import { SHADE as SHADE_LEVEL } from './shadeBlock'
 
 /*
  * The land cover as the print cuts it: shrubs, stones and tufts, each a small printed shape of its own (a body in its
@@ -37,7 +40,15 @@ export const GREEN = 0.03, SNOW = 0.86
  * body, its key under the foot; a stone's face and the cut under it; a tuft's blades; a mark's cast on the ground.
  */
 const SHRUB = { by: -0.2, a: -0.03, b: 0.012 } as const, CAP = 0.075, KEY = -0.3
-const STONE = { by: 0.13 } as const, TUFT = { by: -0.15, a: -0.022, b: 0.02 } as const, CAST = -0.09
+const STONE = { by: 0.13 } as const, TUFT = { by: -0.15, a: -0.022, b: 0.02 } as const
+/**
+ * A mark's cast on the ground, one flat block of the ground's ink a step darker: the step under the whole beam (the share of
+ * the ground's light it takes away, as the land's display shows it), and how long the cast runs for a lamp at this height
+ * (of its width, `cos / sin`) at the most; the moon's casts against the sun's; the least size (px) of a mark that casts.
+ */
+const CAST = { by: -0.3, long: 0.95, most: 3.2, moon: 0.7, least: 2.2 } as const
+/** A stone's cast run against a shrub's (a stone stands lower). */
+const STONE_RUN = 0.4
 /** By night: the least size a shrub keeps (px) and the step it takes darker, a silhouette on its ground. */
 const NIGHT = { least: 3.2, by: -0.28 } as const
 /** The value under which a step is made smaller with the ink's own (as `stepped`). */
@@ -79,7 +90,14 @@ export function printMarks(brush: ReceiverBrush, desc: LayerOf<'plane'>, marks: 
   const dark = 1 - dayOf(linearRgbToSrgb(desc.light.litField.hazeLin))
   const seen = (m: Mark) => dark < 0.5 || (m.kind === 'shrub' && m.s > NIGHT.least)
   const night = () => Math.max(0, 2 * dark - 1)
-  layer(brush, 'cast', marks, (m) => m.kind !== 'tuft' && m.s > 3.5 && dark < 0.5 && daylit(m.at) > 0.5, (m) => turned(m.at, CAST), (path, m) => cast(path, m))
+  // Their casts on the ground, away from the sun (or the moon), as long as it is low: none in a shade block, where the
+  // land itself is out of the beam.
+  const beam = beamOf(desc)
+  if (beam) {
+    const castInk = (m: Mark): ReceiverInk => [turned(m.at, CAST.by * beam.dark)[0], m.at.ink[1] && turned(m.at, 0)[1]]
+    layer(brush, 'cast', marks, (m) => m.kind !== 'tuft' && m.s > CAST.least && seen(m) && m.at.level !== SHADE_LEVEL, castInk,
+      (path, m) => cast(path, m, beam), false)
+  }
   layer(brush, 'shrub', marks, (m) => m.kind === 'shrub' && seen(m),
     (m) => turned(m.at, SHRUB.by + NIGHT.by * night(), SHRUB.a * green01(m), SHRUB.b, -0.4), (path, m) => shrub(path, m))
   layer(brush, 'cap', marks, (m) => m.kind === 'shrub' && m.s > 2.4 && dark < 0.5, (m) => turned(m.at, SHRUB.by + CAP, SHRUB.a * green01(m), SHRUB.b + 0.01, 0.6), (path, m) => cap(path, m))
@@ -136,7 +154,7 @@ const green01 = ({ at }: Mark) => 0.6 + 0.4 * Math.min(1, Math.max(0, -labOf(at.
 
 /** One part of every mark that takes it, gathered into one fill an ink. */
 function layer(brush: ReceiverBrush, part: string, marks: readonly Mark[], takes: (m: Mark) => boolean, ink: (m: Mark) => ReceiverInk,
-  trace: (path: CanvasPath, m: Mark) => void) {
+  trace: (path: CanvasPath, m: Mark) => void, keep = true) {
   const byInk = new Map<number, Mark[]>()
   for (const m of marks) if (takes(m)) {
     const held = byInk.get(m.at.key)
@@ -145,7 +163,8 @@ function layer(brush: ReceiverBrush, part: string, marks: readonly Mark[], takes
   }
   for (const group of byInk.values()) {
     const path = brush.path()
-    for (const m of group) replay(path, traced(m, part, trace))
+    for (const m of group) if (keep) replay(path, traced(m, part, trace))
+    else trace(path, m)
     brush.fill(ink(group[0]), 1)
   }
 }
@@ -215,12 +234,37 @@ function foot(path: CanvasPath, { x, y, s, seed }: Mark, wide: number) {
   carve(path, [[x - s * 0.52, y - s * 0.06], [x, y + s * 0.03], [x + s * 0.52, y - s * 0.06]], Math.max(wide, s * 0.09), seed + 3, 0.6)
 }
 
-/** A mark's cast on the ground: a low flat lens to the side away from the light. */
-function cast(path: CanvasPath, { x, y, s, kind }: Mark) {
-  const w = s * (kind === 'stone' ? 0.45 : 0.62), h = s * 0.1, cx = x + s * 0.22
-  path.moveTo(cx - w, y)
-  path.quadraticCurveTo(cx, y - h, cx + w, y)
-  path.quadraticCurveTo(cx, y + h * 1.4, cx - w, y)
+/** The beam a plane's marks cast by: the way it falls on the screen (x, y a unit of run), its run (of a mark's width), its dark. */
+interface Beam { fx: number; fy: number; long: number; dark: number }
+
+/** The lamp over the plane as its marks' casts take it: none under the horizon, or with too little of the light to cast. */
+function beamOf(desc: LayerOf<'plane'>): Beam | null {
+  const lamp = desc.lamp, { eSun, eMoon, eSky } = desc.light.litField
+  if (!lamp || lamp.altitude <= 0) return null
+  const own = lamp.body === 'sun' ? eSun[1] : eMoon[1], share = (lamp.body === 'sun' ? 1 : CAST.moon) * own / Math.max(1e-4, own + eSky[1])
+  // The beam's share of a ground it reaches at a fair rake (`sin` of its height, a little more on the slopes toward it), gone.
+  const alt = lamp.altitude * Math.PI / 180, r = share * Math.min(1, 0.25 + Math.sin(alt)), b = r / Math.max(1e-4, r + 1 - share)
+  const dark = 1 - (1 - b) ** EXPOSURE_GAMMA
+  if (dark < 0.04) return null
+  const turned = (lamp.x - desc.bounds.x - desc.bounds.w / 2) / desc.bounds.w * spanDeg() * Math.PI / 180
+  return { fx: -Math.sin(turned), fy: 0.45 * Math.cos(turned), long: Math.min(CAST.most, CAST.long * Math.cos(alt) / Math.max(0.05, Math.sin(alt))), dark }
+}
+
+/**
+ * A mark's cast on the ground: a flat lens from its foot along the beam's fall, as long as the lamp is low (a long blade
+ * across the ground at sunrise, a short pool toward the eye at noon), its tip rounded.
+ */
+function cast(path: CanvasPath, { x, y, s, kind }: Mark, { fx, fy, long }: Beam) {
+  // A stone is low (about a third of a shrub's height): its cast is short and as wide as it is.
+  const low = kind === 'stone', half = s * (low ? 0.42 : 0.5), f = Math.hypot(fx, fy), run = s * long * f * (low ? STONE_RUN : 1)
+  // Along the fall (screen) and across it, the across width seen at the ground's slant (its depth foreshortened).
+  const dx = f > 1e-3 ? fx / f : 0, dy = f > 1e-3 ? fy / f : 1, px = -dy, py = dx, wide = half * Math.hypot(px, 0.45 * py) * (low ? 1.7 : 1.25)
+  // From behind its foot (under the mark) to the tip out along the fall: a lens, as the print cuts a shadow.
+  const sx = x - dx * half * 0.6, sy = y - dy * half * 0.25, tx = x + dx * (run + half * 0.4), ty = y + dy * (run + half * 0.2)
+  const mx = (sx + tx) / 2, my = (sy + ty) / 2
+  path.moveTo(sx, sy)
+  path.quadraticCurveTo(mx + px * wide, my + py * wide, tx, ty)
+  path.quadraticCurveTo(mx - px * wide, my - py * wide, sx, sy)
   path.closePath()
 }
 

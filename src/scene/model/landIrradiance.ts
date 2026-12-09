@@ -86,6 +86,13 @@ const REF_SCATTER = 0.099 + aerosolDepth(REF_AIR)[1]
 // against a 0.625 lx illustration reference at night, with a daylight-relative fade in twilight.
 const FULL_MOON_LUX = 0.30
 const NIGHT_EXPOSURE_LUX = 0.625
+/**
+ * The night's exposure under the moon: the eye (and a night photograph) opens to the moonlight, so a bright moon high in an
+ * open sky lifts the whole land's display by up to `1 + MOON_EXPOSURE` (the land silvered, its moonlit slopes and walls
+ * standing off their moon shadows), in proportion to the moon's own share (phase, height, air, the deck's openings). A
+ * moonless night keeps the night's exposure as it was; twilight keeps the sky's own meter.
+ */
+const MOON_EXPOSURE = 2.6
 // Keep the existing land exposure cap at 115% of the reference DNI.
 const beamShare = (strength: number) => Math.min(1.15, strength / REF_BEAM)
 const CLEAR_NOON_BEAM = DAY_DNI * beamShare(solarBeam(90, REF_AIR).strength)
@@ -187,7 +194,7 @@ export function landIrradiance(world: RadianceWorld): LandIrradiance {
   const moonDir = world.bodies ? dirAtBearing(moonAz, moonAlt, heading, handed) : light.dir
   const irr: LandIrradiance = {
     eSunPi, eMoonPi, eSkyPi, cSun, cMoon, cSky, sunDir, moonDir, sunAz, sunAlt, moonAz, moonAlt,
-    yHorizon: sky.exposure, wetFactor, skyBias,
+    yHorizon: sky.exposure * (1 + MOON_EXPOSURE * smoothstep(-4, -10, sunAlt) * clamp01(moonShare)), wetFactor, skyBias,
     eSunVec: scale(cSun, eSunPi * wetFactor), eMoonVec: scale(cMoon, eMoonPi * wetFactor), eSkyVec: scale(cSky, eSkyPi * wetFactor),
     eGlowVec: scale(cGlow, eSkyPi * wetFactor),
   }

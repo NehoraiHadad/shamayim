@@ -26,8 +26,13 @@ const CHROMA: Record<LayerOf<'plane'>['plane'], number> = { back: 0.06, far: 0.1
  * ridges step paler and bluer and flatter than the near, and the near plane's crest a little more than its foot.
  */
 const AIR: Record<LayerOf<'plane'>['plane'], readonly [number, number]> = { back: [0.1, 0.1], far: [0.06, 0.03], near: [0.04, 0] }
-/** How long the marks' shadows are for a sun at this height (of `cos / sin`), and their most. */
-const SHADOW = 0.5, SHADOW_MOST = 3.2
+/**
+ * How long the marks' shadows are for a sun at this height (of `cos / sin`, in the mark's radii: a crown stands about as
+ * high as it is wide, so its shadow runs some of its own heights at a low sun), and their most.
+ */
+const SHADOW = 1.15, SHADOW_MOST = 4.5
+/** The moon's shadows against the sun's (a softer edge, the night's sky light in them). */
+const MOON_CAST = 0.75
 /** How far the sun's reach on a hillside is drawn apart from the plane's mean, so its slopes read lit and shaded. */
 const APART = 2.6
 
@@ -102,13 +107,20 @@ function skylineOf(desc: LayerOf<'plane'>): number {
 
 /** The light the marks take: where the sun reaches (filled as the texels are lit), its share, and the way its shadows fall. */
 function markLight(t: PlaneTexelCtx, lamp?: Lamp): MarkLight {
-  const { eSun, eSky } = t.litField, share = eSun[1] / Math.max(1e-4, eSun[1] + eSky[1])
+  const { eSun, eMoon, eSky } = t.litField, share = eSun[1] / Math.max(1e-4, eSun[1] + eSky[1])
   const day = Math.min(1, Math.max(0, (eSun[1] + eSky[1]) / 0.35)), most = Math.max(1e-4, eSun[0], eSun[1], eSun[2])
   const tint = [eSun[0] / most, eSun[1] / most, eSun[2] / most] as const
-  if (!lamp || lamp.body !== 'sun' || lamp.altitude <= 0) return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share: lamp?.body === 'sun' ? share : 0, day, fall: [0, 0], long: 0, rim: 0, rimAt: () => 0, ahead: 0, tint }
+  const none = (): MarkLight => ({ sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share: lamp?.body === 'sun' ? share : 0, beam: 0,
+    day, fall: [0, 0], long: 0, rim: 0, rimAt: () => 0, ahead: 0, tint })
+  if (!lamp || lamp.altitude <= 0) return none()
   const turned = (lamp.x - t.bounds.x - t.bounds.w / 2) / t.bounds.w * spanDeg() * Math.PI / 180, alt = lamp.altitude * Math.PI / 180
-  const long = Math.min(SHADOW_MOST, SHADOW * Math.cos(alt) / Math.max(0.05, Math.sin(alt)))
-  return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share, day, fall: [-Math.sin(turned), 0.45 * Math.cos(turned)], long, rim: backlit(t, lamp) * share,
+  const long = Math.min(SHADOW_MOST, SHADOW * Math.cos(alt) / Math.max(0.05, Math.sin(alt))), fall = [-Math.sin(turned), 0.45 * Math.cos(turned)] as const
+  if (lamp.body === 'moon') {
+    // By the moon: no lit sides nor rims, only the marks' soft shadows, cast as far as the sun's at its height.
+    const beam = MOON_CAST * eMoon[1] / Math.max(1e-4, eMoon[1] + eSky[1])
+    return beam > 0.02 ? { ...none(), beam, fall, long } : none()
+  }
+  return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share, beam: share, day, fall, long, rim: backlit(t, lamp) * share,
     rimAt: rimAt(t, lamp, share), ahead: backlit(t, lamp), tint }
 }
 
@@ -209,6 +221,7 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
         return turned
       }
       s.mVis *= raked(s.mVis, slope)
+      light.sun[n] = s.mVis
       light.clear[n] = clearOf(n, s, 0)
       return 1
     },

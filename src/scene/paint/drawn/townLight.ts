@@ -25,14 +25,27 @@ const ROOF_SKY = 0.4, ROOF_SUN = 0.6
 
 export interface TownLight {
   left: number; right: number; front: number; top: number; rim: number; on: number; glint: number; night: number
+  /** The sky's warm sun side with no sun on the town (`Shine.glow`): its side (+1 right), its strength, its tint. */
+  warm?: { right: boolean; k: number; tint: readonly [number, number, number] }
+  /** By night, the moon's light on the town (its direct share in the dark, 0 with no moon up). */
+  moon?: number
 }
+
+/** How much of the glow's lean a town takes as its warm side (with no direct light), and the least that shows. */
+const WARM_TURN = 1.6, WARM_LEAST = 0.12
+/** The least moonlight on a night town for the side turned to the moon to show its silver step (`MOONLIT`). */
+const MOON_LEAST = 0.15
 
 export function townLight(s: Shine, form: SkyForm): TownLight {
   const f = facesOf(s), day = 1 - s.night
   const lean = Math.tanh(TURN * (s.faces.across * f.on + (f.right - f.left) - form.side * form.strength * (1 - f.on)))
   const least = (LEAST_EVEN + (LEAST - LEAST_EVEN) * f.on) * (0.35 + 0.65 * day)
+  // The sky's warm half about a low or set sun, on the walls turned to it, where the sun itself is not on them.
+  const g = s.glow, warmK = g ? Math.min(1, WARM_TURN * g.k * Math.abs(g.across)) * (1 - f.on) * day : 0
   return { left: Math.max(f.left, least * Math.max(0, -lean)), right: Math.max(f.right, least * Math.max(0, lean)),
-    front: f.front, top: Math.min(1, ROOF_SKY + ROOF_SUN * f.top), rim: f.rim, on: f.on, glint: f.glint * day, night: s.night }
+    front: f.front, top: Math.min(1, ROOF_SKY + ROOF_SUN * f.top), rim: f.rim, on: f.on, glint: f.glint * day, night: s.night,
+    ...(g && warmK > WARM_LEAST ? { warm: { right: g.across > 0, k: warmK, tint: g.tint } } : {}),
+    ...(s.night * f.on > MOON_LEAST && Math.abs(f.right - f.left) > 0.02 ? { moon: s.night * f.on } : {}) }
 }
 
 /** A body's plaster: its own stone (0…1). */
@@ -77,6 +90,15 @@ const SHADED_STONE = { cream: 0.35, front: 0.06, side: 0.0, ground: 0.25, warmA:
  *  over its front. */
 const DAY = { litSide: 0.15, apart: 0.04, smallSlab: 0.08 } as const
 
+/**
+ * The warm side as the print cuts it (dusk, dawn: `TownLight.warm`): its block one ink step off the anchored wall, lighter
+ * by `by` and turned toward the glow's hue (Oklab a, b, scaled by the glow's tint), at the warm side's strength; the front
+ * stays the cool block it was.
+ */
+const WARM = { by: 0.07, a: 0.05, b: 0.07 } as const
+/** A moonlit night's side turned to the moon: a step over the front, a hair cooler (the night eye's silver). */
+const MOONLIT = { by: 0.08, b: -0.012 } as const
+
 /** Against the light: the front's light under this, and a side's this much over it. */
 const AGAINST = 0.1, OVER = 0.35
 
@@ -87,6 +109,10 @@ const AGAINST = 0.1, OVER = 0.35
  * side, as the light is one.
  */
 export function sideOf(l: TownLight): { right: boolean; k: number; lit: boolean } {
+  // With the sun low or set to a side and none of it on the town, the side turned to its warm sky shows (`WARM`).
+  if (l.warm) return { right: l.warm.right, k: l[l.warm.right ? 'right' : 'left'], lit: false }
+  // By a moonlit night, the side turned to the moon (`MOONLIT`).
+  if (l.moon) { const right = l.right > l.left; return { right, k: l[right ? 'right' : 'left'], lit: false } }
   const bright = l.left > l.right ? 'left' : 'right', dim = bright === 'left' ? 'right' : 'left'
   const lit = l.front < AGAINST && l[bright] > l.front + OVER
   const show = lit ? bright : dim
@@ -173,6 +199,11 @@ export function planesOf(t: Tones, l: TownLight, plaster: RGB, stone: number, ti
   const apart = FACE_GAP * (1 - l.night), fl = labOf(planes.front).l, sl = labOf(planes.side).l
   if (sl > fl) planes.front = atMost(planes.front, sl - apart)
   else planes.side = atMost(planes.side, fl - apart)
+  if (l.warm) planes.side = warmed(planes.side, labOf(planes.front).l, l.warm)
+  else if (l.moon) {
+    const lab = labOf(planes.side), front = labOf(planes.front).l, k = Math.min(1, l.moon)
+    planes.side = rgbOfLab({ l: lab.l + (Math.max(lab.l, front) + MOONLIT.by - lab.l) * k, a: lab.a, b: lab.b + MOONLIT.b * k })
+  }
   // By day a lit side is paper against the front in shade: a clear step over it.
   const frontL = labOf(planes.front).l
   if (day > 0 && sideLit) planes.side = atLeast(planes.side, frontL + DAY.litSide * day)
@@ -212,6 +243,16 @@ function snowed<P extends { front: RGB; side: RGB; roof: RGB }>(planes: P, plast
   }
   return { ...planes, front: wall(planes.front, SNOWED.front, SNOWED.frontDown), side: wall(planes.side, SNOWED.side, SNOWED.sideDown), roof: mix(planes.roof, white(SNOWED.roof), k),
     snow: { lit: white(SNOWED.roof), shade: white(SNOWED.away), k } }
+}
+
+/**
+ * The warm side's block: the anchored side's ink a step over the front (`front` its value), its hue turned toward the
+ * glow's (the glow's tint read as an Oklab lean: its red over its blue warms `b`, over its green `a`).
+ */
+function warmed(rgb: RGB, front: number, { k, tint }: NonNullable<TownLight['warm']>): RGB {
+  const lab = labOf(rgb), [r, g, b] = tint
+  const da = WARM.a * Math.max(0, Math.min(1, (r - g) * 2)), db = WARM.b * Math.max(0, Math.min(1, (r - b) * 1.2))
+  return rgbOfLab({ l: lab.l + (Math.max(lab.l, front) + WARM.by - lab.l) * k, a: lab.a + da * k, b: lab.b + db * k })
 }
 
 /** A colour at most this light (Oklab), its hue held. */
