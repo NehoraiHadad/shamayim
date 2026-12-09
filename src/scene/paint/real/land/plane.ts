@@ -1,6 +1,8 @@
 import { spanDeg } from '../../../../domain/camera'
 import type { Lamp } from '../../../model/layers/lamp'
 import type { LayerOf } from '../../../model/types'
+import { EXPOSURE_GAMMA } from '../../../model/landRadiance'
+import type { FieldSample } from '../../../model/planeField'
 import { css, type Ctx2D, type PaintEnv } from '../../shared/base/hand'
 import { paintPlaneLight } from '../../shared/land/planeLight'
 import type { OwnGround, PlaneTexelCtx } from '../../shared/land/planeTexel'
@@ -156,6 +158,20 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
   const air = (0.5 + 0.5 * light.day) * (0.6 + 0.4 * light.share)
   // A low sun ahead of the eye: the hills' faces toward the eye are in their own shade, their crests rimmed with light.
   const ahead = backlit(t, lamp), { wPx: cols, bounds, crestY, footY, texel } = t
+  const { eSun, eMoon, eSky, yHorizon, hazeLin } = t.litField, airY = 0.2126 * hazeLin[0] + 0.7152 * hazeLin[1] + 0.0722 * hazeLin[2]
+  /**
+   * How much of a mark the eye sees through the air before it: the ground's own light's share of what reaches the eye
+   * (the air's adds to it), so a dark speck on a pale, hazed far field fades as the field's contrast does.
+   */
+  const clearOf = (n: number, s: FieldSample, sun: number) => {
+    const h = Math.min(1, Math.max(0, s.haze))
+    if (h <= 0) return 1
+    const r = rho[n * 3], g = rho[n * 3 + 1], b = rho[n * 3 + 2]
+    const lit = 0.2126 * r * (eSun[0] * sun + eMoon[0] * s.mVis + eSky[0] * s.vSky) + 0.7152 * g * (eSun[1] * sun + eMoon[1] * s.mVis + eSky[1] * s.vSky)
+      + 0.0722 * b * (eSun[2] * sun + eMoon[2] * s.mVis + eSky[2] * s.vSky)
+    const own = (1 - h) * yHorizon * Math.max(0, lit) ** EXPOSURE_GAMMA, seen = own + h * airY
+    return seen > 1e-9 && Number.isFinite(seen) ? own / seen : 1 - h
+  }
   return {
     rho: (n, out) => {
       const r = rho[n * 3], g = rho[n * 3 + 1], b = rho[n * 3 + 2], y = 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -182,18 +198,18 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
           turned = (1 + (turned - 1) * (1 - RIM.flat * soft)) * (1 - RIM.shade * soft)
           s.vSky *= 1 - RIM.sky * soft
           light.sun[n] = s.sVis * turned
-          light.clear[n] = 1 - s.haze
+          light.clear[n] = clearOf(n, s, light.sun[n])
           // The crest's dry grass and stones lit through against the sun: a glow over the beam's own, which a lit
           // texel cannot give (its sun is whole at the most), fading down from the skyline.
           const glow = Math.min(1, Math.max(0, 1 - under / GLOW.px[plane])), seen = Math.min(1, s.sVis / GLOW.seen)
           return turned + GLOW.lift * light.rimAt(bounds.x + (i + 0.5) * texel) * seen * glow * glow / s.sVis
         }
         light.sun[n] = s.sVis * turned
-        light.clear[n] = 1 - s.haze
+        light.clear[n] = clearOf(n, s, light.sun[n])
         return turned
       }
-      light.clear[n] = 1 - s.haze
       s.mVis *= raked(s.mVis, slope)
+      light.clear[n] = clearOf(n, s, 0)
       return 1
     },
   }
