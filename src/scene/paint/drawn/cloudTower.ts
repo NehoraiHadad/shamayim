@@ -7,7 +7,7 @@ import { capInks, cloudInks, printed, type CloudInks } from './cloudInks'
 import { whitened } from './cloudLight'
 import { traceOver, type Frame } from './kit/contour'
 import { FLAT, towerCaps } from './towerCaps'
-import { fadeFoot, footCuts, keyTower } from './towerEdge'
+import { fadeFoot, footCuts, keyTower, underBand } from './towerEdge'
 import { OVER_TOP, towerMass, UNDER_FOOT, type TowerMass, type TowerPoint } from './towerMass'
 
 /*
@@ -62,6 +62,7 @@ function tower(ctx: Ctx2D, s: CloudSprite, x: number, y: number, bounds: Frame, 
   // Read at its cells' corners, laid by their middles.
   const sx = f.w / (cols - 1), sy = f.h / (rows - 1)
   c.drawImage(wash, f.x - sx / 2, f.y - sy / 2, f.w + sx, f.h + sy)
+  underBand(c, path, s, t, env, k, v)
   caps.forEach((cap, i) => paintCap(c, cap, tops[i], capInks(t, lightAt(cap.y, cap)), line))
   footCuts(c, s, mass, t)
   keyTower(c, path, t, line)
