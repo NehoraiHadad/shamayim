@@ -14,15 +14,19 @@ const texturePatches = { tiberias: [238, 375, 350, 417], jerusalem: [92, 404, 14
 const APPROVED_STILL = Symbol('approved still')
 const baseSky = {
   'tel-aviv-1200': .570, 'jerusalem-1200': .570, 'rosh-pina-1200': .572,
-  'tel-aviv-0620': .291, 'rosh-pina-0620': .308, 'ein-gedi-0620': .324,
-  'ramon-crater-1630': .304, 'tel-aviv-1630': .178,
-  'haifa-1200': .563, 'ramon-crater-1200': .554, 'jerusalem-0620': .317, 'haifa-0620': .277,
+  'haifa-1200': .563, 'ramon-crater-1200': .554,
+  // Measured on ef86dd1. The twilight sky was repainted on purpose in 73d6775 (2083129): under broken cloud it keeps its
+  // blue, and the clouds are lit by the Earth's shadow geometry, so the horizon strip at 06:20 and 16:30 is brighter
+  // (e.g. Tel Aviv 16:30 .178 -> .260). Each value equals the approved still's.
+  'tel-aviv-0620': .3216, 'rosh-pina-0620': .3414, 'ein-gedi-0620': .3531, 'jerusalem-0620': .3496, 'haifa-0620': .3120,
+  'ramon-crater-1630': .3482, 'tel-aviv-1630': .2601,
   'haifa-1630': APPROVED_STILL,
   'ein-gedi-1200': APPROVED_STILL, 'ein-gedi-1630': APPROVED_STILL, 'ramon-crater-0620': APPROVED_STILL,
   'rosh-pina-1630': APPROVED_STILL, 'shadmot-mehola-0620': APPROVED_STILL, 'shadmot-mehola-1200': APPROVED_STILL,
   'shadmot-mehola-1630': APPROVED_STILL, 'tiberias-0620': APPROVED_STILL,
-  // Tiberias's strip stands high, over the Galilee: the soft cover of real's cloud bodies there (.489 and .162 in the approved stills; Jerusalem's .1737).
-  'tiberias-1200': .520, 'tiberias-1630': .157, 'jerusalem-1630': .1705,
+  // Tiberias's strip stands high, over the Galilee: the soft cover of real's cloud bodies there (.489 in the approved still).
+  // The 16:30 pair measured on ef86dd1, after 73d6775's twilight sky (above): .157 -> .2419 and .1705 -> .2559.
+  'tiberias-1200': .520, 'tiberias-1630': .2419, 'jerusalem-1630': .2559,
   // Measured on 676d6cd3: the thick deck's base carries its own light since the clouds slice (.0970 in the approved still).
   'tiberias-1200-snow': .0991,
 }
@@ -89,7 +93,13 @@ try {
       if (name.endsWith('-0620') || name.endsWith('-1630')) {
         assert.ok(a.ratio / b.ratio >= 0.75 && a.ratio / b.ratio <= 1.25, 'twilight ratio outside 25% of the reference')
       } else if (name.endsWith('-1200')) {
-        assert.ok(a.ratio >= 0.22 && a.ratio <= 0.40, 'noon ratio outside the land target')
+        // The floor allows for the relief the light reads (planeLight LIGHT_RELIEF, 900e6a4/ad90b8e). Raising the across
+        // slope by 2.6 lowers a hillside's mean n_z: Lambertian land seen along the slope dims by that factor when the sun
+        // is high. At the steepest baseline median slope (9°) that is cos(atan(2.6·tan 9°)) / cos 9° ≈ 0.94, so the old
+        // 0.22 floor becomes 0.21. The stills measured this: the hill places dimmed 4–7 % at noon (Rosh Pina's modelled
+        // land above LAND_FOOT .236 -> .217, its whole frame .2285 -> .2152), while flat Tel Aviv and Jerusalem held.
+        // The near strip is not the cause: its ratio sits close to the modelled land's.
+        assert.ok(a.ratio >= 0.21 && a.ratio <= 0.40, 'noon ratio outside the land target')
       }
       if (a.texture !== undefined && c.place !== 'jerusalem') assert.ok(a.texture / b.texture >= 0.72 && a.texture / b.texture <= 1.33, 'foreground texture outside reference band')
       if (a.snowPair) assert.ok(Math.abs(a.snowPair[0] - a.snowPair[1]) > 0.035, 'snowy planes have no visible separation')
