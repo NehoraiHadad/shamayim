@@ -15,19 +15,19 @@ const BASE_CONTRAST = 0.4
  * closing deck; none on the whole, as it is drawn.
  */
 export function baseSource(grid: Grid, layer: FieldLayer, seed: number, angularStep: number, texel: (index: number) => number): number[] {
-  const { xs, ys, ranges, east, north, tau, slant, fade } = grid, cols = xs.length
+  const { xs, ys, ranges, squeeze, eastAt, northAt, tau, slant, fade } = grid, cols = xs.length
   const contrast = BASE_CONTRAST * (1 - smoothstep(0.6, 0.95, layer.cover))
   const thick = new Array<number>(ys.length * cols).fill(0), out = thick.slice()
   let sum = 0, area = 0
   if (contrast) for (let row = 0; row < ys.length; row++) {
     const height = (ys[Math.min(ys.length - 1, row + 1)] - ys[Math.max(0, row - 1)]) / 2
-    const column = sheetTexture('base', layer, seed)(sheetFootprint(ranges, row, angularStep))
+    const column = sheetTexture('base', layer, seed)(sheetFootprint(ranges, row, angularStep, squeeze[row]))
     for (let col = 0; col < cols; col++) {
       const i = row * cols + col, depth = DIFFUSE_EXTINCTION * tau[i] * slant[row] * (1 - fade[row])
       if (!depth) continue
       // Once for how the light moves with the depth, once for the share of it the cloud's own tone no longer moves with.
       thick[i] = (depth / (1 + depth)) ** 2
-      out[i] = -Math.log(Math.max(0.1, texel(i) * column(ranges[row] * east[col], ranges[row] * north[col])))
+      out[i] = -Math.log(Math.max(0.1, texel(i) * column(ranges[row] * eastAt[i], ranges[row] * northAt[i])))
       sum += height * thick[i] * out[i]
       area += height * thick[i]
     }

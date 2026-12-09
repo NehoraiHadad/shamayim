@@ -24,17 +24,17 @@ it.each(['haifa', 'jerusalem', 'tiberias'])('projects exact rays and follows the
       seenDepth(view.world.place.id, view.field.t, source, view.geom, depthAt(source))
     const sample = (view: typeof at, source: typeof snapshot) => {
       const genus = genusOf(lattice, source.layer!.form, 0.5)
-      const { xs, altitudes, ranges, east, north, tau, expected, path, slant, fade } =
+      const { xs, altitudes, ranges, eastAt, northAt, tau, expected, path, slant, fade } =
         gridFor(view.world.place.id, source.layer!, view.geom, source.heightKm, genus)
       let maxError = 0
       const seen = seenIn(view, source), rays = altitudes.map((altitude, row) => seen(ranges[row], altitude))
       const nodes = sheet.alpha.map((_, index) => {
-        const row = Math.floor(index / xs.length), col = index % xs.length
-        const exact = fade[row] < 1 ? rays[row](ranges[row] * east[col], ranges[row] * north[col]) : 0
+        const row = Math.floor(index / xs.length)
+        const exact = fade[row] < 1 ? rays[row](ranges[row] * eastAt[index], ranges[row] * northAt[index]) : 0
         maxError = Math.max(maxError, Math.abs(exact - tau[index]))
         return { path: path[row], fade: fade[row], local: tau[index] * slant[row],
           mean: expected[index] * meanSlant(slant[row]), slant: slant[row],
-          x: ranges[row] * east[col], y: ranges[row] * north[col] }
+          x: ranges[row] * eastAt[index], y: ranges[row] * northAt[index] }
       })
       expect(maxError).toBeLessThanOrEqual(1e-9)
       return nodes

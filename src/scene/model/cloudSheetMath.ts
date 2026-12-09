@@ -40,8 +40,10 @@ export function shadeAmount(body: RGB, shade: RGB, limb: number) {
  * Each row's carry across the view (px/s): the layer's wind across the view's mean direction over the row's slant range
  * (not its ground range, which vanishes overhead: the deck there moves at its wind over its height, never tears).
  */
-export function rowSpeeds(geom: SkyGeom, vel: FieldLayer['vel'], east: readonly number[], north: readonly number[], slants: readonly number[]) {
+export function rowSpeeds(geom: SkyGeom, vel: FieldLayer['vel'], east: readonly number[], north: readonly number[], slants: readonly number[],
+  squeeze: readonly number[] = []) {
   const look: [number, number] = [east.reduce((a, b) => a + b, 0) / east.length, north.reduce((a, b) => a + b, 0) / north.length]
   const perRad = pxPerRadAt(geom.azimuthAt, geom.width / 2)
-  return slants.map((slant) => acrossSpeed(vel, look, slant, perRad))
+  // A row drawn over a narrower arc (`squeezeAt`) takes as many more px a radian.
+  return slants.map((slant, row) => acrossSpeed(vel, look, slant, perRad / (squeeze[row] ?? 1)))
 }

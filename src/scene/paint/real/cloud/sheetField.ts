@@ -20,6 +20,8 @@ const FOOT = 12, STEP = 1.6
 const WALL = 11, WALL_COVER = 0.8
 /** A sheet with up to this share of open sky is a deck with holes; from that one on, heaps with sides of their own. */
 const DECK_UP_TO = 0.35, HEAPS_FROM = 0.65, CLEAR = 0.1
+/** The share of open sky from which a deck has holes with edges of their own, and wholly does. */
+const HOLED = [0.004, 0.03] as const
 /** How calm the inside of a deck with holes is everywhere. */
 const CALM = 0.36
 /** The cover under which nothing is drawn; how far a veil's wisps part. */
@@ -46,8 +48,11 @@ export interface SheetField {
 
 export function sheetField(desc: LayerOf<'cloudSheet'>): SheetField {
   const { xs, ys } = desc, width = xs[xs.length - 1] - xs[0], span = ys[ys.length - 1] - ys[0]
-  const open = deckOpenness(desc), veiled = desc.lattice === 'high', kind = makeOf(desc, open)
   const clear = desc.alpha.reduce((sum, a) => sum + 1 - smoothstep(0, CLEAR, a), 0) / desc.alpha.length
+  // A deck with a hole or two is open there: its edge is a cloud's, torn by the grain, not a blur some 50 px wide, which
+  // over the dark sky of a dusk made a formless smear of ink round every gap.
+  const veiled = desc.lattice === 'high', open = veiled ? 0 : Math.max(deckOpenness(desc), smoothstep(HOLED[0], HOLED[1], clear))
+  const kind = makeOf(desc, open)
   const holed = open * (1 - smoothstep(DECK_UP_TO, HEAPS_FROM, clear)), make = { ...kind, calm: CALM * holed }
   const { buf, cols, rows, scale } = softCover(desc, make.soft)
   const w = Math.ceil(width * RASTER) + 1, h = Math.ceil(span * RASTER) + 1, grid = () => new Float32Array(w * h)

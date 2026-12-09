@@ -3,7 +3,7 @@ import { LOBED_ALT } from '../../world/field/edges'
 import { altitudeOf } from '../../world/field/project'
 import { kernel } from '../../world/field/rasterNodes'
 import type { FieldCell } from '../../world/field/types'
-import { DOME_ALT } from './dome'
+import { DOME_ALT, squeezeAt } from './dome'
 import type { SkyGeom } from './sky'
 
 /*
@@ -92,10 +92,13 @@ export function shapeOf(cell: FieldCell, heightKm: number, geom: SkyGeom, perRad
   // The eye's height over width: the disc's, and over it the side of a cell as thick as it is. No cell of a sheet is taller
   // than wide (its towers are sprites).
   const disc = (nearAlt - farAlt) * Math.PI / 180 / (2 * half), side = cell.vKm / (2 * r) * cos
-  const drawn = (geom.dome(farAlt) - geom.dome(nearAlt)) / (2 * half * perRad)
+  // Across, the row it stands in is drawn over a narrower arc overhead (`squeezeAt`): as many more px a radian.
+  const drawn = (geom.dome(farAlt) - geom.dome(nearAlt)) * squeezeAt(altitude) / (2 * half * perRad)
   const stretch = drawn / Math.min(1, disc + side)
   const wide = 1 + (Math.min(Math.sqrt(Math.max(1, stretch)), most) - 1) * weight
-  const foot = Math.min(FLAT * firm, most / wide - 1)
+  // Its far rim stands lower, in a row drawn over a wider arc (`squeezeAt`): as much wider again, or it would narrow to a cone.
+  const lower = squeezeAt(farAlt) / squeezeAt(altitude)
+  const foot = Math.min((1 + FLAT * firm) * lower - 1, most / wide - 1)
   const far = 2 * r * (d + r) / (wide * (1 + foot / 3)), near = 2 * r * (d - r) / wide
   return {
     cell, cumulus: cell.genus === 'cu' || cell.genus === 'cg' || cell.genus === 'cb',

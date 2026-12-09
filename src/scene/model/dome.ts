@@ -10,6 +10,22 @@ import { OUTLINE_ALT } from '../../world/field/edges'
 export const DOME_ALT = OUTLINE_ALT
 /** Look. The dome's zenith stands this far under the sky surface's top (px): the rim of a cloud overhead shows. */
 const DOME_TOP = 18
+/**
+ * Look. Overhead a deck is drawn as a ceiling, not as a ring: the view's 250° of azimuth, kept whole at the horizon, close in
+ * over the dome to this share of it about the view's middle (from `SQUEEZE_FROM`°, the dome's join, to `SQUEEZE_TOP`°,
+ * smoothly). Spread over the full width, a row near the zenith is a small circle round the eye, so a straight front overhead
+ * was bent into a great arch and a gap into a porthole, and a cell stood four times as tall as wide; narrowed, the deck over
+ * the eye is laid out as a ceiling seen ahead, its fronts in broad bands, its cells as wide as they are deep. The clouds low
+ * in the sky and the bodies keep their true bearings.
+ */
+export const SQUEEZE = 0.38, SQUEEZE_FROM = 22, SQUEEZE_TOP = 72
+
+/** The share of the view's bearings a sheet's row at this altitude (deg) is drawn over (1 at the horizon). */
+export function squeezeAt(altitude: number): number {
+  const t = Math.min(1, Math.max(0, (altitude - SQUEEZE_FROM) / (SQUEEZE_TOP - SQUEEZE_FROM)))
+  return 1 - (1 - SQUEEZE) * t * t * (3 - 2 * t)
+}
+
 /** The step (deg) the relief's derivative is taken over: far over a double's rounding, far under the relief's 6° bend. */
 const STEP = 1e-3
 /** A Hermite cubic is monotone while neither end is steeper than three times its mean slope (Fritsch and Carlson 1980). */

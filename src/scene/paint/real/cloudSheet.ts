@@ -3,6 +3,7 @@ import { CORE_LEAK } from '../../model/cloudSprite'
 import type { LayerOf } from '../../model/types'
 import type { Ctx2D, PaintEnv } from '../shared/base/hand'
 import { rowsBelow, turnDown } from '../shared/cloud/belowEye'
+import { paintRainVeil } from '../shared/cloud/rainVeil'
 import { throughAir } from '../shared/cloud/throughAir'
 import { lampLight } from './cloud/lampLight'
 import { RASTER, sheetField, type SheetField } from './cloud/sheetField'
@@ -40,6 +41,7 @@ export function paintCloudSheet(ctx: Ctx2D, desc: LayerOf<'cloudSheet'>, env: Pa
   // Texel centres sit at +0.5: the first and last centres land on the grid's edges.
   ctx.drawImage(canvas, 0.5, 0.5, w - 1, h + more - 1, xs[0], ys[0], xs[cols - 1] - xs[0], span + (more * span) / (h - 1))
   ctx.restore()
+  paintRainVeil(ctx, desc)
 }
 
 function colour(data: Uint8ClampedArray, desc: LayerOf<'cloudSheet'>, field: SheetField): void {

@@ -26,12 +26,12 @@ const ASIDE = 2, BEGINS = 0.2, WHOLE = 0.5
 /** An angle in -π … π. */
 const wrapped = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI))
 
-export function placesOf({ xs, ys }: Pick<Sheet, 'xs' | 'ys'>, { ranges, east, north }: NonNullable<Sheet['air']>): Places {
+export function placesOf({ xs, ys }: Pick<Sheet, 'xs' | 'ys'>, { ranges, east, north, squeeze, centre }: NonNullable<Sheet['air']>): Places {
   const first = Math.atan2(east[0], north[0]), turn = wrapped(Math.atan2(east[1], north[1]) - first), step = xs[1] - xs[0]
   const last = ranges.length - 1, cols = xs.length - 1, perAngle = step / Math.abs(turn), nearest = Math.max(ranges[0], BEGINS * ranges[1])
   const perKm = ranges.map((range, r) => {
     const a = Math.max(1, r - 1), b = Math.min(last, r + 1)
-    return r ? Math.sqrt((perAngle / range) * ((ys[b] - ys[a]) / Math.max(1e-6, ranges[b] - ranges[a]))) : 0
+    return r ? Math.sqrt((perAngle / (range * squeeze[r])) * ((ys[b] - ys[a]) / Math.max(1e-6, ranges[b] - ranges[a]))) : 0
   })
   // Over the second row a km takes as much down as at it, and more across the nearer it is.
   const overhead = (range: number) => perKm[1] * Math.sqrt(ranges[1] / range)
@@ -48,8 +48,6 @@ export function placesOf({ xs, ys }: Pick<Sheet, 'xs' | 'ys'>, { ranges, east, n
     seen: (e, n) => {
       const range = Math.sqrt(e * e + n * n)
       if (!(range > nearest) || range > ranges[last]) return null
-      const col = cols / 2 + wrapped(Math.atan2(e, n) - middle) / turn
-      if (col < -ASIDE || col > cols + ASIDE) return null
       let lo = 0, hi = last
       while (hi - lo > 1) {
         const mid = (lo + hi) >> 1
@@ -57,6 +55,10 @@ export function placesOf({ xs, ys }: Pick<Sheet, 'xs' | 'ys'>, { ranges, east, n
         else lo = mid
       }
       const u = (range - ranges[lo]) / Math.max(1e-9, ranges[hi] - ranges[lo])
+      // Its row is drawn over a narrower arc of bearings about the view's middle (`squeezeAt`): the column showing its bearing.
+      const narrow = squeeze[lo] + (squeeze[hi] - squeeze[lo]) * u
+      const col = (wrapped(centre - first) + wrapped(Math.atan2(e, n) - centre) / narrow) / turn
+      if (col < -ASIDE || col > cols + ASIDE) return null
       return { x: xs[0] + col * step, y: ys[lo] + (ys[hi] - ys[lo]) * u, perKm: lo ? perKm[lo] + (perKm[hi] - perKm[lo]) * u : overhead(range),
         there: lo ? 1 : smoothstep(BEGINS, WHOLE, range / ranges[1]) }
     },
