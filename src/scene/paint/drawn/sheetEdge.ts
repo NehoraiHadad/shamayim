@@ -34,7 +34,12 @@ export function easedField(f: SheetField): Eased {
 /** How near a row is (0 far … 1). */
 export const nearAt = (f: SheetField, gy: number) => Math.min(1, spacingAt(f, gy) / NEAR)
 
-export function cutOf({ f, alpha }: Eased, seed: number): Cut {
+/** A torn deck's tear at a place: how far (px) along the wind its cloud is read from, and how much its level is moved. */
+export type Tear = (x: number, y: number, side: number) => readonly [number, number]
+const NO_TEAR = [0, 0] as const
+
+/** `tear`: a torn deck's tear (`sheetTorn`). */
+export function cutOf({ f, alpha }: Eased, seed: number, tear?: Tear): Cut {
   const cols = Math.ceil(f.width / CELL) + 1, rows = Math.ceil(f.height / CELL) + 1, edge: Grid = { cols, rows, at: new Float32Array(cols * rows) }
   const side = new Float32Array(cols * rows), sx = f.width / (cols - 1), sy = f.height / (rows - 1)
   const top = (Math.max(0, f.spacing.findIndex((s) => s < ROWS[1] * NEAR)) / (f.rows - 1)) * f.height, far = farRows(f, alpha, top, seed)
@@ -44,7 +49,10 @@ export function cutOf({ f, alpha }: Eased, seed: number): Cut {
     for (let i = 0; i < cols; i++, n++) {
       const gx = (i * (f.cols - 1)) / (cols - 1)
       side[n] = fieldAt(f.side, f.cols, f.rows, gx, gy)
-      edge.at[n] = fieldAt(alpha, f.cols, f.rows, gx, gy) - level - parted * Math.max(0, Math.abs(side[n]) - MIDDLE)
+      // A torn deck's cloud is read off a place carried along the wind, and its level moved: rags along the wind.
+      const [shift, lift] = tear ? tear(f.x0 + i * sx, f.y0 + j * sy, side[n]) : NO_TEAR
+      const tx = Math.min(f.cols - 1, Math.max(0, gx + (shift * (f.cols - 1)) / f.width))
+      edge.at[n] = fieldAt(alpha, f.cols, f.rows, tx, gy) + lift - level - parted * Math.max(0, Math.abs(side[n]) - MIDDLE)
       if (!arched) continue
       const arch = far(i * sx, j * sy)
       edge.at[n] += arched * (arch.edge - edge.at[n])

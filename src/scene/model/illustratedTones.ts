@@ -2,6 +2,7 @@ import { SCENE_CAMERA, wrap180 } from '../../domain/camera'
 import { smoothstep } from '../../world/ridgeLighting'
 import type { RGB, WorldState } from '../../world/types'
 import { illustratedAerialFor as aerialFor, illustratedAirOf, illustratedHazeOf } from './illustratedHaze'
+import { roofCover } from './buildingLight'
 import { directK } from './marks'
 import { mixRgb, rgbOf } from './tone'
 import type { Tones } from './types'
@@ -13,6 +14,8 @@ export interface IllustratedTones extends Tones { refl: RGB; gold: RGB }
 const STONE: RGB = [0.87, 0.84, 0.78]
 const TILE: RGB = [0.71, 0.33, 0.24]
 const LEAF: RGB = [0.2, 0.29, 0.23]
+/** Lying snow's own colour, and how much of it a roof, a crown and (its light thrown up) a wall take at a full cover. */
+const SNOW: RGB = [0.9, 0.92, 0.95], SNOWED = { roof: 0.85, green: 0.4, wall: 0.4 } as const
 const PANEL: RGB = [0.12, 0.18, 0.32]
 const GOLD: RGB = [0.86, 0.68, 0.3]
 const LAMP: RGB = [1, 0.85, 0.63]
@@ -66,7 +69,7 @@ export function illustratedTonesAt(world: WorldState, km: number, seen = illustr
   // eye is all it sees (the ridge's own dark, a little of the air between), the bright sky beyond only its rims.
   const against = wallShade(world)
   const wallBase = mixRgb(ridge, sky, (0.13 + 0.07 * dark) * (1 - 0.45 * against))
-  const wall = mixRgb(wallBase, STONE, 0.1 * day * (1 - against))
+  const wall = mixRgb(mixRgb(wallBase, STONE, 0.1 * day * (1 - against)), mixRgb(SNOW, sky, 0.4), SNOWED.wall * day * roofCover(world))
   const litFull = mixRgb(mixRgb(ridge, mixRgb(STONE, sun, 0.45), 0.42 + 0.1 * day), sun, 0.08)
   const lit = mixRgb(wall, litFull, sunK * (0.55 + 0.35 * day))
   // Shade is never flat black: the sky fills it, cooler and bluer than the light (the sky's own tone, more of it the more
@@ -77,8 +80,10 @@ export function illustratedTonesAt(world: WorldState, km: number, seen = illustr
   const rimSky = mixRgb(ridge, sky, 0.36)
   const rimSun = mixRgb(ridge, mixRgb(sun, STONE, 0.3), 0.45 * sunK + 0.08)
   const rim = mixRgb(rimSky, rimSun, smoothstep(0, 0.35, sunK))
-  const roof = mixRgb(ridge, TILE, 0.5 * day + 0.16 * dark)
-  const green = mixRgb(ridge, LEAF, 0.5 * day + 0.18 * dark)
+  // Lying snow (`roofCover`): white on the roofs and on the crowns, and its light thrown up onto the walls by day.
+  const snow = roofCover(world), snowLit = mixRgb(SNOW, sky, 0.25 + 0.6 * dark)
+  const roof = mixRgb(mixRgb(ridge, TILE, 0.5 * day + 0.16 * dark), snowLit, SNOWED.roof * snow)
+  const green = mixRgb(mixRgb(ridge, LEAF, 0.5 * day + 0.18 * dark), snowLit, SNOWED.green * snow)
   const own: IllustratedTones = {
     wall, lit, shade, rim,
     deep: mixRgb(ridge, BLACK, 0.45),

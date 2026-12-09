@@ -40,7 +40,8 @@ export interface SheetLight {
 /** What a lamp at an altitude does to the side that faces it. */
 const acrossAt = (altitude: number) => (ACROSS + (FLANK - ACROSS) * smoothstep(LOW[0], LOW[1], altitude)) * (1 - smoothstep(HIGH[0], HIGH[1], altitude))
 
-export function sheetLight(desc: LayerOf<'cloudSheet'>, { f, alpha, wide }: Eased): SheetLight {
+/** `relief`: how much of a place's light its place in its mass and a low lamp's side move (a torn rain deck is lit flat). */
+export function sheetLight(desc: LayerOf<'cloudSheet'>, { f, alpha, wide }: Eased, relief = 1): SheetLight {
   const { city, lamp } = desc, low = lowLight(desc), grid = (of: Float32Array, gx: number, gy: number) => fieldAt(of, f.cols, f.rows, gx, gy)
   let solid = 0, tones = 0
   for (let n = 0; n < alpha.length; n++) { solid += alpha[n]; tones += alpha[n] * f.tone[n] }
@@ -50,7 +51,7 @@ export function sheetLight(desc: LayerOf<'cloudSheet'>, { f, alpha, wide }: Ease
   const dull = (desc.daylit ?? 0) * (lamp?.body === 'sun' ? 1 - smoothstep(BEAM[0], BEAM[1], lamp.strength) : 0), grey = Math.max(closed, dull)
   const t = cloudInks({ lit: desc.lit, bright: mix(whitened(desc.lit), desc.lit, low), body, shade: desc.shade, least: dull, gain: GAIN + (1 - GAIN) * dull, cool: 1 - GREY * grey })
   // A low sun lights the feet, and the side of the sky it stands on.
-  const up = SIDE * (0.7 - 0.35 * t.heavy) * (1 - DULL * dull) * (1 - 2 * low), place = lamp?.sun ?? lamp, across = place ? acrossAt(place.altitude) * (1 - dull) : 0
+  const up = relief * SIDE * (0.7 - 0.35 * t.heavy) * (1 - DULL * dull) * (1 - 2 * low), place = lamp?.sun ?? lamp, across = place ? relief * acrossAt(place.altitude) * (1 - dull) : 0
   return {
     t,
     crest: 1 - BELOW * low,

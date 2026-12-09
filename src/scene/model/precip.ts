@@ -60,7 +60,8 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
       key: layerKey('shafts', p.precip, skyBoxKey(box, true), geom.period, slantKey,
         shafts.map((s) => [s.id, q(s.x, 0.5), q(s.top, 0.5), q(s.w, 0.5), q(s.lean, 0.5), tone(s.rgb), q(s.alpha, 0.02)])) })
     // The streaks falling inside them: a small tile moved as a pattern over each curtain's core.
-    const tw = whole(40, box.dpr), th = whole(56, box.dpr)
+    // Snow's tile is larger: a flake's few marks on a small tile repeat as a lattice.
+    const tw = whole(p.precip === 'snow' ? 96 : 40, box.dpr), th = whole(p.precip === 'snow' ? 112 : 56, box.dpr)
     const rgb = p.precip === 'rain' ? mixRgb(horizonSky, WHITE, 0.25 * (1 - dark)) : mixRgb(horizonSky, WHITE, 0.6 * (1 - 0.6 * dark))
     const fallV = p.precip === 'rain' ? 80 + 60 * p.strength : 10 + 6 * p.strength
     const lie = farTilt(world, geom, p)
@@ -75,7 +76,7 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
 
   // Near rain: under the banks overhead, in front of everything, from the bank's base down past the land.
   if (near.length) {
-    const tw = whole(64, box.dpr), th = whole(96, box.dpr)
+    const tw = whole(p.precip === 'snow' ? 160 : 64, box.dpr), th = whole(p.precip === 'snow' ? 208 : 96, box.dpr)
     const behind = skyAt(world, box)(20)
     const rgb = p.precip === 'rain' ? mixRgb(behind, WHITE, 0.45 * (1 - dark)) : mixRgb(behind, WHITE, 0.85 * (1 - 0.7 * dark))
     const fallV = p.precip === 'rain' ? 420 + 260 * p.strength : 30 + 16 * p.strength

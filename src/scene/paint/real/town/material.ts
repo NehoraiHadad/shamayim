@@ -118,9 +118,18 @@ export function dressed(c: RGB, k: RGB, air: readonly number[], haze: number, pi
  */
 const STONE_BOUNCE = .16
 
+/** A finish with `grey` of its chroma taken, its luminance kept. */
+function greyed(k: RGB, grey: number): RGB {
+  if (!grey) return k
+  const y = lum(k)
+  return [k[0] + (y - k[0]) * grey, k[1] + (y - k[1]) * grey, k[2] + (y - k[2]) * grey]
+}
+
 /** A body's faces in its finish (the walls, and a clay roof in the real hand's terracotta; the flat roof and the openings
  *  keep theirs). */
-export function dressFaces(f: BuildingFaces, k: RGB, mist: RGB, haze: number, stone = 0): BuildingFaces {
+export function dressFaces(f: BuildingFaces, own: RGB, mist: RGB, haze: number, stone = 0): BuildingFaces {
+  // Under a sky of diffuse light the finishes lose the chroma the faces did (no sun warms the stone), and a snowed roof is white.
+  const { grey = 0, snow = 0 } = f.weather ?? {}, k = greyed(own, grey)
   const air = [toLinear(mist[0]), toLinear(mist[1]), toLinear(mist[2])]
   const pivot = seenOf(f.unresolved, air, haze).surface
   const ground = stone > 0 ? STONE_BOUNCE * stone * seenOf(f.top, air, haze).surface : 0
@@ -131,7 +140,8 @@ export function dressFaces(f: BuildingFaces, k: RGB, mist: RGB, haze: number, st
     return { wall: w, foot: t.foot === t.wall ? w : wall(t.foot), eave: t.eave === t.wall ? w : wall(t.eave) }
   }
   const front = face(f.front)
-  const clay = (c: RGB) => dressed(c, CLAY, air, haze)
+  const tiles = snow ? greyed(CLAY.map((v) => v + (1 - v) * snow) as unknown as RGB, grey) : greyed(CLAY, grey)
+  const clay = (c: RGB) => dressed(c, tiles, air, haze)
   return { ...f, front, left: f.left === f.front ? front : face(f.left), right: f.right === f.front ? front : face(f.right),
     unresolved: wall(f.unresolved),
     ...(f.tile ? { tile: [clay(f.tile[0]), clay(f.tile[1]), clay(f.tile[2])] as const } : {}),

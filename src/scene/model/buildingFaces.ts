@@ -22,6 +22,9 @@ export interface BuildingFaces {
   tileBase?: RGB
   band?: RGB
   leftWidth: number; rightWidth: number
+  /** The weather on the town, for a hand that dresses the faces in its own finishes: how much of their chroma a sky of
+   *  diffuse light takes (`grey`), and the share of snow lying on its roofs (`snow`). */
+  weather?: { grey: number; snow: number }
 }
 
 const flat = (wall: RGB): FaceTones => ({ wall, foot: wall, eave: wall })

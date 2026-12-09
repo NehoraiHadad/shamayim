@@ -61,11 +61,12 @@ export function paintFall(ctx: Ctx2D, desc: LayerOf<'fall'>, env: PaintEnv): voi
     return
   }
   STEPS.forEach((step) => {
-    for (const [grow, a] of [[1.8, 0.3], [1, 0.85]] as const) {
+    for (const [grow, a, halo] of [[1.8, 0.3, true], [1, 0.85, false]] as const) {
       ctx.beginPath()
       let any = false
       wrapped(desc.marks, w, h, 4, (m, x, y) => {
-        if (m.alpha > step || m.alpha <= step - 0.25) return
+        // Only a flake close by is out of focus: the far ones are points, not a field of even discs.
+        if (m.alpha > step || m.alpha <= step - 0.25 || (halo && m.r < HALO)) return
         const r = Math.max(hair * 0.6, m.r * grow)
         ctx.moveTo(x + r, y)
         ctx.arc(x, y, r, 0, Math.PI * 2)
@@ -77,4 +78,6 @@ export function paintFall(ctx: Ctx2D, desc: LayerOf<'fall'>, env: PaintEnv): voi
     }
   })
 }
+/** The least flake radius (px) that is blurred round. */
+const HALO = 0.9
 const m0 = (marks: readonly FallMark[]) => marks.reduce((max, m) => Math.max(max, m.len), 0)

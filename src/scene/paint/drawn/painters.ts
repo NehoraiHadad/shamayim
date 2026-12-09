@@ -5,7 +5,7 @@ import { paintDrawnCanopy } from './canopy'
 import { paintDrawnCells } from './cloudTower'
 import { paintDrawnSheet } from './cloudSheet'
 import { paintDrawnPlane } from './plane'
-import { paintDrawnEdge, paintDrawnShafts } from './rain'
+import { paintDrawnEdge, paintDrawnFall, paintDrawnShafts } from './rain'
 import { paintDrawnSky } from './sky'
 import { paintDrawnOutside } from './town'
 import { paintDrawnWater } from './water'
@@ -19,6 +19,7 @@ export const DRAWN_PAINTERS: Painters = {
   cloudCells: { form: paintDrawnCells },
   shafts: { form: paintDrawnShafts },
   edge: { form: paintDrawnEdge },
+  fall: { form: paintDrawnFall },
   plane: lightOnly(paintDrawnPlane),
   canopy: lightOnly(paintDrawnCanopy),
   water: lightOnly(paintDrawnWater),
