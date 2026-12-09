@@ -10,8 +10,9 @@ import { shootAppStill } from './appStills.mjs'
 import { CLIP, launch, loadScene, openPage, root, sceneUrl, startPreview, startServer } from './harness.mjs'
 import { momentName, parseMoment } from './moments.mjs'
 import { assertStyle } from './sceneHand.mjs'
+import { LAND_FOOT } from '../src/world/sceneBox.ts'
 
-/** Bottom band includes the neighbours and home roofs in the 428 px still; taller marks extend it upward. */
+/** Bottom band includes the neighbours and home roofs above the modelled land's foot (300 + LAND_FOOT); taller marks extend it upward. */
 const NEIGHBOUR_BAND_PX = 53
 const args = process.argv.slice(2)
 const dpr = Number(args.find((a) => a.startsWith('--dpr='))?.slice(6) ?? 2)
@@ -62,7 +63,7 @@ try {
         const { hashId } = await import('/src/data/landmarks/hash.ts')
         const { SCENE_W } = await import('/src/world/sceneBox.ts')
         const world = window.__world
-        const model = sceneModel(world, { width: innerWidth, skyHeight: 428, landTop: 300, landHeight: 128, dpr:
+        const model = sceneModel(world, { width: innerWidth, skyHeight: 468, landTop: 300, landHeight: 168, dpr:
           devicePixelRatio })
         const items = model.layers.find(layer => layer.kind === 'outside')?.items ?? []
         const roofs = items.filter(item => item.kind === 'box' && !item.beyond || item.kind === 'tower'
@@ -90,7 +91,7 @@ try {
       if (args.includes('--crop4x')) {
         // Crop the whole neighbour band, including home roofs for gap context. Magnify existing DPR pixels 4x.
         const tops = description.glyphs.filter(g => g.nonOwn).map(g => 300 + g.base - g.height - 8)
-        const y = Math.max(300, Math.floor(Math.min(CLIP.height - NEIGHBOUR_BAND_PX, ...tops)))
+        const y = Math.max(300, Math.floor(Math.min(300 + LAND_FOOT - NEIGHBOUR_BAND_PX, ...tops)))
         const crop = await page.screenshot({ clip: { x: 0, y, width: CLIP.width, height: CLIP.height - y } })
         const png = await page.evaluate(async base64 => {
           const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob())

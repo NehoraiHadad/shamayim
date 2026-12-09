@@ -1,4 +1,4 @@
-import { SCENE_H } from './sunPath'
+import { LAND_FOOT, SCENE_H } from './sceneBox'
 
 /**
  * The scene's layout constants and box helpers (stage C4): the world places the marks with them
@@ -7,7 +7,12 @@ import { SCENE_H } from './sunPath'
 
 /** The sheet rises 14 px over the scene (Sheet.module.css `margin: -14px …`): below this line nothing shows. */
 export const SHEET_OVERLAP = 14
-export const VISIBLE_BOTTOM = SCENE_H - SHEET_OVERLAP
+export const SHEET_LINE = SCENE_H - SHEET_OVERLAP
+/**
+ * The line the world's marks (the town, the landmarks, the near water's rows) keep above: where the sheet stood before the
+ * foreground strip was added under the land (`sceneBox.ts`), so they stand where they always did and the strip is ground.
+ */
+export const MARKS_BOTTOM = LAND_FOOT - SHEET_OVERLAP
 /** A base closer than this to the sheet edge reads as a stub cut by the card. */
 export const SHEET_CLEAR = 6
 /** The small clearing kept round the place's exact spot (`place3.dot`): nothing marks the spot, but the town is laid round it. */

@@ -3,7 +3,7 @@ import { waterLayer } from '../data/water/glint'
 import type { WaterSpan } from '../data/water/waterInView'
 import type { OutsidePlace } from './outside'
 import type { outsideBodies } from './outsideBodies'
-import { VISIBLE_BOTTOM } from './layout'
+import { MARKS_BOTTOM } from './layout'
 import { SCENE_W } from './sceneBox'
 import type { Pt } from './types'
 import { onLake, onSea } from './village/water'
@@ -58,7 +58,7 @@ export function watersShown(spans: readonly WaterSpan[], view: View, nearGround:
     const behind = built(x)
     const here = new Set<string>()
     for (const { name, from, wet } of bodies) {
-      for (let y = from + .5; y < VISIBLE_BOTTOM && !here.has(name); y++) if (wet(x, y) && !behind(x, y)) here.add(name)
+      for (let y = from + .5; y < MARKS_BOTTOM && !here.has(name); y++) if (wet(x, y) && !behind(x, y)) here.add(name)
     }
     for (const name of here) {
       const known = columns.get(name) ?? { first: i, count: 0 }

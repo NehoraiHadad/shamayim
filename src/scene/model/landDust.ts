@@ -11,6 +11,7 @@ import { mixRgb } from './tone'
 import type { LayerOf, Pt, SceneBox } from './types'
 import { mPerPxAt } from './vegRules'
 import { sampleVegAtKm, type VegSample } from './vegSample'
+import { landFootOf } from './layers/base'
 
 const BARE = coverOfWorldCover(60)
 // Beaufort 4 (5.5 m/s+) can raise loose dust. Reserve a visible sustained wash
@@ -41,7 +42,7 @@ function dustSources(world: WorldState, box: SceneBox, name: 'near' | 'far'): So
   return Array.from({ length: count }, (_, i): Source => {
     const frac = (i + 0.5) / count, x = frac * SCENE_W
     const crest = groundAt(plane.points, x)
-    const foot = localFootY(world, name, x, crest, box.landHeight)
+    const foot = localFootY(world, name, x, crest, landFootOf(box))
     const y = crest + 0.78 * (foot - crest)
     const km = faceAtY(world, name, plane, x, crest, foot, y).km
     const onFace = name === 'near' || (world.terrain.sightAt?.(x).farShows ?? true)

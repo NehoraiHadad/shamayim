@@ -3,7 +3,7 @@
 // serves the forecast fixture for the app's own forecast request. Every other request off the dev server is refused,
 // so nothing reaches Open-Meteo or any other host.
 import fs from 'node:fs'
-import { SCENE_W } from '../src/world/sceneBox.ts'
+import { SCENE_H, SCENE_W } from '../src/world/sceneBox.ts'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -31,7 +31,7 @@ function forecastFor(pageUrl, treeRoot) {
 }
 
 /** The still: the sky above the land's figure and the figure (scene.html's LAND_TOP + SCENE_H). */
-export const CLIP = { x: 0, y: 0, width: SCENE_W, height: 428 }
+export const CLIP = { x: 0, y: 0, width: SCENE_W, height: 300 + SCENE_H }
 
 /** A dev server of the tree at `treeRoot` (its own sources, fixtures and Vite config); `config` adds to Vite's options. */
 export async function startServer(treeRoot = root, config = {}) {

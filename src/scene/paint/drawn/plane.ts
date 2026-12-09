@@ -12,6 +12,7 @@ import { printCover } from './land/foreground'
 import { patchesOf } from './land/patches'
 import { groundOf } from './land/pots'
 import { printSeats } from './land/seats'
+import { printStrip } from './land/strip'
 import { printTown } from './land/settlement'
 import { shadingOf, type Shading } from './land/shadeBlock'
 import { raisedOutline } from '../shared/land/townGround'
@@ -29,7 +30,10 @@ const baseOf = ({ levels }: Shading): GroundInk => {
 }
 export function paintDrawnPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintEnv): void {
   // The near plane prints the place's own ground over its crest where the model raises it there.
-  const raised = raisedOutline(given.outline, given.town?.land), desc = raised === given.outline ? given : { ...given, outline: raised }
+  const raised = raisedOutline(given.outline, given.town?.land), whole = raised === given.outline ? given : { ...given, outline: raised }
+  // The modelled land is printed down to its foot as ever; its foreground strip under it after (`land/strip.ts`).
+  const desc = whole.strip ? { ...whole, bounds: { ...whole.bounds, h: whole.strip.top - whole.bounds.y } } : whole
+  let strip: (() => void) | undefined
   const { bounds } = desc, { litField } = desc.light
   const targets = env.shade ? [ctx, env.shade] : [ctx]
   for (const target of targets) target.save()
@@ -48,6 +52,7 @@ export function paintDrawnPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintE
     groundDabs(brush, desc, t, at)
     printCover(brush, desc, t, ground, at)
     groundKey(targets, brush, desc, t, baseOf(shading))
+    if (whole.strip) strip = () => printStrip(targets, receiverBrush(ctx, env.shade), whole, t, ground, at, grain)
   } else for (const target of targets) {
     target.fillStyle = css(pigment(desc.fill))
     target.fillRect(bounds.x, bounds.y, bounds.w, bounds.h)
@@ -59,4 +64,5 @@ export function paintDrawnPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintE
     target.fill()
     target.restore()
   }
+  strip?.()
 }

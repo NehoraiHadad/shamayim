@@ -4,7 +4,7 @@ import type { PlacedMark } from '../data/landmarks/types'
 import { seat } from '../data/landmarks/seat'
 import { settlementReach, type SettlementStyle } from '../data/landmarks/settlement'
 import { fieldReach, GLYPH_SPECS, glyphOf } from './glyphSpecs'
-import { boxAround, DOT_R, overlaps, SHEET_CLEAR, shifts, VISIBLE_BOTTOM, type Box, type Point } from './layout'
+import { boxAround, DOT_R, overlaps, SHEET_CLEAR, shifts, MARKS_BOTTOM, type Box, type Point } from './layout'
 import type { WorldMark } from './markGeometry'
 import type { MarksInput } from './marks'
 import { angularMark, kmAlong } from './markPerspective'
@@ -82,7 +82,7 @@ export function fit(mark: PlacedMark, input: MarksInput, ground: Ground, farGrou
     const field = kind as 'orchard' | 'vineyard' | 'solar'
     for (const at of shifts(48, 4).map((shift) => x + shift)) {
       if (at - spec.w / 2 < 8 || at + spec.w / 2 > width - 8) continue
-      const depth = Math.min(want, VISIBLE_BOTTOM - 2 - fieldBox(field, at, 0, ground).bottom)
+      const depth = Math.min(want, MARKS_BOTTOM - 2 - fieldBox(field, at, 0, ground).bottom)
       if (depth < MIN_FIELD_DEPTH || overlaps(fieldBox(field, at, depth, ground), boxAround(dot.x, dot.y,
         DOT_R))) continue
       const box = fieldBox(field, at, depth, ground)
@@ -107,7 +107,7 @@ export function fit(mark: PlacedMark, input: MarksInput, ground: Ground, farGrou
       geometry = geometryAt(x)
       if (!geometry) return null
     }
-    const need = geometry.base - (VISIBLE_BOTTOM - SHEET_CLEAR)
+    const need = geometry.base - (MARKS_BOTTOM - SHEET_CLEAR)
     if (need > 0) {
       if (!(mark.landmark || mark.absorbed || mark.portrait) || need > MAX_LIFT) return null
       geometry = { ...geometry, base: geometry.base - need }

@@ -12,7 +12,7 @@
   width: 100vw;
   transform: translateX(-50%);
   /* The weather row is the containing block, so larger text always has sky down to the scene. */
-  height: max(100lvh, 640px, calc(100% + 128px));
+  height: max(100lvh, 640px, calc(100% + 168px)); /* + SCENE_H */
   z-index: -1;
   overflow: hidden;
   background: linear-gradient(

@@ -11,7 +11,7 @@ import type { SceneTerrain } from '../data/terrain/terrain'
 import { beyondMarks } from './beyondMarks'
 import { beyondKm, type SeatMark } from './beyondSeat'
 import { fieldReach, GLYPH_SPECS } from './glyphSpecs'
-import { boxAround, DOT_R, overlaps, SHEET_CLEAR, VISIBLE_BOTTOM, type Point } from './layout'
+import { boxAround, DOT_R, overlaps, SHEET_CLEAR, MARKS_BOTTOM, type Point } from './layout'
 import { markCandidates } from './markCandidates'
 import type { SeatedWorldMark, WorldMark } from './markGeometry'
 import { markPerspective } from './markPerspective'
@@ -85,7 +85,7 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
   const placed = [...ownMarks, ...otherMarks]
   // One church in the frame (`heritagePolicy.ts`): the place's own marks come first.
   let marks = oneChurch([...fitted(placed), ...seated])
-  const floor = VISIBLE_BOTTOM - SHEET_CLEAR
+  const floor = MARKS_BOTTOM - SHEET_CLEAR
   const { isCity, baseKm, village } = outside
   const townLook = lookOf(outside.frame)
   const landTop = outside.land?.top

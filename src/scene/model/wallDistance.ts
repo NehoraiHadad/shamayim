@@ -1,6 +1,6 @@
 import { groundAt as lineAt } from '../../world/sceneLight'
 import { ABOVE_PAD } from '../../world/outside'
-import { SCENE_H } from '../../world/sceneBox'
+import { LAND_FOOT } from '../../world/sceneBox'
 import type { OutsideView, WorldState } from '../../world/types'
 import { facadeTwilight } from './buildingExposure'
 import { faceAtY, localFootY } from './faceProjection'
@@ -12,7 +12,7 @@ function paintedKm(world: WorldState, x: number, y: number) {
     if (!plane?.points.length) continue
     const crest = lineAt(plane.points, x)
     if (y < crest - (name === 'near' ? ABOVE_PAD + .5 : -.5)) continue
-    return faceAtY(world, name, plane, x, crest, localFootY(world, name, x, crest, SCENE_H), Math.max(y, crest)).km
+    return faceAtY(world, name, plane, x, crest, localFootY(world, name, x, crest, LAND_FOOT), Math.max(y, crest)).km
   }
   return Infinity
 }

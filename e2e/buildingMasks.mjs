@@ -4,7 +4,7 @@ export async function buildingMasks(png) {
   const { Surface } = await import('/src/scene/compose/surface.ts')
   const { buildingRasterMasks } = await import('/e2e/buildingRasterMasks.mjs')
   const w = innerWidth, h = 128
-  const box = { width: w, landHeight: h, landTop: 300, skyHeight: 428, dpr: 1 }
+  const box = { width: w, landHeight: h, landTop: 300, skyHeight: 468, dpr: 1 }
   const layers = layersOn(sceneModel(window.__world, box), 'land')
   const outside = layers.find(l => l.kind === 'outside')
   const canvas = () => Object.assign(document.createElement('canvas'), { width: w, height: h })
@@ -20,7 +20,7 @@ export async function buildingMasks(png) {
   scene.drawImage(actual, 0, -300)
   const pixels = c => c.getImageData(0, 0, w, h).data
   const cap = pixels(caps), industry = pixels(industrial), objects = pixels(builtObjects)
-  const full = Object.assign(document.createElement('canvas'), { width: w, height: 428 }).getContext('2d')
+  const full = Object.assign(document.createElement('canvas'), { width: w, height: 468 }).getContext('2d')
   full.drawImage(actual, 0, 0)
   const sky = full.getImageData(0, 290, w, 10).data
   const colors = pixels(scene), dry = pixels(ground.canvas.getContext('2d')), wet = pixels(water.canvas.getContext('2d'))

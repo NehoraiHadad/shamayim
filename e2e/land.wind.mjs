@@ -82,7 +82,7 @@ async function frameBudget(browser, base) {
       const expected = sample.place === 'ramon-crater' ? 'landDust.near' : 'canopy.near'
       const before = await page.evaluate(async (id) => {
         const { sceneModel } = await import('/src/scene/model/index.ts')
-        const box = { width: 375, landTop: 300, landHeight: 128, skyHeight: 428, dpr: devicePixelRatio }
+        const box = { width: 375, landTop: 300, landHeight: 168, skyHeight: 468, dpr: devicePixelRatio }
         const animated = sceneModel(window.__world, box).layers.find((layer) => layer.id === id)?.animated?.mode
         const stats = window.__sceneStats
         stats.steps['anim.land'] = []; stats.steps['anim.sky'] = []

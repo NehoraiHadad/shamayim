@@ -31,7 +31,7 @@ const FAR_SIZE = 0.38, FAR_STEP = 0.5
 /** The drifts: a slow noise's scale (px at the foot, across and down) and the band of it they thin over. */
 const DRIFT = { across: 90, down: 30, from: 0.4, to: 0.55 } as const
 /** A pot's greenness (Oklab -a) that makes it all green; the least share of green a ground keeps; the value over which a pot is snow. */
-const GREEN = 0.03, SNOW = 0.86
+export const GREEN = 0.03, SNOW = 0.86
 /**
  * The inks, as steps from the ground's: a shrub's body (value, and its turn to leaf: Oklab a, b), its lit cap over the
  * body, its key under the foot; a stone's face and the cut under it; a tuft's blades; a mark's cast on the ground.
@@ -44,9 +44,9 @@ const NIGHT = { least: 3.2, by: -0.28 } as const
 const DIM = 0.7, DIMMEST = 0.35
 const SEED = 6607
 
-type Kind = 'shrub' | 'stone' | 'tuft'
+export type Kind = 'shrub' | 'stone' | 'tuft'
 /** A mark's parts, each traced into its ink's path. */
-interface Mark { kind: Kind; x: number; y: number; s: number; lean: number; seed: number; at: GroundInk; from: Placed }
+export interface Mark { kind: Kind; x: number; y: number; s: number; lean: number; seed: number; at: GroundInk; from: Placed }
 
 const inkOf = ({ ink: [lit, shade] }: GroundInk, by: number, a = 0, b = 0, turn = 0): ReceiverInk => {
   const map = (rgb: RGB) => {
@@ -60,10 +60,19 @@ export function printCover(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: Plan
   const tier = desc.plane, { bounds } = desc
   if (!CLUMPS[tier]) return
   const soft = tier === 'near' ? 1 : FAR_STEP
-  const turned = (at: GroundInk, by: number, a = 0, b = 0, turn = 0) => inkOf(at, by * soft, a * soft, b * soft, turn)
   // Where the marks stand is the land's, not the hour's: kept, and only their inks read anew.
   const marks = placed([desc.key, bounds.x, bounds.y, bounds.w, bounds.h].join('|'), () => placeMarks(desc, t, ground))
     .map((m): Mark => ({ ...m, at: inkAt(m.x, m.y), from: m }))
+  printMarks(brush, desc, marks, soft)
+}
+
+/**
+ * Prints placed marks in their inks (each part of every mark in one fill an ink), lighter cut on a farther plane (`soft`):
+ * the plane's own cover, and the foreground strip's nearer marks under it (`drawn/land/strip.ts`).
+ */
+export function printMarks(brush: ReceiverBrush, desc: LayerOf<'plane'>, marks: readonly Mark[], soft: number): void {
+  const tier = desc.plane
+  const turned = (at: GroundInk, by: number, a = 0, b = 0, turn = 0) => inkOf(at, by * soft, a * soft, b * soft, turn)
   const wide = CUT_LINE[tier]
   // By night (the air's own dark, not a dull ground's: rain keeps its marks) the ground's small marks are gone into it:
   // only the larger shrubs stand, as silhouettes a clear step darker.
@@ -81,7 +90,7 @@ export function printCover(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: Plan
     (path, m) => (m.kind === 'shrub' ? foot(path, m, wide) : under(path, m, wide)))
 }
 
-type Placed = Omit<Mark, 'at' | 'from'>
+export type Placed = Omit<Mark, 'at' | 'from'>
 const placed = kept<Placed[]>(6)
 
 /** Where a plane's marks stand, what each is and how large, the far first. */

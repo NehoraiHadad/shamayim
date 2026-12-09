@@ -1,3 +1,4 @@
+import { RAY_DISTANCES } from '../../data/terrain/panorama'
 import type { WaterSpan } from '../../data/water/waterInView'
 import { SCENE_W } from '../../world/sceneBox'
 import { moonAir, tinted } from '../../world/moonlight'
@@ -65,13 +66,16 @@ export function angleAt(world: WorldState, y: number): number {
 export function shapeOf(span: WaterSpan, box: SceneBox): Shape {
   let byWidth = shapes.get(span)
   if (!byWidth) shapes.set(span, byWidth = new Map())
-  const cached = byWidth.get(box.width)
+  const key = box.width * 4096 + box.landHeight, cached = byWidth.get(key)
   if (cached) return cached
   const sx = box.width / SCENE_W
   const { edges } = span
   const xs = edges.map((edge, i) => (i === 0 ? span.from : i === edges.length - 1 ? span.to : edge.x) * sx)
   const farY = smooth(edges.map((edge) => edge.farY))
-  const nearY = smooth(edges.map((edge) => edge.nearY)).map((y, i) => Math.max(y, farY[i]))
+  // Water already at the ray's first sample runs on toward the eye, under the figure's bottom (the foreground strip's too):
+  // no nearer shore is known.
+  const nearY = smooth(edges.map((edge) => edge.nearKm <= RAY_DISTANCES[0] + 1e-6 ? Math.max(edge.nearY, box.landHeight + 2) : edge.nearY))
+    .map((y, i) => Math.max(y, farY[i]))
   const far: Pt[] = xs.map((x, i) => [x, farY[i]])
   const points: Pt[] = [...far, ...xs.map((x, i): Pt => [x, nearY[i]]).reverse()]
   const shore = smooth(edges.map((edge) => edge.nearShore === false ? 0 : 1)).reverse()
@@ -79,7 +83,7 @@ export function shapeOf(span: WaterSpan, box: SceneBox): Shape {
     xs, farY, nearY, points, shore, far, top: Math.min(...farY), bottom: Math.max(...nearY),
     far0: { dep: -median(edges.map((e) => e.farAngle)), km: median(edges.map((e) => e.farKm)) },
   }
-  byWidth.set(box.width, shape)
+  byWidth.set(key, shape)
   return shape
 }
 

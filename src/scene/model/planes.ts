@@ -14,6 +14,7 @@ import { planeCrest } from './planeCrest'
 import { planeTownOf } from './planeTown'
 import { cropEvidenceKey } from './vegCropEvidence'
 import { EMPTY_VEGETATION } from './vegDescriptor'
+import { landFootOf } from './layers/base'
 import type { Box, LayerOf, Pt, SceneBox } from './types'
 
 type PlaneName = 'back' | 'far' | 'near'
@@ -28,15 +29,15 @@ const shapes = new WeakMap<Plane, Map<string, { outline: Pt[]; top: number }>>()
 function shapeOf(world: WorldState, box: SceneBox, name: PlaneName, plane: Plane, geomKey: string) {
   let byBox = shapes.get(plane)
   if (!byBox) shapes.set(plane, byBox = new Map())
-  const key = `${name}:${box.width}:${box.landHeight}:${geomKey}`
+  const foot = landFootOf(box), key = `${name}:${box.width}:${foot}:${geomKey}`
   let shape = byBox.get(key)
   if (!shape) {
     const sx = box.width / SCENE_W
     const ridge = planeCrest(plane, box.width)
     const front = world.terrain.near.points
     const outline: Pt[] = name === 'near' || front.length < 2
-      ? [...ridge, [ridge.at(-1)![0], box.landHeight], [ridge[0][0], box.landHeight]]
-      : [...ridge, ...ridge.map(([x, y]): Pt => [x, Math.min(box.landHeight, Math.max(y, lineAt(front, x / sx) + 3))]).reverse()]
+      ? [...ridge, [ridge.at(-1)![0], foot], [ridge[0][0], foot]]
+      : [...ridge, ...ridge.map(([x, y]): Pt => [x, Math.min(foot, Math.max(y, lineAt(front, x / sx) + 3))]).reverse()]
     const top = Math.max(0, Math.floor(Math.min(...ridge.map(([, y]) => y))) - 1)
     if (byBox.size > 8) byBox.clear()
     byBox.set(key, shape = { outline, top })
@@ -50,11 +51,13 @@ function shapeOf(world: WorldState, box: SceneBox, name: PlaneName, plane: Plane
  */
 export function planeLayer(world: WorldState, box: SceneBox, name: PlaneName, plane: Plane, clear: readonly Box[]): LayerOf<'plane'> | null {
   if (plane.points.length < 2 || box.width <= 0 || box.landHeight <= 0) return null
-  const geom = planeGeomOf(world, name, plane, box.landHeight)
+  const foot = landFootOf(box), geom = planeGeomOf(world, name, plane, foot)
   const { outline, top } = shapeOf(world, box, name, plane, geom.geomKey)
-  const hidden = name === 'near' ? undefined : Math.min(box.landHeight, Math.ceil(Math.max(...world.terrain.near.points.map(([, y]) => y))) + 2)
+  const hidden = name === 'near' ? undefined : Math.min(foot, Math.ceil(Math.max(...world.terrain.near.points.map(([, y]) => y))) + 2)
   const ground = name === 'back' ? { gullies: [], terraces: [] } : groundForm(world, box, name, clear)
-  const surface = planeSurfaceOf(world, name, plane, box.landHeight)
+  const surface = planeSurfaceOf(world, name, plane, foot)
+  // The near plane goes on under the modelled land's foot to the figure's bottom: its foreground strip (`sceneBox.ts`).
+  const strip = name === 'near' && box.landHeight > foot ? { top: foot } : undefined
   const vegetation = name === 'back' ? EMPTY_VEGETATION : planeVegetationOf(world, box, name, plane, surface.mean, clear)
   const town = name === 'near' ? planeTownOf(world, box, clear) : null
   const key = layerKey('plane', name, FORM, world.keys.terrain, geom.geomKey, world.keys.place, world.keys.land, landBoxKey(box),
@@ -69,6 +72,7 @@ export function planeLayer(world: WorldState, box: SceneBox, name: PlaneName, pl
     grain: { amount: name === 'near' ? 1 : 0, seed: hashId(`${world.place.id}:${name}:grain`) },
     light: { ...light, key: layerKey(light.key, key) },
     ...(town ? { town } : {}),
+    ...(strip ? { strip } : {}),
   }
 }
 

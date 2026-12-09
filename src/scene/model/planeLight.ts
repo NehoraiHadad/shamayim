@@ -14,6 +14,7 @@ import { gradeSky } from './skyTone'
 import { terrainVisibility } from './terrainVisibility'
 import type { PlaneLight, Pt, SceneBox } from './types'
 import type { LightDir, Normal } from '../../world/livingLight'
+import { landFootOf } from './layers/base'
 
 const byte = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 255)
 const incidence = (n: Normal, s: LightDir) => n[0] * s.across + n[1] * s.ahead + n[2] * s.up
@@ -57,7 +58,7 @@ function skyBehindOf(world: WorldState, box: SceneBox, name: PlaneName, plane: P
 
 /** Pack local incidence, DEM visibility, sky view and face-distance haze for the Worker. */
 export function planeLight(world: WorldState, box: SceneBox, name: PlaneName, plane: Plane): PlaneLight {
-  const geom = planeGeomOf(world, name, plane, box.landHeight)
+  const geom = planeGeomOf(world, name, plane, landFootOf(box))
   const { cols, rows, xs, bearing, nx, ny, nz, km } = geom
   const irr = landIrradiance(world)
   const hasSun = irr.eSunPi > 1e-5, hasMoon = irr.eMoonPi > 1e-5

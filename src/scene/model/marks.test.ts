@@ -4,7 +4,7 @@ import type { LocalTime } from '../../domain/types'
 import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import { SCENE_PLACES } from '../../test/scenePlaces'
 import { GLYPH_SPECS } from '../../world/glyphSpecs'
-import { SHEET_CLEAR, VISIBLE_BOTTOM } from '../../world/layout'
+import { SHEET_CLEAR, MARKS_BOTTOM } from '../../world/layout'
 import type { WorldState } from '../../world/types'
 import { buildWorld } from '../../world/world'
 import { sceneModel } from '.'
@@ -47,7 +47,7 @@ describe.each(SCENE_PLACES)('marks: $id', ({ id }) => {
       if (spec.field && world.place3.kind === 'outside' && mark.portrait) {
         // Seen from outside (C5b), a field of the place lies on its own row's ground, at least a px down, over the sheet.
         expect(mark.depth!, mark.id).toBeGreaterThanOrEqual(1)
-        expect(mark.base, mark.id).toBeLessThanOrEqual(VISIBLE_BOTTOM + 0.01)
+        expect(mark.base, mark.id).toBeLessThanOrEqual(MARKS_BOTTOM + 0.01)
         continue
       }
       if (spec.field) {
@@ -66,7 +66,7 @@ describe.each(SCENE_PLACES)('marks: $id', ({ id }) => {
         const i = land ? Math.round(mark.x - land[0][0]) : -1
         const surface = land && i >= 0 && i < land.length ? Math.min(near(mark.x) + 1, land[i][1] + 1) : near(mark.x) + 1
         expect(mark.base - surface, mark.id).toBeGreaterThanOrEqual(-0.51)
-        expect(mark.base, mark.id).toBeLessThanOrEqual(VISIBLE_BOTTOM - SHEET_CLEAR + 0.01)
+        expect(mark.base, mark.id).toBeLessThanOrEqual(MARKS_BOTTOM - SHEET_CLEAR + 0.01)
         continue
       }
       // On the line: its downhill corner on the ground (1 px into it); a mark of the place may be lifted ≤ 6 px off the

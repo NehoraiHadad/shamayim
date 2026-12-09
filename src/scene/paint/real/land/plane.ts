@@ -8,6 +8,7 @@ import { raisedOutline } from '../../shared/land/townGround'
 import { groundFormOf, type GroundForm } from './groundForm'
 import { paintGroundDetail } from './detail'
 import { paintGroundMarks, type MarkLight } from './marks'
+import { paintRealStrip } from './strip'
 import { TEXELS } from './texels'
 
 export { TEXELS }
@@ -30,19 +31,23 @@ const APART = 2.6
 
 export function paintRealPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintEnv): void {
   // The near plane prints the place's own ground over its crest where the model raises it there.
-  const raised = raisedOutline(given.outline, given.town?.land), desc = raised === given.outline ? given : { ...given, outline: raised }
+  const raised = raisedOutline(given.outline, given.town?.land), whole = raised === given.outline ? given : { ...given, outline: raised }
+  // The modelled land is painted down to its foot as ever; its foreground strip under it after (`strip.ts`).
+  const desc = whole.strip ? { ...whole, bounds: { ...whole.bounds, h: whole.strip.top - whole.bounds.y } } : whole
   // Its detail finer than the texels at the screen's own px (every plane, by its distance), in place of the paper's grain.
-  let held: { t: PlaneTexelCtx; ground: GroundForm; light: MarkLight } | undefined
+  let held: { t: PlaneTexelCtx; ground: GroundForm; light: MarkLight; own: OwnGround } | undefined
   paintPlaneLight(ctx, desc, env, (t) => {
     const ground = groundFormOf(t, desc), light = markLight(t, desc.lamp)
-    held = { t, ground, light }
-    return lit(t, ground, desc.plane, light, desc.lamp)
+    const own = lit(t, ground, desc.plane, light, desc.lamp)
+    held = { t, ground, light, own }
+    return own
   }, TEXELS[desc.plane], (target) => {
     const amount = Math.min(1, env.hand.grain)
     paintGroundDetail(target, desc, env, amount * sunlit(desc.light.litField) * (held ? calmed(desc.plane, held.ground, held.light) : 1))
     if (held) paintGroundMarks(target, held.t, desc, env, held.ground, held.light, target === ctx, amount)
   })
   for (const target of env.shade ? [ctx, env.shade] : [ctx]) paintSunAir(target, desc)
+  if (whole.strip && held) paintRealStrip(ctx, whole, env, held.t, held.own, held.ground, held.light)
 }
 
 /**

@@ -14,7 +14,7 @@ import type { LandCover } from '../data/land/landData'
 import { settlementOf } from '../data/village/settlementOf'
 import type { VillageTile } from '../data/village/tile'
 import type { WaterMask } from '../data/water/waterMask'
-import { SHEET_CLEAR, VISIBLE_BOTTOM } from './layout'
+import { SHEET_CLEAR, MARKS_BOTTOM } from './layout'
 import type { SeatedWorldMark, WorldMark } from './markGeometry'
 import { marksOf } from './marks'
 import { OPENS_AROUND } from '../data/landmarks/curated'
@@ -117,7 +117,7 @@ export function placeOf(input: PlaceInput): { place3: OutsideView; marks: WorldM
   const ownSkyline = Boolean(city?.raster && terrain.groundAt && terrain.angleY && terrain.sightAt)
   const style = portraitStyle(place, landmarks, city)
   const known = Boolean(homeCluster(city?.clusters ?? [], place.nameHe))
-  const floor = VISIBLE_BOTTOM - SHEET_CLEAR
+  const floor = MARKS_BOTTOM - SHEET_CLEAR
   // Seen from outside (C5): its own frame, boundary and slope, its mass and spires, the towers beyond, its sea.
   const view = outsidePlace({ place, terrain, landmarks, city, width, centerX, reachKm, ground, floor,
     bounds: input.bounds, mask: input.waterMask, cover: input.cover,

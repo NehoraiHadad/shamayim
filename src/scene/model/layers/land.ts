@@ -127,6 +127,11 @@ export type LandLayers =
       gullies: Gully[]; terraces: Path[]; vegetation: PlaneVegetation; grain: Grain; light: PlaneLight; canopyId?: string; cloudShadow?: ReceiverShadow; lamp?: Lamp
       /** The near plane's town (`planeTown`). */
       town?: PlaneTown
+      /**
+       * The near plane's foreground strip: under `top` (the modelled land's foot, where `outline` ends) down to the
+       * bottom of `bounds` the painters continue the plane's own ground at the eye's feet (`landFootOf`).
+       */
+      strip?: { top: number }
       /** What a style's own light adds for its painter alone (`StyleLight.meet`). */
       own?: Plain }
   | LayerBase & { kind: 'canopy'; outline: Pt[]; vegetation: CanopyVegetation; wind: PlantWind; clear: readonly Box[]; receiver?: { form: string }; cloudShadow?: ReceiverShadow;

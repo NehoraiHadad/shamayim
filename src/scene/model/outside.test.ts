@@ -15,7 +15,7 @@ import type { Landmark } from '../../data/landmarks/types'
 import type { LocalTime } from '../../domain/types'
 import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../../test/sceneWorld'
 import { SCENE_PLACES, SKYLINE_STUDY_PLACES, STILL_PLACES } from '../../test/scenePlaces'
-import { SHEET_CLEAR, VISIBLE_BOTTOM } from '../../world/layout'
+import { SHEET_CLEAR, MARKS_BOTTOM } from '../../world/layout'
 import { HOUSE_TOP_M } from '../../data/city/outsideView'
 import { STOREY_M } from '../../data/city/skylineHeight'
 import { legibleHouse, lookOf, rowKm, seaHorizonY } from '../../world/outside'
@@ -141,7 +141,7 @@ describe.each(CITIES)('outside view: %s', (id) => {
   })
 
   it('stands every base on its row, never under the sheet’s edge', () => {
-    for (const b of viewOf(id).skyline.boxes) expect(b.foot).toBeLessThanOrEqual(VISIBLE_BOTTOM - SHEET_CLEAR + .01)
+    for (const b of viewOf(id).skyline.boxes) expect(b.foot).toBeLessThanOrEqual(MARKS_BOTTOM - SHEET_CLEAR + .01)
   })
 })
 
@@ -327,7 +327,7 @@ describe('the coastal sea (C5 item 1)', () => {
     for (const [, y] of sea!.points) expect(y).toBeGreaterThanOrEqual(sea!.horizon - 1e-9)
     expect(sea!.points.filter(([, y]) => Math.abs(y - sea!.horizon) < 1e-9).length).toBeGreaterThanOrEqual(2)
     // Down to the sheet and under it (no lower edge in view); the shore runs from the horizon down, never back up.
-    expect(sea!.bottom).toBeGreaterThanOrEqual(VISIBLE_BOTTOM)
+    expect(sea!.bottom).toBeGreaterThanOrEqual(MARKS_BOTTOM)
     expect(sea!.coast[0][1]).toBe(sea!.horizon)
     for (let i = 1; i < sea!.coast.length; i++) expect(sea!.coast[i][1]).toBeGreaterThanOrEqual(sea!.coast[i - 1][1])
     // Its distance falls from the horizon to the sheet: the haze grades down the water, as C3's does.
@@ -468,7 +468,7 @@ describe('the variant B counts of the skyline study (SKYLINE.md), with the study
     const reachKm = portraitReach(city?.clusters)
     const frame = outsideFrame(city?.clusters, reachKm, Number.parseFloat(terrain.centerLeft) / 100 * 375, 375, true)
     const out = outsideSkyline({ place, towers: city?.raster?.towers ?? city?.towers ?? [], landmarks,
-      raster: city?.raster ?? undefined, frame, ground: groundFn(terrain.nearPoints, 375), floor: VISIBLE_BOTTOM - SHEET_CLEAR, width: 375 })
+      raster: city?.raster ?? undefined, frame, ground: groundFn(terrain.nearPoints, 375), floor: MARKS_BOTTOM - SHEET_CLEAR, width: 375 })
     // The study's stills were made on the live panorama in the app; the recorded fixture's ridge differs by a fraction of
     // a px here and there, which moves a spire or two across the 7 px rise: the counts within 2 of the study's.
     const got = [out.stats.glyph, out.stats.silhouette, out.stats.folded]

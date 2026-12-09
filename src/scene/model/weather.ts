@@ -14,6 +14,7 @@ import { coversOf, skyAt, skyGeom, type SkyGeom } from './sky'
 import { rayLayersOf } from './rays'
 import { smokeLayers } from './smoke'
 import { mixRgb } from './tone'
+import { landFootOf } from './layers/base'
 import type { Box, FallMark, LayerDesc, LayerOf, SceneBox, Sheen } from './types'
 import { q, tone, whole, WHITE, lightPart } from './weatherShared'
 
@@ -107,17 +108,23 @@ export function sheenLayer(world: WorldState, box: SceneBox, clear: readonly Box
   const rgb = mixRgb(sky(18), WHITE, 0.3 * (1 - dark))
   const bright = (1 - 0.8 * dark) * (0.6 + 0.4 * (1 - world.light.direct * 0.3))
   const r = seeded(hashId(`${world.place.id}:sheen`))
-  const strokes: Sheen[] = []
+  const strokes: Sheen[] = [], foot = landFootOf(box)
   const n = Math.round(70 * wet)
   for (let i = 0; i < n * 3 && strokes.length < n; i++) {
     const xr = r() * SCENE_W
     const crest = crestAt(world.terrain.near.points, xr)
     const v = r(), w = (3 + 9 * r()) * sx
-    if (crest >= box.landHeight - 4) continue
-    const y = crest + (box.landHeight - crest) * (0.3 + 0.68 * v)
+    if (crest >= foot - 4) continue
+    const y = crest + (foot - crest) * (0.3 + 0.68 * v)
     const x = xr * sx - w / 2
     if (clear.some((b) => x < b.x + b.w && x + w > b.x && y > b.y - 1 && y < b.y + b.h + 1)) continue
     strokes.push({ x, y, w, alpha: wet * bright * (0.1 + 0.2 * r()) * (0.5 + 0.5 * v) })
+  }
+  // The foreground strip under the land's foot: the wet ground at the eye's feet, its puddles' sheen longer and wider spaced.
+  const near = seeded(hashId(`${world.place.id}:sheen.strip`)), deep = box.landHeight - foot
+  for (let i = 0, m = Math.round(n * deep / 60); i < m; i++) {
+    const v = near(), w = (8 + 22 * near() * (0.5 + v)) * sx
+    strokes.push({ x: near() * box.width - w / 2, y: foot + 2 + v * (deep - 3), w, alpha: wet * bright * (0.12 + 0.22 * near()) })
   }
   if (!strokes.length) return null
   return { kind: 'sheen', id: 'sheen', surface: 'land', z: 31, strokes, rgb,

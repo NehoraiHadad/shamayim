@@ -18,6 +18,7 @@ import { addOrchardBlock, orchardDetail } from './vegOrchard'
 import { classifyVegCell, mPerPxAt, solarMonthOf } from './vegRules'
 import { buildVegPalette, sampleVegAtKm } from './vegSample'
 import type { Box, PlaneVegetation, SceneBox } from './types'
+import { landFootOf } from './layers/base'
 
 /**
  * Builds and caches compact, structured-cloneable `PlaneVegetation` descriptors on the FORM layer
@@ -47,8 +48,8 @@ export function planeVegetationOf(
   if (name === 'back' || plane.points.length < 2) return EMPTY_VEGETATION
   let byKey = cache.get(world.land)
   if (!byKey) cache.set(world.land, byKey = new Map())
-  const geom = planeGeomOf(world, name, plane, box.landHeight)
-  const key = `${name}:${geom.geomKey}:${meanLand.join(',')}:${cropEvidenceKey(world)}:${box.width}:${box.landHeight}:${groundClearKey(clear)}`
+  const geom = planeGeomOf(world, name, plane, landFootOf(box))
+  const key = `${name}:${geom.geomKey}:${meanLand.join(',')}:${cropEvidenceKey(world)}:${box.width}:${landFootOf(box)}:${groundClearKey(clear)}`
   const hit = byKey.get(key)
   if (hit) return hit
 
@@ -59,7 +60,7 @@ export function planeVegetationOf(
   const solarMonth = solarMonthOf(world.land.month, world.place.lat)
   const nRays = Math.max(1, world.land.rays.length - 1)
   const crestAt = (refX: number) => lineAt(plane.points, refX)
-  const footAt = (refX: number) => localFootY(world, name, refX, crestAt(refX), box.landHeight)
+  const footAt = (refX: number) => localFootY(world, name, refX, crestAt(refX), landFootOf(box))
   const groundAt = (x: number, y: number) => faceAtY(world, name, plane, x, crestAt(x), footAt(x), y)
   const scaleAtKm = (km: number) => mPerPxAt(km * 1000, world.camera)
   const cropBucket = cropBuckets(world, name, plane)

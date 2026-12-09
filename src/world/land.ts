@@ -1,7 +1,7 @@
 import { hashId, seeded } from '../data/landmarks/hash'
 import { COLUMN, footOf, type FaceColumn, type PlaneFace } from './face'
 import { groundAt as lineAt } from './sceneLight'
-import { SCENE_H } from './sceneBox'
+import { LAND_FOOT } from './sceneBox'
 import type { Pt } from './types'
 
 /**
@@ -26,7 +26,7 @@ export function landOf(planes: Record<'near' | 'far', Plane>, faces: Record<'nea
 function planeLand(plane: Plane, face: PlaneFace, placeId: string, name: 'near' | 'far'): LandForm {
   const k = LAND_MODEL[name]
   if (plane.points.length < 2) return { gullies: [], terraces: [] }
-  const floor = SCENE_H
+  const floor = LAND_FOOT
   const crestAt = (x: number) => lineAt(plane.points, x)
   const seed = (part: string) => seeded(hashId(`${placeId}:${name}:${part}`))
   return {

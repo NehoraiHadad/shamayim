@@ -17,7 +17,7 @@ if (!out || !place || !start) {
 }
 const dpr = Number(flag('dpr', 3)), cols = Number(flag('cols', 4)), wear = flag('wear', ''), phase = flag('phase', '0')
 const clip = (() => {
-  const [x, y, width, height] = flag('clip', wear ? '0,0,375,150' : '0,0,375,428').split(',').map(Number)
+  const [x, y, width, height] = flag('clip', wear ? '0,0,375,150' : '0,0,375,468').split(',').map(Number)
   return { x, y, width, height }
 })()
 

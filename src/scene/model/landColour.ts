@@ -1,6 +1,6 @@
 //# allFunctionsCalledOnLoad
 import type { LivingLand } from '../../world/landLiving'
-import { SCENE_H, SCENE_W } from '../../world/sceneBox'
+import { LAND_FOOT, SCENE_W } from '../../world/sceneBox'
 import { groundAt as lineAt } from '../../world/sceneLight'
 import type { Plane, RGB, WorldState } from '../../world/types'
 import { faceAtY, localFootY, PALETTE_COLS, type PlaneName } from './faceProjection'
@@ -65,7 +65,7 @@ const dominantSource = (counts: Map<string, number>, fallback: string) => {
 }
 
 /** Builds and caches the compact quantised raw BOA sRGB `PlanePalette` and area mean BOA albedo for one plane. */
-export function planeSurfaceOf(world: WorldState, name: PlaneName, plane: Plane, landHeight = SCENE_H): PlaneSurfaceSpec {
+export function planeSurfaceOf(world: WorldState, name: PlaneName, plane: Plane, landHeight = LAND_FOOT): PlaneSurfaceSpec {
   let byPlane = planeCache.get(world.land)
   if (!byPlane) planeCache.set(world.land, byPlane = new Map())
   const geom = planeGeomOf(world, name, plane, landHeight)

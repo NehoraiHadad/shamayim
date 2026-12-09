@@ -13,7 +13,7 @@ export async function buildingColorChecks() {
   const { outsideGroundAlbedo } = await import('/src/scene/model/outsideGround.ts')
   const { lambert } = await import('/src/world/livingLight.ts')
   const { TEXEL } = await import('/src/scene/model/planeBands.ts')
-  const world = window.__world, box = { width: innerWidth, landHeight: 128, landTop: 300, skyHeight: 428, dpr: 1 }
+  const world = window.__world, box = { width: innerWidth, landHeight: 168, landTop: 300, skyHeight: 468, dpr: 1 }
   const model = sceneModel(world, box)
   const outside = model.layers.find(l => l.kind === 'outside'), near = model.layers.find(l => l.kind === 'plane' && l.plane === 'near')
   const y = color => linearLuminance(srgbRgbToLinear(color))

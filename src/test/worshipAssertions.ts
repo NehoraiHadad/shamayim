@@ -1,4 +1,4 @@
-import { SHEET_CLEAR, VISIBLE_BOTTOM } from '../world/layout'
+import { SHEET_CLEAR, MARKS_BOTTOM } from '../world/layout'
 import { groundAt } from '../world/sceneLight'
 import { LANDMARK_MIN_PX, LANDMARK_MAX_PX, LEGIBLE_PX, MAX_EXAGGERATION } from '../world/neighbourSize'
 import { assertNeighbour } from './neighbourAssertions'
@@ -99,7 +99,7 @@ export function assertDrawnSeats(world: WorldState, box: SceneBox, model: SceneM
     const trulyFamous = structure && (landmark.source === 'curated'
       || landmark.fame === 2 && Boolean(landmark.nameHe))
     expect(glyph.famous, hint).toBe(trulyFamous)
-    if (glyph.famous) expect(glyph.base, hint).toBeLessThanOrEqual(VISIBLE_BOTTOM - SHEET_CLEAR)
+    if (glyph.famous) expect(glyph.base, hint).toBeLessThanOrEqual(MARKS_BOTTOM - SHEET_CLEAR)
     expect(height, hint).toBeGreaterThanOrEqual(LEGIBLE_PX)
     expect(glyph.trueDistanceKm, hint).toBe(mark.km)
     assertLandmarkTones(world, glyph, mark.km, hint)

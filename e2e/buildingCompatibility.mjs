@@ -5,7 +5,7 @@ export async function buildingCompatibility() {
   const { isField } = await import('/src/world/glyphSpecs.ts')
   const { painterOf } = await import('/src/scene/paint/painters.ts')
   const { PAINT_PASS } = await import('/src/scene/paint/shared/base/paintPass.ts')
-  const box = { width: innerWidth, skyHeight: 428, landTop: 300, landHeight: 128, dpr: 1 }
+  const box = { width: innerWidth, skyHeight: 468, landTop: 300, landHeight: 168, dpr: 1 }
   const layers = layersOn(sceneModel(window.__world, box), 'land')
   const nature = g => isField(g.kind) || g.kind === 'palms'
   const background = l => ['outside', 'marks'].includes(l.kind)

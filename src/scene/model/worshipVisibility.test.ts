@@ -13,7 +13,7 @@ import { computePanorama, LOCAL_REACH_KM, LOCAL_STEP_KM } from '../../data/terra
 import { terrainFromPanorama } from '../../data/terrain/panoramaTerrain'
 import { stubPublicFetch, worldInput } from '../../test/sceneWorld'
 import { beyondMarks } from '../../world/beyondMarks'
-import { SCENE_H, SCENE_W } from '../../world/sceneBox'
+import { LAND_FOOT, SCENE_H, SCENE_W } from '../../world/sceneBox'
 import type { WorldInput, WorldState } from '../../world/types'
 import { buildWorld } from '../../world/world'
 import { sceneModel } from '.'
@@ -68,7 +68,7 @@ it.each(WIDTHS)('keeps Shabbat Achim and drops Halhul at the Karmei Tzur product
 function measuredScene(roof: boolean, ridge = false): WorldState {
   if (world.place3.kind !== 'outside') throw new Error('Karmei Tzur has no drawn outside view')
   const view = world.place3
-  const block = { id: '315_351:5:41', x: 168.2, baseY: .782 * SCENE_H, w: 8, h: 1, km: 6.46, heightM: 11, seed: 841 }
+  const block = { id: '315_351:5:41', x: 168.2, baseY: .782 * LAND_FOOT, w: 8, h: 1, km: 6.46, heightM: 11, seed: 841 }
   // The 17 m tower subtends 0.151Â° at 6.46 km, i.e. 1.48 px before occlusion.
   const { seated, seatPool } = beyondMarks(KARMEI, [{ ...halhul, kind: 'highrise' }], SCENE_W, () =>
     ({ x: block.x, base: block.baseY, hPx: 2.5, km: block.km, blockId: block.id }), view.dot)
@@ -76,7 +76,7 @@ function measuredScene(roof: boolean, ridge = false): WorldState {
   const near = { points: [[0, 110], [168, ridge ? 98 : 110], [SCENE_W, 110]] as [number, number][], distanceKm: [2, 2,
     2] }
   // The roof section at the glyph, inside the measured own span of x 156.8â€“221.2 px.
-  const box = { x: 168.2, w: 20, top: .773 * SCENE_H, foot: 100, near: 0, kind: 'fabric' as const }
+  const box = { x: 168.2, w: 20, top: .773 * LAND_FOOT, foot: 100, near: 0, kind: 'fabric' as const }
   return { ...world, terrain: { ...world.terrain, near, far: near, back: undefined }, marks: [...world.marks,
     ...seated], seatPool,
     place3: { ...view, baseKm: 3.85, land: null, beyond: [], beyondTowns: [block], skyline: { ...view.skyline, towers:
@@ -87,7 +87,7 @@ it.each(WIDTHS)('tests a legible synthetic tower foot against the observed foreg
   expect(marksOf(measuredScene(false), width)).toContain(hashId(HALHUL))
   const withRoof = measuredScene(true)
   const model = sceneModel(withRoof, { ...BOX, width })
-  const roof = outsideMass(withRoof, { ...BOX, width }, model.clear).find(mass => mass.top === .773 * SCENE_H)
+  const roof = outsideMass(withRoof, { ...BOX, width }, model.clear).find(mass => mass.top === .773 * LAND_FOOT)
   expect(roof, JSON.stringify(model.clear)).toBeDefined()
   expect(roof!.km).toBeLessThan(6.46)
   expect(marksOf(withRoof, width)).not.toContain(hashId(HALHUL))

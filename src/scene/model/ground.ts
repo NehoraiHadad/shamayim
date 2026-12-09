@@ -9,6 +9,7 @@ import { COVER_WATER } from './landPalette'
 import { planeGeomOf } from './planeGeometry'
 import type { Box, Gully, Path, Pt, SceneBox } from './types'
 import { sampleCoverAtKm } from './vegSample'
+import { landFootOf } from './layers/base'
 
 /**
  * The terrain morphology of a plane in the box (the form canvas): gullies and stone terraces (`world/land.ts`, placed
@@ -24,8 +25,8 @@ export function groundForm(world: WorldState, box: SceneBox, name: 'near' | 'far
   let byKey = cache.get(world.land)
   if (!byKey) cache.set(world.land, byKey = new Map())
   const plane = world.terrain[name]
-  const geom = planeGeomOf(world, name, plane, box.landHeight)
-  const key = `${name}:${geom.geomKey}:${box.width}:${box.landHeight}:${groundClearKey(clear)}`
+  const geom = planeGeomOf(world, name, plane, landFootOf(box))
+  const key = `${name}:${geom.geomKey}:${box.width}:${landFootOf(box)}:${groundClearKey(clear)}`
   const hit = byKey.get(key)
   if (hit) return hit
 
@@ -47,7 +48,7 @@ export function groundForm(world: WorldState, box: SceneBox, name: 'near' | 'far
     if (!run.length) return []
     const mid = run[Math.floor(run.length / 2)]
     const cy = lineAt(plane.points, mid[0])
-    const fy = localFootY(world, name, mid[0], cy, box.landHeight)
+    const fy = localFootY(world, name, mid[0], cy, landFootOf(box))
     const { km } = faceAtY(world, name, plane, mid[0], cy, fy, mid[1])
     const cover = sampleCoverAtKm(world.land, (mid[0] / SCENE_W) * nRays, km)
     if (cover === 6 || cover === COVER_WATER) return []

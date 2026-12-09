@@ -7,7 +7,7 @@ export async function buildingShadowChecks() {
   const { Surface } = await import('/src/scene/compose/surface.ts')
   const { prepareShadowStamp } = await import('/src/scene/compose/cloudShadowStamp.ts')
   const world = window.__world
-  const box = { width: innerWidth, landHeight: 128, landTop: 300, skyHeight: 428, dpr: 1 }
+  const box = { width: innerWidth, landHeight: 168, landTop: 300, skyHeight: 468, dpr: 1 }
   const { terrain, camera, cloudField, flightTerrain: grid, bodies: { sun } } = world
   const projected = projectCloudShadows({ cloudField, grid, terrain, camera, box,
     azimuth: sun.azimuth, altitude: sun.altitude, minDepth: 0 })

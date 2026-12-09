@@ -12,7 +12,7 @@ import { NEIGHBOUR_MIN_TRUE_PX } from './neighbourSize'
 import { outsideDistance } from './beyondSeat'
 import { builtSquares, fitsBlockSpan, overTheCrest } from './beyondSeat'
 import { glyphAtHeight, type GlyphKind } from './glyphSpecs'
-import { SHEET_CLEAR, VISIBLE_BOTTOM } from './layout'
+import { SHEET_CLEAR, MARKS_BOTTOM } from './layout'
 import { outsidePlace } from './outside'
 import { SCENE_W } from './sceneBox'
 import type { BeyondBlock } from './types'
@@ -30,7 +30,7 @@ export async function outsideFor(place: Place) {
   const reachKm = portraitReach(loaded.city?.clusters, place.nameHe)
   const centerX = Number.parseFloat(loaded.terrain.centerLeft) / 100 * SCENE_W
   const ground = groundFn(loaded.terrain.nearPoints, SCENE_W)
-  const floor = VISIBLE_BOTTOM - SHEET_CLEAR
+  const floor = MARKS_BOTTOM - SHEET_CLEAR
   const view = outsidePlace({ place, terrain: loaded.terrain, landmarks: loaded.landmarks, city: loaded.city,
     width: SCENE_W, centerX, reachKm, ground, floor, bounds: loaded.bounds, mask: loaded.waterMask, cover: loaded.cover })
   const byX = new Map(view.beyondTowns.map((block) => [block.x, block]))

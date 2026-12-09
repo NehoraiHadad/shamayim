@@ -9,6 +9,7 @@ import { hazeOf } from './landVeil'
 import { skyAt } from './sky'
 import { mixRgb } from './tone'
 import type { LayerOf, MistBandDesc, MistPuff, Pt, RGB, SceneBox } from './types'
+import { landFootOf } from './layers/base'
 
 /*
  * Mist and fog on the land (stage C7), reading the world's mist state (`world.air.mist`):
@@ -98,7 +99,7 @@ export function mistLayers(world: WorldState, box: SceneBox): LayerOf<'mist'>[] 
   const fog = Math.min(m, world.air.mist.fog) / clearShare
   if (fog > 0.3) {
     const k = Math.min(1, (fog - 0.3) / 0.7)
-    const gTop = onStep(box.landHeight - (14 + k * (box.landHeight - nearMed) * 0.75))
+    const foot = landFootOf(box), gTop = onStep(foot - (14 + k * (foot - nearMed) * 0.75))
     const groundAlpha = (0.2 + 0.4 * k) * clearShare * smoothstep(0.3, 0.5, fog)
     add('mist.ground', 45, { top: gTop, fade: onStep(14 + 12 * k), bottom: onStep(box.landHeight), rgb, alpha: groundAlpha,
       puffs: puffsOf(`${world.place.id}:mist.ground`, period, gTop - 4, 12, 8) })

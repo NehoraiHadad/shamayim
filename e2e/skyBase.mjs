@@ -12,7 +12,7 @@ const browser = await launch()
 async function basesOf(clip) {
   const [{ sceneModel }, { STYLES }, { skyBackground }] = await Promise.all(
     ['/src/scene/model/index.ts', '/src/scene/paint/styles.ts', '/src/scene/paint/shared/sky/skyBackground.ts'].map((file) => import(file)))
-  const box = { width: clip.width, skyHeight: clip.height, landTop: 300, landHeight: 128, dpr: devicePixelRatio }
+  const box = { width: clip.width, skyHeight: clip.height, landTop: 300, landHeight: 168, dpr: devicePixelRatio }
   return Object.entries(STYLES).map(([id, style]) => {
     const desc = sceneModel(window.__world, box, null, undefined, style.light).layers.find((layer) => layer.kind === 'sky')
     const plain = skyBackground(desc)

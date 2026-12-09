@@ -1,3 +1,4 @@
+import { LAND_FOOT } from '../../../world/sceneBox'
 import type { RGB } from '../../../world/types'
 import type { AnimSpec, Lay } from './motion'
 
@@ -8,6 +9,13 @@ import type { AnimSpec, Lay } from './motion'
  */
 export interface SceneBox { width: number; skyHeight: number; landTop: number; landHeight: number; dpr: number
   skyWidth?: number; landLeft?: number }
+
+/**
+ * The foot of the modelled land in a figure (css px from its top): the land's own form, cover and light are laid out down
+ * to it, as they always were; under it to `landHeight` lies the foreground strip, the near plane's ground continued by
+ * its painters (`sceneBox.ts`).
+ */
+export const landFootOf = (box: Pick<SceneBox, 'landHeight'>) => Math.min(box.landHeight, LAND_FOOT)
 
 export interface Box { x: number; y: number; w: number; h: number }
 

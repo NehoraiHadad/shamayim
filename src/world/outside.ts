@@ -24,9 +24,9 @@ import { drawnWater } from './village/water'
 import type { SettlementSource } from '../data/village/settlement'
 import { beyondKm, beyondTowns, builtSquares, outsideDistance, overTheCrest, rowKm, type SeatMark } from './beyondSeat'
 import { fabricHeights } from './fabricHeight'
-import { VISIBLE_BOTTOM } from './layout'
+import { MARKS_BOTTOM } from './layout'
 import { ridgeHeightAt } from './ridgeHeight'
-import { SCENE_H } from './sceneBox'
+import { LAND_FOOT, SCENE_H } from './sceneBox'
 import type { BeyondBlock, BeyondTower, CoastalSea, OutsideTreeSite, OutsideView, Pt } from './types'
 
 export { rowKm } from './beyondSeat'
@@ -789,7 +789,7 @@ function coastalSeaOf(input: OutsideInput, frame: OutsideFrame, baseKm: number, 
   // from the horizon (d → ∞) to the sheet. C puts the place's near row where its own shore lies (sea level by the place's
   // rule), and at least half-way from the horizon to the sheet, so the water in front of the place reads as near water.
   const dNear = frame.eyeN - frame.n
-  const yNear = Math.max(Math.min(VISIBLE_BOTTOM, levelY(0, frame.n, 0)), horizon + .5 * (VISIBLE_BOTTOM - horizon))
+  const yNear = Math.max(Math.min(MARKS_BOTTOM, levelY(0, frame.n, 0)), horizon + .5 * (MARKS_BOTTOM - horizon))
   const C = (yNear - horizon) * dNear
   const yOf = (dy: number) => horizon + C / Math.max(.05, frame.eyeN - dy)
   // The shore along the rows, smoothed across them (the mask's cells and the scan's steps out of it).
@@ -874,7 +874,7 @@ function coastalSeaOf(input: OutsideInput, frame: OutsideFrame, baseKm: number, 
   const points: Pt[] = [[edge, horizon], [edge, SCENE_H], ...[...coast].reverse()]
   const seaKm = median(terrain.water?.filter((span) => span.kind === 'sea').flatMap((span) => span.edges.map((e) => e.farKm)) ?? [])
   const km: [number, number][] = [[horizon, Math.max(seaKm ?? 0, rowKm(frame, baseKm, frame.s) * 2, 15)], [yFar, rowKm(frame, baseKm, far.dy)],
-    [yOf(band.at(-1)!.dy), rowKm(frame, baseKm, band.at(-1)!.dy)], [SCENE_H, baseKm * .6]]
+    [yOf(band.at(-1)!.dy), rowKm(frame, baseKm, band.at(-1)!.dy)], [LAND_FOOT, baseKm * .6], [SCENE_H, baseKm * .45]]
   for (let i = 1; i < km.length; i++) km[i] = [Math.max(km[i][0], km[i - 1][0] + .01), Math.min(km[i][1], km[i - 1][1])]
   return { points, coast, side, top: horizon, bottom: SCENE_H, horizon, km, name: seaAt(edge, wetRows.at(-1)!.dy)?.name }
 }
