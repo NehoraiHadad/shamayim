@@ -16,7 +16,11 @@ export interface WaterBand {
   /** 0 at `top` … 1 at `bottom`. */
   stops: [number, RGB][]
   rim: { rgb: RGB; alpha: number }
+  /** A salt lake (the Dead Sea): its milky water and the white crust along its shores, 0 none … 1. */
+  salt?: number
 }
+/** The clouds the water mirrors: their underside's tone (the afterglow's at dusk) and how much of the sky they cover (0–1). */
+export interface CloudMirror { rgb: RGB; cover: number }
 /** A short horizontal stroke on the water (a ripple, a spark): `x` its left end, `w` its length. */
 export interface Streak { x: number; y: number; w: number; alpha: number }
 /**
@@ -47,6 +51,8 @@ export interface SeaDesc {
   dark: RGB
   /** The labels' boxes (see the water layer's). */
   clear?: readonly Box[]
+  /** The clouds it mirrors. */
+  mirror?: CloudMirror
   /** The sea's horizon: a fine light line, level, from the shore to the edge (C5b). */
   horizon: { y: number; x0: number; x1: number; rgb: RGB; alpha: number }
 }
@@ -55,4 +61,6 @@ export type WaterLayers =
   | LayerBase & { kind: 'water'; bands: WaterBand[]; ruffle: Ruffle; glints: GlintPath[];
       /** The labels' boxes, which no stroke enters: for a hand whose strokes are longer than the model's. */
       clear?: readonly Box[];
+      /** The clouds it mirrors. */
+      mirror?: CloudMirror;
       lamp?: Lamp }

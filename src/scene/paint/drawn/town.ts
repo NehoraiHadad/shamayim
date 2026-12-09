@@ -5,7 +5,6 @@ import type { Lamp } from '../shared/town/glyphs/kit'
 import { mix, type Ctx2D, type PaintEnv } from '../shared/base/hand'
 import { grain, rockOf, tree } from '../shared/town/marks'
 import { stripPhase } from '../shared/town/stripPhase'
-import { paintOutsideSea } from '../shared/town/outsideGround'
 import { townFronts } from './land/fronts'
 import { skyFormIn, type OwnOutside } from './outsideOwn'
 import { paintBlock, type Print } from './townBlock'
@@ -16,6 +15,7 @@ import { paintTownGlyph } from './townGlyph'
 import { anchorOf, townLight, type Anchor, type TownLight } from './townLight'
 import { seatOf } from './townSeats'
 import { townEdges } from './townSilhouette'
+import { paintDrawnSea } from './sea'
 import { daylit, inkedSea, inkedTones } from './townTones'
 import { paintDrawnTower } from './townTower'
 
@@ -75,7 +75,7 @@ export function paintDrawnOutside(ctx: Ctx2D, desc: LayerOf<'outside'>, env: Pai
   const print = (tier: number, foot: number, beyond = false): Print =>
     ({ tier: tierOf(beyond, foot), anchor: anchor(tier, beyond), seated: seated && !beyond })
   // The place's own ground is the near plane's: printed there in its inks, under its yards and lanes (`land/settlement`).
-  if (desc.sea) paintOutsideSea(ctx, inkedSea(desc.sea), s, stripPhase(desc, env))
+  if (desc.sea) paintDrawnSea(ctx, inkedSea(desc.sea), s, stripPhase(desc, env), Math.max(0.55, 1 / env.scale), desc.items)
   // Every body's seat first, under all of them: its shade on the ground, one flat block along the ground line, so none
   // stands pasted on.
   for (const { block, item } of bodies) {
