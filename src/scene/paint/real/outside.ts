@@ -72,8 +72,9 @@ export function paintOutside(ctx: Ctx2D, desc: LayerOf<'outside'>, env: PaintEnv
   for (const [i, item] of desc.items.entries()) {
     if (item.kind === 'box' || item.kind === 'tower') {
       const f = desc.receivers[item.tier][item.receiver], tones = tiers[item.tier]
-      if (item.kind === 'box') paintBox(ctx, item, tones, s, lamps, f, desc.accessories[item.tier], env.scale, alleys[i], tooth, casts[item.tier].deep)
-      else paintTower(ctx, item, tones, s, lamps, f, env.scale, alleys[i], casts[item.tier].deep)
+      if (item.kind === 'box') paintBox(ctx, item, tones, s, lamps, f, desc.accessories[item.tier], env.scale, alleys[i], tooth, casts[item.tier].deep,
+        desc.haze?.[item.tier])
+      else paintTower(ctx, item, tones, s, lamps, f, env.scale, alleys[i], casts[item.tier].deep, desc.haze?.[item.tier])
     }
     else if (item.kind === 'tree') {
       paintPass(ctx, 'background', () => paintTree(ctx, item.tree, leafy(tiers[item.tier]), s, lateralLight, rockOf(desc, env, item.tree.seed)))
