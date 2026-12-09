@@ -16,7 +16,7 @@ export type RadianceLight = Pick<WorldState['light'], 'azimuth' | 'altitude' | '
 export type RadianceWorld = Pick<WorldState, 'ground'> & {
   light: RadianceLight
   bodies?: Pick<WorldState['bodies'], 'sun' | 'moon'>
-  air?: Pick<WorldState['air'], 'visibilityKm' | 'dustWeight'> & Partial<Pick<WorldState['air'], 'farFade'>>
+  air?: Pick<WorldState['air'], 'visibilityKm' | 'dustWeight'> & Partial<Pick<WorldState['air'], 'farFade' | 'humidity'>>
   camera?: Pick<Camera, 'heading' | 'handed'>
   cloudField?: WorldState['cloudField']
 }
@@ -66,6 +66,44 @@ export function clearNoonBeamShare(world: RadianceWorld, body: 'sun' | 'moon'): 
   return (body === 'sun' ? eSunPi : eMoonPi) / CLEAR_NOON_BEAM
 }
 
+/** How much of a cloud deck's diffuse takes the beam's colour (its lit bases), and the zenith beam it is measured against. */
+const CLOUD_BEAM = 0.5
+const ZENITH_BEAM = solarBeam(90, REF_AIR).transmission
+
+/**
+ * The share of the daylight diffuse that the excess aerosol adds (over the reference air), against the whole: the same
+ * `DAY_CLOUD_DHI_GAIN` step the dome takes for it, less what a cloud deck already greys.
+ */
+const aerosolDhi = (cloud: number, scatter: number) =>
+  Math.max(0, DAY_CLOUD_DHI_GAIN * (Math.max(cloud, scatter) - cloud)) / (1 + DAY_CLOUD_DHI_GAIN * Math.max(cloud, scatter))
+
+/**
+ * Haze adds diffuse light that is not the blue of the clear dome: aerosol (Mie) scattering is nearly grey, so the light it
+ * scatters down keeps the colour of the beam it took it from, here the beam halfway down its slant path (the square
+ * root of the whole path's transmission). A hazy afternoon's shade is a warm white, not the clear sky's blue.
+ */
+function hazyDiffuse(sky: [number, number, number], transmission: readonly number[], share: number): [number, number, number] {
+  if (share <= 1e-4) return sky
+  // Against the high sun's own (white on the illustration's daylight reference), so only the beam's reddening tints it.
+  const half = normalized(transmission.map((t, i) => Math.sqrt(t / ZENITH_BEAM[i])) as unknown as RGB)
+  return normalized(sky.map((c, i) => c + (half[i] - c) * share) as unknown as RGB)
+}
+
+/**
+ * The air the beam crosses on its way down, from the visibility measured at the ground. Hygroscopic haze swells in humid
+ * air (Hänel 1976: extinction grows as `((1 − RH)/(1 − RH₀))^−γ`, γ ≈ 0.5 for continental and mixed aerosol), and that
+ * growth is the ground's: the layer above it is drier, so the column holds the dry particles' extinction, not the
+ * swollen one Koschmieder reads at eye level. Without a humidity, or in dry air, the measured visibility stands.
+ */
+const HYGRO_GAMMA = 0.5, DRY_RH = 40, MOST_RH = 95, AIR_EXTINCTION = 0.0116
+export function columnAir<A extends { visibilityKm: number; humidity?: number | null }>(air: A): A {
+  const rh = air.humidity
+  if (rh == null || rh <= DRY_RH) return air
+  const growth = ((100 - Math.min(MOST_RH, rh)) / (100 - DRY_RH)) ** -HYGRO_GAMMA
+  const wet = Math.max(0, 3.912 / Math.max(1, air.visibilityKm) - AIR_EXTINCTION)
+  return { ...air, visibilityKm: 3.912 / (wet / growth + AIR_EXTINCTION) }
+}
+
 export function landIrradiance(world: RadianceWorld): LandIrradiance {
   const known = memo.get(world)
   if (known) return known
@@ -74,7 +112,7 @@ export function landIrradiance(world: RadianceWorld): LandIrradiance {
   const sunAlt = world.bodies?.sun.altitude ?? (light.shares.moon > light.shares.sun ? -15 : light.altitude)
   const moonAz = world.bodies?.moon.azimuth ?? light.azimuth
   const moonAlt = world.bodies?.moon.altitude ?? (light.shares.moon > light.shares.sun ? light.altitude : -15)
-  const air = world.air ?? REF_AIR
+  const air = columnAir(world.air ?? REF_AIR)
   const beam = solarBeam(sunAlt, air)
   const field = world.cloudField?.field
   const open = field ? cloudLight({ low: 0, mid: 0, high: 0 }, field).open : undefined
@@ -94,7 +132,10 @@ export function landIrradiance(world: RadianceWorld): LandIrradiance {
   const eSkyPi = sky.amount * (1 - day) + DAY_DHI * (1 + DAY_CLOUD_DHI_GAIN * Math.max(clamp01(light.diffuse), scatter)) * day
   const eSunPi = DAY_DNI * openVisible * beamShare(beam.strength)
   const eMoonPi = FULL_MOON_LUX / NIGHT_EXPOSURE_LUX * clamp01(moonShare)
-  const cSun = normalized(beam.transmission as unknown as RGB), cMoon = unitChroma(MOON_RGB), cSky = normalized(sky.rgb)
+  const cSun = normalized(beam.transmission as unknown as RGB), cMoon = unitChroma(MOON_RGB)
+  // Grey scatterers (haze, a cloud deck lit from the sun's side) hand down the beam's colour, not the clear dome's blue.
+  const cloudLit = CLOUD_BEAM * clamp01(light.diffuse) * smoothstep(0, 3, sunAlt)
+  const cSky = hazyDiffuse(normalized(sky.rgb), beam.transmission, clamp01(day * aerosolDhi(clamp01(light.diffuse), scatter) + cloudLit))
   const wetFactor = 1 - WET_REFLECTANCE_DROP * clamp01(world.ground.wet)
   const heading = world.camera?.heading ?? 180, handed = world.camera?.handed ?? 1
   const sunDir = world.bodies ? dirAtBearing(sunAz, sunAlt, heading, handed) : light.dir

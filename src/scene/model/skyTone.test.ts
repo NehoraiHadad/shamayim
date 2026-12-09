@@ -119,7 +119,7 @@ it.each(MOMENTS)('leaves the light on things as it is, %s %s', (...moment) => {
   expect(illustratedTonesAt(inked, 0)).toMatchObject({ wall, lit, shade, rim })
   const plain = ofKind(sceneModel(world, BOX).layers, 'plane')
   ofKind(modelOf(world, A), 'plane').forEach(({ light }, i) =>
-    expect(light.litField).toEqual({ ...plain[i].light.litField, hazeLin: light.litField.hazeLin }))
+    expect(light.litField).toEqual({ ...plain[i].light.litField, hazeLin: light.litField.hazeLin, sunAir: light.litField.sunAir }))
 })
 
 it('keeps the hands\' bitmaps and memos apart, and the land\'s forms shared', () => {

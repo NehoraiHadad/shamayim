@@ -54,6 +54,14 @@ export function afterglowHorizon(light: RadianceLight, sunAlt: number): RGB {
 }
 
 export const DAY_CLOUD_DHI_GAIN = 1.25
+/** How much of the afterglow's colour a deck's scattered twilight fill takes (its bases lit low from the sun's side). */
+const CLOUD_GLOW = 0.1
+
+/** Unit-luminance chromaticity of a linear colour (clamped so a saturated glow cannot run away). */
+function unitChroma(lin: readonly number[]): [number, number, number] {
+  const y = Math.max(1e-4, linearLuminance(lin as [number, number, number]))
+  return [Math.min(3, lin[0] / y), Math.min(3, lin[1] / y), Math.min(3, lin[2] / y)]
+}
 
 export function diffuseSky(light: RadianceLight, sunAlt: number, tau: number): { rgb: RGB; amount: number; exposure: number; bias: number } {
   const horizon = srgbRgbToLinear(rgbOf(light.palette.horizon))
@@ -93,7 +101,12 @@ export function diffuseSky(light: RadianceLight, sunAlt: number, tau: number): {
   // wide meter needs less additional gain. Both coefficients are display calibration.
   const gain = (0.38 + 1.65 * cloud) * (0.84 - 0.15 * smoothstep(0.55, 0.85, cloud))
   const amount = 0.2 + (gain * ySky / yHorizon - 0.2) * twilight
-  const chroma = twilightIntegral(mid, top, horizon, scattered * yHorizon, forward)
+  // The dome's low band is the sky the hand paints there: the afterglow on the cloud and in the air by the sun, not the
+  // palette's cool horizon alone, and the deck's scattered fill takes some of that glow from the bases it comes off.
+  const glowShare = light.afterglow ? afterglowWeight(sunAlt) : 0
+  const glowChroma = unitChroma(glow)
+  const chroma = twilightIntegral(mid, top, horizon, 0, forward, glowShare > 0 ? glow : horizon)
+    .map((c, i) => c + scattered * yHorizon * (1 + (glowChroma[i] - 1) * CLOUD_GLOW * glowShare)) as [number, number, number]
   const scale = yDay / Math.max(1e-6, linearLuminance(chroma))
   const rgb = dayRgb.map((d, i) => d + (chroma[i] * scale - d) * twilight) as [number, number, number]
   return { rgb, amount, exposure, bias: dayBias * (1 - twilight) + twilight * Math.min(0.25, moment / Math.max(1e-6, ySky)) }
