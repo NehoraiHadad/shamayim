@@ -20,17 +20,17 @@ const byte = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 255
 const incidence = (n: Normal, s: LightDir) => n[0] * s.across + n[1] * s.ahead + n[2] * s.up
 
 /**
- * The relief the light reads, over the DEM's: the plane's normals are its slopes measured over a grid node (several px,
- * hundreds of metres at the far plane), which averages a hillside's spurs and gullies, its steeper facets, to a few degrees
- * (median 3–9° in the baseline places); the faces the eye sees turn lit and shaded on those facets. As a hillshade's
- * z-factor, the measured slope is raised for the beams' incidence and the sky's lean (never for the sky view's even part,
- * nor for the terrain's own cast shadows, which are ray-traced on the DEM), so the light turns across the land as the sun
- * and the moon move.
+ * The relief the light reads, over the DEM's: a node's across slope is the DEM's over its grid column (several px, hundreds
+ * of metres at the far plane), which averages away a hillside's spurs and gullies; they run down the slope toward the eye,
+ * so their flanks face left and right, steeper than the mean (the across slopes measure median 3–9° in the baseline
+ * places), and it is on those flanks that the land turns lit and shaded as the sun swings from east to west. As a
+ * hillshade's z-factor, the across slope is raised for the beams' incidence and the sky's lean; the slope toward the eye,
+ * which the panorama resolves row by row, the sky view's even part and the ray-traced terrain shadows keep the DEM's.
  */
 export const LIGHT_RELIEF = 2.6
 const relieved = (nx: number, ny: number, nz: number): Normal => {
-  const x = nx * LIGHT_RELIEF, y = ny * LIGHT_RELIEF, k = 1 / Math.hypot(x, y, nz)
-  return [x * k, y * k, nz * k]
+  const x = nx * LIGHT_RELIEF, k = 1 / Math.hypot(x, ny, nz)
+  return [x * k, ny * k, nz * k]
 }
 
 /** A crest backed by a farther ridge rather than by the sky: how much of a backlit rim still shows against it (it is lit too). */
