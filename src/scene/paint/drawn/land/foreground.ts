@@ -8,6 +8,8 @@ import { carve, type P } from '../kit/carve'
 import { CUT_LINE } from '../kit/lines'
 import { kept } from '../kit/kept'
 import { pigment } from '../kit/palette'
+import { linearRgbToSrgb } from '../../../model/landRadiance'
+import { dayOf } from './air'
 import type { GroundInk, InkAt } from './groundInk'
 import { inField } from './fields'
 import { cellAt, columnAt, type Ground } from './pots'
@@ -63,13 +65,15 @@ export function printCover(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: Plan
   const marks = placed([desc.key, bounds.x, bounds.y, bounds.w, bounds.h].join('|'), () => placeMarks(desc, t, ground))
     .map((m): Mark => ({ ...m, at: inkAt(m.x, m.y), from: m }))
   const wide = CUT_LINE[tier]
-  // By night the ground's small marks are gone into it: only the larger shrubs stand, as silhouettes a clear step darker.
-  const seen = (m: Mark) => daylit(m.at) > 0.5 || (m.kind === 'shrub' && m.s > NIGHT.least)
-  const night = (m: Mark) => 1 - daylit(m.at)
-  layer(brush, 'cast', marks, (m) => m.kind !== 'tuft' && m.s > 3.5 && daylit(m.at) > 0.5, (m) => turned(m.at, CAST), (path, m) => cast(path, m))
+  // By night (the air's own dark, not a dull ground's: rain keeps its marks) the ground's small marks are gone into it:
+  // only the larger shrubs stand, as silhouettes a clear step darker.
+  const dark = 1 - dayOf(linearRgbToSrgb(desc.light.litField.hazeLin))
+  const seen = (m: Mark) => dark < 0.5 || (m.kind === 'shrub' && m.s > NIGHT.least)
+  const night = () => Math.max(0, 2 * dark - 1)
+  layer(brush, 'cast', marks, (m) => m.kind !== 'tuft' && m.s > 3.5 && dark < 0.5 && daylit(m.at) > 0.5, (m) => turned(m.at, CAST), (path, m) => cast(path, m))
   layer(brush, 'shrub', marks, (m) => m.kind === 'shrub' && seen(m),
-    (m) => turned(m.at, SHRUB.by + NIGHT.by * night(m), SHRUB.a * green01(m), SHRUB.b, -0.4), (path, m) => shrub(path, m))
-  layer(brush, 'cap', marks, (m) => m.kind === 'shrub' && m.s > 2.4 && daylit(m.at) > 0.5, (m) => turned(m.at, SHRUB.by + CAP, SHRUB.a * green01(m), SHRUB.b + 0.01, 0.6), (path, m) => cap(path, m))
+    (m) => turned(m.at, SHRUB.by + NIGHT.by * night(), SHRUB.a * green01(m), SHRUB.b, -0.4), (path, m) => shrub(path, m))
+  layer(brush, 'cap', marks, (m) => m.kind === 'shrub' && m.s > 2.4 && dark < 0.5, (m) => turned(m.at, SHRUB.by + CAP, SHRUB.a * green01(m), SHRUB.b + 0.01, 0.6), (path, m) => cap(path, m))
   layer(brush, 'stone', marks, (m) => m.kind === 'stone' && seen(m), (m) => turned(m.at, STONE.by * daylit(m.at), 0, 0.004, 0.3), (path, m) => stone(path, m))
   layer(brush, 'tuft', marks, (m) => m.kind === 'tuft' && seen(m), (m) => turned(m.at, TUFT.by, TUFT.a, TUFT.b, -0.3), (path, m) => tuft(path, m, wide))
   // The key cuts under the shrubs' feet and the stones', in one ink.
