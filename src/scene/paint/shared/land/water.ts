@@ -1,5 +1,5 @@
 import { smoothstep } from '../../../../domain/smoothstep'
-import type { GlintPath, LayerOf, RGB, Streak } from '../../../model/types'
+import type { GlintPath, LayerOf, Pt, RGB, SeaDesc, Streak } from '../../../model/types'
 import { css, outline, type Ctx2D, type PaintEnv } from '../base/hand'
 
 /*
@@ -128,4 +128,45 @@ export function paintWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEnv): v
   paintStreaks(ctx, running(ruffle.lit, t, ruffle.drift, 0.5), ruffle.light, hair)
   layGlints(ctx, desc, t, hair * 1.2)
   ctx.globalCompositeOperation = 'source-over'
+}
+
+/** The sea's coast, for every hand. A point of the coast: its direction, the way to the sea, and how near it is (0 far … 1). */
+export interface Stand { x: number; y: number; tx: number; ty: number; nx: number; ny: number; near: number }
+
+/** The coast's points every few px; not where the sea runs along the picture's own edge. */
+export function along({ coast, points, top, bottom }: SeaDesc, step: number): Stand[] {
+  const xs = points.map(([x]) => x), ends = [Math.min(...xs), Math.max(...xs)]
+  const out: Stand[] = []
+  for (let i = 1; i < coast.length; i++) {
+    const [ax, ay] = coast[i - 1], [bx, by] = coast[i], long = Math.hypot(bx - ax, by - ay)
+    if (long < 1e-3 || ends.some((x) => Math.abs(ax - x) < 0.5 && Math.abs(bx - x) < 0.5)) continue
+    const tx = (bx - ax) / long, ty = (by - ay) / long
+    const side = within(points, (ax + bx) / 2 - ty * OFF, (ay + by) / 2 + tx * OFF) ? 1 : -1
+    for (let n = 0, many = Math.ceil(long / step); n < many; n++) {
+      const u = n / many, y = ay + (by - ay) * u
+      out.push({ x: ax + (bx - ax) * u, y, tx, ty, nx: -ty * side, ny: tx * side, near: Math.min(1, Math.max(0, (y - top) / Math.max(1, bottom - top))) })
+    }
+  }
+  return out
+}
+
+/** How far off the coast it is seen on which side the sea lies (px). */
+const OFF = 0.3
+
+function within(points: readonly Pt[], x: number, y: number): boolean {
+  let inside = false
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const [ax, ay] = points[i], [bx, by] = points[j]
+    if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) inside = !inside
+  }
+  return inside
+}
+
+/** A ribbon from `from` to `to` px off the coast (toward the sea), by how near it is. */
+export function ribbon(ctx: Ctx2D, at: readonly Stand[], from: (s: Stand) => number, to: (s: Stand) => number) {
+  const edge = (off: (s: Stand) => number) => at.map((s): Pt => [s.x + s.nx * off(s), s.y + s.ny * off(s)])
+  ctx.beginPath()
+  ;[...edge(from), ...edge(to).reverse()].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+  ctx.closePath()
+  ctx.fill()
 }

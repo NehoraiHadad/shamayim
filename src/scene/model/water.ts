@@ -9,7 +9,7 @@ import { aerialFor, hazeOf, toneAt } from './landVeil'
 import { skyAt } from './sky'
 import { mixLight, mixRgb, rgbOf } from './tone'
 import type { Box, GlintPath, LayerOf, RGB, SceneBox, Streak, WaterBand } from './types'
-import { angleAt, clamp01, edgeAt, glintColour, lerp, median, shapeOf, surfaceOf } from './waterSurface'
+import { angleAt, clamp01, cloudMirror, edgeAt, glintColour, lerp, median, shapeOf, surfaceOf } from './waterSurface'
 
 type WaterName = 'far' | 'near'
 
@@ -19,6 +19,10 @@ const Z: Record<WaterName, number> = { far: 15, near: 35 }
 export const WATER_FRAMES = { count: 6, fps: 6 }
 /** The water's own colour where it sends back no sky: deep, a little green-blue (scaled by the light of the hour). */
 const DEEP: RGB = [0.06, 0.17, 0.21]
+/** A salt lake's own colour: the Dead Sea's milky turquoise (its brine scatters the light back). */
+const MILKY: RGB = [0.3, 0.6, 0.58]
+/** The salt lakes by name. */
+const SALT = new Set(['ים המלח'])
 
 /**
  * The share of light still water reflects at a grazing angle `depressionDeg` below the horizon (Schlick's Fresnel term for
@@ -96,7 +100,9 @@ export function waterOnPlane(world: WorldState, box: SceneBox, name: WaterName, 
   const aerial = aerialFor(world, haze)
   const dark = night.dark
   // The water's own dark, lit by the hour: deep blue-green by day, near the night land's own dark by night.
-  const body = mixRgb(mixRgb(rgbOf(light.palette.ridgeNear), DEEP, 0.55 * (1 - dark)), [0, 0, 0], 0.15)
+  const bodyOf = (own: RGB) => mixRgb(mixRgb(rgbOf(light.palette.ridgeNear), own, 0.55 * (1 - dark)), [0, 0, 0], 0.15)
+  // The brine's milky light is the day's: it scatters back only what light falls on it.
+  const body = bodyOf(DEEP), milky = bodyOf(MILKY.map((v) => v * (0.3 + 0.7 * clamp01(light.direct))) as unknown as RGB)
   // Calm water mirrors the land over its far shore; ripples break the image up and mix in the higher sky.
   const still = lerp(0.85, 0.35, clamp01(world.wind.ms / 6))
   // Waves tilt the facets (Cox–Munk: slope variance 0.003 + 0.00512 × wind): on the whole the surface mirrors the sky
@@ -108,12 +114,13 @@ export function waterOnPlane(world: WorldState, box: SceneBox, name: WaterName, 
   // along the eye → water → shore path, whose air is the land's own distance in all: the land's tone takes only the air
   // between the water and the shore, the row's air is laid on after (it was the land's whole air twice over, so a far shore
   // and its mirror image came out one pale tone, and the water barely parted from the ridge behind it at a low sun).
-  const surfaceAt = (y: number) => {
+  const surfaceAt = (y: number, own = body, salt = 0) => {
     const dep = Math.max(0.1, -angleAt(world, y))
     const km = surface.kmAt(y)
     const landTone = toneAt(world, Math.max(0, land.km - km), haze)
     const mirrored = mixRgb(sky(dep + 1.6 * tilt), landTone, still * smoothstep(dep - 0.2, dep + 0.2, land.angle))
-    return aerial(mixLight(body, mirrored, fresnel(dep + tilt)), km)
+    // Brine sends back more of its own light than the sea: the mirror is less, the milky body more.
+    return aerial(mixLight(own, mirrored, fresnel(dep + tilt) * (1 - 0.3 * salt)), km)
   }
   const bands: WaterBand[] = []
   const lit: Streak[] = [], shade: Streak[] = []
@@ -121,10 +128,11 @@ export function waterOnPlane(world: WorldState, box: SceneBox, name: WaterName, 
   for (const { span, index } of spans) {
     const shape = shapeOf(span, box)
     const { far0 } = shape
-    const stops = [0, 0.25, 0.5, 0.75, 1].map((t): [number, RGB] => [t, surfaceAt(lerp(shape.top, shape.bottom, t))])
+    const salt = span.name && SALT.has(span.name) ? 1 : 0
+    const stops = [0, 0.25, 0.5, 0.75, 1].map((t): [number, RGB] => [t, surfaceAt(lerp(shape.top, shape.bottom, t), salt ? milky : body, salt)])
     const rim = { rgb: aerial(mixRgb(sky(0.3), [1, 1, 1], 0.35 * (1 - dark)), far0.km),
       alpha: 0.3 * (1 - 0.55 * dark) * fresnel(Math.max(0.1, far0.dep)) }
-    bands.push({ points: shape.points, far: shape.far, top: shape.top, bottom: shape.bottom, stops, rim })
+    bands.push({ points: shape.points, far: shape.far, top: shape.top, bottom: shape.bottom, stops, rim, ...(salt ? { salt } : {}) })
     const ruffle = ruffleOf(world, index, box, clear)
     const fadeAt = (y: number) => 1 - 0.9 * world.air.fade(surface.kmAt(y))
     for (const s of ruffle.lit) lit.push({ x: s.x, y: s.y, w: s.w, alpha: s.alpha * fadeAt(s.y) })
@@ -173,7 +181,8 @@ export function waterOnPlane(world: WorldState, box: SceneBox, name: WaterName, 
   const bounds = { x: x0, y: y0, w: Math.max(1, Math.min(box.width, Math.ceil(right + 2)) - x0),
     h: Math.max(1, Math.min(box.landHeight, Math.ceil(bottom + 2)) - y0) }
   const bandStopsKey = bands.map((b) => b.stops.map(([, c]) => colourKey(c)))
-  const lightKey = layerKey('water.light', name, world.keys.terrain, world.keys.water, world.keys.light, world.keys.air,
+  const mirror = cloudMirror(world)
+  const lightKey = layerKey('water.light', name, colourKey(mirror.rgb), Math.round(mirror.cover * 32), world.keys.terrain, world.keys.water, world.keys.light, world.keys.air,
     world.keys.ground, bandStopsKey, Math.round(world.wind.ms), Math.sign(Math.round(world.wind.across * 20)),
     world.keys.night, clear.map((b) => [b.x, b.y, b.w, b.h]), landBoxKey(box))
   return {
@@ -186,7 +195,7 @@ export function waterOnPlane(world: WorldState, box: SceneBox, name: WaterName, 
       dark: mixRgb(sky(25), body, 0.5), lit, shade, drift },
     // C7: the ripples run with the wind and the glint's sparks come and go, in a strip of frames (the light canvas only).
     ...(lit.length + shade.length + glints.length ? { animated: { mode: 'frames' as const, frames: WATER_FRAMES } } : {}),
-    glints, clear,
+    glints, clear, mirror,
   }
 }
 
