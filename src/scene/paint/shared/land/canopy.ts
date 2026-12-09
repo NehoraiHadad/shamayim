@@ -5,7 +5,7 @@ import { paintVegTufts } from './landVegTufts'
 import { receiverBrush } from './receiverBrush'
 
 /** A style's own hand on the canopy: the plants' inks as it mixes them, and its own part in the crowns. */
-export interface CanopyHand extends CrownHand { inks(bytes: Uint8Array): Uint8Array }
+export interface CanopyHand extends CrownHand { inks(bytes: Uint8Array, desc: LayerOf<'canopy'>): Uint8Array }
 
 /** Both passes use the same plane mask and avoid the spot's clearing when a mark bends into them. */
 function mask(ctx: Ctx2D, desc: LayerOf<'canopy'>) {
@@ -27,7 +27,7 @@ export function paintCanopy(ctx: Ctx2D, desc: LayerOf<'canopy'>, env: PaintEnv, 
   const wind = desc.wind.lean || desc.wind.gust ? desc.wind : undefined
   const tones = desc.tones, shade = env.shade && desc.shadedTones
   const time = desc.animated?.frames ? env.phase : 0
-  const brush = receiverBrush(ctx, env.shade), inks = (bytes: Uint8Array | undefined) => (hand && bytes ? hand.inks(bytes) : bytes)
+  const brush = receiverBrush(ctx, env.shade), inks = (bytes: Uint8Array | undefined) => (hand && bytes ? hand.inks(bytes, desc) : bytes)
   paintVegTufts(brush, desc.vegetation, wind, time, inks(tones?.tufts), inks(shade?.tufts))
   paintVegCrowns(brush, desc.vegetation, wind, time, inks(tones?.trees), inks(shade?.trees), hand)
   mask(ctx, desc)

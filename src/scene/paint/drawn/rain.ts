@@ -1,8 +1,11 @@
+import { hashId } from '../../../data/landmarks/hash'
 import type { LayerOf, ShaftDesc } from '../../model/types'
 import { rng } from '../shared/base/core'
 import { css, type Ctx2D, type PaintEnv } from '../shared/base/hand'
 import { paintShafts, type Fibres } from '../shared/weather/curtain'
 import { paintEdge } from '../shared/weather/edge'
+import { paintFall, wrapped } from '../shared/weather/fall'
+import { STEPS } from '../shared/weather/steps'
 import { carve, type P } from './kit/carve'
 import { papered, pigment, valued } from './kit/palette'
 
@@ -59,4 +62,45 @@ function cuts(ctx: Ctx2D, s: Omit<ShaftDesc, 'id'>, snow: boolean, env: PaintEnv
     ctx.fillStyle = wipe
     ctx.fill()
   }
+}
+
+/** A flake's cut: its corners, how far each strays in and out (of its radius); and the share of flakes cut as a short fleck along
+ *  the fall, and its length (of the radius). */
+const FLAKE = { corners: 5, stray: 0.35, fleck: 0.15, long: 1.3 } as const
+
+/**
+ * Falling snow as a print: each flake a small fleck cut by hand, no two alike, some round, some a short tick along the fall,
+ * in flat ink with no glow round it. Rain is the shared streaks. Pure: the desc alone.
+ */
+export function paintDrawnFall(ctx: Ctx2D, desc: LayerOf<'fall'>, env: PaintEnv): void {
+  if (desc.precip !== 'snow') return paintFall(ctx, desc, env)
+  const { w, h } = desc.bounds, hair = Math.max(0.5, 1 / env.scale), len = Math.hypot(desc.slant, 1), ux = desc.slant / len, uy = 1 / len
+  STEPS.forEach((step) => {
+    ctx.beginPath()
+    let any = false
+    wrapped(desc.marks, w, h, 5, (m, x, y) => {
+      if (m.alpha > step || m.alpha <= step - 0.25) return
+      const r0 = Math.max(hair * 0.7, m.r), random = rng(hashId(`${Math.round(m.x * 8)}:${Math.round(m.y * 8)}`))
+      if (random() < FLAKE.fleck) {
+        // A tick along the fall, as a flake blurred by its own motion.
+        const l = r0 * FLAKE.long, side = r0 * 0.55
+        ctx.moveTo(x - ux * l - uy * side, y - uy * l + ux * side)
+        ctx.lineTo(x + ux * l - uy * side * 0.4, y + uy * l + ux * side * 0.4)
+        ctx.lineTo(x + ux * l + uy * side * 0.4, y + uy * l - ux * side * 0.4)
+        ctx.lineTo(x - ux * l + uy * side, y - uy * l - ux * side)
+      } else {
+        const turn = random() * 2 * Math.PI
+        for (let k = 0; k < FLAKE.corners; k++) {
+          const a = turn + (k / FLAKE.corners) * 2 * Math.PI, r = r0 * (1 + FLAKE.stray * (2 * random() - 1))
+          if (k) ctx.lineTo(x + r * Math.cos(a), y + r * Math.sin(a))
+          else ctx.moveTo(x + r * Math.cos(a), y + r * Math.sin(a))
+        }
+      }
+      ctx.closePath()
+      any = true
+    })
+    if (!any) return
+    ctx.fillStyle = css(desc.rgb, (step - 0.125) * 0.95)
+    ctx.fill()
+  })
 }

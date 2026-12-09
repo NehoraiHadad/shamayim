@@ -53,11 +53,13 @@ export function shaftOf(world: WorldState, geom: SkyGeom, b: FallingCloud, p: Pr
   // By night it is a darker patch of the night sky.
   const rgb = p.precip === 'rain' ? mixRgb(mixRgb(mixRgb(RAIN_GREY, b.shade, 0.5), horizonSky, 0.05 + 0.2 * far),
     mixRgb(horizonSky, [0, 0, 0], 0.3), world.night.dark)
-    : mixRgb(mixRgb(b.body, WHITE, 0.25 * (1 - world.night.dark)), horizonSky, 0.3 + 0.5 * far)
-  // A shower a few kilometres off is a grey wall, not a veil: nearness thickens it, the air between thins it.
-  const alpha = Math.min(0.85, (p.precip === 'rain' ? 0.4 + 0.4 * p.strength : 0.22 + 0.3 * p.strength) * (1.4 - 0.9 * far)
+    // Falling snow is a pale haze of the base's own grey, barely lighter than the sky behind it: never a lit column.
+    : mixRgb(mixRgb(b.body, WHITE, 0.12 * (1 - world.night.dark)), horizonSky, 0.5 + 0.4 * far)
+  // A shower a few kilometres off is a grey wall, not a veil: nearness thickens it, the air between thins it. Snow falls
+  // as a broad thin veil that runs from one bank's into the next.
+  const alpha = Math.min(0.85, (p.precip === 'rain' ? 0.4 + 0.4 * p.strength : 0.12 + 0.18 * p.strength) * (1.4 - 0.9 * far)
     * b.alpha * p.opacity)
-  return { id: b.id, x: b.x, top, bottom, w: b.w * 0.62, lean, rgb, alpha, seed: b.seed }
+  return { id: b.id, x: b.x, top, bottom, w: b.w * (p.precip === 'snow' ? 1.25 : 0.62), lean, rgb, alpha, seed: b.seed }
 }
 
 /** The falling tile: rain streaks along the slant, or snow flakes, seeded, wrapping across the tile's edges. */

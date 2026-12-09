@@ -37,6 +37,8 @@ export type CloudLayers =
       through?: number[]
       /** By day, how far the sun stands above the twilight's last degrees (0–1). */
       daylit?: number
+      /** A low or mid deck's hour: how hard rain or snow falls at the place (0 dry … 1), in 1/8 steps. */
+      wet?: number
       /** Px its last row goes on down, as it stands at eye level, to the far horizon of a place that looks down on it. */
       below?: number }
   /** The field's towers as sprites (sky px, far first), each at its cell's place and its across-wind speed (px/s). */

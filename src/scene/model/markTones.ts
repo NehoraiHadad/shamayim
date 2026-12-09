@@ -8,6 +8,8 @@ import { landIrradiance, srgbRgbToLinear, surfaceNormal } from './landRadiance'
 import { hazeAt, hazeOf } from './landVeil'
 import { mixLight } from './tone'
 import type { Tones } from './types'
+import { roofCover } from './buildingLight'
+import { snowyAlbedo } from './landSnow'
 
 const WALL: RGB = [0.64, 0.64, 0.64]
 const STONE: RGB = [0.82, 0.80, 0.74]
@@ -45,11 +47,13 @@ export function tonesAt(world: WorldState, km: number): Tones {
       : mixLight(shadeMat(material, NORMALS.left), shadeMat(material, NORMALS.right), side)
   const wall = shadeMat(WALL, front), lit = lateral(WALL)
   const shade = shadeMat(WALL, front, 0.64, 0)
-  const roof = shadeMat(TILE, ROOF), green = shadeMat(LEAF, ROOF)
+  // Lying snow on the roofs where the place stands over the snow line (`roofCover`).
+  const cover = roofCover(world), tile = cover ? snowyAlbedo(TILE, cover) : TILE
+  const roof = shadeMat(tile, ROOF), green = shadeMat(LEAF, ROOF)
   const tones: Tones = {
     wall, lit, shade, rim: lateral(STONE),
     deep: shadeMat(WALL, front, 0.24, 0),
-    roof, roofLit: shadeMat(TILE, top),
+    roof, roofLit: shadeMat(tile, top),
     stone: shadeMat(STONE, front), stoneLit: lateral(STONE),
     glass: mixLight(shadeMat(BLACK, front), sky, 0.13),
     glassLit: mixLight(wall, sky, 0.34 * (1 - 0.6 * glassBacklight(world))),

@@ -1,3 +1,4 @@
+import { smoothstep } from '../../../domain/smoothstep'
 import { plantInk } from '../../model/canopyTones'
 import type { LayerOf } from '../../model/types'
 import { rng } from '../shared/base/core'
@@ -15,14 +16,21 @@ const KEY = -0.17, STRONG = 0.85, WIDE = 0.2, BY_SIZE = 0.09, MOST = 0.7
 /** The leaf cuts by the crown's size, at most, and their width against the key's. */
 const CUTS = 1.2, CUTS_MOST = 9, CUT = 0.6
 
-const held = new WeakMap<Uint8Array, Uint8Array>()
+/** The dull light (the sky's share of it, `dull`) over which the inks take no purity and no warmth of the hand's: an
+ *  overcast's or a dust's plants are the air's colour, not a sunlit field's. */
+const DULL = [0.55, 0.9] as const
+
+const held = new WeakMap<Uint8Array, Map<number, Uint8Array>>()
 
 /** A plant's inks (three bytes each) as the hand mixes them. */
-function inks(bytes: Uint8Array): Uint8Array {
-  let out = held.get(bytes)
+function inks(bytes: Uint8Array, { dull = 0 }: LayerOf<'canopy'>): Uint8Array {
+  let byDull = held.get(bytes)
+  if (!byDull) held.set(bytes, byDull = new Map())
+  let out = byDull.get(dull)
   if (!out) {
-    held.set(bytes, out = new Uint8Array(bytes.length))
-    for (let o = 0; o < bytes.length; o += 3) out.set(calm(plantInk(bytes, o), 0.2).map((c) => Math.round(c * 255)), o)
+    const air = smoothstep(DULL[0], DULL[1], dull)
+    byDull.set(dull, out = new Uint8Array(bytes.length))
+    for (let o = 0; o < bytes.length; o += 3) out.set(calm(plantInk(bytes, o), 0.2 * (1 - air), air).map((c) => Math.round(c * 255)), o)
   }
   return out
 }

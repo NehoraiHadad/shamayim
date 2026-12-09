@@ -137,15 +137,18 @@ export function cloudSheetOf(world: WorldState, geom: SkyGeom, snapshot: Snapsho
   const through = sheetThrough(world.air, layer.baseKm, altitudes, world.bodies.sun.altitude)
   // A 1/64 step keeps the maximum change in drawn low-light weight below 2% and fits the key's hundredths.
   const paintDaylight = Math.round(daylit * 64) / 64
+  // How wet the hour is under a low or mid deck: rain or snow falling at the place, in 1/8 steps.
+  const wet = layer.lattice === 'high' ? 0 : Math.round(8 * Math.max(smoothstep(0.3, 2.5, world.rain?.rateMmH ?? 0),
+    smoothstep(0.1, 1, world.snowfall?.amount ?? 0))) / 8
   const sheet: LayerOf<'cloudSheet'> = {
     kind: 'cloudSheet', id: `cloudSheet.${layer.lattice}`, lattice: layer.lattice, genus,
     surface: 'sky', z: sheetZ[layer.lattice], soft: true, bounds: { x: 0, y: 0, w: geom.width, h: geom.horizon },
     xs: xs.slice(), ys: ys.slice(), alpha: alpha.slice(), tone: tone.slice(), body: colours.body, shade: colours.shade, lit: colours.lit,
-    ...(source && { source }), ...(through && { through }), ...(paintDaylight && { daylit: paintDaylight }),
+    ...(source && { source }), ...(through && { through }), ...(paintDaylight && { daylit: paintDaylight }), ...(wet && { wet }),
     ...(city && { city: { rgb: CITY_RGB, weight: city } }),
     speeds: rowSpeeds(geom, layer.vel, east, north, ranges.map((range) => Math.hypot(range, heightKm))),
     key: layerKey('cloudSheet', fingerprint, xs.length, ys, geom.width, colours.body, colours.shade, colours.lit, ...(through ? [through] : []),
-      ...(paintDaylight ? [paintDaylight] : [])),
+      ...(paintDaylight ? [paintDaylight] : []), ...(wet ? ['wet', wet] : [])),
   }
   sheetCache.set(snapshot, { world, key, sheet })
   return sheet

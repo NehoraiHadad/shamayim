@@ -39,6 +39,13 @@ function footprintOf(veg: PlaneVegetation): CanopyFootprint {
   return fp
 }
 
+/** The sky's share of the light on a plane's plants (1/16 steps): the sun's beam against the sky's light. */
+function dullOf(plane: LayerOf<'plane'>): number {
+  const { eSun, eSky } = plane.light.litField, y = (e: readonly number[]) => 0.2126 * e[0] + 0.7152 * e[1] + 0.0722 * e[2]
+  const sun = y(eSun), sky = y(eSky)
+  return sun + sky > 0 ? Math.round(16 * sky / (sun + sky)) / 16 : 0
+}
+
 /** The crowns/tufts interleave with their parent plane's light. Their placement is cached with the ground. */
 export function canopyOf(plane: LayerOf<'plane'>, response: PlantWind, clear: readonly Box[], animate = true): LayerOf<'canopy'> | null {
   if (!plane.canopyId) return null
@@ -56,12 +63,13 @@ export function canopyOf(plane: LayerOf<'plane'>, response: PlantWind, clear: re
   const shadow = plane.cloudShadow
   const cloudShadow = shadow && receiverBlobs(shadow, canopyBounds, shadow.speed !== 0) ? shadow : undefined
   const { tones, shadedTones } = canopyTones(plane, Boolean(cloudShadow))
+  const dull = dullOf(plane)
   return {
     kind: 'canopy', surface: 'land', id: plane.canopyId, z: plane.z + 0.1, key, receiver: { form: plane.key },
     bounds: canopyBounds, outline, vegetation: { seed, tones: rawTones, trees, treeMeta, tufts, tuftMeta }, wind: { lean, gust },
     clear: zones,
     animated: animate && gust ? { mode: 'frames', frames: LAND_GUST } : undefined,
-    cloudShadow: shadedTones && cloudShadow, tones, shadedTones,
-    light: { key: layerKey(key, tones.key), blend: 'source-over' },
+    cloudShadow: shadedTones && cloudShadow, tones, shadedTones, ...(dull && { dull }),
+    light: { key: layerKey(key, tones.key, dull), blend: 'source-over' },
   }
 }

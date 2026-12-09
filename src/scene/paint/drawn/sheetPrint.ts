@@ -15,6 +15,7 @@ import { cutOf, nearAt, type Cut, type Eased } from './sheetEdge'
 import { levelFeet } from './sheetFoot'
 import { fieldAt, type SheetField } from './sheetField'
 import { sheetLight, type SheetLight } from './sheetLight'
+import { strataOf, tearOf, tornDeck } from './sheetTorn'
 
 /*
  * A broken sheet as a print: the model's cloud as one block with capped edges and a scalloped foot, its light wiped over the
@@ -46,19 +47,28 @@ const UNDER = { strong: 0.3, deep: 0.5, least: 2, most: 8, clear: 3, past: 40, c
  *  is day's, its depth against the hand's size, its strength; and how far the mass's
  *  own billows move its light, their size (of the hand's own), and what of that their shaded sides take. */
 const MOONLIT = { dark: [0.42, 0.7], deep: 0.7, strong: 0.35, relief: 0.6, size: 0.7, calm: 0.35 } as const
+/** A torn deck's key line against a capped sheet's, how much of the mass's top-and-foot light it keeps (a rain deck is lit flat
+ *  by its grey sky), and how much deeper and stronger its underside's dark band is: the rain hangs from a dark base. */
+const TORN_LINE = 0.45, TORN_RELIEF = 0.3, TORN_UNDER = 1, TORN_DARK = 0.14
+/** Its strata: the grid they are cut on (px), the step of light each band stands from the deck's, and how strong their ink lies. */
+const STRATA_CELL = 4, STRATA_STEP = 0.08, STRATA_INK = 0.45
+/** A torn deck's cut as it is: nothing cut out of it as cloudlets. */
+const UNCUT = (edge: Grid) => ({ lets: [], on: () => false, rest: edge })
+
 /** The steps of the key line's fade down the sky. */
 const STEPS = 12
 
 /** Prints it at its share (`open`); `beneath` lays what is not printed, over the key line and under the print. */
 export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, open: number, beneath: () => void): void {
-  const { f } = read, seed = hashId(desc.id)
-  const cut = cutOf(read, seed)
+  const { f } = read, seed = hashId(desc.id), torn = tornDeck(desc)
+  const cut = cutOf(read, seed, torn ? tearOf(f, seed, windOf(desc)) : undefined)
   if (!cut.edge.at.some((v) => v > 0)) return beneath()
-  const all = sheetCaps(desc, read, cut, seed), { cols, rows } = cut.edge
+  // A torn deck is one ragged block: no caps, no cloudlets, no level feet; its rags are the block's own.
+  const all = torn ? [] : sheetCaps(desc, read, cut, seed), { cols, rows } = cut.edge
   const sx = f.width / (cols - 1), sy = f.height / (rows - 1)
-  const lets = cloudletsOf(cut.edge, f.x0, f.y0, sx, sy, seed, all, { wind: windOf(desc), near: (y) => nearAt(f, onGrid(f, 0, y).gy) })
-  const feet = levelFeet(lets.rest, f.x0, f.y0, sx, sy)
-  const light = sheetLight(desc, read), { t } = light, caps = all.filter((cap) => !lets.on(cap.x, cap.y) && !feet.gone(cap.x, cap.y))
+  const lets = torn ? UNCUT(cut.edge) : cloudletsOf(cut.edge, f.x0, f.y0, sx, sy, seed, all, { wind: windOf(desc), near: (y) => nearAt(f, onGrid(f, 0, y).gy) })
+  const feet = torn ? { grid: cut.edge, legs: null, gone: () => false } : levelFeet(lets.rest, f.x0, f.y0, sx, sy)
+  const light = sheetLight(desc, read, torn ? TORN_RELIEF : 1), { t } = light, caps = all.filter((cap) => !lets.on(cap.x, cap.y) && !feet.gone(cap.x, cap.y))
   const tops = caps.map(capTop), key = new Path2D()
   const air = desc.through ? rowValues(desc.ys, desc.through, 1) : () => 1
   const opaque: Opaque = (gx, gy) => air(f.y0 + (gy / (f.rows - 1)) * f.height) * (THIN + (THICK - THIN) * Math.min(1, fieldAt(read.alpha, f.cols, f.rows, gx, gy)))
@@ -74,7 +84,7 @@ export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, 
   })
   const alpha = ctx.globalAlpha * open
   ctx.save()
-  ctx.strokeStyle = keyOf(ctx, f, (near, y) => css(t.key, THICK * air(y) * STRONG * open * t.line * (FAR + (1 - FAR) * near)))
+  ctx.strokeStyle = keyOf(ctx, f, (near, y) => css(t.key, (torn ? TORN_LINE : 1) * THICK * air(y) * STRONG * open * t.line * (FAR + (1 - FAR) * near)))
   ctx.lineWidth = LINE
   ctx.stroke(key)
   // The line is the mass's outline alone: none of it is seen through a thin print.
@@ -96,11 +106,13 @@ export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, 
   ctx.globalAlpha = alpha
   // By night the mass's own billows step its light broadly, so that a dark deck still reads as cloud.
   const dark = 1 - smoothstep(MOONLIT.dark[0], MOONLIT.dark[1], Math.max(...desc.lit)), head = dark > 0.02 ? billows(seed) : null
-  const relief = head ? (x: number, y: number) => {
+  const night = head ? (x: number, y: number) => {
     // The shaded side kept calm: a moonlit top over a dark foot, never a stain.
     const lift = head((x - f.x0) / MOONLIT.size, (y - f.y0) / MOONLIT.size).light
     return MOONLIT.relief * dark * (lift > 0 ? lift : MOONLIT.calm * lift)
   } : undefined
+  // A torn deck is printed a step down: a raining base is the darkest grey in the sky, not a lit cloud.
+  const relief = torn ? (x: number, y: number) => (night ? night(x, y) : 0) - TORN_DARK : night
   const wash = blockOf(read, cut, light, opaque, env, desc.below, relief), ink = ctx.createPattern(wash as CanvasImageSource, 'no-repeat')
   if (ink) {
     const a = f.width / (wash.width - 1), d = f.height / (washRows(f) - 1)
@@ -108,8 +120,20 @@ export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, 
     ctx.fillStyle = ink
     ctx.fill(block)
     // A soft half-tone step of the shade along the undersides, over the block's own ink, as the large clouds' foot shade is.
-    ctx.globalAlpha = alpha * UNDER.strong
-    edgeBand(ctx, block, f, past, css(t.shade), 1, UNDER.deep)
+    ctx.globalAlpha = alpha * UNDER.strong * (torn ? TORN_UNDER : 1)
+    edgeBand(ctx, block, f, past, css(torn ? t.foot : t.shade), 1, UNDER.deep * (torn ? TORN_UNDER : 1))
+    // A torn deck's strata: long flat bands of a lighter and a darker ink along the wind, printed over its block.
+    if (torn) {
+      const strata = strataOf(f, seed, STRATA_CELL), mid = light.at(f.cols / 2, f.rows / 2, 0) - TORN_DARK
+      ctx.save()
+      ctx.clip(block)
+      for (const [shape, u] of [[strata.light, mid + STRATA_STEP], [strata.dark, mid - STRATA_STEP]] as const) {
+        ctx.globalAlpha = alpha * STRATA_INK
+        ctx.fillStyle = css(printed(t, u))
+        ctx.fill(shape)
+      }
+      ctx.restore()
+    }
     // By night a moonlit or townlit step along the tops, so that a dark mass still reads as cloud.
     if (dark > 0.02) {
       ctx.globalAlpha = alpha * dark * MOONLIT.strong

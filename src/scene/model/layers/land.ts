@@ -123,4 +123,6 @@ export type LandLayers =
       /** What a style's own light adds for its painter alone (`StyleLight.meet`). */
       own?: Plain }
   | LayerBase & { kind: 'canopy'; outline: Pt[]; vegetation: CanopyVegetation; wind: PlantWind; clear: readonly Box[]; receiver?: { form: string }; cloudShadow?: ReceiverShadow;
-      tones?: CanopyTones; shadedTones?: CanopyTones & { key: string } }
+      tones?: CanopyTones; shadedTones?: CanopyTones & { key: string }
+      /** How much of the plants' light is the sky's (an overcast, a dust: no sun to make their green sing), 0 … 1 in 1/16 steps. */
+      dull?: number }
