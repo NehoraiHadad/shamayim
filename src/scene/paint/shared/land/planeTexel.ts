@@ -1,5 +1,5 @@
 import { ALBEDO_CHROMA_BOOST, albedoLinear, shadeLinearRgb, SNOW_ALBEDO_LIN } from '../../../model/landRadiance'
-import { samplePlaneField, shadowBeam, type FieldSample } from '../../../model/planeField'
+import { samplePlaneField, shadowBeam, skyLight, type FieldSample } from '../../../model/planeField'
 import { encodedByte } from '../../../model/displayByte'
 import { toSrgb } from '../../../model/tone'
 import type { Box, PlaneLitField, PlanePalette, Pt, RGB } from '../../../model/types'
@@ -57,7 +57,8 @@ export function preparePlaneTexels(
 }
 
 interface TexelSample extends FieldSample { rho: [number, number, number] }
-const texelSample = (): TexelSample => ({ rho: [0, 0, 0], sVis: 0, mVis: 0, vSky: 0, haze: 0 })
+const texelSample = (): TexelSample => ({ rho: [0, 0, 0], sVis: 0, mVis: 0, vSky: 0, haze: 0, glow: 0 })
+const skyScratch: [number, number, number] = [0, 0, 0]
 
 /** Samples raw linear reflectance (with gouache warp, material mottle & snow reflectance) plus field irradiance terms. */
 export function samplePlaneTexel(t: PlaneTexelCtx, i: number, x: number, y: number, material?: RGB, out = texelSample()): TexelSample {
@@ -81,7 +82,7 @@ export function samplePlaneTexel(t: PlaneTexelCtx, i: number, x: number, y: numb
 
 function shadeTexel(t: PlaneTexelCtx, s: TexelSample, beam: RGB, cloudVis: number, out?: [number, number, number]) {
   const f = t.litField
-  return shadeLinearRgb(s.rho, beam, f.eMoon, f.eSky, s.sVis * cloudVis, s.mVis, s.vSky, f.yHorizon, s.haze, f.hazeLin, out)
+  return shadeLinearRgb(s.rho, beam, f.eMoon, skyLight(f, s.glow, skyScratch), s.sVis * cloudVis, s.mVis, s.vSky, f.yHorizon, s.haze, f.hazeLin, out)
 }
 
 /** Evaluates one texel to sRGB `[0..1]` using the exact shared `shadeLinearRgb` equation. */

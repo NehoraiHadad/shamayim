@@ -1,7 +1,7 @@
 //# allFunctionsCalledOnLoad
 import { viewDir, type LightDir, type Normal } from '../../world/livingLight'
 import type { RGB } from '../../world/types'
-import { landIrradiance, skyView, type RadianceWorld } from './landIrradiance'
+import { landIrradiance, skyOn, type RadianceWorld } from './landIrradiance'
 import { toLinear, toSrgb } from './tone'
 export { landIrradiance, type LandIrradiance, type RadianceWorld } from './landIrradiance'
 
@@ -54,13 +54,13 @@ export function shadeLinearRgb(
 }
 
 export function litRadianceRatio(world: RadianceWorld, albedo: RGB, normal: Normal = FLAT_NORMAL, shadowFactor = 1, chroma = ALBEDO_CHROMA_BOOST, moonVisibility = 1): number {
-  const irr = landIrradiance(world), rho = albedoLinear(albedo, chroma), sf = clamp01(shadowFactor), vSky = skyView(normal, irr.sunDir, irr.skyBias)
+  const irr = landIrradiance(world), rho = albedoLinear(albedo, chroma), sf = clamp01(shadowFactor), sky = skyOn(normal, irr.sunDir, irr)
   const sVis = Math.max(0, normal[0] * irr.sunDir.across + normal[1] * irr.sunDir.ahead + normal[2] * irr.sunDir.up) * sf
   const mVis = Math.max(0, normal[0] * irr.moonDir.across + normal[1] * irr.moonDir.ahead + normal[2] * irr.moonDir.up) * clamp01(moonVisibility)
   return linearLuminance([
-    rho[0] * (irr.eSunVec[0] * sVis + irr.eMoonVec[0] * mVis + irr.eSkyVec[0] * vSky),
-    rho[1] * (irr.eSunVec[1] * sVis + irr.eMoonVec[1] * mVis + irr.eSkyVec[1] * vSky),
-    rho[2] * (irr.eSunVec[2] * sVis + irr.eMoonVec[2] * mVis + irr.eSkyVec[2] * vSky),
+    rho[0] * (irr.eSunVec[0] * sVis + irr.eMoonVec[0] * mVis + sky[0]),
+    rho[1] * (irr.eSunVec[1] * sVis + irr.eMoonVec[1] * mVis + sky[1]),
+    rho[2] * (irr.eSunVec[2] * sVis + irr.eMoonVec[2] * mVis + sky[2]),
   ])
 }
 
@@ -71,7 +71,7 @@ export function litLandLinear(
   const irr = landIrradiance(world), rho = albedoLinear(albedo, chroma), sf = clamp01(shadowFactor)
   const sVis = Math.max(0, normal[0] * irr.sunDir.across + normal[1] * irr.sunDir.ahead + normal[2] * irr.sunDir.up) * sf
   const mVis = Math.max(0, normal[0] * irr.moonDir.across + normal[1] * irr.moonDir.ahead + normal[2] * irr.moonDir.up) * clamp01(moonVisibility)
-  return shadeLinearRgb(rho, irr.eSunVec, irr.eMoonVec, irr.eSkyVec, sVis, mVis, skyView(normal, irr.sunDir, irr.skyBias), irr.yHorizon, hazeShare, haze ? srgbRgbToLinear(haze) : undefined)
+  return shadeLinearRgb(rho, irr.eSunVec, irr.eMoonVec, skyOn(normal, irr.sunDir, irr), sVis, mVis, 1, irr.yHorizon, hazeShare, haze ? srgbRgbToLinear(haze) : undefined)
 }
 
 export function litLandRgb(

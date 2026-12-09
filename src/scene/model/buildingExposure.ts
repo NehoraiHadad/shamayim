@@ -37,7 +37,7 @@ function expose(rho: RGB, light: RGB, horizon: number) {
  */
 export function exposedColors({ irr, air, streetY }: BuildingSurroundings) {
   const surfaces = new WeakMap<RGB, WeakMap<RGB, RGB>>()
-  const facades = new WeakMap<RGB, RGB>()
+  const facades = new WeakMap<RGB, WeakMap<RGB, RGB>>()
   const twilight = facadeTwilight(irr.sunAlt)
   return {
     surface(rho: RGB, light: RGB): RGB {
@@ -47,12 +47,20 @@ export function exposedColors({ irr, air, streetY }: BuildingSurroundings) {
       if (!rgb) materials.set(rho, rgb = expose(rho, light, irr.yHorizon))
       return rgb
     },
-    facade(rgb: RGB): RGB {
+    /**
+     * A facade's colour held near the street's light at twilight. The hold is the one a wall of the same material takes in
+     * the sunless, even part of the light (`ref`: the sky's even half and the ground's), and it is laid on the face's own
+     * colour as one factor: the town keeps to the land's light as a whole, while each face keeps what its own facing adds
+     * over that (the low beam, the sky's sun-side half), so a sun-facing wall still warms and brightens over a turned one.
+     */
+    facade(rgb: RGB, ref: RGB = rgb): RGB {
       if (!twilight) return rgb
-      let own = facades.get(rgb)
+      let byRef = facades.get(ref)
+      if (!byRef) facades.set(ref, byRef = new WeakMap())
+      let own = byRef.get(rgb)
       if (!own) {
-        const scale = facadeScale(rgb, streetY, twilight)
-        facades.set(rgb, own = [rgb[0] * scale, rgb[1] * scale, rgb[2] * scale])
+        const scale = facadeScale(ref, streetY, twilight)
+        byRef.set(rgb, own = [rgb[0] * scale, rgb[1] * scale, rgb[2] * scale])
       }
       return own
     },

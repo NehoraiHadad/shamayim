@@ -1,7 +1,7 @@
 import { encodedByte } from './displayByte'
 import { byteKey } from './keys'
 import { albedoLinear, shadeLinearRgb, SNOW_ALBEDO_LIN } from './landRadiance'
-import { fieldSample, shadowBeam, vegetationField } from './planeField'
+import { fieldSample, shadowBeam, skyLight, vegetationField } from './planeField'
 import { plantVisible } from './plantVisibility'
 import { TONE } from './vegSample'
 import type { LayerOf, Pt, RGB } from './types'
@@ -41,7 +41,7 @@ export function canopyTones(plane: LayerOf<'plane'>, paired: boolean) {
   const diffuse = shadowBeam(field)
   const palette = veg.tones.map((rgb) => albedoLinear(rgb, 1))
   const sample = vegetationField(field, plane.outline, plane.bounds)
-  const light = fieldSample(), rgb: [number, number, number] = [0, 0, 0]
+  const light = fieldSample(), rgb: [number, number, number] = [0, 0, 0], sky: [number, number, number] = [0, 0, 0]
   const allocate = (): CanopyTones => ({
     trees: new Uint8Array(veg.trees.length / 6 * TREE_TONE_STRIDE),
     tufts: new Uint8Array(veg.tufts.length / 4 * TUFT_TONE_STRIDE),
@@ -53,7 +53,7 @@ export function canopyTones(plane: LayerOf<'plane'>, paired: boolean) {
   let snow = 0
   const write = (dest: Uint8Array, o: number, index: number, beam: RGB) => {
     const own = palette[index] ?? palette[0]
-    shadeLinearRgb(snow ? snowed(own, snow) : own, beam, field.eMoon, field.eSky,
+    shadeLinearRgb(snow ? snowed(own, snow) : own, beam, field.eMoon, skyLight(field, light.glow, sky),
       light.sVis, light.mVis, light.vSky, field.yHorizon, light.haze, field.hazeLin, rgb)
     dest[o] = encodedByte(rgb[0]); dest[o + 1] = encodedByte(rgb[1]); dest[o + 2] = encodedByte(rgb[2])
   }

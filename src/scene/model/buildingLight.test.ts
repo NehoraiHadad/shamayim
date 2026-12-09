@@ -98,7 +98,10 @@ describe('building receiver', () => {
     const toward: [number, number, number] = [across / length, ahead / length, 0]
     const away: [number, number, number] = [-toward[0], -toward[1], 0]
     const ratio = y(receive(STONE, away)) / y(receive(STONE, toward))
-    expect(ratio).toBeGreaterThan(.9)
+    // The sky's light leans toward the low sun (`lowSkyLean`: the twilight arch, a deck's sun-lit bases, the sun-side half
+    // some 2× the far one on a wall), so the turned-away wall sees half the sky light the sun-facing one does; its ground
+    // bounce (the same on both) and the display's compression (`EXPOSURE_GAMMA`) keep it at ~0.88 of it, never dark.
+    expect(ratio).toBeGreaterThan(.8)
     expect(ratio).toBeLessThan(1)
   })
   it('reflects more sky at grazing angles and keeps glass bands softly resolved', () => {
