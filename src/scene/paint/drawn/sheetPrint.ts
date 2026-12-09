@@ -16,6 +16,7 @@ import { levelFeet } from './sheetFoot'
 import { fieldAt, type SheetField } from './sheetField'
 import { sheetLight, type SheetLight } from './sheetLight'
 import { moonEdges, moonOf } from './sheetNight'
+import { holeAt, holesOf, tearRound } from './sheetHoles'
 import { strataOf, tearOf, tornDeck } from './sheetTorn'
 
 /*
@@ -56,17 +57,23 @@ const STRATA_CELL = 4, STRATA_STEP = 0.08, STRATA_INK = 0.45
 /** A torn deck's cut as it is: nothing cut out of it as cloudlets. */
 const UNCUT = (edge: Grid) => ({ lets: [], on: () => false, rest: edge })
 
+/** Round a hole, the share of its rim over which no cap stands. */
+const HOLE_CAPS = 0.35
+
 /** The steps of the key line's fade down the sky. */
 const STEPS = 12
 
 /** Prints it at its share (`open`); `beneath` lays what is not printed, over the key line and under the print. */
 export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, open: number, beneath: () => void): void {
   const { f } = read, seed = hashId(desc.id), torn = tornDeck(desc)
-  const cut = cutOf(read, seed, torn ? tearOf(f, seed, windOf(desc)) : undefined)
+  let cut = cutOf(read, seed, torn ? tearOf(f, seed, windOf(desc)) : undefined)
   if (!cut.edge.at.some((v) => v > 0)) return beneath()
+  const { cols, rows } = cut.edge, sx = f.width / (cols - 1), sy = f.height / (rows - 1)
+  // A hole in a capped sheet is a rent in it: its rim torn as a ragged deck's edge, and no caps stand round it.
+  const holes = torn ? null : holesOf(cut.edge), rim = holes ? holeAt(holes, cut.edge, f.x0, f.y0, sx, sy) : null
+  if (rim) cut = cutOf(read, seed, tearRound(tearOf(f, seed, windOf(desc)), rim))
   // A torn deck is one ragged block: no caps, no cloudlets, no level feet; its rags are the block's own.
-  const all = torn ? [] : sheetCaps(desc, read, cut, seed), { cols, rows } = cut.edge
-  const sx = f.width / (cols - 1), sy = f.height / (rows - 1)
+  const all = torn ? [] : sheetCaps(desc, read, cut, seed).filter((cap) => !rim || rim(cap.x, cap.y) < HOLE_CAPS)
   const lets = torn ? UNCUT(cut.edge) : cloudletsOf(cut.edge, f.x0, f.y0, sx, sy, seed, all, { wind: windOf(desc), near: (y) => nearAt(f, onGrid(f, 0, y).gy) })
   const feet = torn ? { grid: cut.edge, legs: null, gone: () => false } : levelFeet(lets.rest, f.x0, f.y0, sx, sy)
   const light = sheetLight(desc, read, torn ? TORN_RELIEF : 1), { t } = light, caps = all.filter((cap) => !lets.on(cap.x, cap.y) && !feet.gone(cap.x, cap.y))

@@ -2,6 +2,7 @@ import type { LayerOf, Pt, RGB } from '../../../model/types'
 import { rng } from '../../shared/base/core'
 import { css, mix, outline, type Ctx2D, type PaintEnv } from '../../shared/base/hand'
 import { hairOf, layGlints, layRainDimples, layRim, loopAt } from '../../shared/land/water'
+import { cutBrows, type BrowHand } from '../../shared/land/waterBrow'
 import { deepened, fillDown, layClouds, layHorizon, layPath, layTexture, type Field } from './surface'
 import { layWaves, rising, sparkle, type Water } from './waves'
 
@@ -55,7 +56,25 @@ export function paintRealWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEnv
   layRainDimples(ctx, field, desc.mirror?.rain ?? 0, t, mix(ruffle.light, [1, 1, 1], 0.2), mix(ruffle.dark, [0, 0, 0], 0.3), hair, 211)
   ctx.restore()
   for (const band of desc.bands) nearShore(ctx, band, hair, day, desc.surf ?? 1)
+  // Where land in front hides the water, that land's brow stands over it: its swell, its scrub and stones against the water.
+  desc.bands.forEach((band, n) => {
+    const lines = cutBrows(ctx, band, BROW, 401 + 37 * n)
+    // The water's own dark just behind the brow: the land's crest stands on a thin shadowed line, not on a cut edge.
+    if (!lines.length) return
+    ctx.save()
+    ctx.globalCompositeOperation = 'source-atop'
+    ctx.beginPath()
+    for (const line of lines) line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+    ctx.strokeStyle = css(mix(deep, [0, 0, 0], 0.45), 0.5)
+    ctx.lineWidth = hair * 2.2
+    ctx.lineJoin = 'round'
+    ctx.stroke()
+    ctx.restore()
+  })
 }
+
+/** The brow of the land in front, as a photograph shows it: a low swell and fine scrub along it (px). */
+const BROW: BrowHand = { swell: 1.1, wave: 13, apart: [1.1, 3], high: [0.35, 1.5], round: 1.1 }
 
 /** The brine by day: a milky pale aquamarine, the light it scatters back, far whiter (the haze over it) than near. */
 const BRINE: RGB = [0.58, 0.82, 0.83], BRINE_FAR: RGB = [0.8, 0.89, 0.9], MILK = 0.68

@@ -5,6 +5,7 @@ import { layRainDimples, loopAt, running, twinkling } from '../shared/land/water
 import { carve, type P } from './kit/carve'
 import { pigment, skied, valued } from './kit/palette'
 import { layWater } from './waterInk'
+import { cutBrows, type BrowHand } from '../shared/land/waterBrow'
 
 /*
  * Water as a wipe of ink that deepens to the near, with level wave cuts; the wind as carved dashes, the light's path as
@@ -63,6 +64,18 @@ export function paintDrawnWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEn
   }
   ctx.globalCompositeOperation = 'source-over'
   for (const band of bands) shore(ctx, band, hair, desc.surf ?? 1)
+  // Where land in front hides the water, that land's block stands over it: its brow cut in a few broad lobes, with the
+  // print's key line along it, as every block's top has (`land/crest.ts`).
+  bands.forEach((band, n) => {
+    const lines = cutBrows(ctx, band, BROW, 401 + 37 * n)
+    if (!lines.length) return
+    ctx.beginPath()
+    for (const line of lines) line.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + hair * 0.3) : ctx.moveTo(x, y + hair * 0.3)))
+    ctx.strokeStyle = css(mix(valued(band.stops[band.stops.length - 1][1], -BROW_KEY), BROW_INK, 0.55), 0.7 * (0.5 + 0.5 * dayOf(band.stops[0][1])))
+    ctx.lineWidth = hair * 1.1
+    ctx.lineJoin = 'round'
+    ctx.stroke()
+  })
   ctx.restore()
 }
 
@@ -79,6 +92,10 @@ const dayOf = ([r, g, b]: RGB) => Math.min(1, Math.max(0, (0.3 * r + 0.59 * g + 
 function brined(stops: readonly (readonly [number, RGB])[], salt: number, day: number): [number, RGB][] {
   return stops.map(([u, rgb]): [number, RGB] => [u, mix(rgb, mix(BRINE_FAR, BRINE, Math.sqrt(u)), MILK * salt * day * day * (0.75 + 0.25 * u))])
 }
+
+/** The brow of the land in front as the print cuts it: a swell and a few broad lobes (px); its key line's step darker than the
+ *  near water and the earth's dark it turns to. */
+const BROW: BrowHand = { swell: 1.3, wave: 18, apart: [2.8, 6], high: [0.5, 1.5], round: 1.7 }, BROW_KEY = 0.3, BROW_INK: RGB = [0.2, 0.17, 0.13]
 
 /** The salt crust's tone, before the light of the hour. */
 const SALT: RGB = [0.97, 0.95, 0.88]

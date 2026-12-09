@@ -89,16 +89,41 @@ export function printFields(brush: ReceiverBrush, desc: LayerOf<'plane'>, t: Pla
   groundFields(brush, fields, inkAt)
 }
 
-/** The orchard and plantation rows: a carved cut each. */
+/**
+ * The orchard and plantation rows: each a run of short carved dashes, the hoed bed between its plants, never one cut from end to
+ * end, and none where a plant of the model stands on it. One long hairline ran up each row and through the crowns on it, so that
+ * every crown stood on a stick.
+ */
 export function printRows(brush: ReceiverBrush, desc: LayerOf<'plane'>, inkAt: InkAt): void {
-  const { rows } = desc.vegetation, tier = desc.plane
+  const { rows, trees } = desc.vegetation, tier = desc.plane
   for (let o = 0; o + 6 <= rows.length; o += 6) {
     if (rows[o + 5] < LEAST * 0.4) continue
-    const a: P = [rows[o], rows[o + 1]], b: P = [rows[o + 2], rows[o + 3]]
-    carve(brush.path(), [a, b], Math.min(CUT_LINE[tier], Math.max(0.3, rows[o + 4])), SEED + o, 0)
+    const a: P = [rows[o], rows[o + 1]], b: P = [rows[o + 2], rows[o + 3]], d = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (d < 0.5) continue
+    const ux = (b[0] - a[0]) / d, uy = (b[1] - a[1]) / d, wide = Math.min(CUT_LINE[tier], Math.max(0.3, rows[o + 4])), r = rng(SEED + o)
+    // The plants near the row (their foot and crown): the bed is not cut under them.
+    const near: number[] = []
+    for (let k = 0; k + 6 <= trees.length; k += 6) {
+      const tx = trees[k] - a[0], ty = trees[k + 1] - a[1], along = tx * ux + ty * uy, across = Math.abs(tx * uy - ty * ux), tr = trees[k + 2]
+      if (along > -2 * tr && along < d + 2 * tr && across < BED.clear * tr + 1) near.push(trees[k], trees[k + 1], tr)
+    }
+    const clear = (x: number, y: number) => {
+      for (let k = 0; k < near.length; k += 3) if (Math.hypot(x - near[k], (y - near[k + 1]) * 1.4) < BED.clear * near[k + 2] + 0.8) return false
+      return true
+    }
+    const path = brush.path()
+    for (let at = r() * BED.gap[1]; at < d; ) {
+      // Shorter toward the far end of the row, where the bed's dashes close up as the land's perspective has them.
+      const far = 1 - at / d, long = Math.min(d - at, (BED.dash[0] + r() * (BED.dash[1] - BED.dash[0])) * (0.55 + 0.45 * far))
+      const p: P = [a[0] + ux * at, a[1] + uy * at], q: P = [a[0] + ux * (at + long), a[1] + uy * (at + long)]
+      if (long > 0.6 && clear(p[0], p[1]) && clear(q[0], q[1]) && clear((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)) carve(path, [p, q], wide, SEED + o + Math.round(at * 7), 0)
+      at += long + (BED.gap[0] + r() * (BED.gap[1] - BED.gap[0])) * (0.55 + 0.45 * far)
+    }
     brush.fill(stepped(inkAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), CUT_DARK), 0.9)
   }
 }
+/** A row's bed: its dashes and the gaps between them (px, at its near end), and how far round a plant (of its crown) it is not cut. */
+const BED = { dash: [1.6, 3.6], gap: [1.4, 3.2], clear: 1.5 } as const
 
 /** The ground's ink, on each target, turned from its pot's material to the field's (linear, per channel), at a patchwork step of value. */
 function turned([lit, shade]: ReceiverInk, rho: RGB, tone: RGB, patch: number): ReceiverInk {
