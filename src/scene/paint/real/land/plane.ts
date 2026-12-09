@@ -39,7 +39,7 @@ export function paintRealPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintEn
     return lit(t, ground, desc.plane, light, desc.lamp)
   }, TEXELS[desc.plane], (target) => {
     const amount = Math.min(1, env.hand.grain)
-    paintGroundDetail(target, desc, env, amount * sunlit(desc.light.litField))
+    paintGroundDetail(target, desc, env, amount * sunlit(desc.light.litField) * (held ? calmed(desc.plane, held.ground, held.light) : 1))
     if (held) paintGroundMarks(target, held.t, desc, env, held.ground, held.light, target === ctx, amount)
   })
 }
@@ -47,17 +47,29 @@ export function paintRealPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintEn
 /** The light the marks take: where the sun reaches (filled as the texels are lit), its share, and the way its shadows fall. */
 function markLight(t: PlaneTexelCtx, lamp?: Lamp): MarkLight {
   const { eSun, eSky } = t.litField, share = eSun[1] / Math.max(1e-4, eSun[1] + eSky[1])
-  const day = Math.min(1, Math.max(0, (eSun[1] + eSky[1]) / 0.35))
-  if (!lamp || lamp.body !== 'sun' || lamp.altitude <= 0) return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share: lamp?.body === 'sun' ? share : 0, day, fall: [0, 0], long: 0, rim: 0 }
+  const day = Math.min(1, Math.max(0, (eSun[1] + eSky[1]) / 0.35)), most = Math.max(1e-4, eSun[0], eSun[1], eSun[2])
+  const tint = [eSun[0] / most, eSun[1] / most, eSun[2] / most] as const
+  if (!lamp || lamp.body !== 'sun' || lamp.altitude <= 0) return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share: lamp?.body === 'sun' ? share : 0, day, fall: [0, 0], long: 0, rim: 0, ahead: 0, tint }
   const turned = (lamp.x - t.bounds.x - t.bounds.w / 2) / t.bounds.w * spanDeg() * Math.PI / 180, alt = lamp.altitude * Math.PI / 180
   const long = Math.min(SHADOW_MOST, SHADOW * Math.cos(alt) / Math.max(0.05, Math.sin(alt)))
-  return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share, day, fall: [-Math.sin(turned), 0.45 * Math.cos(turned)], long, rim: backlit(t, lamp) * share }
+  return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share, day, fall: [-Math.sin(turned), 0.45 * Math.cos(turned)], long, rim: backlit(t, lamp) * share, ahead: backlit(t, lamp), tint }
 }
 
 /** How much of the ground's detail the light shows: its stones' lit tops and shadows are the sun's; under the sky alone (dusk, overcast) less. */
 const DETAIL_SKY = 0.45
 function sunlit({ eSun, eSky }: PlaneTexelCtx['litField']): number {
   return DETAIL_SKY + (1 - DETAIL_SKY) * eSun[1] / Math.max(1e-4, eSun[1] + eSky[1])
+}
+
+/**
+ * How much of its fine grit a plane keeps: the grit is the sun's (its pebbles' lit tops and shadows), so under an even sky
+ * a plane keeps less of it, the far planes little; a desert's bare ground is calmer at the px than a hillside of scrub (its rocks are
+ * its marks); a face turned from a low sun ahead lies in a soft shade.
+ */
+const CALM = { near: 0.6, far: 0.3, desert: 0.35, ahead: 0.55 } as const
+function calmed(plane: LayerOf<'plane'>['plane'], { arid }: GroundForm, { share, ahead }: MarkLight): number {
+  const far = plane === 'near' ? CALM.near + (1 - CALM.near) * share : CALM.far + (1 - CALM.far) * share
+  return far * (1 - CALM.desert * arid) * (1 - CALM.ahead * ahead)
 }
 
 /** The mean sun on the plane's lit ground, from the light's own grid. */
@@ -94,8 +106,16 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
           const y = bounds.y + (Math.floor(n / cols) + 0.5) * texel, under = y - crestY[i], v = Math.min(1, Math.max(0, under / Math.max(1, footY[i] - crestY[i])))
           const rim = Math.max(0, 1 - under / RIM.px), face = Math.max(0, 1 - v / RIM.face)
           // (The rim's own light is laid at the screen's px with the marks: a texel's sun is whole at the most.)
-          turned *= 1 - RIM.shade * ahead * face * (1 - rim)
-          s.vSky *= 1 - RIM.sky * ahead * face * (1 - rim)
+          // The face in its own soft shade: its small form flattened (a slope away from a low sun shows no grit), then darkened.
+          const soft = ahead * face * (1 - rim)
+          turned = (1 + (turned - 1) * (1 - RIM.flat * soft)) * (1 - RIM.shade * soft)
+          s.vSky *= 1 - RIM.sky * soft
+          light.sun[n] = s.sVis * turned
+          light.clear[n] = 1 - s.haze
+          // The crest's dry grass and stones lit through against the sun: a glow over the beam's own, which a lit
+          // texel cannot give (its sun is whole at the most), fading down from the skyline.
+          const glow = Math.min(1, Math.max(0, 1 - under / GLOW.px[plane])), seen = Math.min(1, s.sVis / GLOW.seen)
+          return turned + GLOW.lift * ahead * light.share * seen * glow * glow / s.sVis
         }
         light.sun[n] = s.sVis * turned
         light.clear[n] = 1 - s.haze
@@ -110,10 +130,16 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
 
 /**
  * Against the light: how far under a crest (px) its rim of light reaches, how much it lifts the beam there; the share of the
- * plane down from the crest whose face turns to the eye, and how much of the beam it loses; the sun's height (deg) under
+ * plane down from the crest whose face turns to the eye, how much of the beam it loses, of its sky, and how far its small
+ * form is flattened (its grit is the sun's, and that face has a graze of it at most); the sun's height (deg) under
  * which it is backlit in full, and over which not at all.
  */
-const RIM = { px: 4, face: 0.6, shade: 0.6, sky: 0.22 } as const, BACKLIT = [18, 55] as const
+const RIM = { px: 4, face: 0.6, shade: 0.6, sky: 0.35, flat: 0.7 } as const, BACKLIT = [12, 40] as const
+/**
+ * The crest's glow against the light: how far under the skyline it reaches (css px) by plane, its lift (a share of the
+ * whole beam, on top of the texel's own) and the least of the texel's sun (its visibility) at which it is whole.
+ */
+const GLOW = { px: { back: 4, far: 7, near: 12 } as Record<LayerOf<'plane'>['plane'], number>, lift: 2.2, seen: 0.08 } as const
 /** How much of the hand's air a texel's own haze takes away (a share a unit of haze). */
 const HAZED = 1.4
 

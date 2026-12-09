@@ -19,7 +19,7 @@ import type { Ctx2D, PaintEnv, Scratch } from '../../shared/base/hand'
 const TILE = 256
 /** The strength of each tile (its darkest and lightest px scale the ground's value by 1 ∓ this), by plane: haze and distance quiet it. */
 const FINE = 0.38, COARSE = 0.3
-const PLANE: Record<LayerOf<'plane'>['plane'], number> = { back: 0.35, far: 0.65, near: 1 }
+const PLANE: Record<LayerOf<'plane'>['plane'], number> = { back: 0.22, far: 0.5, near: 1 }
 /** Where down the plane (of its height) the coarse tile starts, and where it is whole; the strips it is laid in. */
 const COARSE_FROM = 0.3, COARSE_TO = 0.9, STRIPS = 10
 /** Stones per 1000 device px² in each tile: a dark px under a lit one. */
