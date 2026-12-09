@@ -4,7 +4,7 @@ import { css, type Ctx2D, type PaintEnv } from '../shared/base/hand'
 import { paintShafts, type Fibres } from '../shared/weather/curtain'
 import { paintEdge } from '../shared/weather/edge'
 import { carve, type P } from './kit/carve'
-import { papered, skied, valued } from './kit/palette'
+import { papered, pigment, valued } from './kit/palette'
 
 /*
  * A curtain as a print: a few long planes of heavier and lighter ink, and through them many fine lines cut side by side along
@@ -19,8 +19,12 @@ const CUTS = { rain: 2.2, snow: 4.4, most: 170, paper: 0.4 } as const, LONG = [0
 const DOWN = [[0, 0], [0.22, 1], [0.62, 0.6], [1, 0.2]] as const, STRONG = 1.2, MOST = 0.65
 /** A paper cut's step over the fall, by day: it fades with the light. */
 const LIFT = 0.14, BRIGHT = 1.3
+/** The chroma a curtain's ink keeps: the fall is the grey of the cloud it falls from, never a blue of its own against the sky. */
+const GREY = 0.55
 
-const inked = <T extends { rgb: ShaftDesc['rgb'] }>(of: T): T => ({ ...of, rgb: skied(of.rgb, -0.25) })
+/** A curtain's ink: the model's colour, greyed. */
+const grey = (rgb: ShaftDesc['rgb'], by = 0) => pigment(valued(rgb, by), 0, GREY)
+const inked = <T extends { rgb: ShaftDesc['rgb'] }>(of: T): T => ({ ...of, rgb: grey(of.rgb) })
 
 export function paintDrawnShafts(ctx: Ctx2D, desc: LayerOf<'shafts'>, env: PaintEnv): void {
   paintShafts(ctx, { ...desc, shafts: desc.shafts.map(inked) }, env, PLANES, (s) => cuts(ctx, s, desc.precip === 'snow', env))
@@ -28,7 +32,7 @@ export function paintDrawnShafts(ctx: Ctx2D, desc: LayerOf<'shafts'>, env: Paint
 
 /** The edge mark in the block's inks. */
 export function paintDrawnEdge(ctx: Ctx2D, desc: LayerOf<'edge'>, env: PaintEnv): void {
-  paintEdge(ctx, { ...desc, body: skied(desc.body), shade: skied(desc.shade, -0.5), curtain: skied(desc.curtain, -0.25) }, env, PLANES)
+  paintEdge(ctx, { ...desc, body: grey(desc.body), shade: grey(desc.shade), curtain: grey(desc.curtain) }, env, PLANES)
 }
 
 function cuts(ctx: Ctx2D, s: Omit<ShaftDesc, 'id'>, snow: boolean, env: PaintEnv) {
@@ -37,7 +41,7 @@ function cuts(ctx: Ctx2D, s: Omit<ShaftDesc, 'id'>, snow: boolean, env: PaintEnv
   const at = (u: number, t: number): P => [s.x + u * s.w * REACH * (1 + 0.24 * t) + s.lean * t, s.top + t * h]
   const many = Math.min(CUTS.most, Math.round(s.w * (snow ? CUTS.snow : CUTS.rain))), hair = Math.max(WIDE, 1 / env.scale)
   const lift = LIFT * Math.min(1, Math.max(...s.rgb) * BRIGHT)
-  for (const [pass, share, ink] of [[0, 1 - CUTS.paper, skied(valued(s.rgb, -0.13), -0.8)], [1, CUTS.paper, papered(valued(s.rgb, lift), 0.3)]] as const) {
+  for (const [pass, share, ink] of [[0, 1 - CUTS.paper, grey(s.rgb, -0.13)], [1, CUTS.paper, papered(grey(s.rgb, lift), 0.3)]] as const) {
     const r = rng(s.seed + pass)
     ctx.beginPath()
     for (let n = 0; n < many * share; n++) {

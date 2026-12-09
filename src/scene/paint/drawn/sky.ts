@@ -6,13 +6,14 @@ import { skyBackground } from '../shared/sky/skyBackground'
 import { kept } from './kit/kept'
 
 /*
- * The sky as one inked block: the model's gradient, band, glows and arch as they are, and the plank's grain through them:
- * level lines that waver a little, some of paper and some of ink, scattered and faint, so that a row keeps its own colour. One set of
+ * The sky as one inked block: the model's gradient, band, glows and arch as they are, and the paper's tooth through them:
+ * short flecks that waver a little, some of paper and some of ink, scattered and faint. Short, so that none reads as a streak
+ * or a band across the sky. One set of
  * lines for both forms of the base: an image over the CSS one, a path over the canvas one. Pure: the desc alone.
  */
 
-/** The lines for a px of the sky's height; their length and thickness (px), the share that are paper. */
-const LINES = 0.45, LONG = [24, 130] as const, THIN = [0.35, 0.8] as const, PAPER = 0.5
+/** The flecks for a px of the sky's height; their length and thickness (px), the share that are paper. */
+const LINES = 0.9, LONG = [3, 11] as const, THIN = [0.3, 0.6] as const, PAPER = 0.5
 /** The rings' slow wave: its height (px) and frequency (1/px), and its seed and the lines' own. */
 const WAVE = 9, FREQ = [0.004, 0.012] as const, WAVES = 311, SEED = 4177
 /** A line's strength over the ink (the paper's the less: it shows by night); how far (px) under the eye's level the last one lies. */

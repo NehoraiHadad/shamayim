@@ -1,3 +1,4 @@
+import { smoothstep } from '../../../domain/smoothstep'
 import type { LayerOf } from '../../model/types'
 import { rng } from '../shared/base/core'
 import { DRAWN, HEADS, headsAt, sizeAt, type SheetCap } from './sheetCap'
@@ -13,6 +14,8 @@ import { OUT, rimAt, RIMS } from './sheetRim'
 
 type Sheet = LayerOf<'cloudSheet'>
 
+/** The brightest channel of a sheet's light under which it is night's, and over which it is day's. */
+const DARK = [0.42, 0.7] as const
 /** How far a cap strays (of the pitch). */
 const STRAY = 0.85
 /** Keeps the lattices' places apart in the seed. */
@@ -24,7 +27,7 @@ const GROUP = 3, GROUPS = 179_424_673
 export function sheetCaps(desc: Sheet, read: Eased, cut: Cut, seed: number): SheetCap[] {
   const { air, ys } = desc, { f } = read, out: SheetCap[] = []
   if (!air) return out
-  const places = placesOf(desc, air), tiers = tiersOf(places, air.ranges, ys.map((y) => sizeAt(f, ((y - f.y0) / f.height) * (f.rows - 1))))
+  const dark = 1 - smoothstep(DARK[0], DARK[1], Math.max(...desc.lit)), places = placesOf(desc, air), tiers = tiersOf(places, air.ranges, ys.map((y) => sizeAt(f, ((y - f.y0) / f.height) * (f.rows - 1))))
   for (const { d, weight } of air.frames) {
     if (!weight) continue
     for (const { level, from, to } of tiers) {
@@ -37,7 +40,7 @@ export function sheetCaps(desc: Sheet, read: Eased, cut: Cut, seed: number): She
         const spot = { x: at.x, y: at.y, half: (pitch / 2) * at.perKm, weight: weight * at.there, seed: own }
         const rim = rimAt(read, cut, spot, random, () => rng(seed + GROUPS + Math.floor(i / GROUP) * EAST + Math.floor(j / GROUP) * NORTH + level)())
         if (rim) out.push(rim)
-        else out.push(...headsAt(read, cut, spot, random))
+        else out.push(...headsAt(read, cut, spot, random, dark))
       }
     }
   }
