@@ -1,5 +1,6 @@
-import type { OutsideItem, TreeDesc } from '../../../model/types'
+import type { OutsideItem, Tones, TreeDesc } from '../../../model/types'
 import { rng } from '../../shared/base/core'
+import { css, mix, type Ctx2D } from '../../shared/base/hand'
 
 /*
  * The trees between a town's blocks in the real hand: a hill town seen across a valley (Haifa's Carmel, Jerusalem's
@@ -47,4 +48,34 @@ export function crownOf(b: Box): Crown | null {
   const behind = crest < b.top - .2 * h
   if (behind && r() >= BEHIND) return null
   return { tree: { kind: 'tree', x, base: Math.min(b.foot, crest + h), w, h, seed }, behind }
+}
+
+/** The crown's lumps (of its radii: across, up, size) round its middle, and its lit tops' (each side's) offset and size. */
+const LUMPS = [[-.42, .12, .7], [.4, .18, .66], [.05, -.32, .72]] as const
+const TOP = { across: .3, up: -.34, size: .55 }
+/** The lit tops' strength in the side light, and under an even sky. */
+const LIT = .75, EVEN = .35
+
+/**
+ * A crown among the blocks, at its few px: a dark body of three lumps (its edge broken, no outline), its tops lit on each
+ * side as far as the light comes from that side (`l`, `glyphLight`: 1 from the left … −1 from the right), under an even sky a
+ * little on both. Cheap:
+ * five ellipses (the foliage brush is for the trees one looks at). Its form by its seed alone.
+ */
+export function paintCrownMark(ctx: Ctx2D, tr: TreeDesc, t: Pick<Tones, 'green' | 'greenLit' | 'shade'>, l: number) {
+  const rx = tr.w / 2, ry = tr.h / 2, cx = tr.x, cy = tr.base - ry, k = .85 + .3 * rng(tr.seed)()
+  ctx.fillStyle = css(mix(t.green, t.shade, .25))
+  ctx.beginPath()
+  ctx.ellipse(cx, cy, rx * .8, ry * .8, 0, 0, Math.PI * 2)
+  for (const [ax, ay, size] of LUMPS) {
+    ctx.moveTo(cx + ax * rx * k + rx * size, cy + ay * ry)
+    ctx.ellipse(cx + ax * rx * k, cy + ay * ry, rx * size, ry * size, 0, 0, Math.PI * 2)
+  }
+  ctx.fill()
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = css(t.greenLit, LIT * Math.max(0, -side * l) + EVEN * (1 - Math.abs(l)))
+    ctx.beginPath()
+    ctx.ellipse(cx + side * TOP.across * rx, cy + TOP.up * ry, rx * TOP.size, ry * TOP.size * .8, 0, 0, Math.PI * 2)
+    ctx.fill()
+  }
 }

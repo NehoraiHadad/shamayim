@@ -19,7 +19,7 @@ import { nightLight, paintStreetLight, paintWindowBloom } from './town/nightTown
 import { paintNightWater } from './town/nightWater'
 import { apron, shadowedGround } from './town/apron'
 import { leafy } from './town/leaf'
-import { crownOf } from './town/crowns'
+import { crownOf, paintCrownMark } from './town/crowns'
 import { itemsKey } from './town/itemsKey'
 
 /*
@@ -77,7 +77,7 @@ export function paintOutside(ctx: Ctx2D, desc: LayerOf<'outside'>, env: PaintEnv
   const crowns = 1 - smoothstep(CROWNS_DARK[0], CROWNS_DARK[1], s.night)
   const paintCrown = (tree: TreeDesc, tier: number) => {
     ctx.globalAlpha = crowns
-    paintTree(ctx, tree, leafy(tiers[tier]), s, lateralLight, 0)
+    paintCrownMark(ctx, tree, leafy(tiers[tier]), lateralLight)
     ctx.globalAlpha = 1
   }
   for (const [i, item] of desc.items.entries()) {
