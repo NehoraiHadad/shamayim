@@ -52,7 +52,6 @@ export function paintRealWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEnv
   layWaves(ctx, water, rising(ruffle.lit, t, ruffle.drift, 0.5), ruffle.light, [ruffle.dark, 0.5], hair, STRONG)
   for (const g of desc.glints) layPath(ctx, g.x, g.top, g.bottom, 0.5 + (g.bottom - g.top) * g.spread * 0.45, mix(g.rgb, [1, 1, 1], 0.3), g.alpha, hair, t, 71)
   layGlints(ctx, desc, t, hair * 1.6, sparkle)
-  if (day < 0.3) for (const band of desc.bands) shoreLights(ctx, band, t, 1 - day / 0.3)
   ctx.restore()
   for (const band of desc.bands) nearShore(ctx, band, hair, day)
 }
@@ -79,36 +78,6 @@ function sheen(ctx: Ctx2D, f: Field, k: number): void {
   ctx.fill()
 }
 
-/** The far shore's lamps by night: the px of shore to one, their light, their columns' reach down the water (px, least and more). */
-const LAMP_EVERY = 20, LAMP: RGB = [1, 0.76, 0.42], LAMP_REACH = [5, 12] as const
-
-/**
- * The lit far shore of a lake by night (its villages and roads: the layer keeps no town of its own), drawn down the
- * water as a photograph has it: a column of broken level dashes under each lamp, wider toward the eye, swaying and
- * shimmering over the strip's loop. Seeded along the far edge; added light, on the water only (the caller's atop).
- */
-function shoreLights(ctx: Ctx2D, band: LayerOf<'water'>['bands'][number], t: number, night: number): void {
-  if (band.far.length < 2) return
-  const line = [...band.far].sort((a, b) => a[0] - b[0]), x0 = line[0][0], x1 = line[line.length - 1][0], r = rng(311)
-  const reachOf = band.bottom - band.top
-  ctx.save()
-  outline(ctx, band.points)
-  ctx.clip()
-  ctx.globalCompositeOperation = 'lighter'
-  for (let x = x0 + LAMP_EVERY * r(); x < x1; x += LAMP_EVERY * (0.25 + 1.5 * r() ** 2)) {
-    if (r() < 0.3) continue
-    let i = 1
-    while (i < line.length - 1 && line[i][0] < x) i++
-    const [ax, ay] = line[i - 1], [bx, by] = line[i], top = ay + (by - ay) * ((x - ax) / Math.max(1e-3, bx - ax)) + 0.4
-    const reach = Math.min(reachOf * 0.8, LAMP_REACH[0] + LAMP_REACH[1] * r()), k = night * (0.4 + 0.6 * r()), phase = r() * 7
-    for (let y = top; y < top + reach; y += 0.7 + 0.5 * r()) {
-      const down = (y - top) / reach, w = 0.6 + 2.2 * down * (0.4 + 0.6 * r()), on = 0.5 + 0.5 * Math.sin(2 * Math.PI * (t + r()))
-      ctx.fillStyle = css(LAMP, 0.5 * k * (1 - down) ** 0.8 * (0.35 + 0.65 * on))
-      ctx.fillRect(x - w / 2 + 0.8 * down * Math.sin(y * 0.9 + 2 * Math.PI * t + phase), y, w, 0.45 + 0.2 * down)
-    }
-  }
-  ctx.restore()
-}
 
 /** How much of the day's light the far water shows (0 night … 1), by its value: the layer keeps no hour. */
 const dayOf = ([r, g, b]: RGB) => Math.min(1, Math.max(0, (0.3 * r + 0.59 * g + 0.11 * b - 0.16) / 0.3))
