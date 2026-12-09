@@ -5,6 +5,8 @@ import { outsideBodies } from '../../world/outsideBodies'
 import type { OutsideView, WorldState } from '../../world/types'
 import { buildWorld } from '../../world/world'
 import { GLYPH_SPECS } from '../../world/glyphSpecs'
+import { DOT_R } from '../../world/layout'
+import { markBox } from '../../world/markGeometry'
 import { sceneModel } from '.'
 import type { LayerOf, SceneBox } from './types'
 
@@ -52,6 +54,19 @@ describe('fields of the outside view (Shadmot\'s solar field sat on the houses, 
         const drawn = layer.items.findIndex((item) => item.kind === 'box' && item.seed === box.seed && item.foot === box.foot)
         if (drawn >= 0) expect(drawn, `${id}: ${field.id} over a nearer house`).toBeGreaterThan(at)
       }
+    }
+  })
+
+  it.each(IDS)('%s: every field of the place is drawn, clear of the dot', (id) => {
+    const world = worldAt(id)
+    if (world.place3.kind !== 'outside') return
+    const layer = sceneModel(world, BOX).layers.find((l) => l.kind === 'outside') as LayerOf<'outside'>
+    const { dot } = world.place3
+    for (const field of fieldsOf(world)) {
+      expect(layer.items.some((item) => item.kind === 'mark' && item.glyph.sourceId === field.id), `${id}: ${field.id} drawn`).toBe(true)
+      const box = markBox(field)
+      const onDot = box.left < dot.x + DOT_R && box.right > dot.x - DOT_R && box.top < dot.y + DOT_R && box.bottom > dot.y - DOT_R
+      expect(onDot, `${id}: ${field.id} on the dot`).toBe(false)
     }
   })
 })
