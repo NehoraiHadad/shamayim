@@ -129,6 +129,11 @@ describe('drawn town', () => {
     const ground = grey(0.25), g = lightness(ground)
     const dull = planesOf(t, townLight(shine(0, 0), form), plaster, 0.5, 'far', { ground, k: 1 })
     expect(Math.abs(lightness(dull.front) - (g + 0.02))).toBeLessThan(0.005)
-    expect(Math.abs(lightness(dull.side) - (g - 0.06))).toBeLessThan(0.005)
+    expect(Math.abs(lightness(dull.side) - (g - 0.09))).toBeLessThan(0.005)
+    // Under a dull light the masonry keeps the paper's place between its ground and its air: lifted, never a dark slab.
+    const air = grey(0.85), a = lightness(air)
+    const lifted = planesOf(t, townLight(shine(0, 0), form), plaster, 0.5, 'far', { ground, air, k: 1 })
+    expect(lightness(lifted.front)).toBeGreaterThan(g + 0.4 * (a - g))
+    expect(lightness(lifted.side)).toBeLessThan(lightness(lifted.front) - 0.07)
   })
 })

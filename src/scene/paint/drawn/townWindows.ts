@@ -17,6 +17,9 @@ const WIDE = 1, TALL = 1.5, PITCH = 2.5, ROW = 3.2, MARGIN = 0.7
 const LEAST = 3.6
 /** How dark a notch is against its front, by day and by night. */
 const DARK = 0.5, DARK_NIGHT = 0.35
+/** The share of the day's notch a dull day keeps: under an even sky a window is a soft cut in a light wall, not a grid
+ *  of holes. */
+const DARK_DULL = 0.55
 /** The halo's share, radius (px) and strength. */
 const HALO = 0.2, HALO_R = 1.5, HALO_A = 0.28
 /** A lit window's ink as the print cuts it: the model's lamp turned to a warm ink, and how far, by night. */
@@ -40,7 +43,8 @@ export function townWindows(ctx: Ctx2D, b: Front, t: Tones, l: TownLight, across
   const many = Math.max(1, Math.floor(room / PITCH)), s = pen.scale
   const pitch = h / rows, step = room / many
   const wide = Math.max(1 / s, snap(WIDE, s)), tall = Math.max(2 / s, snap(Math.min(TALL, pitch * 0.55), s))
-  const dark = css(mix(face, t.deep, DARK + (DARK_NIGHT - DARK) * l.night)), burning = css(mix(face, burnt(t, l), 0.92))
+  const day = DARK * (DARK_DULL + (1 - DARK_DULL) * l.on)
+  const dark = css(mix(face, t.deep, day + (DARK_NIGHT - day) * l.night)), burning = css(mix(face, burnt(t, l), 0.92))
   const fade = Math.min(1, Math.max(0, (l.night - 0.6) / 0.2))
   for (let k = 0; k < rows; k++) {
     const y = snap(b.top + MARGIN + k * pitch + (pitch - tall) * 0.4, s)
