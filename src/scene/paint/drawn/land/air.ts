@@ -23,9 +23,13 @@ const AIR: Readonly<Record<Tier, { mix: number; lift: number; chroma: number; de
 /** The air's values (Oklab) over which the steps are made in full (day) and none (night), and the share of the hue's turn kept by night. */
 const DAY = [0.25, 0.55] as const, NIGHT_HUE = 0.15
 
-/** A plane's ink in its tier's air: `air` the haze's own colour (sRGB). */
-export function aired(rgb: RGB, tier: Tier, air: RGB): RGB {
-  const { mix, lift, chroma, deepen } = AIR[tier]
+/**
+ * A plane's ink in its tier's air: `air` the haze's own colour (sRGB); `share`, how far it is its tier's (1) and not the
+ * near plane's (0): a nearer ground of a far plane's stands between them.
+ */
+export function aired(rgb: RGB, tier: Tier, air: RGB, share = 1): RGB {
+  const own = AIR[tier], near = AIR.near, part = Math.min(1, Math.max(0, share)), at = (k: 'mix' | 'lift' | 'chroma' | 'deepen') => near[k] + (own[k] - near[k]) * part
+  const mix = at('mix'), lift = at('lift'), chroma = at('chroma'), deepen = at('deepen')
   if (!mix && !deepen && chroma === 1) return rgb
   // By night the value is the model's (a dark ridge on a dark sky); only the hue is the air's, so the planes still part.
   const lab = labOf(rgb), sky = labOf(air), day = dayOf(air), k = mix * day, hue = mix * (NIGHT_HUE + (1 - NIGHT_HUE) * day)

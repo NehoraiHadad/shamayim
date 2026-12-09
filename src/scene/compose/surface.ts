@@ -405,6 +405,12 @@ export class Surface {
       }
       const anim = layer.animated
       if (!anim) continue
+      // A placed life layer that is not drawn now (its track not on yet or flown, or faded out: `composite` skips it) steps
+      // no frames: a flock still to come (the life's look-ahead) must not keep the loop compositing its wing beats.
+      if (anim.flight && layer.placed) {
+        const f = trackAt(anim.flight, motion, still)
+        if (!f || layer.placed.alpha * f.alpha <= 0.003) { out += 'off;'; continue }
+      }
       out += `${Math.round(driftAt(anim, motion) * this.dpr)}:${Math.round(flashAt(anim, motion) * 255)}:${still ? 0 : frameAt(anim, motion)}`
       if (anim.fall) {
         const off = fallAt(anim, motion, layer.bounds)

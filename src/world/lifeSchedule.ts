@@ -71,6 +71,19 @@ export const GROUP: Record<BirdKind, { speedMs: number; reach: number }> = {
   bat: { speedMs: 6, reach: 5 },
 }
 
+/**
+ * The flocks' pace (stylised, the owner's ask of 2026-12-09: "faster, not like real"): a flock flies its laid track this
+ * many times its real speed. At real speed a flock in the scene's wide panorama (~1.5 px a degree) barely moves: a crow
+ * 300 m off took ~8 minutes to cross the phone's width, a crane V ~25. Paced, a near bird crosses in ~6–12 s and a far V
+ * in ~20–40 s. The pace grows gently with the flock's closest distance (`PACE_EXP`), so the far ones are not left
+ * crawling while the near ones dart: on screen farther is still slower (angular speed ∝ near^−0.7), only less steeply
+ * than in life. Only the timing is stylised: which kinds fly, their tracks, heights and the share of the time each kind
+ * is in view (`PREVALENCE`) are the model's; a shorter session comes that much more often.
+ */
+export const PACE_AT_KM = 30
+export const PACE_EXP = 0.3
+export const lifePace = (nearM: number) => PACE_AT_KM * Math.max(0.05, nearM / 1000) ** PACE_EXP
+
 /** The most flocks under way at once (a new one does not start while this many fly). */
 export const MAX_FLOCKS = 3
 /** The most persistent contrails at once (live or old). */
@@ -116,7 +129,7 @@ export interface FlockEvent {
   home?: { e: number; n: number; r: number }
   /** Drawn quantile (0–1) for the flock's height over the ground. */
   aglQ: number
-  /** The way it set out on (its flyway's, its wander's) and its drawn speed over the ground (m/s). */
+  /** The way it set out on (its flyway's, its wander's) and its drawn speed over the ground (m/s; paced, `lifePace`). */
   headingDeg: number
   speedMs: number
   /** Its drawn closest distance (m over the ground) and where the session begins and ends (m over the ground). */
@@ -284,7 +297,7 @@ function flockEvents(ctx: ScheduleContext, inputs: LifeInput[], sampleAt: (t: nu
     if (!series.some((v) => v > 0)) continue
     // The rate: as many sessions an hour as keep the kind in view its likelihood × prevalence of the time.
     const nearMean = (s.distanceM[0] + s.distanceM[1]) / 2
-    const sessionS = (2 * nearMean * Math.sqrt(g.reach ** 2 - 1)) / g.speedMs
+    const sessionS = (2 * nearMean * Math.sqrt(g.reach ** 2 - 1)) / (g.speedMs * lifePace(nearMean))
     const maxPerHour = (PREVALENCE[kind] * 3600) / sessionS
     arrivals(seedOf(`flock:${kind}`), maxPerHour, (t) => readAt(series, t)).forEach(({ t: t0, ordinal }) => candidates.push({ kind, ordinal, t0, score: readAt(series, t0) }))
   }
@@ -304,7 +317,8 @@ function flockEvents(ctx: ScheduleContext, inputs: LifeInput[], sampleAt: (t: nu
     const a = headingDeg + 90, b = headingDeg - 90
     const azC = Math.abs(wrap180(a - ctx.camera.heading)) <= Math.abs(wrap180(b - ctx.camera.heading)) ? a : b
     const aglQ = q()
-    const speedMs = (kind === 'raptor' ? 2 + 0.6 * Math.min(8, input.wind.ms) : g.speedMs) * (0.85 + 0.3 * q())
+    // Drawn at its pace (`lifePace`): its real speed over the ground times the stylised pace of its distance.
+    const speedMs = (kind === 'raptor' ? 2 + 0.6 * Math.min(8, input.wind.ms) : g.speedMs) * (0.85 + 0.3 * q()) * lifePace(nearM)
     const endM = nearM * g.reach
     const cE = nearM * Math.sin(azC * RAD), cN = nearM * Math.cos(azC * RAD)
     const home = homeOf(kind, input, endM)

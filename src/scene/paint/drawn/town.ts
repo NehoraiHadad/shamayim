@@ -71,8 +71,12 @@ export function paintDrawnOutside(ctx: Ctx2D, desc: LayerOf<'outside'>, env: Pai
   const k = own ? (1 - smoothstep(ANCHOR_LIGHT[0], ANCHOR_LIGHT[1], s.direct)) * (1 - s.night) : 0
   // A full day's light: the direct light past the anchor's, and no night.
   const day = smoothstep(ANCHOR_LIGHT[1], ANCHOR_LIGHT[1] + 0.15, s.direct) * (1 - s.night)
+  // The snow lying on the town's roofs (the model's share).
+  const snow = (desc.own as OwnOutside).snow ?? 0
   const anchor = (tier: number, beyond = false): Anchor | undefined =>
-    own ? { ground: beyond ? mix(own, tiers[tier].mist, BEYOND_AIR) : own, air: tiers[tier].mist, k, day } : undefined
+    own ? { ground: beyond ? mix(own, tiers[tier].mist, BEYOND_AIR) : own, air: tiers[tier].mist, k, day, snow }
+      // With no ground of its own cut by the plane, a snowy town still takes its snow (anchored to nothing: `k` 0).
+      : snow ? { ground: tiers[tier].mist, k: 0, snow } : undefined
   const print = (tier: number, foot: number, beyond = false): Print =>
     ({ tier: tierOf(beyond, foot), anchor: anchor(tier, beyond), seated: seated && !beyond })
   // The place's own ground is the near plane's: printed there in its inks, under its yards and lanes (`land/settlement`).

@@ -48,7 +48,12 @@ const EIGHT_PEAK = Math.max(...Array.from({ length: 720 }, (_, i) => Math.abs(ei
  * Where a bird is round its place (world px) at `t`; how far it is banked (rad; + into a turn from across toward away,
  * the way a kettle with `turn` 1 circles); and, for a bird holding the flock's way, how far its heading swings off it.
  */
-export function bodyAt(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw: number): { p: V3; bank: number; sway?: number } {
+export function bodyAt(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw: number, bankScale = 1): { p: V3; bank: number; sway?: number } {
+  const body = bodyOf(b, kind, t, loop, yaw)
+  return bankScale === 1 ? body : { ...body, bank: body.bank * bankScale }
+}
+
+function bodyOf(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw: number): { p: V3; bank: number; sway?: number } {
   const a = TAU * (t / loop + b.lag) * b.turn
   const c = Math.cos(yaw), s = Math.sin(yaw)
   // Offsets in the flock's own frame (u along its way, v to its right, both level) turned to the world.
@@ -79,8 +84,8 @@ export function bodyAt(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw
 }
 
 /** The bird's pose at `t`: its place and axes as seen, its way the motion of its body (or the flock's, flying straight). */
-export function poseAt(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw: number, view: number): BirdPose {
-  const { p, bank, sway } = bodyAt(b, kind, t, loop, yaw)
+export function poseAt(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw: number, view: number, bankScale = 1, quarter = false): BirdPose {
+  const { p, bank, sway } = bodyAt(b, kind, t, loop, yaw, bankScale)
   const dt = loop / 400
   const ahead = bodyAt(b, kind, t + dt, loop, yaw).p, back = bodyAt(b, kind, t - dt, loop, yaw).p
   // Its way: a circling or hawking bird's own motion round its place; one holding the flock's way (crow, crane, a gull
@@ -88,7 +93,9 @@ export function poseAt(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw
   const way: V3 = [ahead[0] - back[0], 0, ahead[2] - back[2]]
   const own = Math.hypot(way[0], way[2])
   const held = kind === 'crow' || kind === 'crane' || kind === 'gull' || own < 1e-6
-  const f: V3 = held ? [Math.cos(yaw + (sway ?? 0)), 0, Math.sin(yaw + (sway ?? 0))] : norm(way)
+  const trueWay = held ? yaw + (sway ?? 0) : Math.atan2(way[2], way[0])
+  const heading = quarter ? quartering(trueWay) : trueWay
+  const f: V3 = [Math.cos(heading), 0, Math.sin(heading)]
   // The span level and square to the way, then rolled by the bank about the way. In these axes (x right, y up, z away:
   // left-handed) f × up is the bird's left wing; a + bank lifts it, dropping the right wing into a turn toward +z.
   const level = norm(cross(f, [0, 1, 0]))
@@ -101,6 +108,35 @@ export function poseAt(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw
   const under = Math.max(0, back3[1] * Math.sin(e) + back3[2] * Math.cos(e))
   const [x, y] = seen(p, view)
   return { x, y, f: seen(f, view), w: seen(w, view), b: seen(back3, view), under }
+}
+
+/*
+ * The silhouette as it is legible at phone size (a bird is 3–8 CSS px across). Seen truly, a bird near the horizon flying
+ * straight across shows its wings edge-on (a dash with a flick: a crow read as a "T", a gull as two dots) and a banked,
+ * wheeling one shows one wing up and one down (an "L"): marks, not birds ("birds scribbles", the critique). So the bird is
+ * drawn where its body truly is, in a pose turned toward the classic reading of a bird in the sky, its span open:
+ * - its heading (the flock's way, or its own round its place) is drawn quartering, at least `QUARTER` off straight
+ *   across (toward or away as it truly goes, its head still on its true side), so its wings show ≥ ~75% of their span;
+ * - the eye is put at least `VIEW_MIN` below it (the underside shows: the wings' planform, not their edge);
+ * - a hawking or wheeling bird (swift, bat, pigeon) is banked half as hard (both wings stay on screen as an M or a sickle).
+ * The pose's extent stays within the bird's span round its body, which the strip's bounds already hold.
+ */
+const QUARTER = 50 * RAD
+const VIEW_MIN = 22
+const BANK_SCALE: Partial<Record<BirdKind, number>> = { swift: 0.5, bat: 0.5, pigeon: 0.5 }
+
+/** A held way turned to at least `QUARTER` off straight across, toward or away as it truly is (rad, as `yaw`). */
+export function quartering(yaw: number): number {
+  const c = Math.cos(yaw), s = Math.sin(yaw)
+  const across = Math.min(Math.abs(c), Math.cos(QUARTER))
+  return Math.atan2((s < 0 ? -1 : 1) * Math.sqrt(1 - across * across), (c < 0 ? -1 : 1) * across)
+}
+
+/** The bird's pose to paint: its true place (`poseAt`), with the legible silhouette's axes. */
+export function shownPose(b: BirdDesc, kind: BirdKind, t: number, loop: number, yaw: number, view: number): BirdPose {
+  const at = poseAt(b, kind, t, loop, yaw, view)
+  const look = poseAt(b, kind, t, loop, yaw, Math.max(view, VIEW_MIN), BANK_SCALE[kind] ?? 1, true)
+  return { ...look, x: at.x, y: at.y }
 }
 
 /** A point of a bird in its own frame (`u` ahead, `v` along its right wing, `h` up its back), as seen. */

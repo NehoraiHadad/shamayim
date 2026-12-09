@@ -27,14 +27,15 @@ interface KindLook {
   spread: [number, number]
 }
 
-// Field figures: storks and eagles circle a thermal in ~12–20 s, wings held; a pigeon flock wheels in a few seconds;
+// Field figures: storks and eagles circle a thermal in ~12–20 s, wings held (stylised to 6 s, as the flock's way over the
+// land is paced, `lifeSchedule.ts` `lifePace`: at real pace a circle barely turned while it was watched); a pigeon flock wheels in a few seconds;
 // swifts hawk in quick eights; gulls hang on the wind; crows row and cranes beat slowly in a V.
 const LOOKS: Record<BirdKind, KindLook> = {
-  stork: { fps: 4, count: 48, flap: 0, soar: 1, span: 8, loop: [9, 1.5], spread: [26, 20] },
+  stork: { fps: 8, count: 48, flap: 0, soar: 1, span: 8, loop: [9, 1.5], spread: [26, 20] },
   crane: { fps: 12, count: 12, flap: 2, soar: 0.2, span: 4.4, loop: [0, 0.5], spread: [0, 0] },
   swift: { fps: 15, count: 30, flap: 7.5, soar: 0.45, span: 4.5, loop: [9, 3], spread: [22, 12] },
   gull: { fps: 12, count: 48, flap: 2.5, soar: 0.5, span: 7, loop: [3, 2], spread: [26, 6] },
-  raptor: { fps: 4, count: 48, flap: 0, soar: 1, span: 10, loop: [9, 1.5], spread: [16, 8] },
+  raptor: { fps: 8, count: 48, flap: 0, soar: 1, span: 10, loop: [9, 1.5], spread: [16, 8] },
   crow: { fps: 12, count: 12, flap: 3, soar: 0, span: 6, loop: [0, 0.6], spread: [16, 4] },
   pigeon: { fps: 12, count: 48, flap: 5, soar: 0.15, span: 4.2, loop: [8, 3], spread: [16, 5] },
   bat: { fps: 12, count: 24, flap: 5, soar: 0, span: 4, loop: [8, 3], spread: [24, 10] },

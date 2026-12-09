@@ -30,6 +30,8 @@ export function makeOf({ lattice, genus }: LayerOf<'cloudSheet'>, open: number):
 const BIAS = 0.06
 /** A cloud's heads, big and small: the noise's rate, how far toward the light a slope is taken (tile widths), its part. */
 const HEADS = [[0.62, 0.1, 0.8], [1.35, 0.07, 0.36]] as const
+/** The rate of the noise that throws a mass's outline into heads (against the tile's). */
+const WARP_RATE = 0.9
 /** The fine torn edge over the broad one: its rate and its part; how much of a core's thickness the noise takes, for the light in it. */
 const FINE_RATE = 2.7, FINE = 0.4, HOLLOW = 0.38
 /** In a broad body: from this cover to this the noise goes, and what is left of it and of the hollows. */
@@ -74,6 +76,12 @@ export function cloudGrain(make: Make, seed: number) {
     /** The whole noise, over its `wisp`. */
     noise: (x: number, y: number, bend: number, wisp: number) =>
       wisp + (read(puffs ??= puffTile(), x, y, 1.1, bend * 0.1 + 0.2, -bend * 0.08) - wisp) * make.puff,
+    /** Where a point reads its cover from, about 0 each way (share of a tile): a mass's outline thrown into heads. */
+    warp: (x: number, y: number, out: [number, number]) => {
+      out[0] = read(swell ??= swellTile(), x, y, WARP_RATE, 0.13, 0.71) - 0.5
+      out[1] = read(swell ??= swellTile(), x, y, WARP_RATE, 0.57, 0.29) - 0.5
+      return out
+    },
     /** The fine noise of a rim, about 0. */
     fine: (x: number, y: number, bend: number) => FINE * (read(wisps ??= wispTile(), x, y, FINE_RATE, bend * 0.3, bend * 0.2) - 0.5),
     /** How far the heads face away from the light at (ux, uy): a slope that rises toward it is a head's far side. */

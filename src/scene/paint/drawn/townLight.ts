@@ -111,6 +111,9 @@ export interface Anchor {
   /** How much of a full day's light the town stands in (direct light high, no night): its faces in the sun's shade keep
    *  their stone's colour, a warm step over the lit ground, never mud. */
   day?: number
+  /** The share of the place's lying snow on its roofs (the model's): the roofs printed in the snow's white, the walls a
+   *  clear step of value under it. */
+  snow?: number
 }
 
 /**
@@ -120,6 +123,8 @@ export interface Anchor {
  */
 export interface Planes {
   front: RGB; side: RGB; right: boolean; roof: RGB; ink: RGB; joint: RGB
+  /** Under lying snow: a roof's planes in the snow's white (lit and away), and its share. */
+  snow?: { lit: RGB; shade: RGB; k: number }
   /** By day against the light, the roof's slab of a body too small to carry the paper-light one: a step over its front. */
   smallRoof: RGB
   rim: { rgb: RGB; right: boolean } | null
@@ -161,8 +166,8 @@ export function planesOf(t: Tones, l: TownLight, plaster: RGB, stone: number, ti
     const dull = hued(face(v), anchor.ground, BOUNCE * direct * (1 - v * 2))
     return day > 0 ? mix(dull, shadedStone(stoneShade, anchor.ground, by + DAY.apart * (2 * stone - 1)), day) : dull
   }
-  const planes = { front: tint(bounced(front, SHADED_STONE.front), ANCHOR.front), side: tint(bounced(side, SHADED_STONE.side), ANCHOR.side), right,
-    roof: tint(roof, ANCHOR.slab) }
+  const planes = snowed({ front: tint(bounced(front, SHADED_STONE.front), ANCHOR.front), side: tint(bounced(side, SHADED_STONE.side), ANCHOR.side), right,
+    roof: tint(roof, ANCHOR.slab) }, plaster, t, anchor)
   // The print never lets its two faces come out alike, whatever the air has taken from the model's tones (a town into
   // the sun's glare, its tones all but its air's): the shaded face stands at least a step under the lit one.
   const apart = FACE_GAP * (1 - l.night), fl = labOf(planes.front).l, sl = labOf(planes.side).l
@@ -182,6 +187,31 @@ export function planesOf(t: Tones, l: TownLight, plaster: RGB, stone: number, ti
   const darker = labOf(planes.front).l < labOf(planes.side).l ? planes.front : planes.side
   const body = mix(mix(planes.front, planes.side, 0.5), darker, day)
   return { ...planes, smallRoof, ink: keyStep(body, KEY_STEP[tier], day), joint: keyStep(body, KEY_STEP[tier] * 0.45, day), rim, tint }
+}
+
+/**
+ * A snowy town as the print cuts it: the snow on its roofs and slabs the lightest block of the place, the model's snowy
+ * roof (`illustratedTones`) a step lighter, never pulled down to its ground's ink as a dull light's blocks are; its walls a
+ * clear step under that snow, their stone's warmth half kept (anchored to the ground, a dull light's walls came out of the
+ * snow's value and read as ghosts of the town); the key cut from them is the darker for it. The steps (Oklab L) from the
+ * roof's snow: on a roof facing the sky, on a roof's plane turned away, a front, a side; how much of its stone's hue a
+ * wall keeps; and the least step a front and a side take under their own value (the air of a snowfall had lifted them to
+ * the ground's).
+ */
+const SNOWED = { roof: 0.06, away: -0.04, front: -0.2, side: -0.3, stone: 0.6, frontDown: -0.09, sideDown: -0.13 } as const
+
+function snowed<P extends { front: RGB; side: RGB; roof: RGB }>(planes: P, plaster: RGB, t: Tones, anchor?: Anchor): P & Pick<Planes, 'snow'> {
+  const k = Math.min(1, anchor?.snow ?? 0)
+  if (k <= 0) return planes
+  const snow = labOf(t.roof), own = labOf(plaster)
+  // The snow's own ink: the model's, all but hueless (a hair cool).
+  const white = (by: number): RGB => rgbOfLab({ l: Math.min(0.97, snow.l + by), a: snow.a * 0.5, b: snow.b * 0.5 - 0.004 })
+  const wall = (rgb: RGB, by: number, down: number): RGB => {
+    const lab = labOf(rgb), l = Math.min(lab.l + down, snow.l + by)
+    return rgbOfLab({ l: lab.l + (l - lab.l) * k, a: lab.a + (own.a - lab.a) * SNOWED.stone * k, b: lab.b + (own.b - lab.b) * SNOWED.stone * k })
+  }
+  return { ...planes, front: wall(planes.front, SNOWED.front, SNOWED.frontDown), side: wall(planes.side, SNOWED.side, SNOWED.sideDown), roof: mix(planes.roof, white(SNOWED.roof), k),
+    snow: { lit: white(SNOWED.roof), shade: white(SNOWED.away), k } }
 }
 
 /** A colour at most this light (Oklab), its hue held. */
