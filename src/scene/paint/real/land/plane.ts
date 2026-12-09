@@ -17,12 +17,12 @@ export { TEXELS }
 /** How hard the light rakes the form, the height of a lamp it eases at; the visibility a grazed slope is read against; the least and most of a beam. */
 const RAKE = 1.5, HIGH = 0.35, GRAZED = 0.16, LEAST = 0.4, MOST = 1.8
 /** How far daylight opens the land's colour, none by night: the near plane's most, the back's greyed by the air. */
-const CHROMA: Record<LayerOf<'plane'>['plane'], number> = { back: -0.12, far: 0.04, near: 0.2 }
+const CHROMA: Record<LayerOf<'plane'>['plane'], number> = { back: 0.06, far: 0.14, near: 0.2 }
 /**
  * The air between the eye and each plane, over the model's own haze (a share of the way to the haze's colour): the far
  * ridges step paler and bluer and flatter than the near, and the near plane's crest a little more than its foot.
  */
-const AIR: Record<LayerOf<'plane'>['plane'], readonly [number, number]> = { back: [0.22, 0.22], far: [0.12, 0.07], near: [0.045, 0] }
+const AIR: Record<LayerOf<'plane'>['plane'], readonly [number, number]> = { back: [0.1, 0.1], far: [0.06, 0.03], near: [0.04, 0] }
 /** How long the marks' shadows are for a sun at this height (of `cos / sin`), and their most. */
 const SHADOW = 0.5, SHADOW_MOST = 3.2
 /** How far the sun's reach on a hillside is drawn apart from the plane's mean, so its slopes read lit and shaded. */
@@ -48,10 +48,10 @@ export function paintRealPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintEn
 function markLight(t: PlaneTexelCtx, lamp?: Lamp): MarkLight {
   const { eSun, eSky } = t.litField, share = eSun[1] / Math.max(1e-4, eSun[1] + eSky[1])
   const day = Math.min(1, Math.max(0, (eSun[1] + eSky[1]) / 0.35))
-  if (!lamp || lamp.body !== 'sun' || lamp.altitude <= 0) return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share: lamp?.body === 'sun' ? share : 0, day, fall: [0, 0], long: 0 }
+  if (!lamp || lamp.body !== 'sun' || lamp.altitude <= 0) return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share: lamp?.body === 'sun' ? share : 0, day, fall: [0, 0], long: 0, rim: 0 }
   const turned = (lamp.x - t.bounds.x - t.bounds.w / 2) / t.bounds.w * spanDeg() * Math.PI / 180, alt = lamp.altitude * Math.PI / 180
   const long = Math.min(SHADOW_MOST, SHADOW * Math.cos(alt) / Math.max(0.05, Math.sin(alt)))
-  return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share, day, fall: [-Math.sin(turned), 0.45 * Math.cos(turned)], long }
+  return { sun: new Float32Array(t.wPx * t.hPx), clear: new Float32Array(t.wPx * t.hPx), share, day, fall: [-Math.sin(turned), 0.45 * Math.cos(turned)], long, rim: backlit(t, lamp) * share }
 }
 
 /** How much of the ground's detail the light shows: its stones' lit tops and shadows are the sun's; under the sky alone (dusk, overcast) less. */
@@ -71,6 +71,8 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
   const [across, away] = toward(t, lamp), moon = lamp?.body === 'moon', mean = meanSun(t.litField)
   const day = Math.min(1, t.litField.eSun[1]), chroma = 1 + CHROMA[plane] * day, [airCrest, airFoot] = AIR[plane]
   const air = (0.5 + 0.5 * light.day) * (0.6 + 0.4 * light.share)
+  // A low sun ahead of the eye: the hills' faces toward the eye are in their own shade, their crests rimmed with light.
+  const ahead = backlit(t, lamp), { wPx: cols, bounds, crestY, footY, texel } = t
   return {
     rho: (n, out) => {
       const r = rho[n * 3], g = rho[n * 3 + 1], b = rho[n * 3 + 2], y = 0.2126 * r + 0.7152 * g + 0.0722 * b
@@ -83,10 +85,18 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
       // Where the sun comes, its hillsides apart: the far side of the mean darker, the near side brighter.
       if (s.sVis > 0) s.sVis = Math.min(1, Math.max(0.25 * s.sVis, mean + (s.sVis - mean) * APART))
       const slope = form[n * 3] * across[i] + form[n * 3 + 1] * away[i]
-      const thick = air * (airCrest + (airFoot - airCrest) * near[n])
+      // The hand's air over the model's haze, less where the model's own is thick already (a far ridge in a hazy hour).
+      const thick = air * (airCrest + (airFoot - airCrest) * near[n]) * Math.max(0, 1 - HAZED * s.haze)
       s.haze = 1 - (1 - s.haze) * (1 - thick)
       if (!moon) {
-        const turned = raked(s.sVis, slope)
+        let turned = raked(s.sVis, slope)
+        if (ahead > 0 && s.sVis > 0) {
+          const y = bounds.y + (Math.floor(n / cols) + 0.5) * texel, under = y - crestY[i], v = Math.min(1, Math.max(0, under / Math.max(1, footY[i] - crestY[i])))
+          const rim = Math.max(0, 1 - under / RIM.px), face = Math.max(0, 1 - v / RIM.face)
+          // (The rim's own light is laid at the screen's px with the marks: a texel's sun is whole at the most.)
+          turned *= 1 - RIM.shade * ahead * face * (1 - rim)
+          s.vSky *= 1 - RIM.sky * ahead * face * (1 - rim)
+        }
         light.sun[n] = s.sVis * turned
         light.clear[n] = 1 - s.haze
         return turned
@@ -96,6 +106,23 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
       return 1
     },
   }
+}
+
+/**
+ * Against the light: how far under a crest (px) its rim of light reaches, how much it lifts the beam there; the share of the
+ * plane down from the crest whose face turns to the eye, and how much of the beam it loses; the sun's height (deg) under
+ * which it is backlit in full, and over which not at all.
+ */
+const RIM = { px: 4, face: 0.6, shade: 0.6, sky: 0.22 } as const, BACKLIT = [18, 55] as const
+/** How much of the hand's air a texel's own haze takes away (a share a unit of haze). */
+const HAZED = 1.4
+
+/** How far a sun stands ahead of the eye and low (0 … 1): behind it, high or under the horizon, none. */
+export function backlit(t: PlaneTexelCtx, lamp?: Lamp): number {
+  if (!lamp || lamp.body !== 'sun' || lamp.altitude <= 0) return 0
+  const turned = (lamp.x - t.bounds.x - t.bounds.w / 2) / t.bounds.w * spanDeg() * Math.PI / 180
+  const low = Math.min(1, Math.max(0, (BACKLIT[1] - lamp.altitude) / (BACKLIT[1] - BACKLIT[0])))
+  return Math.max(0, Math.cos(turned)) * low
 }
 
 /** The factor of a beam on a small slope of a ground that meets it with this visibility: nothing where it does not come. */
