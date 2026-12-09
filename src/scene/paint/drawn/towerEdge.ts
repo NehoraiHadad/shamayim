@@ -15,7 +15,7 @@ const LINE = 1.1, STRONG = 0.5
 const CUT_FROM = 40, CUT = 0.6, CUT_STRONG = 0.32, CLIMB = 0.22
 /** The band along the undersides: its depth against the width, least and most (px), the light of its ink, its strength, and how
  *  wide the cone under it that must be clear (px across a px down): a side that slants down keeps none. */
-const UNDER = { deep: 0.06, least: 2.5, most: 11, light: 0.16, strong: 0.85, cone: 1.1 } as const
+const UNDER = { deep: 0.04, least: 2, most: 7, light: 0.2, strong: 0.3, cone: 1.1 } as const
 /** The steps of the foot's fade. */
 const STEPS = 16
 

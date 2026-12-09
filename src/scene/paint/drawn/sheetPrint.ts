@@ -38,14 +38,14 @@ const OUTER = 1.4
 const LET_SIDE = 0.25
 /** The wind's speed (px/s) a cloudlet leans with wholly. */
 const BLOWS = 4
-/** The shade band along every underside of the cut: how far down its light steps from the foot's, how deep it is against the
+/** The shade band along every underside of the cut: the strength of its shade ink over the block's own, how deep it is against the
  *  hand's size there (least and most, px), what of the field's foot it keeps clear of and how far (px) past that the cut is read
  *  as going on, how wide the cone under it that must be clear (px across a px down), and the nearness (`nearAt`) it comes in over. */
-const UNDER = { down: 0.09, deep: 0.75, least: 3, most: 14, clear: 3, past: 40, cone: 1.1, far: [0.15, 0.4] } as const
+const UNDER = { strong: 0.3, deep: 0.5, least: 2, most: 8, clear: 3, past: 40, cone: 1.1, far: [0.15, 0.4] } as const
 /** By night, the step along the tops: the brightest channel of a sheet's light under which it is all night's and over which it
- *  is day's, how far its light steps up from the top's, its depth against the hand's size, its strength; and how far the mass's
+ *  is day's, its depth against the hand's size, its strength; and how far the mass's
  *  own billows move its light, their size (of the hand's own), and what of that their shaded sides take. */
-const MOONLIT = { dark: [0.42, 0.7], up: 0.3, deep: 0.7, strong: 0.8, relief: 0.6, size: 0.7, calm: 0.35 } as const
+const MOONLIT = { dark: [0.42, 0.7], deep: 0.7, strong: 0.35, relief: 0.6, size: 0.7, calm: 0.35 } as const
 /** The steps of the key line's fade down the sky. */
 const STEPS = 12
 
@@ -101,25 +101,21 @@ export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, 
     const lift = head((x - f.x0) / MOONLIT.size, (y - f.y0) / MOONLIT.size).light
     return MOONLIT.relief * dark * (lift > 0 ? lift : MOONLIT.calm * lift)
   } : undefined
-  const wash = blockOf(read, cut, light, opaque, env, desc.below, undefined, relief), ink = ctx.createPattern(wash as CanvasImageSource, 'no-repeat')
+  const wash = blockOf(read, cut, light, opaque, env, desc.below, relief), ink = ctx.createPattern(wash as CanvasImageSource, 'no-repeat')
   if (ink) {
     const a = f.width / (wash.width - 1), d = f.height / (washRows(f) - 1)
     ink.setTransform({ a, d, e: f.x0 - 0.5 * a, f: f.y0 - 0.5 * d })
     ctx.fillStyle = ink
     ctx.fill(block)
-    const foot = ctx.createPattern(blockOf(read, cut, light, opaque, env, desc.below, UNDER.down) as CanvasImageSource, 'no-repeat')
-    if (foot) {
-      foot.setTransform({ a, d, e: f.x0 - 0.5 * a, f: f.y0 - 0.5 * d })
-      edgeBand(ctx, block, f, past, foot, 1, UNDER.deep)
-    }
+    // A soft half-tone step of the shade along the undersides, over the block's own ink, as the large clouds' foot shade is.
+    ctx.globalAlpha = alpha * UNDER.strong
+    edgeBand(ctx, block, f, past, css(t.shade), 1, UNDER.deep)
     // By night a moonlit or townlit step along the tops, so that a dark mass still reads as cloud.
-    const top = dark > 0.02 ? ctx.createPattern(blockOf(read, cut, light, opaque, env, desc.below, -MOONLIT.up) as CanvasImageSource, 'no-repeat') : null
-    if (top) {
-      top.setTransform({ a, d, e: f.x0 - 0.5 * a, f: f.y0 - 0.5 * d })
+    if (dark > 0.02) {
       ctx.globalAlpha = alpha * dark * MOONLIT.strong
-      edgeBand(ctx, block, f, past, top, -1, MOONLIT.deep)
-      ctx.globalAlpha = alpha
+      edgeBand(ctx, block, f, past, css(t.lit), -1, MOONLIT.deep)
     }
+    ctx.globalAlpha = alpha
   }
   for (const c of lets.lets) {
     const at = onGrid(f, c.x, c.y), inks = capInks(t, light.at(at.gx, at.gy, LET_SIDE), light.crest), under = (rgb: RGB) => light.under(rgb, at.gx, at.gy)
@@ -164,7 +160,7 @@ function keyOf(ctx: Ctx2D, f: SheetField, ink: (near: number, y: number) => stri
 /** Where the cut ends below (`up` 1), or above (−1), a band of `ink` `deep` of the hand's size there, laid inside the block: a
  *  second printing, flat as a cut block's. The band is read off the cut's own grid: a place inside it with none of it that far
  *  below (above), nor that far aslant within a cone, so that a side that slants keeps none. */
-function edgeBand(ctx: Ctx2D, block: Path2D, f: SheetField, { grid, frame }: { grid: Grid; frame: Frame }, ink: CanvasPattern, up: 1 | -1, deep: number) {
+function edgeBand(ctx: Ctx2D, block: Path2D, f: SheetField, { grid, frame }: { grid: Grid; frame: Frame }, ink: string, up: 1 | -1, deep: number) {
   const { cols, rows, at } = grid, sx = frame.w / (cols - 1), sy = frame.h / (rows - 1), band = new Float32Array(at.length).fill(-1)
   const read = (i: number, j: number) => {
     if (j < 0 || j > rows - 1) return -1
@@ -209,8 +205,8 @@ function edgeBand(ctx: Ctx2D, block: Path2D, f: SheetField, { grid, frame }: { g
 }
 
 /** The block's one printing of ink, as opaque as it lies at each place, as far out as its caps may reach, and `below` px on;
- *  given `foot`, all of it in its foot's light stepped down by that (under 0: its top's stepped up); `relief` moves the light at a place. */
-function blockOf({ f }: Eased, { inside, sideAt }: Cut, { at, under, t }: SheetLight, opaque: Opaque, env: PaintEnv, below?: number, foot?: number, relief?: (x: number, y: number) => number) {
+ *  `relief` moves the light at a place. */
+function blockOf({ f }: Eased, { inside, sideAt }: Cut, { at, under, t }: SheetLight, opaque: Opaque, env: PaintEnv, below?: number, relief?: (x: number, y: number) => number) {
   const cols = Math.ceil(f.width / WASH) + 1, rows = washRows(f), more = rowsBelow(below, f.height, rows)
   const { canvas, ctx } = env.canvas(cols, rows + more), image = ctx.createImageData(cols, rows + more)
   for (let j = 0; j < rows; j++) {
@@ -218,8 +214,7 @@ function blockOf({ f }: Eased, { inside, sideAt }: Cut, { at, under, t }: SheetL
     for (let i = 0; i < cols; i++) {
       const u = i / (cols - 1), gx = u * (f.cols - 1), x = f.x0 + u * f.width, n = (j * cols + i) * 4
       if (inside(x, y) < -REACH) continue
-      const own = foot === undefined ? at(gx, gy, sideAt(x, y)) : foot > 0 ? at(gx, gy, -1) - foot : at(gx, gy, 1) - foot
-      const rgb = under(printed(t, own + (relief ? relief(x, y) : 0)), gx, gy)
+      const rgb = under(printed(t, at(gx, gy, sideAt(x, y)) + (relief ? relief(x, y) : 0)), gx, gy)
       for (let m = 0; m < 3; m++) image.data[n + m] = Math.round(rgb[m] * 255)
       image.data[n + 3] = Math.round(255 * opaque(gx, gy))
     }
