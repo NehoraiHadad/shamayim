@@ -1,11 +1,10 @@
 import { expect } from 'vitest'
 import type { HighPlane } from '../../world/life'
-import { AHEAD_STEP_S } from '../../world/lifeAhead'
+import { AHEAD_STEP_S, HIGH_STEP_S } from '../../world/lifeAhead'
 import { skyDirection } from '../../world/lifeSchedule'
 import type { WorldState } from '../../world/types'
-import { trackAt } from './anim'
-import { contrailFrame, rotateScale } from './contrailFrame'
-import { trailAt, type LaidPuff } from './contrailMotion'
+import { periodDelta, trackAt } from './anim'
+import { TRAIL_DRIFT_STEP_S, trailAt, type LaidPuff } from './contrailMotion'
 import { crestOf } from './crest'
 import { flightInView } from './lifeTracks'
 import type { SkyGeom } from './sky'
@@ -41,8 +40,8 @@ export function localScale(layer: LayerOf<'contrail'>, plane: HighPlane, world: 
   const [u, v] = [dir, skyDirection(near.e, near.n, near.up)].map(unitOf)
   const arc = 2 * Math.asin(Math.hypot(...u.map((x, i) => x - v[i])) / 2) * 180 / Math.PI
   const expected = arc * tangentScale(world, geom, dir.altitude) / 2
-  const f = contrailFrame(world, geom, plane)
-  const actual = distance(f.point(head)!, f.point(near)!) * pose(layer, phase).scale / 2
+  const onDome = domeOf(geom)
+  const actual = distance(onDome(head), onDome(near)) * pose(layer, phase).scale / 2
   return { actual, expected }
 }
 
@@ -52,7 +51,7 @@ export function cruiseInterpolation(layer: LayerDesc, plane: HighPlane, geom: Sk
   if (!a || !b) return 0
   const midpoint = skyDirection((a.e + b.e) / 2, (a.n + b.n) / 2, a.up)
   const exact: Pt = [geom.x(midpoint.azimuth), geom.dome(midpoint.altitude)]
-  return visible(exact, geom) ? distance(exact, pose(layer, phase + 1).point) : 0
+  return visible(exact, geom) ? distance(exact, pose(layer, phase + HIGH_STEP_S / 2).point) : 0
 }
 
 const puffMap = (puffs: LaidPuff[]) => new Map(puffs.filter((p) => p.seed !== null).map((p) => [p.seed, p]))
@@ -83,18 +82,24 @@ export function trailContinuity(a: LayerOf<'contrail'>, b: LayerOf<'contrail'>, 
   return result
 }
 
+/** A point on the dome as the scene lays the sky's life (`highPose`). */
+const domeOf = (geom: SkyGeom) => (p: { e: number; n: number; up: number }): Pt => {
+  const d = skyDirection(p.e, p.n, p.up)
+  return [geom.x(d.azimuth), geom.dome(d.altitude)]
+}
+
 /** Check the largest error from linearly interpolating projected drift halfway between whole-minute samples. */
-export function driftInterpolation(layer: LayerOf<'contrail'>, plane: HighPlane, world: WorldState, geom: SkyGeom, phase: number) {
-  const laid = pose(layer, phase + 30), frame = contrailFrame(world, geom, plane)
+export function driftInterpolation(layer: LayerOf<'contrail'>, plane: HighPlane, _world: WorldState, geom: SkyGeom, phase: number) {
+  // Halfway between two drift samples (the worst place for the linear step).
+  const mid = TRAIL_DRIFT_STEP_S * 4.5
+  const onDome = domeOf(geom)
   const bySeed = new Map(plane.trail.map((p) => [p.seed, p]))
   let error = 0
-  for (const puff of trailAt(layer, phase + 30)) {
+  for (const puff of trailAt(layer, phase + mid)) {
     const start = bySeed.get(puff.seed!)
     if (!start || !visible(puff.point, geom)) continue
-    const exact = frame.point({ e: start.e + 30 * plane.driftE, n: start.n + 30 * plane.driftN, up: start.up })
-    if (!exact) continue
-    const [x, y] = rotateScale(exact, laid.turn, laid.scale)
-    error = Math.max(error, distance(puff.point, [laid.point[0] + x, laid.point[1] + y]))
+    const exact = onDome({ e: start.e + mid * plane.driftE, n: start.n + mid * plane.driftN, up: start.up })
+    error = Math.max(error, Math.hypot(periodDelta(puff.point[0] - exact[0], geom.azimuthRange.period), puff.point[1] - exact[1]))
   }
   return error
 }

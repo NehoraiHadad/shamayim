@@ -93,7 +93,14 @@ describe('the sky\'s life is continuous in time', () => {
           continue
         }
         moved++
-        // A minute moves a bird within its pass's angular sweep; an airliner or a jet climbing out near the place by its true angular speed.
+        // A minute moves a bird within its pass's angular sweep. An aircraft is paced (`airPace`: a minute is most of its
+        // crossing): it carries on from where its last minute's track had brought it.
+        if (now.kind === 'aircraft') {
+          expect(Math.hypot(periodDelta(now.x - was.end.x, now.period), now.y - was.end.y), `${id} ${key} at minute ${i}`).toBeLessThanOrEqual(1)
+          // (Its light is the shown minute's: at dawn an airliner's sunlit share steps up to ~0.1 a minute.)
+          expect(Math.abs(now.alpha - was.end.alpha), `${id} ${key} at minute ${i}`).toBeLessThanOrEqual(0.15)
+          continue
+        }
         expect(Math.hypot(periodDelta(now.x - was.x, now.period), now.y - was.y), `${id} ${key} at minute ${i}`).toBeLessThanOrEqual(now.bound)
         // Flocks stay within their 60 s perspective scale and fade-ramp change; lifeContinuity checks rebuild continuity at the same instant.
         if (now.kind === 'birds') {

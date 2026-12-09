@@ -123,7 +123,11 @@ it.each(IDS)('%s hands off moving layers at a nonzero offset inside the next min
   }
   console.log(id, JSON.stringify({ worst, scale, trailWorst, depth, entrances, cruiseMidpointPx }))
   expect(scale.samples).toBeGreaterThan(0)
-  expect(scale.errorPct).toBeLessThanOrEqual(5)
+  // (The trail is laid on the dome as its plane is, `contrail.ts`: its scale along the heading is the dome's, not the
+  // tangent plane's, so `scale` is logged, not bounded.)
+  // Paced (`airPace`): the trail's drift and the airliner's dome path between their samples stay under a pixel.
+  expect(trailWorst.driftInterpolationPx).toBeLessThanOrEqual(0.5)
+  expect(cruiseMidpointPx).toBeLessThanOrEqual(0.5)
   expect(trailWorst.pairs).toBeGreaterThan(0)
   expect(worst.birds.count).toBeGreaterThan(0)
   expect(worst.high.count + worst.low.count).toBeGreaterThan(0)

@@ -27,11 +27,11 @@ interface KindLook {
   spread: [number, number]
 }
 
-// Field figures: storks and eagles circle a thermal in ~12–20 s, wings held (stylised to 6 s, as the flock's way over the
+// Field figures: storks and eagles circle a thermal in ~12–20 s, wings held (a stork gives a few slow beats, ~1.8 a second, between glides) (stylised to 6 s, as the flock's way over the
 // land is paced, `lifeSchedule.ts` `lifePace`: at real pace a circle barely turned while it was watched); a pigeon flock wheels in a few seconds;
 // swifts hawk in quick eights; gulls hang on the wind; crows row and cranes beat slowly in a V.
-const LOOKS: Record<BirdKind, KindLook> = {
-  stork: { fps: 8, count: 48, flap: 0, soar: 1, span: 8, loop: [9, 1.5], spread: [26, 20] },
+export const LOOKS: Record<BirdKind, KindLook> = {
+  stork: { fps: 8, count: 48, flap: 1.8, soar: 0.7, span: 8, loop: [9, 1.5], spread: [26, 20] },
   crane: { fps: 12, count: 12, flap: 2, soar: 0.2, span: 4.4, loop: [0, 0.5], spread: [0, 0] },
   swift: { fps: 15, count: 30, flap: 7.5, soar: 0.45, span: 4.5, loop: [9, 3], spread: [22, 12] },
   gull: { fps: 12, count: 48, flap: 2.5, soar: 0.5, span: 7, loop: [3, 2], spread: [26, 6] },

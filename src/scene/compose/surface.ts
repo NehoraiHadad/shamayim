@@ -1,6 +1,6 @@
 import { driftAt, fadeAt, fallAt, flashAt, frameAt, glideAt, revealAt, swayAt, trackAt } from '../model/anim'
 import { carriedS } from '../model/advect'
-import { trailTimeAt } from '../model/contrailMotion'
+import { coarsePhase, trailState } from '../model/contrailMotion'
 import { shadowStep } from '../model/planeCloudShadow'
 import type { LayerDesc } from '../model/types'
 import { paintContrail } from '../paint/shared/life/contrail'
@@ -396,7 +396,7 @@ export class Surface {
     const motion = still ? 0 : phase
     let out = still ? 's' : ''
     for (const desc of layers) {
-      if (desc.kind === 'contrail') { out += `${trailTimeAt(desc, motion, still)};`; continue }
+      if (desc.kind === 'contrail') { out += `${trailState(desc, motion, still, this.dpr)};`; continue }
       const cached = this.active.peek(desc.id)
       const layer = layoutOf(desc, cached, this.dpr, this.active.style)
       const lit = cached?.lightDesc
@@ -422,7 +422,11 @@ export class Surface {
       if (anim.reveal) out += `:${Math.round(Math.min(1e5, revealAt(anim, phase, this.width, still)) * this.dpr)}`
       if (anim.flight) {
         const f = trackAt(anim.flight, motion, still)
-        out += f ? `:${Math.round(f.x * this.dpr * 16)},${Math.round(f.y * this.dpr * 16)},${Math.round(f.scale * 1024)},${Math.round(f.alpha * 1024)},${Math.round(f.turn * 1024)}` : ':off'
+        // A slow mover (`Track.coarse`) is laid anew once it has moved a whole device px (judged on a shared grid of ticks),
+        // not on every sub-pixel step.
+        const k = anim.flight.coarse ? [this.dpr, 64] : [this.dpr * 16, 1024]
+        const g = anim.flight.coarse ? trackAt(anim.flight, still ? motion : coarsePhase(motion), still) : f
+        out += f && g ? `:${Math.round(g.x * k[0])},${Math.round(g.y * k[0])},${Math.round(g.scale * k[1])},${Math.round(g.alpha * k[1])},${Math.round(g.turn * k[1])}` : ':off'
       }
       if (anim.sway) {
         const m = swayAt(anim.sway, motion, still)!

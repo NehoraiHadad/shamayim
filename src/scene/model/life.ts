@@ -1,5 +1,6 @@
 //# allFunctionsCalledOnLoad
 import { seeded } from '../../data/landmarks/hash'
+import { HIGH_STEP_S } from '../../world/lifeAhead'
 import { skyDirection } from '../../world/lifeSchedule'
 import { smoothstep } from '../../world/ridgeLighting'
 import { SCENE_W } from '../../world/sceneBox'
@@ -149,7 +150,7 @@ export function contrailLayers(world: WorldState, box: SceneBox, geom: SkyGeom =
     const body = mixRgb([0.5, 0.52, 0.56], behind, 0.35)
     const shortPx = plane.persists ? 0 : (plane.shortKm / head.km) / RAD * tangentScale(world, geom, head.altitude)
     const layer = aircraftLayer(box, geom, `aircraft.high.${plane.id}`, 6.15, 3.2 * k, body, lit, 0, false, shortPx,
-      mixRgb(lightAt, behind, 0.1), plane.seed, poses, life)
+      mixRgb(lightAt, behind, 0.1), plane.seed, poses, life, HIGH_STEP_S)
     if (flightInView(poses, layer.bounds, geom.width, box.skyHeight)) out.push(layer)
   }
   return out
@@ -159,15 +160,18 @@ type LayerDesc10 = LayerOf<'contrail'> | LayerOf<'aircraft'>
 
 /** Aircraft are painted facing right at a reference size; their exact heading and scale are laid by the compositor. */
 function aircraftLayer(box: SceneBox, geom: SkyGeom, id: string, z: number, size: number, rgb: RGB, lit: RGB,
-  lights: number, landing: boolean, trail: number, trailRgb: RGB, seed: number, poses: ReturnType<typeof lowPoses>, life: LifeClock): LayerOf<'aircraft'> {
+  lights: number, landing: boolean, trail: number, trailRgb: RGB, seed: number, poses: ReturnType<typeof lowPoses>, life: LifeClock,
+  step?: number): LayerOf<'aircraft'> {
   const trailPx = 0.2 * q(trail, 0.2)
   const reach = Math.ceil(Math.max(size * 2 + 4, trailPx + size + 3) + (lights ? 5 : 0))
   const bounds = { x: -reach, y: -reach, w: 2 * reach + 1, h: 2 * reach + 1 }
   const frames = lights > 0 ? { count: 10, fps: 10 } : undefined
+  const flight = poseTrack(poses, life, geom.azimuthRange, step)
+  flight.coarse = true
   return {
     kind: 'aircraft', id, surface: 'sky', z, x: 0, y: 0, angle: 0, size, rgb, lit, lights, landing, trail: trailPx, trailRgb, seed, bounds,
     placed: { ...poses[0], alpha: trackBaseAlpha(poses[0]) },
-    animated: { mode: frames ? 'frames' : 'settle', frames, flight: poseTrack(poses, life, geom.azimuthRange) },
+    animated: { mode: frames ? 'frames' : 'settle', frames, flight },
     key: layerKey(id, skyBoxKey(box), q(size, 0.2), tone(rgb), tone(lit), q(lights, 1 / 24), landing, q(trailPx, 0.2), tone(trailRgb)),
   }
 }
