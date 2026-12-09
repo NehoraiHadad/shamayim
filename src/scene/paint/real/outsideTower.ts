@@ -7,7 +7,7 @@ import type { Lamp } from '../shared/town/glyphs/kit'
 import { css, mix, type Ctx2D } from '../shared/base/hand'
 import { paintTowerWindows } from './outsideWindows'
 import type { Alley } from './town/alleys'
-import { facetDetail, facetOf, realFaces } from './town/facets'
+import { facetDetail, facetOf, realFaces, returnRows } from './town/facets'
 import { dressFaces, finishOf } from './town/material'
 import { glassSheen } from './town/glass'
 import { albedoOf, alleyShade, capTone, frontForm, ownPlaster, quarryOf, seat, skyShare } from './town/bodyForm'
@@ -35,7 +35,7 @@ export function paintTower(ctx: Ctx2D, tw: Tower, t: Tones, s: Shine, lamps: Lam
   const facet = facetOf(f, tw.seed, tw.w)
   const block = (x: number, y: number, w: number, h: number) => {
     const detail = facadeDetail(w, h), cap = capDepth(w, h)
-    const span = realFaces(ctx, x, y, w, h, f, { side: facet.side, w: facet.w * w / tw.w }, facetDetail(w, h), .18)
+    const span = realFaces(ctx, x, y, w, h, f, { side: facet.side, w: facet.w * w / tw.w }, facetDetail(w, h), .18, 0, haze)
     topPlane(ctx, x, y, w, cap, mix(capTone(f, skyShare(s)), f.front.wall, .2))
     frontForm(ctx, x, y, w, y + h, f, t, s, detail, false, false)
     return span
@@ -60,4 +60,9 @@ export function paintTower(ctx: Ctx2D, tw: Tower, t: Tones, s: Shine, lamps: Lam
   const lit = Math.max(.5, Math.min(1.6, tw.w * (tw.full ? .3 : .24)))
   const edge = Math.max(.4, Math.min(1, tw.w * .2))
   paintTowerWindows(ctx, tw, t, s, lamps, shaftTop, tipY, faces.recess, Math.max(lit, edge) * .85, front)
+  if (!glazed) {
+    const fd = facetDetail(tw.w, shaftBase - shaftTop)
+    if (front[0] > x0 + .01) returnRows(ctx, x0, front[0], shaftTop, shaftBase, tw.storeys, faces.recess, fd, s.night)
+    else if (front[1] < x0 + tw.w - .01) returnRows(ctx, front[1], x0 + tw.w, shaftTop, shaftBase, tw.storeys, faces.recess, fd, s.night)
+  }
 }
