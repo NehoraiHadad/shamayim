@@ -14,7 +14,8 @@ const BOX: SceneBox = { width: 375, skyHeight: 428, landTop: 300, landHeight: 12
 const IDS = ['haifa', 'tel-aviv', 'shadmot-mehola']
 const START = '2026-11-17T05:00'
 const END_MINUTE = 14 * 60
-const STEP_MINUTE = 20
+// Every 5 minutes: a paced flock's pass lasts well under a minute, so fewer of them are up at any one sampled minute.
+const STEP_MINUTE = 5
 
 interface Sample { place: string; at: string; id: string; kind: BirdKind; distanceM: number; nearM: number; px: number }
 
@@ -59,9 +60,12 @@ it.each(IDS)('%s birds travel visibly over 10 s on the live path', (id) => {
   const list = samplesFor(id)
   expect(list.length).toBeGreaterThan(0)
   for (const s of list) {
-    expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeGreaterThanOrEqual(0.3)
+    // Paced (`lifePace`, the owner's "faster, not like real"): every flock plainly travels, a near one tens of px a
+    // second, and none darts across the whole width in under ~6 s.
+    expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeGreaterThanOrEqual(3)
+    expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeLessThanOrEqual(625)
     if (s.distanceM < 700) {
-      expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeGreaterThanOrEqual(5)
+      expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeGreaterThanOrEqual(30)
     }
   }
 }, 60_000)
@@ -94,11 +98,14 @@ it('meets travel thresholds across all three places and logs per-kind travel', (
   }))
   expect(samples.length).toBeGreaterThanOrEqual(20)
   expect(midRange.length).toBeGreaterThan(0)
-  expect(median(midRange.map((s) => s.px))).toBeGreaterThanOrEqual(8)
+  expect(median(midRange.map((s) => s.px))).toBeGreaterThanOrEqual(60)
   for (const s of samples) {
-    expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeGreaterThanOrEqual(0.3)
+    // Paced (`lifePace`, the owner's "faster, not like real"): every flock plainly travels, a near one tens of px a
+    // second, and none darts across the whole width in under ~6 s.
+    expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeGreaterThanOrEqual(3)
+    expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeLessThanOrEqual(625)
     if (s.distanceM < 700) {
-      expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeGreaterThanOrEqual(5)
+      expect(s.px, `${s.place} ${s.at} ${s.id} (${s.kind} at ${s.distanceM.toFixed(0)} m)`).toBeGreaterThanOrEqual(30)
     }
   }
 }, 60_000)

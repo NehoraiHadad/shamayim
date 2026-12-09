@@ -1,5 +1,5 @@
 import type { LayerOf, Pt } from '../../../model/types'
-import { frameOf, poseAt } from '../../../model/birdFlight'
+import { frameOf, shownPose } from '../../../model/birdFlight'
 import { stroke } from './life'
 import { css, mix, type Ctx2D, type PaintEnv } from '../base/hand'
 
@@ -32,7 +32,7 @@ export function paintBirds(ctx: Ctx2D, desc: LayerOf<'birds'>, env: PaintEnv): v
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   for (const b of desc.birds) {
-    const pose = poseAt(b, desc.bird, t, desc.loop, desc.yaw, desc.view)
+    const pose = shownPose(b, desc.bird, t, desc.loop, desc.yaw, desc.view)
     const f = frameOf(pose)
     const w = beatAt(b.beat, t, desc.loop, desc.flap, desc.soar)
     const S = b.size
@@ -79,8 +79,9 @@ export function paintBirds(ctx: Ctx2D, desc: LayerOf<'birds'>, env: PaintEnv): v
         break
       }
       case 'gull': {
-        // Long angled wings, white below with black tips, the wrists held up.
-        wings(ctx, f, S, w, pale, line * 1.2, 0.07)
+        // Long angled wings, white below with black tips, the wrists held up. White only where the sun lights the
+        // underside; otherwise a grey against the sky (pure white on a pale sky left the black tips alone: two dots).
+        wings(ctx, f, S, w, css(mix(desc.rgb, desc.lit, 0.3 + 0.55 * pose.under * desc.litA)), line * 1.2, 0.07)
         const tip = w * 0.36 * S - 0.06 * S
         for (const side of [-1, 1]) stroke(ctx, [f(-0.04 * S, side * 0.5 * S, tip), f(-0.03 * S, side * 0.42 * S, tip * 0.8 + 0.01 * S)], line * 1.2, ink)
         break

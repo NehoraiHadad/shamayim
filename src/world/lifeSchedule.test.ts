@@ -69,10 +69,12 @@ describe('the life schedule', () => {
     const noon = 12 * 3600
     // The rate ramps down over one sample (10 min) before the rain's hour.
     expect(flocks.filter((f) => f.t0 >= noon).length).toBe(0)
-    // (Over a few places' seeds: some flock that rose before the rain is still flying well into it.)
-    const flyingOn = ['test', 'a', 'b', 'c', 'd', 'e'].flatMap((id) => lifeSchedule(ctx('2026-04-10', id), day({}, 12)).flocks)
-      .filter((f) => f.t0 < noon && f.t1 > noon + 600)
+    // (Over a few places' seeds: some flock that rose as the rate was already ramping down flies its whole pass. Its pass
+    // is paced (`lifePace`): a minute or so, not the ten of real speed, so it is the ramp it flies through.)
+    const flyingOn = ['test', 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].flatMap((id) => lifeSchedule(ctx('2026-04-10', id), day({}, 12)).flocks)
+      .filter((f) => f.t0 < noon && f.t1 > noon - 300)
     expect(flyingOn.length).toBeGreaterThan(0)
+    for (const f of flyingOn) expect(f.t1 - f.t0).toBeCloseTo((2 * Math.sqrt(f.endM ** 2 - f.nearM ** 2)) / f.speedMs, 6)
     for (const id of ['a', 'b', 'c']) expect(lifeSchedule(ctx('2026-04-10', id), day({}, 12)).flocks.filter((f) => f.t0 >= noon)).toEqual([])
     // And the dry day has flocks starting all afternoon.
     expect(lifeSchedule(ctx(), day()).flocks.filter((f) => f.t0 >= noon).length).toBeGreaterThan(2)
