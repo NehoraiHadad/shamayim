@@ -21,25 +21,28 @@ const saturate = (c: RGB, k: number): RGB => { const l = lum(c); return [l + (c[
 const PALE = 0.68, DEEPER = 0.3, RICHER = 0.85
 /** The clouds' tint over the far water: a share of their cover. */
 const CLOUD_TINT = 0.35
-/** How far a whole deck's grey takes the surface (of the cover, squared: scattered cloud barely). */
-const OVERCAST = 0.5
+/** How far a whole deck's grey takes the surface (of the cover, squared: scattered cloud barely: cubed), and how much of the near water's depth and colour it puts out. */
+const OVERCAST = 0.88, FLAT = 0.85
+/** The silver of a deck mirrored: its grey, a little lifted, its colour mostly gone. */
+const silver = (rgb: RGB): RGB => saturate(rgb, 0.25).map((v) => clamp01(v * 1.06)) as unknown as RGB
 
 /**
  * The surface's tones down its depth, pulled apart: the far rows toward `sky` (the low sky at the horizon, and the
- * clouds' underside as far as they cover it), the near rows darker and richer. `day` 0 at night … 1.
+ * clouds' underside as far as they cover it), the near rows darker and richer. Under a whole deck the sea is a flat
+ * grey-silver mirror of it, scarcely darker near. `day` 0 at night … 1.
  */
 export function deepened(stops: readonly (readonly [number, RGB])[], sky: RGB, mirror: CloudMirror | undefined, day: number): [number, RGB][] {
-  const far = mirror ? mix(sky, mirror.rgb, CLOUD_TINT * mirror.cover) : sky
-  const cover = (mirror?.cover ?? 0) ** 2, clouded: RGB = mirror ? mix(saturate(mirror.rgb, 0.45), [0, 0, 0], 0.12) : sky
+  const cover = (mirror?.cover ?? 0) ** 3, far = mirror ? mix(mix(sky, mirror.rgb, CLOUD_TINT * mirror.cover), silver(mirror.rgb), 0.5 * cover) : sky
+  const clouded: RGB = mirror ? silver(mirror.rgb) : sky, flat = 1 - FLAT * cover
   const at = (u: number): RGB => {
     let n = 1
     while (n < stops.length - 1 && stops[n][0] < u) n++
     const [t0, a] = stops[n - 1], [t1, b] = stops[n] ?? stops[n - 1]
-    // Under a deck the whole surface mirrors its grey; under scattered cloud, the far water most.
-    const c = mix(mix(a, b, t1 > t0 ? clamp01((u - t0) / (t1 - t0)) : 0), clouded, OVERCAST * cover * (1 - 0.4 * u))
+    // Under a deck the whole surface mirrors its grey, the near water a shade darker; under scattered cloud, the far water most.
+    const c = mix(mix(a, b, t1 > t0 ? clamp01((u - t0) / (t1 - t0)) : 0), mix(clouded, [0, 0, 0], 0.08 + 0.12 * u), OVERCAST * cover * (1 - 0.25 * u))
     const paled = mix(c, far, PALE * (1 - u) ** 2.2 * (0.5 + 0.5 * day))
     const k = u ** 1.4
-    return saturate(paled, 1 + RICHER * k * day * day).map((v) => clamp01(v * (1 - DEEPER * k))) as unknown as RGB
+    return saturate(paled, 1 + RICHER * k * day * day * flat).map((v) => clamp01(v * (1 - DEEPER * k * flat))) as unknown as RGB
   }
   return [0, 0.04, 0.12, 0.25, 0.42, 0.62, 0.82, 1].map((u) => [u, at(u)])
 }

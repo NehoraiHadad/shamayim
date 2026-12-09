@@ -3,7 +3,7 @@ import type { LayerOf, RGB, Streak } from '../../model/types'
 import { css, mix, type Ctx2D, type PaintEnv } from '../shared/base/hand'
 import { loopAt, running, twinkling } from '../shared/land/water'
 import { carve, type P } from './kit/carve'
-import { pigment, skied } from './kit/palette'
+import { pigment, skied, valued } from './kit/palette'
 import { layWater } from './waterInk'
 
 /*
@@ -17,6 +17,12 @@ const KEEP = 0.55, LONGER = 1.6, FAINT = 0.22, BY_PEAK = 1.1, NONE = 0.005
 const APART = 2.6, BREATHE = 0.07, GLINT = 0.55, GLINT_MOST = 0.8
 /** The clouds' tint in the bokashi at the far edge: a share of their cover. */
 const CLOUDS = 0.4
+/** How far a whole deck's grey takes the water (of the cover, cubed: scattered cloud barely). */
+const OVERCAST = 0.8
+/** How much darker (Oklab value) the far edge's key-line is cut than the water under it. */
+const KEY = 0.13
+/** A deck's grey as the water mirrors it: silver, most of its colour gone. */
+const silver = (rgb: RGB): RGB => { const l = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2]; return mix(rgb, [l, l, l], 0.7).map((v) => Math.min(1, v * 1.05)) as unknown as RGB }
 
 type Glint = LayerOf<'water'>['glints'][number]
 
@@ -24,15 +30,22 @@ export function paintDrawnWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEn
   const t = loopAt(desc, env), hair = Math.max(0.55, 1 / env.scale), { ruffle } = desc
   ctx.save()
   const cloud = desc.mirror
-  desc.bands.forEach((band, n) => layWater(ctx, band, 71 + n,
+  // Under a deck the water is printed in its silver grey, a shade deeper near; under scattered cloud, barely.
+  const deck = cloud ? OVERCAST * cloud.cover ** 3 : 0, grey = cloud ? silver(cloud.rgb) : [0, 0, 0] as RGB
+  const bands = deck > 0.01 ? desc.bands.map((b) => ({ ...b, stops: b.stops.map(([u, rgb]): [number, RGB] => [u, mix(rgb, mix(grey, [0, 0, 0], 0.1 * u), deck)]) })) : desc.bands
+  bands.forEach((band, n) => layWater(ctx, band, 71 + n,
     skied(mix(mix(band.stops[0][1], band.rim.rgb, 0.4), cloud?.rgb ?? band.rim.rgb, CLOUDS * (cloud?.cover ?? 0)))))
   ctx.globalCompositeOperation = 'source-atop'
-  for (const { far, rim } of desc.bands) {
+  // The far edge's one key-line, on the water's own edge: under a far shore the water's ink cut darker (the shore's
+  // shadow on it), so the bokashi under it reads as water and not as a pale band; on a level open horizon, the light's.
+  for (const { far, rim, stops } of bands) {
     if (far.length < 2) continue
+    const ys = far.map(([, y]) => y), open = Math.max(...ys) - Math.min(...ys) < 1.5
     ctx.beginPath()
-    far.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + hair / 2) : ctx.moveTo(x, y + hair / 2)))
-    ctx.strokeStyle = css(skied(rim.rgb, 0.3), rim.alpha * smoothstep(0, 0.04, rim.alpha))
-    ctx.lineWidth = hair * 1.5
+    far.forEach(([x, y], i) => (i ? ctx.lineTo(x, y + hair * 0.6) : ctx.moveTo(x, y + hair * 0.6)))
+    ctx.strokeStyle = open ? css(skied(rim.rgb, 0.3), rim.alpha * smoothstep(0, 0.04, rim.alpha))
+      : css(skied(valued(stops[0][1], -KEY)), 0.85)
+    ctx.lineWidth = hair * 1.2
     ctx.stroke()
   }
   dashes(ctx, running(ruffle.shade, t, ruffle.drift, 0), skied(ruffle.dark, -0.5), 1.1 * hair)
@@ -42,7 +55,7 @@ export function paintDrawnWater(ctx: Ctx2D, desc: LayerOf<'water'>, env: PaintEn
     dashes(ctx, twinkling(glint.sparks, t), pigment(glint.rgb, 0.4), 1.5 * hair, 1)
   }
   ctx.globalCompositeOperation = 'source-over'
-  for (const band of desc.bands) shore(ctx, band, hair)
+  for (const band of bands) shore(ctx, band, hair)
   ctx.restore()
 }
 
