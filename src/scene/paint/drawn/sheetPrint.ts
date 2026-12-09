@@ -15,6 +15,7 @@ import { cutOf, nearAt, type Cut, type Eased } from './sheetEdge'
 import { levelFeet } from './sheetFoot'
 import { fieldAt, type SheetField } from './sheetField'
 import { sheetLight, type SheetLight } from './sheetLight'
+import { moonEdges, moonOf } from './sheetNight'
 import { strataOf, tearOf, tornDeck } from './sheetTorn'
 
 /*
@@ -134,10 +135,13 @@ export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, 
       }
       ctx.restore()
     }
-    // By night a moonlit or townlit step along the tops, so that a dark mass still reads as cloud.
+    // By night a step along the tops, so that a dark mass still reads as cloud (the picture's top is no cloud's); the moon's
+    // light on the edges that face it, as strong as its beam.
     if (dark > 0.02) {
       ctx.globalAlpha = alpha * dark * MOONLIT.strong
-      edgeBand(ctx, block, f, past, css(t.lit), -1, MOONLIT.deep)
+      edgeBand(ctx, block, f, past, css(t.lit), -1, MOONLIT.deep, true)
+      ctx.globalAlpha = alpha
+      moonEdges(ctx, block, f, past, desc, t, moonOf(desc), alpha * dark, (x, y) => head!((x - f.x0) / MOONLIT.size, (y - f.y0) / MOONLIT.size).light)
     }
     ctx.globalAlpha = alpha
   }
@@ -184,9 +188,11 @@ function keyOf(ctx: Ctx2D, f: SheetField, ink: (near: number, y: number) => stri
 /** Where the cut ends below (`up` 1), or above (−1), a band of `ink` `deep` of the hand's size there, laid inside the block: a
  *  second printing, flat as a cut block's. The band is read off the cut's own grid: a place inside it with none of it that far
  *  below (above), nor that far aslant within a cone, so that a side that slants keeps none. */
-function edgeBand(ctx: Ctx2D, block: Path2D, f: SheetField, { grid, frame }: { grid: Grid; frame: Frame }, ink: string, up: 1 | -1, deep: number) {
+function edgeBand(ctx: Ctx2D, block: Path2D, f: SheetField, { grid, frame }: { grid: Grid; frame: Frame }, ink: string, up: 1 | -1, deep: number, open = false) {
   const { cols, rows, at } = grid, sx = frame.w / (cols - 1), sy = frame.h / (rows - 1), band = new Float32Array(at.length).fill(-1)
   const read = (i: number, j: number) => {
+    // `open`: the cloud goes on over the field's top (that edge is the picture's, not the cloud's).
+    if (j < 0 && open) j = 0
     if (j < 0 || j > rows - 1) return -1
     const i0 = Math.max(0, Math.min(cols - 1, Math.floor(i))), j0 = Math.floor(j), j1 = Math.min(rows - 1, j0 + 1), u = j - j0
     const i1 = Math.min(cols - 1, i0 + 1), v = Math.max(0, Math.min(1, i - i0))

@@ -80,37 +80,57 @@ export function paintDrawnSea(ctx: Ctx2D, s: SeaDesc, shine: Shine, t: number, h
 /**
  * The wave marks, as the carver cuts them (Hiroshige's and Hasui's seas): long thin crests in loose rows, each a low
  * swell that rises slowly, tips over and hooks down at its lee end, broken where the knife lifted; the dark ink's cut
- * under the crest, the light's riding a step above on fewer of them. The rows stagger and swell along their length, and
- * the crests shorten, thin and close up toward the horizon.
+ * under the crest, the light's riding a step above on fewer of them. The rows come in sets, as a swell does: a few rows of
+ * long, high, curled crests, then calmer rows of short low ones; along a row the crests bunch and part. Each is cut its own:
+ * long or short, low or high, curled or barely hooked. Near, on the set's crests, the knife leaves a white cap of foam on
+ * the hook. The crests shorten, thin and close up toward the horizon.
  */
 function marks(ctx: Ctx2D, s: SeaDesc, left: number, right: number, deep: number, hair: number, t: number, day: number): void {
-  const shift = 0.4 * (s.drift ?? 0) * Math.sin(2 * Math.PI * t)
+  const shift = 0.4 * (s.drift ?? 0) * Math.sin(2 * Math.PI * t), foam: { pts: P[]; w: number; seed: number }[] = []
   for (const [rgb, by, share, seed] of [[valued(s.dark, -0.07), 0, 0.72, 83], [mix(s.light, [1, 1, 1], 0.45 * day), -0.38, 0.45, 89]] as const) {
-    const r = rng(seed)
+    const r = rng(seed), dark = by === 0
     ctx.beginPath()
     for (let y = s.top + CREST_ROW[0], n = 0; y < s.bottom + 2; n++) {
       const u = clamp01((y - s.top) / deep), long = CREST[0] + (CREST[1] - CREST[0]) * u ** 1.3
       const gap = CREST_ROW[0] + (CREST_ROW[1] - CREST_ROW[0]) * u ** 1.5, thick = hair * (0.45 + 1.05 * u), rise = 0.15 + 1.7 * u ** 1.4
+      // The set this row is in: 1 on its crest rows, 0 in the calm between.
+      const set = Math.max(0, Math.cos((2 * Math.PI * (n + SET.phase)) / SET.rows)) ** SET.sharp, swell = Math.min(1, SET.calm + SET.near * u + (1 - SET.calm) * set)
       for (let x = left - long * (0.3 + 0.7 * r()) + shift + (n % 2) * long * 0.5; x < right + long;) {
-        const w = long * (0.6 + 0.8 * r())
-        if (r() < share * (0.7 + 0.3 * u)) crestCut(ctx, x, y + by * gap + 0.6 * gap * Math.sin(x * 0.021 + n * 1.3), w, rise * (0.7 + 0.6 * r()), thick, n * 31 + Math.round(x), r)
-        x += w * (0.95 + 0.7 * r())
+        const w = long * (0.3 + 1.5 * r() ** 1.5) * (0.6 + 0.6 * swell), curl = r()
+        const go = r() < share * (0.7 + 0.3 * u) * (0.7 + 0.3 * swell)
+        const at = y + by * gap + 0.6 * gap * Math.sin(x * 0.021 + n * 1.3), high = rise * (0.45 + 1.1 * r()) * (0.6 + 0.6 * swell)
+        if (go) crestCut(ctx, x, at, w, high, thick * (0.8 + 0.4 * swell), n * 31 + Math.round(x), r, curl)
+        // The foam on a set's near crest: a white cut along its top where it tips over.
+        if (go && dark && u > FOAM.from && set > FOAM.set && curl > 1 - FOAM.share && w > 10) {
+          foam.push({ pts: SWELL.slice(3, 9).map(([a, b]): P => [x + a * w, at + b * high - thick * 0.9]), w: thick * FOAM.thick, seed: n * 7 + Math.round(x) })
+        }
+        x += w * (0.7 + 1.8 * r() ** 2)
       }
       y += gap * (0.85 + 0.3 * r())
     }
     ctx.fillStyle = css(rgb, MARKS * (0.55 + 0.45 * day))
     ctx.fill()
   }
+  ctx.beginPath()
+  for (const cap of foam) carve(ctx, cap.pts, cap.w, cap.seed, 0.9)
+  ctx.fillStyle = css(mix(s.shore, [1, 1, 1], 0.8), FOAM.alpha * (0.35 + 0.65 * day))
+  ctx.fill()
 }
+
+/** The swell's sets: the rows from one to the next and where the first falls, how sharp a set's crest rows are, and what the calm keeps of a crest, and the more the nearer. */
+const SET = { rows: 4.6, phase: 1.3, sharp: 1.5, calm: 0.5, near: 0.3 } as const
+/** The foam caps: the nearness (of the band) they come in from, the set's strength they need, the share of crests (the most
+ *  curled), their width against the crest's, their strength. */
+const FOAM = { from: 0.3, set: 0.4, share: 0.45, thick: 1.6, alpha: 0.9 } as const
 
 /** A crest's line from its windward foot to its hooked lee end, as shares of its length and of its rise (up is −). */
 const SWELL: readonly P[] = [[0, 0], [0.18, -0.12], [0.36, -0.32], [0.54, -0.58], [0.7, -0.84], [0.8, -0.98], [0.88, -0.98], [0.94, -0.78], [0.97, -0.5], [0.96, -0.3]]
 
-/** One carved crest, `w` long and `rise` high, broken once or twice where the knife lifted. */
-function crestCut(ctx: Ctx2D, x: number, y: number, w: number, rise: number, thick: number, seed: number, r: () => number): void {
+/** One carved crest, `w` long and `rise` high, broken once or twice where the knife lifted; `curl` (0 … 1) how far its hook goes down. */
+function crestCut(ctx: Ctx2D, x: number, y: number, w: number, rise: number, thick: number, seed: number, r: () => number, curl = 1): void {
   const pts = SWELL.map(([a, b]): P => [x + a * w, y + b * rise])
-  // The hook is cut only on the longer, nearer crests; the far ones are a bare low swell.
-  const end = w > 10 ? pts.length : 7
+  // The hook is cut only on the longer, nearer crests, as far down as it curls; the far ones are a bare low swell.
+  const end = w > 10 ? 7 + Math.round(3 * curl) : 7
   const cut = r() < 0.55 ? 2 + Math.floor(r() * 3) : -1
   if (cut < 0) return carve(ctx, pts.slice(0, end), thick, seed, 0.8)
   carve(ctx, pts.slice(0, cut + 1), thick, seed, 0.8)

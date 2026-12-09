@@ -4,7 +4,7 @@ import type { Lamp } from '../shared/town/glyphs/kit'
 import { css, mix, type Ctx2D } from '../shared/base/hand'
 import type { Tier } from './kit/lines'
 import type { Block } from './townBlocks'
-import { joint, keyedBox, keyedEdges, snap, type Pen } from './townKey'
+import { joint, keyedBox, keyedEdges, skyRim, skyRimOf, snap, type Pen } from './townKey'
 import { wallOf } from './townSeats'
 import type { Edges, Run } from './townSilhouette'
 import { planesOf, plasterOf, sideWidth, type Anchor, type Planes, type TownLight } from './townLight'
@@ -85,6 +85,8 @@ export function paintBlock(ctx: Ctx2D, b: Block, t: Tones, l: TownLight, lamps: 
     }
     if (planes.rim && h * s > RIM_DEVICE && (side === 0 || planes.rim.right !== planes.right)) rimOf(ctx, x0, top + deep, w, h - deep, planes, pen, edges)
   }
+  // At dusk and by night the low sky's light along a flat head where it meets the sky.
+  if (!roofed && !small) skyRim(ctx, x0, top, w, skyRimOf(t, l.night), pen, edges?.top)
   if (roofed) tileRoof(ctx, b, x0, top, w, front, t, l, planes, pen, small && !edges?.top.some((run) => run.key))
 }
 
