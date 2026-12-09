@@ -1,3 +1,4 @@
+import { EXPOSURE_GAMMA } from '../../../model/landRadiance'
 import type { LayerOf } from '../../../model/types'
 import type { Ctx2D, PaintEnv } from '../../shared/base/hand'
 import type { PlaneTexelCtx } from '../../shared/land/planeTexel'
@@ -51,8 +52,14 @@ const CROWN_RIM = 1.2
 const TINY_PX = 1.4, TINY = { near: 0.6, far: 0.3 } as const
 /** How much of the way a backlit shadow goes to the full beam's (at a sun wholly ahead). */
 const CAST_AHEAD = 0.7
-/** A cast shadow's dark under the full sun; how long a shadow is (of the mark's size) at the most. */
-const CAST = 0.5, LONGEST = 3.2
+/**
+ * A cast shadow's dark against the ground lit about it (of the display's: the beam's share of that ground's light gone,
+ * through the land's exposure gamma), and how long a shadow is (of the mark's size) at the most. The sky light left in a
+ * shadow is bluer than the beam it lacks: its blue keeps this share more.
+ */
+const CAST = 1, LONGEST = 4.5, CAST_BLUE = 0.9
+/** A crown's shadow as three overlapping ovals along its run: where along it (of its length), their size, their dark. */
+const SHRUB_CAST = [[0.12, 1, 0.85], [0.5, 0.8, 0.45], [0.85, 0.6, 0.3]] as const
 /** The share of its shadow's length a stone keeps at the crest of the near plane and beyond; a desert rock's corners. */
 const REACH_FAR = 0.3, CORNERS = 7
 /** A stone's lit top (a lift of the ground's value), its shaded face and the dark crevice under it. */
@@ -69,6 +76,8 @@ export interface MarkLight {
   clear: Float32Array
   /** The share of the light that is the sun's (0 by night and under overcast). */
   share: number
+  /** The share of the light that is the beam the marks' shadows are cast by: the sun's, or by night the moon's (softened). */
+  beam: number
   /** How bright the hour is (0 by night, 1 by day): the marks' own dark is quieter in the dark. */
   day: number
   /** The direction the sun's shadows fall on the screen (x, y per unit of length), and how long they are. */
@@ -181,7 +190,7 @@ export function paintGroundMarks(target: Ctx2D, t: PlaneTexelCtx, desc: LayerOf<
   }
   put(images.body, 'multiply')
   if (!beam) return
-  if (light.share > 0.02) put(images.cast, 'multiply')
+  if (light.beam > 0.02) put(images.cast, 'multiply')
   put(images.lift, 'overlay')
   if (light.rim > 0.02) put(images.glow, 'lighter')
 }
@@ -212,15 +221,24 @@ function stamp(cx: number, cy: number, rx: number, ry: number, w: number, h: num
   return true
 }
 
-/** Multiplies the px under the stamped oval by `1 − by·cover` (a cast shadow). */
+/** Multiplies the px under the stamped oval by `1 − by·cover` (a cast shadow, its blue a little less: the sky's light in it). */
 function shade(into: Uint8ClampedArray, w: number, by: number) {
   const { x0, y0, cols, rows, cover } = oval
   for (let j = 0, q = 0; j < rows; j++) for (let i = 0, o = ((y0 + j) * w + x0) * 4; i < cols; i++, q++, o += 4) {
     const c = cover[q]
     if (c <= 0) continue
     const k = 1 - by * c
-    into[o] *= k; into[o + 1] *= k; into[o + 2] *= k
+    into[o] *= k; into[o + 1] *= k; into[o + 2] *= 1 - by * c * CAST_BLUE
   }
+}
+
+/**
+ * How dark a cast shadow is where the beam reaches the ground with `reach` (its visibility times its rake) and is `beam`
+ * of the light: the share of the ground's light the beam gives there (`b`), gone, as the display shows it (`1 − (1 − b)^γ`).
+ */
+export function castDark(beam: number, reach: number): number {
+  const r = beam * Math.min(1, Math.max(0, reach)), b = r / Math.max(1e-4, r + 1 - beam)
+  return 1 - (1 - b) ** EXPOSURE_GAMMA
 }
 
 /** Lays every mark into the images, for a pose of `s` device px a css px, offset (`dx`, `dy`) device px. */
@@ -241,7 +259,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
     const o = p * 4
     into[o] *= 1 - by * (1 - c0); into[o + 1] *= 1 - by * (1 - c1); into[o + 2] *= 1 - by * (1 - c2)
   }
-  const shadow = (p: number, by: number) => { const o = p * 4, k = 1 - by; cast[o] *= k; cast[o + 1] *= k; cast[o + 2] *= k }
+  const shadow = (p: number, by: number) => { const o = p * 4, k = 1 - by; cast[o] *= k; cast[o + 1] *= k; cast[o + 2] *= 1 - by * CAST_BLUE }
   // The sun's light let through a backlit rim, added to the ground's (an overlay cannot lift a dark crown's edge).
   const [t0, t1, t2] = light.tint
   const glow = (p: number, by: number) => {
@@ -257,7 +275,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
    * A desert rock: an angular block (a broken polygon, flat on the ground), its sun's facet lit and its other in shade, the
    * whole of it darker than the pale ground under it (the varnish on flint and weathered limestone), its shadow cast.
    */
-  const rock = (k: number, cx: number, cy: number, R: number, tone: number, sun: number, small: number) => {
+  const rock = (k: number, cx: number, cy: number, R: number, tone: number, sun: number, small: number, dim: number) => {
     const top = (STONE_TOP_SKY + STONE_TOP * sun) * strength * small, dark = quiet * small
     if (R < 1.4) {
       // A small one: a dark px, a lit one over it in the sun (never a pale dash).
@@ -269,7 +287,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
       return
     }
     const rx = (0.75 + 0.7 * tone) * R, ry = (0.5 + 0.45 * hash(k, 3, 1)) * R, by = cy - 0.45 * ry
-    if (sun > 0.02) cast2(cx, cy + 0.15 * ry, rx, 0.45 * ry, reach(k), 0.9 * CAST * sun * strength * small)
+    if (dim > 0.02) cast2(cx, cy + 0.15 * ry, rx, 0.45 * ry, reach(k), 0.9 * CAST * dim * strength * small)
     // Its outline: seven corners at broken angles and reaches round it (a block split and worn, never an even oval),
     // the foot cut flat.
     const vx: number[] = [], vy: number[] = []
@@ -334,7 +352,8 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
     const through = light.ahead > 0 ? Math.min(1, light.sun[marks.n[k]] / 0.06) : 0
     // Its shadow against the light: the ground about it takes the low beam at a graze, but the shadow a bush throws toward
     // the eye reads long and clear (as a photograph into the sun shows it).
-    const sunCast = sun + (light.share * through - sun) * CAST_AHEAD * light.ahead
+    const reached = Math.min(1, light.sun[marks.n[k]]), dim = castDark(light.beam, reached)
+    const sunCast = dim + (castDark(light.beam, through) - dim) * CAST_AHEAD * light.ahead
     if (kind === SHRUB) {
       const c0 = CROWN_DRY[0] + (CROWN_GREEN[0] - CROWN_DRY[0]) * tone, c1 = CROWN_DRY[1] + (CROWN_GREEN[1] - CROWN_DRY[1]) * tone
       const c2 = CROWN_DRY[2] + (CROWN_GREEN[2] - CROWN_DRY[2]) * tone
@@ -343,16 +362,22 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
         const xx = Math.floor(cx), yy = Math.floor(cy - 0.5)
         if (xx < 1 || xx + 1 >= w || yy < 0 || yy >= h) continue
         darken(body, yy * w + xx, quiet * small * Math.min(1, R * R), c0, c1, c2)
-        if (sun > 0.2 && long * Math.abs(fx) > 0.7) shadow(yy * w + xx + (fx > 0 ? 1 : -1), 0.6 * CAST * sun * strength * small)
+        if (dim > 0.2 && long * Math.abs(fx) > 0.7) shadow(yy * w + xx + (fx > 0 ? 1 : -1), 0.6 * CAST * dim * strength * small)
         if (sunCast > 0.1 && long * fy > 0.5 && yy + 1 < h) shadow((yy + 1) * w + xx, 0.6 * CAST * sunCast * strength * small)
         continue
       }
       const rx = R, ry = 0.82 * R, by = cy - 0.55 * ry
       // Against the light the shadow runs down the screen toward the eye, as long as the sun is low.
-      const down = Math.max(0, fy) * long
-      if (sunCast > 0.02 && stamp(cx + fx * long * R * 0.8, cy + 0.15 * R + fy * long * R * (0.5 + 0.6 * down), R * (0.85 + 0.35 * long * Math.abs(fx)),
-        0.42 * R * (1 + 1.6 * down), w, h)) {
-        shade(cast, w, CAST * sunCast * strength * small)
+      // A streak from its foot along the beam's fall, as long as the crown's height over the sun's: its core under the
+      // crown, tapering to a softer tip (the penumbra widens with the run); short and round under a high sun.
+      if (sunCast > 0.02) {
+        const L = long * R, by = CAST * sunCast * strength * small
+        for (const [u, size, part] of SHRUB_CAST) {
+          if (u > 0.3 && long < 0.6) break
+          if (stamp(cx + fx * L * u, cy + 0.15 * R + fy * L * u, R * 0.85 * size + Math.abs(fx) * L * 0.22, 0.42 * R * size + Math.abs(fy) * L * 0.3, w, h)) {
+            shade(cast, w, by * part)
+          }
+        }
       }
       // A crown of a lobe or two (one where it is a px or two): one body, its sun's side lit and its far side in its own shade.
       // Seen against the light: the side to the eye in its own shade, the crown's upper edge rimmed where the sun comes through.
@@ -390,7 +415,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
       if (R > 1 && tone > 0.4) darken(body, yy * w + xx + (tone > 0.7 ? 1 : -1), 0.6 * by, VARNISH[0], VARNISH[1], VARNISH[2])
       if (sun > 0.2 && tone > 0.55) raise((yy - 1) * w + xx, (STONE_TOP_SKY + STONE_TOP * sun) * strength * small * 0.55)
     } else if (kind === STONE && desert && tone >= PALE) {
-      rock(k, cx, cy, R, tone, sun, small)
+      rock(k, cx, cy, R, tone, sun, small, dim)
     } else if (kind === STONE) {
       const rx = (1.3 + 0.9 * tone) * R, ry = (0.34 + 0.16 * tone) * R, by = cy - 0.4 * ry
       const top = (STONE_TOP_SKY + STONE_TOP * sun) * strength * small
@@ -403,7 +428,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
         darken(body, (yy + 1) * w + xx, quiet * small * CREVICE * 0.6, 0.1, 0.1, 0.12)
         continue
       }
-      if (sun > 0.02) cast2(cx, cy + 0.2 * ry, rx, 0.5 * ry, reach(k), 0.8 * CAST * sun * strength * small)
+      if (dim > 0.02) cast2(cx, cy + 0.2 * ry, rx, 0.5 * ry, reach(k), 0.8 * CAST * dim * strength * small)
       if (stamp(cx, by, rx, ry, w, h)) {
         const { x0, y0, cols, rows, cover, u: us, v: vs } = oval, face = quiet * small * STONE_FACE
         for (let j = 0, q = 0; j < rows; j++) for (let i = 0, o = ((y0 + j) * w + x0) * 4; i < cols; i++, q++, o += 4) {
