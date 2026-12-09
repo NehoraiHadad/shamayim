@@ -17,6 +17,13 @@ interface MarkGeometry extends PlacedMark {
   w: number
   /** A field: px under the crest its first row lies (its rows follow the ground). */
   depth?: number
+  /**
+   * A field on the place's own ground (the outside view): that ground's y under it (px, relative to `base`) every glyph
+   * px across its width, west to east on the screen. Absent: the field lies under the near crest (`depth` below it).
+   */
+  fieldGround?: number[]
+  /** A field of the outside view: its true km north of the place, so it is painted behind every house nearer than it. */
+  northKm?: number
   /** How far (km) it stands: the haze it takes. */
   km: number
   plane: 'near' | 'far' | 'plain'

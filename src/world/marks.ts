@@ -99,12 +99,14 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
     if (!source || !mark.portrait || !ownPlaced.has(mark.id)) return mark
     const { dx, dy } = offsetKm(place, source)
     const inVillage = village && isOwnLandmark(village.village, dx, dy) ? village : null
-    const { frame, lie } = inVillage ?? outside, look = inVillage ? lookOf(frame, inVillage.village) : townLook
+    const spec = GLYPH_SPECS[mark.glyphKind]
+    // A field round a village lies on the village's own picture (its frame, its rows' depth and its ground), as its houses
+    // do, wherever it is: on the town's (a shallower depth) it would stand among the wrong row of houses.
+    const { frame, lie } = (spec.field ? village : inVillage) ?? outside, look = inVillage ? lookOf(frame, inVillage.village) : townLook
     const at = outsideProject(frame, dx, dy)
     const scale = Math.max(.75, Math.min(1.3, at.k / frame.k))
     const tall = source.heightM >= 40 && (source.kind === 'custom' || source.kind === 'highrise')
     const hPx = tall && isCity ? Math.round(look.px(source.heightM, at.k)) : Math.round(mark.hPx * scale)
-    const spec = GLYPH_SPECS[mark.glyphKind]
     // Clear of the dot, on its own side.
     const clear = DOT_R + 2 + spec.w / 2
     const x = Math.abs(at.x - dot.x) >= clear ? at.x : dot.x + (dx > 0 ? -clear : clear)
@@ -117,7 +119,16 @@ export function marksOf(input: MarksInput): { marks: WorldMark[]; seatPool: Seat
       const under = own ?? ridge
       const lift = own === null ? lie.lift?.(dx, dy) ?? 0 : 0
       const depth = Math.max(MIN_FIELD_DEPTH, Math.min((mark.depth ?? 2) + Math.max(0, lift), floor - under - fieldReach(mark.glyphKind)))
-      return { ...mark, xPct: x / width * 100, x, base: under + depth, baseY: under + depth, depth, km }
+      const base = under + depth
+      if (own === null) return { ...mark, xPct: x / width * 100, x, base, baseY: base, depth, km }
+      // On its own ground the field lies on that ground across its width (its row's ground, west to east), not under the
+      // crest behind it; and it is painted behind every house nearer than it (`outsideShape`).
+      const n = Math.max(2, Math.round(mark.w))
+      const fieldGround = Array.from({ length: n + 1 }, (_, i) => {
+        const sx = x - mark.w / 2 + i * mark.w / n
+        return lieBaseY(lie, ground, sx, at.near, floor, 0, dx + (x - sx) * at.depth / frame.f, dy) - 1 + depth - base
+      })
+      return { ...mark, xPct: x / width * 100, x, base, baseY: base, depth, km, fieldGround, northKm: dy }
     }
     const h = spec.h(hPx)
     // On its own ground; moved across (off the dot), never above the land that stands there.
