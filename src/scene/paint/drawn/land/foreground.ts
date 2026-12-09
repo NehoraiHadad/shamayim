@@ -47,6 +47,8 @@ const STONE = { by: 0.13 } as const, TUFT = { by: -0.15, a: -0.022, b: 0.02 } as
  * (of its width, `cos / sin`) at the most; the moon's casts against the sun's; the least size (px) of a mark that casts.
  */
 const CAST = { by: -0.3, long: 0.95, most: 3.2, moon: 0.7, least: 2.2 } as const
+/** A stone's cast run against a shrub's (a stone stands lower). */
+const STONE_RUN = 0.4
 /** By night: the least size a shrub keeps (px) and the step it takes darker, a silhouette on its ground. */
 const NIGHT = { least: 3.2, by: -0.28 } as const
 /** The value under which a step is made smaller with the ink's own (as `stepped`). */
@@ -253,9 +255,10 @@ function beamOf(desc: LayerOf<'plane'>): Beam | null {
  * across the ground at sunrise, a short pool toward the eye at noon), its tip rounded.
  */
 function cast(path: CanvasPath, { x, y, s, kind }: Mark, { fx, fy, long }: Beam) {
-  const half = s * (kind === 'stone' ? 0.42 : 0.5), f = Math.hypot(fx, fy), run = s * long * f
+  // A stone is low (about a third of a shrub's height): its cast is short and as wide as it is.
+  const low = kind === 'stone', half = s * (low ? 0.42 : 0.5), f = Math.hypot(fx, fy), run = s * long * f * (low ? STONE_RUN : 1)
   // Along the fall (screen) and across it, the across width seen at the ground's slant (its depth foreshortened).
-  const dx = f > 1e-3 ? fx / f : 0, dy = f > 1e-3 ? fy / f : 1, px = -dy, py = dx, wide = half * Math.hypot(px, 0.45 * py) * 1.25
+  const dx = f > 1e-3 ? fx / f : 0, dy = f > 1e-3 ? fy / f : 1, px = -dy, py = dx, wide = half * Math.hypot(px, 0.45 * py) * (low ? 1.7 : 1.25)
   // From behind its foot (under the mark) to the tip out along the fall: a lens, as the print cuts a shadow.
   const sx = x - dx * half * 0.6, sy = y - dy * half * 0.25, tx = x + dx * (run + half * 0.4), ty = y + dy * (run + half * 0.2)
   const mx = (sx + tx) / 2, my = (sy + ty) / 2
