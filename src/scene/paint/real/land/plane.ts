@@ -65,22 +65,37 @@ function paintSunAir(ctx: Ctx2D, desc: LayerOf<'plane'>): void {
   const share = 1 - (1 - model) * (1 - (airCrest + airFoot) / 2)
   if (share < 0.02) return
   const { bounds } = desc
+  // The glow as the sky has it at the plane's skyline (its crest's mean height), carried down the plane's whole height:
+  // the air before a ridge is a column of it, so a ridge is veiled as its neighbours are, never a patch on one ridge.
+  const sky = skylineOf(desc)
   ctx.save()
   ctx.globalCompositeOperation = 'source-atop'
   for (const g of glows) {
-    const alpha = g.alpha * share, ry = g.ry ?? g.r
-    if (alpha < 0.004 || g.y + ry < bounds.y || g.x + g.r < bounds.x || g.x - g.r > bounds.x + bounds.w) continue
-    ctx.save()
-    ctx.translate(g.x, g.y)
-    ctx.scale(1, ry / g.r)
-    const fill = ctx.createRadialGradient(0, 0, 0, 0, 0, g.r)
-    fill.addColorStop(0, css(g.rgb, alpha))
-    fill.addColorStop(1, css(g.rgb, 0))
+    const ry = g.ry ?? g.r, down = Math.abs(sky - g.y) / ry
+    if (down >= 1 || g.x + g.r < bounds.x || g.x - g.r > bounds.x + bounds.w) continue
+    const reach = g.r * Math.sqrt(1 - down * down), alpha = g.alpha * share
+    if (alpha * (1 - down) < 0.004) continue
+    const fill = ctx.createLinearGradient(g.x - reach, 0, g.x + reach, 0)
+    // The sky's glow fades linearly with its radius: along the skyline, as `1 − √(dx² + dy²)`.
+    for (let k = 0; k <= SUN_AIR_STOPS; k++) {
+      const u = k / SUN_AIR_STOPS, dx = (2 * u - 1) * Math.sqrt(1 - down * down)
+      fill.addColorStop(u, css(g.rgb, alpha * Math.max(0, 1 - Math.sqrt(dx * dx + down * down))))
+    }
     ctx.fillStyle = fill
-    ctx.fillRect(-g.r, -g.r, 2 * g.r, 2 * g.r)
-    ctx.restore()
+    ctx.fillRect(g.x - reach, bounds.y, 2 * reach, bounds.h)
   }
   ctx.restore()
+}
+
+/** The stops of a glow's run along the skyline. */
+const SUN_AIR_STOPS = 8
+
+/** The mean height of a plane's skyline (its outline's points over its lower half dropped). */
+function skylineOf(desc: LayerOf<'plane'>): number {
+  const { y, h } = desc.bounds
+  let sum = 0, n = 0
+  for (const [, py] of desc.outline) if (py < y + h * 0.6) { sum += py; n++ }
+  return n ? sum / n : y
 }
 
 /** The light the marks take: where the sun reaches (filled as the texels are lit), its share, and the way its shadows fall. */

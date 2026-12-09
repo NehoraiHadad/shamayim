@@ -1,7 +1,7 @@
 import { shadowBeam } from '../../../model/planeField'
 import type { LayerOf, RGB } from '../../../model/types'
 import { fractal } from '../../shared/base/core'
-import { css, type Ctx2D, type PaintEnv, type Scratch } from '../../shared/base/hand'
+import type { Ctx2D, PaintEnv, Scratch } from '../../shared/base/hand'
 import { samplePlaneTexel, shadeTexelSrgb, type OwnGround, type PlaneTexelCtx } from '../../shared/land/planeTexel'
 import { COVER, type GroundForm } from './groundForm'
 import type { MarkLight } from './marks'
@@ -9,58 +9,117 @@ import type { MarkLight } from './marks'
 /*
  * The foreground strip under the modelled land (`sceneBox.ts`): the ground at the eye's feet, seen looking down more
  * steeply, so larger than anything on the plane above it. It is the near plane's own ground carried on: its colour and
- * light are the plane's foot's (each column's reflectance, sun, sky and haze as the texels there were lit, under the sun,
- * under the sky alone and in the shade target's beam), its cover the foot's (scrub, stone, grass, a town's cleared ground,
- * a field), and over it the same things the plane's marks are, nearer: soil and grass in patches growing toward the eye,
- * its grit, stones with a lit top and a cast shadow, scrub crowns, tufts of dry grass. Snow lies over it where it lies at
- * the foot; by night it is the foot's dark. Nothing is added that the plane does not hold. Pure: seeded by the plane.
+ * light are the plane's foot's (each column's reflectance, sun, sky and haze as the texels there were lit, under the sun
+ * and in the shade target's beam), its cover the foot's (scrub, stone, grass, a town's cleared ground, a field), and over
+ * it the same things the plane's marks are, nearer: soil and grass in patches, its grit, stones with a lit top and a cast
+ * shadow, scrub with a dark core and lit leaves, tufts of dry grass. Snow lies over it where it lies at the foot, in
+ * swells, the cover showing through only as far as the model leaves it bare; by night it is the foot's dark. Nothing is
+ * added that the plane does not hold. Pure: seeded by the plane.
+ *
+ * Seen in true perspective: a row lower down is nearer, its ground larger by `NEARER` at the bottom (across about the
+ * strip's middle, along summed row by row), so the same texture and marks grow toward the eye.
+ *
+ * Painted as the plane's marks are (`marks.ts`): the foot's colour (a small image a frame, from the foot's texels), and
+ * over it two images of the ground's own form at the device px, an overlay (its patches, grit, the swells the sun rakes,
+ * the marks' lit sides) and a multiply (the marks' bodies, their casts, the bare ground under thin snow). Those are the
+ * land's and the light's, not the frame's: built for the strip's ground once, then for each step of the light (`Step`),
+ * so a scrub through the day lays two images a frame.
  */
 
-/** How many px of the plane above the strip blends into (the seam), and the foot rows (texels) its colour is read from. */
-const SEAM = 4, FOOT_ROWS = 4
+/** How many px of the plane above the strip blends into (the seam), the foot rows (texels) its colour is read from, and every how many columns. */
+const SEAM = 4, FOOT_ROWS = 2, FOOT_STEP = 5
 /**
  * Across, how far (texel columns) each side the foot's colour and cover are smoothed: a little where the strip meets the
  * foot, so it carries on from it, much lower down, so no column of the foot is drawn down the strip as a streak; and over
  * how much of the strip the one gives way to the other.
  */
 const SPREAD = 4, WIDE = 22, WIDENS = 0.35
-/** The perspective: how much nearer the strip's bottom is than its top (its marks and patches grow by this toward the eye). */
-const NEARER = 2.6
-/** The patches' size at the top of the strip (px) across, and how much a slant flattens them there and at the bottom. */
-const PATCH = 26, FLAT = [2.4, 1.4] as const
-/** The patches' strength (a share of the ground's value), the grit's, and its size (px) at the top. */
-const PATCHY = 0.1, GRIT = 0.22, GRIT_PX = 0.85
-/** The salt and pepper of the ground at the px (its pale grit and dark crumbs, as the plane's detail lays it): how much of it, how strong. */
+/** The perspective: how much nearer the strip's bottom is than its top (its ground and marks are seen this much larger there). */
+const NEARER = 3.4
+/** The foot's colour image: css px a row. */
+const BASE_ROW = 2
+/** The patches' size (px of ground) and how much a slant flattens a row's ground at the strip's top and bottom. */
+const PATCH = 26, FLAT = [2.0, 1.15] as const
+/** The patches' strength (a share of the ground's value), the grit's, and its size (px of ground). */
+const PATCHY = 0.1, GRIT = 0.22, GRIT_PX = 0.8
+/** The salt and pepper of the ground (its pale grit and dark crumbs, as the plane's detail lays it): how much of it, how strong. */
 const SPECKS = 0.2, SPECKED = 0.3
-/** The mottle the plane's foot shows at its px (its soil's clods and the scrub's dark blots), its size (px) and strength. */
+/** The mottle the plane's foot shows (its soil's clods and the scrub's dark blots), its size (px of ground) and strength. */
 const MOTTLE = 4.5, MOTTLED = 0.16, BLOT = 0.3
-/** How much nearer the ground's texture is at the strip's bottom (less than its marks: it is seen flattened). */
-const TEXTURE_NEARER = 1.8
 /** The strip's ground a little darker than the foot's lit texels: the plane's marks and detail darken those as painted. */
 const DEEPER = 0.95
-/** How hard the sun rakes the strip's small swells, and their size (px at the top). */
-const RAKE = 1.0, SWELL = 14
-/** The rake's gain on the swells' slope (a slope a px of the height field). */
-const SWELL_RAKE = 22
+/** The swells' size (px of ground) on bare ground and under snow (a drift's swells are broader), and the sun's rake of them. */
+const SWELL = 14, DRIFT = 48, SWELL_RAKE = 9, DRIFT_RAKE = 2
+/** How much the sky's light shows the swells' hollows (by their cupping), on bare ground and under snow; the most a swell turns its light. */
+const CUP = 0.8, CUP_SNOW = 1.6, TURN_MOST = 0.32
+/** How much of the perspective across the broad patches take (a power of the scale). */
+const BROAD = 0.3
+/** How much of their form the swells show at the strip's top and at its bottom (nearer, more: it meets the plane's flatter foot). */
+const SWELL_NEAR = [0.35, 1] as const
+/** How much of the ground's small form an even sky shows (of the sun's). */
+const EVEN = 0.55
+/** The share of the ground's light the sky gives (what a swell turned from the sun keeps). */
+const SKY_PART = 0.4
+/** A snow hollow's shade is the sky's: bluer (per channel, of the darkening it takes). */
+const SNOW_SHADE: RGB = [1, 0.92, 0.72]
+/** Thin snow: the bare ground showing (a factor on the mean of snow and ground), and the snow round it lifted by this. */
+const BARE_TINT: RGB = [0.56, 0.5, 0.42], SNOW_LIFT = 0.45, BARE_PX = 7
 /** The tints (of the ground's own) of soil, dry grass and bare stone, as in the plane's form (`groundForm.ts`). */
 const SOIL: RGB = [1.07, 0.97, 0.88], GRASS: RGB = [1.06, 1.07, 0.86], BARE: RGB = [0.94, 0.94, 0.95]
-/** Marks per 1000 px² of strip where their cover is whole (stones, scrub, tufts) and where it is not (its gravel is the ground's specks). */
-const DENSITY = { stone: 8, scrub: 4.5, tuft: 7 } as const, LONE = { stone: 1, scrub: 0.15, tuft: 0.6 } as const
+/** Marks per 1000 px² of ground where their cover is whole (stones, scrub, tufts) and where it is not. */
+const DENSITY = { gravel: 60, stone: 8, scrub: 4, tuft: 8 } as const, LONE = { gravel: 14, stone: 1, scrub: 0.15, tuft: 0.6 } as const
 /** Each kind's radius (css px) at the strip's top; it grows by `NEARER` to its bottom. */
-const RADIUS = { stone: 1.2, scrub: 2.3, tuft: 1.9 } as const
-/** A stone's lit top (a lift of the ground), its side in the sky's light, the crevice under it; a scrub crown's tints. */
-const STONE_TOP = 1.28, STONE_SIDE = 0.86, CREVICE = 0.5
-const CROWN: RGB = [0.42, 0.52, 0.36], CROWN_DRY: RGB = [0.55, 0.53, 0.45], CROWN_LIT = 0.55
+const RADIUS = { gravel: 0.5, stone: 1.2, scrub: 2.5, tuft: 2.0 } as const
+/** A scrub crown's tints (its body's multiply) where green and where dry, how far its lit leaves come back, its sky-lit top. */
+const CROWN: RGB = [0.34, 0.44, 0.3], CROWN_DRY: RGB = [0.44, 0.44, 0.38], LEAF_LIT = 1.3, CROWN_SKY = 0.18
+/** A lit leaf's lift (an overlay over its crown's dark: a share of the ground's value), a tuft's dark foot. */
+const LEAF_LIFT = 0.55, TUFT_FOOT = 0.4
+/** How much of the marks' dark an even sky leaves (of the sun's). */
+const QUIET = 0.6
+/** A stone's lit top (an overlay lift), its sunny face, its shaded face's dark (multiply), the crevice under it. */
+const STONE_TOP = 0.5, STONE_SKY = 0.16, STONE_SHADE = 0.42, CREVICE = 0.35
 /** A cast shadow's length (of a mark's radius) for the sun's own `long`, and how much of the sun it takes. */
-const CAST_LONG = 1.6, CAST = 0.8
-/** How much of the marks snow buries (their share kept under whole snow). */
-const BURIED = 0.3
+const CAST_LONG = 1.6, CAST = 0.62
+/** How much of the marks snow buries (their share kept under whole snow; tufts are buried whole under more than `TUFT_SNOW`). */
+const BURIED = 0.3, TUFT_SNOW = 0.3
 const SEED = 4421
+/** The marks' count, a share of the strip's area at its top's density (the rows nearer hold less ground, so fewer and larger). */
+const MARKS = 0.8
+/** How the marks thin toward the eye: their count a px as the scale's power 1 + this (the ground's own is 2). */
+const SPREAD_DOWN = 0.15
 
-interface Foot { lit: Float32Array; dark: Float32Array; shade: Float32Array; cover: Float32Array; snow: Float32Array; field: Uint8Array
-  /** The colours where the strip meets the foot (less smoothed). */
-  seam: { lit: Float32Array; dark: Float32Array; shade: Float32Array } }
-type Kind = 'stone' | 'scrub' | 'tuft'
+/** The light's steps the marks' casts are built for: the shadows' bearing (deg), length and fall. */
+const STEP = { deg: 12, long: 1 / 3, fall: 1 / 10 } as const
+/** The sun's fall across the screen the marks' lit sides are laid for (between two, each at its share). */
+const FACES = [-1, -0.5, 0, 0.5, 1] as const
+/** The slope overlays' gain: 2·S − 1 is this times the slope (a unit of height a px of ground). */
+const SLOPE = SWELL_RAKE * (1 - SKY_PART)
+
+type Kind = 'gravel' | 'stone' | 'scrub' | 'tuft'
+interface Body { x: number; y: number; r: number; i: number; s: number; tone: number }
+
+/** The strip's ground, the land's and not the hour's (kept with the plane's ground form). */
+interface Land {
+  /** The strip's box in css px (from `x0`, `y0`, `w` × `h`) and its images' (`W` × `H` device px, `d` a css px). */
+  x0: number; y0: number; w: number; h: number; W: number; H: number; d: number
+  /** The texel column under each device px column. */
+  column: Int16Array
+  /** The ground's own factor on its colour per channel at each device px, and the seam's alpha by device row. */
+  tone: Float32Array; alpha: Uint8ClampedArray
+  /** The swells' slope (across, along: a unit of height a px of ground) and cupping at each device px, and the snow's share there. */
+  slope: Float32Array; snowAt: Float32Array
+  /** Where thin snow leaves the ground bare (0 … 1) at each device px. */
+  bare: Float32Array
+  /** The foot's cover, snow and fields by texel column (smoothed), and the marks placed by it. */
+  cover: Float32Array; snow: Float32Array; marks: Map<Kind, Body[]>; arid: number
+  /** The px the marks' bodies cover (no cast falls over its own mark). */
+  owned: Uint8Array
+  /** The ground's own form's images, the marks' built for steps of the light, their casts', and the foot's colour image. */
+  fixed?: Fixed; casts: Map<string, Scratch>; base?: { scratch: Scratch; image: ImageData }
+}
+interface Fixed { tone: Scratch; slope: [Scratch, Scratch, Scratch, Scratch]; cup: Scratch; bare?: Scratch; marks: Scratch
+  /** The marks' lit sides: under the sky, under the sun, and toward a sun at each of `FACES` (its fall across). */
+  sky: Scratch; sun: Scratch; faces: Scratch[] }
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 function hash(a: number, b: number): number {
@@ -78,242 +137,210 @@ export function paintRealStrip(ctx: Ctx2D, desc: LayerOf<'plane'>, env: PaintEnv
   if (!strip) return
   const top = strip.top, bottom = desc.bounds.y + desc.bounds.h
   if (bottom - top < 1) return
-  const foot = footOf(t, own, ground)
+  const d = Math.max(1, Math.min(2, Math.round(env.scale)))
+  const land = landOf(t, ground, top, bottom, d, desc.grain.seed)
+  const colour = footColour(t, own)
   for (const [target, shaded] of env.shade ? [[ctx, false], [env.shade, true]] as const : [[ctx, false]] as const) {
-    paintGround(target, env, t, ground, foot, top, bottom, shaded, light)
-    paintMarks(target, t, ground, foot, top, bottom, shaded, light, desc.grain.seed)
+    paintBase(target, env, t, land, shaded ? colour.shade : colour.lit, shaded ? colour.seamShade : colour.seamLit, top, bottom)
+    paintForm(target, env, land, light, shaded)
   }
 }
 
-/** Each texel column's ground at the plane's foot: its colour lit, under the sky alone and in the shade's beam; its cover and snow. */
-function footOf(t: PlaneTexelCtx, own: OwnGround, ground: GroundForm): Foot {
+/** Each texel column's colour at the plane's foot: lit, and in the shade's beam; smoothed wide, and less where it meets the foot. */
+function footColour(t: PlaneTexelCtx, own: OwnGround) {
   const { wPx: cols, hPx: rows, bounds, texel, footY } = t, diffuse = shadowBeam(t.litField)
-  const raw = { lit: new Float32Array(cols * 3), dark: new Float32Array(cols * 3), shade: new Float32Array(cols * 3), cover: new Float32Array(cols * COVER) }
-  const snow = new Float32Array(cols), field = new Uint8Array(cols), rho: [number, number, number] = [0, 0, 0]
-  for (let i = 0; i < cols; i++) {
+  const lit = new Float32Array(cols * 3), shade = new Float32Array(cols * 3), rho: [number, number, number] = [0, 0, 0]
+  // Every `FOOT_STEP`th column (the colour is smoothed over many after), the rest between them.
+  for (let i = 0; i < cols; i = i + FOOT_STEP < cols || i === cols - 1 ? i + FOOT_STEP : cols - 1) {
     const x = bounds.x + (i + 0.5) * texel
-    let seen = 0
     for (let k = 0; k < FOOT_ROWS; k++) {
       const y = footY[i] - (k + 0.5) * texel, j = Math.max(0, Math.min(rows - 1, Math.floor((y - bounds.y) / texel))), n = j * cols + i
       own.rho(n, rho)
       const s = samplePlaneTexel(t, i, x, y, rho)
       const turned = own.turn(n, i, s)
-      add(raw.lit, i, shadeTexelSrgb(t, s, turned))
-      add(raw.dark, i, shadeTexelSrgb(t, s, 0))
-      add(raw.shade, i, shadeTexelSrgb(t, s, Math.min(1, turned), diffuse))
-      for (let c = 0; c < COVER; c++) raw.cover[i * COVER + c] += ground.cover[n * COVER + c]
-      if (ground.field[n]) field[i] = 1
-      seen++
+      const a = shadeTexelSrgb(t, s, turned), b = shadeTexelSrgb(t, s, Math.min(1, turned), diffuse)
+      for (let c = 0; c < 3; c++) { lit[i * 3 + c] += a[c] / FOOT_ROWS; shade[i * 3 + c] += b[c] / FOOT_ROWS }
     }
-    for (const a of [raw.lit, raw.dark, raw.shade]) for (let c = 0; c < 3; c++) a[i * 3 + c] /= seen
-    for (let c = 0; c < COVER; c++) raw.cover[i * COVER + c] /= seen
-    if (t.snowY && footY[i] <= t.snowY[i] + 3) snow[i] = t.snowCover
   }
-  return { lit: smoothed(raw.lit, cols, 3, WIDE), dark: smoothed(raw.dark, cols, 3, WIDE), shade: smoothed(raw.shade, cols, 3, WIDE),
-    cover: smoothed(raw.cover, cols, COVER, SPREAD), snow: smoothed(snow, cols, 1, SPREAD), field,
-    seam: { lit: smoothed(raw.lit, cols, 3, SPREAD), dark: smoothed(raw.dark, cols, 3, SPREAD), shade: smoothed(raw.shade, cols, 3, SPREAD) } }
-}
-
-function add(into: Float32Array, i: number, rgb: readonly number[]) {
-  into[i * 3] += rgb[0]; into[i * 3 + 1] += rgb[1]; into[i * 3 + 2] += rgb[2]
+  for (let i = 0; i < cols - 1; i++) {
+    if (i % FOOT_STEP === 0) continue
+    const l = i - (i % FOOT_STEP), r = Math.min(cols - 1, l + FOOT_STEP), k = (i - l) / (r - l)
+    for (let c = 0; c < 3; c++) {
+      lit[i * 3 + c] = lit[l * 3 + c] + (lit[r * 3 + c] - lit[l * 3 + c]) * k
+      shade[i * 3 + c] = shade[l * 3 + c] + (shade[r * 3 + c] - shade[l * 3 + c]) * k
+    }
+  }
+  return { lit: smoothed(lit, cols, 3, WIDE), shade: smoothed(shade, cols, 3, WIDE), seamLit: smoothed(lit, cols, 3, SPREAD), seamShade: smoothed(shade, cols, 3, SPREAD) }
 }
 
 /** A running mean across the columns (`spread` each side), per channel. */
 function smoothed(a: Float32Array, cols: number, ch: number, spread: number): Float32Array {
-  const out = new Float32Array(a.length)
+  const out = new Float32Array(a.length), sum = new Float64Array((cols + 1) * ch)
+  for (let i = 0; i < cols; i++) for (let c = 0; c < ch; c++) sum[(i + 1) * ch + c] = sum[i * ch + c] + a[i * ch + c]
   for (let i = 0; i < cols; i++) {
     const lo = Math.max(0, i - spread), hi = Math.min(cols - 1, i + spread)
-    for (let c = 0; c < ch; c++) {
-      let sum = 0
-      for (let k = lo; k <= hi; k++) sum += a[k * ch + c]
-      out[i * ch + c] = sum / (hi - lo + 1)
-    }
+    for (let c = 0; c < ch; c++) out[i * ch + c] = (sum[(hi + 1) * ch + c] - sum[lo * ch + c]) / (hi - lo + 1)
   }
   return out
 }
 
-/** How near the eye a row of the strip is: 1 at its top, `NEARER` at its bottom (the scale its marks are seen at). */
+/** How near the eye a row of the strip is: 1 at its top, `NEARER` at its bottom (the scale its ground is seen at). */
 const scaleAt = (z: number) => 1 + (NEARER - 1) * z
 
-/**
- * The strip's ground texture, the land's and not the hour's (kept with the plane's ground form): at each device px its
- * factor on the ground's colour (its patches, grit and specks, its tints) as an overlay about the neutral grey, its alpha
- * the seam's; and at each css px the slope of its swells (across and along), for the sun to rake.
- */
-interface Texture { w: number; h: number; y0: number; detail: Scratch; slope: Float32Array }
-
-const textures = new WeakMap<GroundForm, Map<string, Texture>>()
-
-function textureOf(env: PaintEnv, ground: GroundForm, t: PlaneTexelCtx, foot: Foot, top: number, bottom: number, d: number): Texture {
-  const { bounds, texel, wPx: cols } = t
-  let held = textures.get(ground)
-  if (!held) textures.set(ground, held = new Map())
-  let snowSum = 0
-  for (const s of foot.snow) snowSum += s
-  const key = `${top}:${bottom}:${d}:${bounds.x}:${bounds.w}:${Math.round(snowSum * 100)}`
-  const had = held.get(key)
-  if (had) return had
-  const seed = t.seed + SEED, { cover, snow } = foot
-  const w = Math.max(1, Math.ceil(bounds.w)), y0 = Math.floor(top) - SEAM, h = Math.max(1, Math.ceil(bottom) - y0)
-  // Ground coordinates (px of ground at the strip's top): across as on the screen; along, the rows summed, each nearer and
-  // so less ground a px, a slant flattening them less as the eye looks down more steeply. Nearer, the same ground's
-  // features are larger: each field is read at its size and at its size nearer, crossed over down the strip (so they grow
-  // without being drawn out into rays toward a vanishing point).
-  const along = new Float32Array(h + 1), zs = new Float32Array(h)
-  for (let j = 0, sum = 0; j < h; j++) {
-    const y = y0 + j + 0.5, z = clamp01((y - top) / Math.max(1, bottom - top))
-    along[j] = sum; zs[j] = z
-    sum += (FLAT[0] + (FLAT[1] - FLAT[0]) * z) / (1 + (TEXTURE_NEARER - 1) * z)
-    along[j + 1] = sum
+/** The foot's colour under the strip: a small image (texel columns × `BASE_ROW` px rows), drawn smoothed over it. */
+function paintBase(target: Ctx2D, env: PaintEnv, t: PlaneTexelCtx, land: Land, wide: Float32Array, near: Float32Array, top: number, bottom: number) {
+  const cols = t.wPx, rows = Math.ceil(land.h / BASE_ROW)
+  if (land.base?.image.width !== cols || land.base.image.height !== rows) {
+    const scratch = env.canvas(cols, rows)
+    land.base = { scratch, image: scratch.ctx.createImageData(cols, rows) }
   }
-  const grown = (k: number, x: number, y: number, size: number, oct: number, z: number) =>
-    fractal(seed + k, x, y, 1 / size, 1 / size, oct) * (1 - z) + fractal(seed + k + 1, x, y, 1 / (size * TEXTURE_NEARER), 1 / (size * TEXTURE_NEARER), oct) * z
-  // The broad fields at the css px: the patches and the swells' height, then the swells' slope.
-  const patch = new Float32Array(w * h), height = new Float32Array(w * h), slope = new Float32Array(w * h * 2)
-  for (let j = 0; j < h; j++) for (let x = 0; x < w; x++) {
-    const gx = bounds.x + x + 0.5, gy = along[j], z = zs[j], n = j * w + x
-    patch[n] = grown(0, gx, gy, PATCH, 3, z) - 0.5
-    height[n] = grown(11, gx, gy, SWELL, 2, z)
-  }
-  for (let j = 0; j < h; j++) for (let x = 0; x < w; x++) {
-    const n = j * w + x, l = j * w + Math.max(0, x - 1), r = j * w + Math.min(w - 1, x + 1)
-    const u = Math.max(0, j - 1) * w + x, b = Math.min(h - 1, j + 1) * w + x
-    slope[n * 2] = (height[r] - height[l]) / 2
-    slope[n * 2 + 1] = (height[b] - height[u]) / 2
-  }
-  const W = w * d, Hd = h * d, column = new Int16Array(W)
-  const detail = env.canvas(W, Hd), image = detail.ctx.createImageData(W, Hd), data = image.data
-  for (let xx = 0; xx < W; xx++) column[xx] = Math.max(0, Math.min(cols - 1, Math.floor((xx + 0.5) / d / texel)))
-  for (let jj = 0; jj < Hd; jj++) {
-    const j = Math.floor(jj / d), z = zs[j], gy = along[j] + ((jj % d) + 0.5) / d * (along[j + 1] - along[j])
-    const y = y0 + (jj + 0.5) / d, seam = y < top ? clamp01((y - (top - SEAM)) / SEAM) : 1
-    for (let xx = 0; xx < W; xx++) {
-      const x = Math.floor(xx / d), px = bounds.x + (xx + 0.5) / d, i = column[xx]
-      const o = i * COVER, bush = cover[o], stone = cover[o + 1], grass = cover[o + 2], open = 1 - cover[o + 4], bare = 1 - 0.7 * snow[i]
-      const p = patch[j * w + x]
-      // Patches of soil, grass and bare stone, as the foot's cover shares them (each about the ground's own mean).
-      const soil = Math.max(-1, Math.min(1, 4 * p)), q = grown(3, px, gy, PATCH * 0.45, 1, z) - 0.5
-      const grassy = Math.max(0, Math.min(1, 4 * q)) * grass * open, rocky = Math.max(0, Math.min(1, -4 * q)) * stone
-      const g = grown(7, px, gy, GRIT_PX, 2, z) - 0.5, grit = g * 2 * GRIT
-      const speck = (g > SPECKS ? SPECKED : g < -SPECKS ? -SPECKED : 0) * (0.6 + 0.4 * (stone + (1 - open)))
-      const mottle = grown(9, px, gy, MOTTLE, 1, z) - 0.5
-      // The scrub's and the clods' dark blots, where the mottle runs deep, as many as the foot holds scrub.
-      const blot = BLOT * clamp01((-mottle - 0.22 + 0.25 * bush) * 8) * (0.3 + 0.7 * bush) * open
-      // Snow lies over the soil's own grit but keeps the ground's swells and hollows (its mottle, softer).
-      const drift = 1 - 0.35 * snow[i]
-      const value = DEEPER * (1 + (PATCHY * soil * (0.5 + 0.5 * open) + grit + speck) * bare + MOTTLED * 2 * mottle * drift - blot * bare)
-      const n = (jj * W + xx) * 4
-      for (let c = 0; c < 3; c++) {
-        const f = value * (1 + (Math.max(0, soil) * 0.5 * (SOIL[c] - 1) + grassy * (GRASS[c] - 1) + rocky * (BARE[c] - 1)) * bare)
-        // An overlay of grey 0.5 + δ scales a dark ground by 1 + 2δ.
-        data[n + c] = Math.round(255 * clamp01(0.5 + (f - 1) / 2))
-      }
-      data[n + 3] = Math.round(255 * seam)
-    }
-  }
-  detail.ctx.putImageData(image, 0, 0)
-  const made: Texture = { w, h, y0, detail, slope }
-  if (held.size > 4) held.clear()
-  held.set(key, made)
-  return made
-}
-
-/** The ground's own surface in the strip: the foot's colour, its patches and grit growing toward the eye, its swells raked by the sun. */
-function paintGround(target: Ctx2D, env: PaintEnv, t: PlaneTexelCtx, ground: GroundForm, foot: Foot, top: number, bottom: number, shaded: boolean, light: MarkLight) {
-  const { bounds, texel, wPx: cols } = t
-  const d = Math.max(1, Math.min(2, Math.round(env.scale)))
-  const { w, h, y0, detail, slope } = textureOf(env, ground, t, foot, top, bottom, d)
-  const lit = shaded ? foot.shade : foot.lit, { dark, snow } = foot, near = shaded ? foot.seam.shade : foot.seam.lit, nearDark = foot.seam.dark
-  // The ground's colour at the css px: the foot's, lit as its swells meet the sun (their slope along its fall).
-  const [fx, fy] = light.fall, sun = light.share * RAKE * SWELL_RAKE
-  const scratch = env.canvas(w, h), image = scratch.ctx.createImageData(w, h), data = image.data
-  for (let j = 0; j < h; j++) {
-    const y = y0 + j + 0.5, z = clamp01((y - top) / Math.max(1, bottom - top))
-    const seam = y < top ? clamp01((y - (top - SEAM)) / SEAM) : 1, wide = clamp01(z / WIDENS), keep = 1 - wide * wide * (3 - 2 * wide)
-    for (let x = 0; x < w; x++) {
-      const i = Math.max(0, Math.min(cols - 1, Math.floor((x + 0.5) / texel))), m = (j * w + x) * 2
-      const rake = Math.max(0.3, Math.min(1.7, 1 - sun * (fx * slope[m] + fy * slope[m + 1]) * (1 - 0.7 * snow[i])))
-      const n = (j * w + x) * 4
-      for (let c = 0; c < 3; c++) {
-        const k = i * 3 + c, a = dark[k] + (nearDark[k] - dark[k]) * keep, b = lit[k] + (near[k] - lit[k]) * keep
-        data[n + c] = Math.round(255 * clamp01(a + (b - a) * rake))
-      }
-      data[n + 3] = Math.round(255 * seam)
+  const { scratch, image } = land.base, data = image.data
+  for (let r = 0; r < rows; r++) {
+    const y = land.y0 + (r + 0.5) * BASE_ROW, z = clamp01((y - top) / Math.max(1, bottom - top))
+    const seam = y < top ? clamp01((y - (top - SEAM)) / SEAM) : 1, k = clamp01(z / WIDENS), keep = 1 - k * k * (3 - 2 * k)
+    for (let i = 0, n = r * cols * 4; i < cols; i++, n += 4) {
+      for (let c = 0; c < 3; c++) data[n + c] = 255 * (wide[i * 3 + c] + (near[i * 3 + c] - wide[i * 3 + c]) * keep)
+      data[n + 3] = 255 * seam
     }
   }
   scratch.ctx.putImageData(image, 0, 0)
   target.save()
   target.imageSmoothingEnabled = true
-  target.drawImage(scratch.canvas as CanvasImageSource, bounds.x, y0, w, h)
-  // Its patches, grit and specks over it, at the device px.
-  target.globalCompositeOperation = 'overlay'
-  target.drawImage(detail.canvas as CanvasImageSource, bounds.x, y0, w, h)
+  target.drawImage(scratch.canvas as CanvasImageSource, t.bounds.x, land.y0, cols * t.texel, rows * BASE_ROW)
   target.restore()
 }
 
-interface Body { x: number; y: number; r: number; i: number; s: number }
+const lands = new WeakMap<GroundForm, Map<string, Land>>()
 
-/** The ground's things at the eye's feet: stones, tufts and scrub, larger toward the bottom, each by the foot's cover. */
-function paintMarks(target: Ctx2D, t: PlaneTexelCtx, ground: GroundForm, foot: Foot, top: number, bottom: number, shaded: boolean, light: MarkLight, seed: number) {
-  const { bounds } = t, H = bottom - top, area = bounds.w * H / 1000
-  const lit = shaded ? foot.shade : foot.lit, { dark, cover, snow } = foot
-  const at = (from: Float32Array, i: number, by: readonly number[] | number): RGB =>
-    [0, 1, 2].map((c) => clamp01(from[i * 3 + c] * (typeof by === 'number' ? by : by[c]))) as unknown as RGB
-  const mixed = (a: RGB, b: RGB, k: number): RGB => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
-  // The sun on the marks: none in the shade target, little under an even sky.
-  const sunny = shaded ? 0 : light.share
-  const [fx, fy] = light.fall, long = Math.min(3, light.long)
-  const placed = placedOf(ground, `${top}:${bottom}:${bounds.x}:${bounds.w}:${seed}`, () => placeMarks(t, foot, top, H, area, ground.arid, seed))
-  // The casts of the stones and the scrub first, under everything (the sun's part: the ground under them as if under no sun).
-  if (sunny > 0.02 && long > 0.05) for (const kind of ['stone', 'scrub'] as const) for (const { x, y, r, i } of placed.get(kind)!) {
-    if (r < 0.9) continue
-    const len = long * CAST_LONG * r * (kind === 'scrub' ? 1.3 : 1)
-    target.fillStyle = css(mixed(at(lit, i, 1), at(dark, i, 1), CAST * sunny), 0.9)
-    target.beginPath()
-    target.ellipse(x + fx * len * 0.5, y + 0.15 * r + Math.abs(fy) * len * 0.12, r * 0.9 + Math.abs(fx) * len * 0.5, r * 0.3, 0, 0, Math.PI * 2)
-    target.fill()
-  }
-  for (const b of placed.get('tuft')!) tuft(target, b, at(dark, b.i, 0.6), at(lit, b.i, [1.16, 1.12, 0.86]), light.day)
-  for (const b of placed.get('stone')!) stone(target, b, fx, sunny, snow[b.i], {
-    crevice: at(dark, b.i, CREVICE), side: mixed(at(dark, b.i, STONE_SIDE), at(lit, b.i, 1), 0.25),
-    top: mixed(at(dark, b.i, STONE_TOP), at(lit, b.i, STONE_TOP), 0.25 + 0.75 * sunny), snow: at(lit, b.i, 1),
-  })
-  for (const b of placed.get('scrub')!) {
-    const tint = mixed(CROWN_DRY, CROWN, clamp01(cover[b.i * COVER + 3]))
-    scrub(target, b, fx, light.day, snow[b.i], at(dark, b.i, tint.map((c) => c * 0.8) as unknown as RGB), mixed(at(dark, b.i, tint), at(lit, b.i, tint.map((c) => c * (1 + CROWN_LIT)) as unknown as RGB), 0.3 + 0.7 * sunny), at(lit, b.i, 1))
-  }
+/** The strip's ground for a plane's ground form, its box and its snow: built once, kept with the form. */
+function landOf(t: PlaneTexelCtx, ground: GroundForm, top: number, bottom: number, d: number, seed: number): Land {
+  const { wPx: cols, footY, bounds } = t
+  // The foot's snow by column (it lies there or not as the texels' does).
+  const snowRaw = new Float32Array(cols)
+  let snowSum = 0
+  for (let i = 0; i < cols; i++) if (t.snowY && footY[i] <= t.snowY[i] + 3) { snowRaw[i] = t.snowCover; snowSum += t.snowCover }
+  let held = lands.get(ground)
+  if (!held) lands.set(ground, held = new Map())
+  const key = `${top}:${bottom}:${d}:${bounds.x}:${bounds.w}:${seed}:${Math.round(snowSum * 100)}`
+  const had = held.get(key)
+  if (had) return had
+  if (held.size > 3) held.clear()
+  const made = makeLand(t, ground, top, bottom, d, seed, snowRaw)
+  held.set(key, made)
+  return made
 }
 
-const placements = new WeakMap<GroundForm, Map<string, Map<Kind, Body[]>>>()
-
-/** The strip's marks as placed for a plane's ground (the land's, not the hour's: kept with it). */
-function placedOf(ground: GroundForm, key: string, make: () => Map<Kind, Body[]>): Map<Kind, Body[]> {
-  let held = placements.get(ground)
-  if (!held) placements.set(ground, held = new Map())
-  let had = held.get(key)
-  if (!had) { if (held.size > 4) held.clear(); held.set(key, had = make()) }
-  return had
+function makeLand(t: PlaneTexelCtx, ground: GroundForm, top: number, bottom: number, d: number, seed0: number, snowRaw: Float32Array): Land {
+  const { bounds, texel, wPx: cols, hPx: rows, footY } = t, seed = t.seed + SEED
+  // The foot's cover and fields by column (the rows just over the foot).
+  const coverRaw = new Float32Array(cols * COVER), field = new Uint8Array(cols)
+  for (let i = 0; i < cols; i++) {
+    for (let k = 0; k < FOOT_ROWS; k++) {
+      const y = footY[i] - (k + 0.5) * texel, j = Math.max(0, Math.min(rows - 1, Math.floor((y - bounds.y) / texel))), n = j * cols + i
+      for (let c = 0; c < COVER; c++) coverRaw[i * COVER + c] += ground.cover[n * COVER + c] / FOOT_ROWS
+      if (ground.field[n]) field[i] = 1
+    }
+  }
+  const cover = smoothed(coverRaw, cols, COVER, SPREAD), snow = smoothed(snowRaw, cols, 1, SPREAD)
+  const x0 = bounds.x, w = Math.max(1, Math.ceil(bounds.w)), y0 = Math.floor(top) - SEAM, h = Math.max(1, Math.ceil(bottom) - y0)
+  const W = w * d, H = h * d, cx = bounds.x + bounds.w / 2, span = Math.max(1, bottom - top)
+  const column = new Int16Array(W)
+  for (let xx = 0; xx < W; xx++) column[xx] = Math.max(0, Math.min(cols - 1, Math.floor((xx + 0.5) / d / texel)))
+  // Each device row's nearness and its ground along (rows summed, each nearer and so less ground, a slant flattening
+  // less), for each power of the perspective a field takes (`grown`): across and along alike, so a feature keeps its shape.
+  const zs = new Float32Array(H), alpha = new Uint8ClampedArray(H)
+  const along = { full: new Float32Array(H), half: new Float32Array(H), broad: new Float32Array(H) }
+  const powers = { full: 1, half: 0.5, broad: BROAD } as const
+  for (let jj = 0; jj < H; jj++) {
+    const y = y0 + (jj + 0.5) / d, z = clamp01((y - top) / span)
+    zs[jj] = z
+    alpha[jj] = 255 * (y < top ? clamp01((y - (top - SEAM)) / SEAM) : 1)
+  }
+  for (const k of ['full', 'half', 'broad'] as const) {
+    for (let jj = 0, sum = 0; jj < H; jj++) {
+      const z = zs[jj], row = (FLAT[0] + (FLAT[1] - FLAT[0]) * z) / scaleAt(z) ** powers[k] / d
+      along[k][jj] = sum + row / 2
+      sum += row
+    }
+  }
+  // The broad fields (patches, mottle, swells) at the css px of the screen, the grit at the device px. Across, the ground
+  // nearer is narrower a px (true perspective about the strip's middle); the broad patches only part of the way, so a
+  // patch longer than the strip is tall is not drawn out into a wedge toward the middle.
+  const patch = new Float32Array(w * h), lay = new Float32Array(w * h), mottle = new Float32Array(w * h), form = new Float32Array(w * h * 3), height = new Float32Array(w * h)
+  const heightAt = (gx: number, gy: number, white: number) => {
+    const bare = white < 0.98 ? fractal(seed + 11, gx, gy, 1 / SWELL, 1 / SWELL, 2) : 0
+    const drift = white > 0.02 ? fractal(seed + 13, gx, gy, 1 / DRIFT, 1.6 / DRIFT, 2) : 0
+    return bare + (drift - bare) * Math.min(1, white * 1.5)
+  }
+  for (let j = 0; j < h; j++) {
+    const jj = Math.min(H - 1, j * d + (d >> 1)), z = zs[jj], s = scaleAt(z), gy = along.broad[jj], gh = along.half[jj], broad = s ** BROAD
+    for (let x = 0; x < w; x++) {
+      const px = x0 + x + 0.5, gb = cx + (px - cx) / broad, gm = cx + (px - cx) / Math.sqrt(s), n = j * w + x, white = snow[column[Math.min(W - 1, x * d)]]
+      patch[n] = fractal(seed, gb, gy, 1 / PATCH, 1 / PATCH, 3) - 0.5
+      lay[n] = fractal(seed + 3, gb, gy, 1 / (PATCH * 0.45), 1 / (PATCH * 0.45), 1) - 0.5
+      mottle[n] = fractal(seed + 9, gm, gh, 1 / MOTTLE, 1 / MOTTLE, 1) - 0.5
+      // The swells' slope across and along the ground (a unit of height a px of ground), and their cupping (hollows < 0).
+      const e = 1.5, f = 10, h0 = heightAt(gb, gy, white), hl = heightAt(gb - e, gy, white), hr = heightAt(gb + e, gy, white)
+      const hu = heightAt(gb, gy - e, white), hd = heightAt(gb, gy + e, white)
+      const around = (heightAt(gb - f, gy, white) + heightAt(gb + f, gy, white) + heightAt(gb, gy - f, white) + heightAt(gb, gy + f, white)) / 4
+      form[n * 3] = (hr - hl) / (2 * e); form[n * 3 + 1] = (hd - hu) / (2 * e); form[n * 3 + 2] = h0 - around
+      height[n] = h0
+    }
+  }
+  const tone = new Float32Array(W * H * 3), slope = new Float32Array(W * H * 3), snowAt = new Float32Array(W * H), bareAt = new Float32Array(W * H)
+  for (let jj = 0; jj < H; jj++) {
+    const j = Math.min(h - 1, Math.floor(jj / d)), s = scaleAt(zs[jj]), gy = along.full[jj], gh = along.half[jj], grow = SWELL_NEAR[0] + (SWELL_NEAR[1] - SWELL_NEAR[0]) * zs[jj]
+    for (let xx = 0; xx < W; xx++) {
+      const x = Math.min(w - 1, Math.floor(xx / d)), i = column[xx], o = i * COVER, p = j * w + x, n = jj * W + xx
+      const px = x0 + (xx + 0.5) / d, gx = cx + (px - cx) / s
+      const bush = cover[o], stone = cover[o + 1], grass = cover[o + 2], open = 1 - cover[o + 4], white = snow[i]
+      // Thin snow: the ground bare on the swells' tops and the patches' dark, as much as the snow leaves.
+      // Thin snow's bare ground: finer than the swells, in the hollows the wind leaves and on the ridges it scours.
+      const fine = white > 0.02 && white < 0.98 ? fractal(seed + 15, cx + (px - cx) / Math.sqrt(s), gh, 1 / BARE_PX, 1.4 / BARE_PX, 3) - 0.5 : 0
+      const ridge = 0.35 * (height[p] - 0.5) + 0.2 * patch[p] + 0.8 * fine
+      const bare = white > 0.02 && white < 0.98 ? clamp01((ridge - 0.42 * white + 0.18) * 14) : white >= 0.98 ? 0 : 1
+      const covered = white * (1 - bare)
+      snowAt[n] = covered; bareAt[n] = white > 0.02 ? bare : 0
+      for (let c = 0; c < 3; c++) slope[n * 3 + c] = form[p * 3 + c] * grow
+      const soil = Math.max(-1, Math.min(1, 4 * patch[p])), q = lay[p]
+      const grassy = clamp01(4 * q) * grass * open, rocky = clamp01(-4 * q) * stone
+      const g = fractal(seed + 7, gx, gy, 1 / GRIT_PX, 1 / GRIT_PX, 3) - 0.5, grit = g * 2 * GRIT
+      const speck = (g > SPECKS ? SPECKED : g < -SPECKS ? -SPECKED : 0) * (0.6 + 0.4 * (stone + (1 - open)))
+      const m = mottle[p], blot = BLOT * clamp01((-m - 0.22 + 0.25 * bush) * 8) * (0.3 + 0.7 * bush) * open
+      // Under snow the ground's grit and tints are gone; its swells stay (raked by the light), its mottle a soft unevenness.
+      const shows = 1 - covered, lift = white > 0.02 && white < 0.98 ? covered * SNOW_LIFT * (1 - white) : 0
+      const value = DEEPER * (1 + (PATCHY * soil * (0.5 + 0.5 * open) + grit + speck) * shows + MOTTLED * 2 * m * (1 - 0.7 * covered) - blot * shows) + lift
+      for (let c = 0; c < 3; c++) {
+        tone[n * 3 + c] = value * (1 + (Math.max(0, soil) * 0.5 * (SOIL[c] - 1) + grassy * (GRASS[c] - 1) + rocky * (BARE[c] - 1)) * shows)
+      }
+    }
+  }
+  const marks = placeMarks(t, cover, snow, field, x0, w, top, span, ground.arid, seed0)
+  return { x0, y0, w, h, W, H, d, column, tone, alpha, slope, snowAt, bare: bareAt, cover, snow, marks, arid: ground.arid, owned: new Uint8Array(W * H), casts: new Map() }
 }
 
 /** Where the strip's marks stand and how large, each kind by the foot's cover under it (fewer under snow, none in a field). */
-function placeMarks(t: PlaneTexelCtx, foot: Foot, top: number, H: number, area: number, arid: number, seed: number): Map<Kind, Body[]> {
-  const { bounds, texel, wPx: cols } = t, { cover, snow, field } = foot
-  const kinds: Kind[] = ['tuft', 'stone', 'scrub']
-  const placed = new Map<Kind, Body[]>()
+function placeMarks(t: PlaneTexelCtx, cover: Float32Array, snow: Float32Array, field: Uint8Array, x0: number, w: number, top: number, span: number,
+  arid: number, seed: number): Map<Kind, Body[]> {
+  const { texel, wPx: cols } = t, kinds: Kind[] = ['gravel', 'tuft', 'stone', 'scrub'], placed = new Map<Kind, Body[]>()
+  // As many as the ground under the strip holds: its rows nearer hold less ground (by the square of their scale).
+  const ground = w * span * MARKS / 1000, k = NEARER - 1
   kinds.forEach((kind, kk) => {
     const out: Body[] = []
-    const most = Math.round(area * DENSITY[kind] * (kind === 'stone' ? 1 + arid : 1))
+    const most = Math.round(ground * DENSITY[kind] * (kind === 'stone' ? 1 + arid : 1))
     for (let m = 0; m < most; m++) {
       const a = hash(seed + 131 * kk, m * 2), b = hash(seed + 977 * kk, m * 2 + 1), keep = hash(seed + 7 + kk, m * 3)
-      // More of them toward the top, where more ground lies in a px; each larger toward the eye.
-      const x = bounds.x + a * bounds.w, z = Math.pow(b, 1.3), y = top + 1 + z * (H - 1), k = scaleAt(z)
-      const i = Math.max(0, Math.min(cols - 1, Math.floor((x - bounds.x) / texel))), o = i * COVER
+      // Down the strip as the ground lies under it (the inverse of its share, 1 − 1/scale).
+      const s = (1 - b * (1 - NEARER ** -SPREAD_DOWN)) ** (-1 / SPREAD_DOWN), z = (s - 1) / k, y = top + 0.5 + z * (span - 0.5)
+      const x = x0 + a * w, i = Math.max(0, Math.min(cols - 1, Math.floor((x - x0) / texel))), o = i * COVER
       const open = 1 - cover[o + 4], white = snow[i]
-      const share = kind === 'stone' ? Math.max(cover[o + 1], 0.5 * arid) : kind === 'scrub' ? cover[o] : cover[o + 2] * (1 - arid)
-      const want = (LONE[kind] + (DENSITY[kind] - LONE[kind]) * share) / DENSITY[kind] * open * (1 - (1 - BURIED) * white)
+      const share = kind === 'stone' ? Math.max(cover[o + 1], 0.5 * arid) : kind === 'gravel' ? Math.max(cover[o + 1], arid)
+        : kind === 'scrub' ? cover[o] : cover[o + 2] * (1 - arid)
+      const buried = kind === 'tuft' ? clamp01(1 - white / TUFT_SNOW) : 1 - (1 - BURIED) * white
+      const want = (LONE[kind] + (DENSITY[kind] - LONE[kind]) * share) / DENSITY[kind] * open * buried
       // A field's ground is its rows': no scrub nor stones in it.
       if (keep > want || field[i]) continue
-      out.push({ x, y, r: RADIUS[kind] * k * (0.55 + 0.9 * hash(seed + 5 + kk, m) ** 2), i, s: seed + kk * 7919 + m })
+      out.push({ x, y, r: RADIUS[kind] * s * (0.55 + 0.9 * hash(seed + 5 + kk, m) ** 2), i, s: seed + kk * 7919 + m, tone: hash(seed + 17 + kk, m) })
     }
     // The farther first, so the nearer stand over them.
     placed.set(kind, out.sort((p, q) => p.y - q.y))
@@ -321,77 +348,351 @@ function placeMarks(t: PlaneTexelCtx, foot: Foot, top: number, H: number, area: 
   return placed
 }
 
-/** A stone: an irregular low polygon, its crevice under it, its side in the sky's light, its top facet toward the light. */
-function stone(target: Ctx2D, { x, y, r, s }: Body, fx: number, sunny: number, white: number, ink: { crevice: RGB; side: RGB; top: RGB; snow: RGB }) {
-  const corners = 5 + Math.floor(hash(s, 1) * 3), flat = 0.42 + 0.2 * hash(s, 2), turn = hash(s, 4) * Math.PI
-  const pts: [number, number][] = []
-  for (let c = 0; c < corners; c++) {
-    const a = turn + (c / corners) * Math.PI * 2, rr = r * (0.7 + 0.5 * hash(s, 10 + c))
-    pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * flat])
+const q = (v: number, by: number) => Math.round(v / by) * by
+
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1
+const WHITE = 0xffffffff, MID = LITTLE ? 0xff808080 : 0x808080ff
+
+/** An image of the strip's size, filled (`fill`), laid by `lay` into its px, with the seam's alpha; put on a scratch. */
+function imageOf(env: PaintEnv, land: Land, fill: number, lay: (data: Uint8ClampedArray) => void): Scratch {
+  const { W, H } = land, scratch = env.canvas(W, H), image = scratch.ctx.createImageData(W, H), data = image.data
+  new Uint32Array(data.buffer, data.byteOffset, W * H).fill(fill)
+  lay(data)
+  for (let jj = 0; jj < H; jj++) {
+    const a = land.alpha[jj]
+    if (a === 255) continue
+    for (let xx = 0, o = jj * W * 4 + 3; xx < W; xx++, o += 4) data[o] = a
   }
-  const poly = (k: number, dx: number, dy: number) => {
-    target.beginPath()
-    pts.forEach(([px, py], c) => {
-      const qx = x + (px - x) * k + dx, qy = y + (py - y) * k + dy
-      if (c) target.lineTo(qx, qy); else target.moveTo(qx, qy)
-    })
-    target.closePath(); target.fill()
-  }
-  target.fillStyle = css(ink.crevice); poly(1.06, 0, r * flat * 0.25)
-  target.fillStyle = css(ink.side); poly(1, 0, 0)
-  // The top: the upper part, toward the light (the sun's side when it shines).
-  target.fillStyle = css(white > 0.3 ? ink.snow : ink.top)
-  poly(0.68, -fx * r * 0.12 * sunny, -r * flat * 0.32)
+  scratch.ctx.putImageData(image, 0, 0)
+  return scratch
 }
 
-/** A scrub bush: a dome of leafy masses, dark at its foot, lit on the sun's side; snow lies on its top. */
-function scrub(target: Ctx2D, { x, y, r, s }: Body, fx: number, day: number, white: number, body: RGB, litInk: RGB, snowInk: RGB) {
-  const masses = 5 + Math.floor(hash(s, 1) * 5), h = r * (0.7 + 0.25 * hash(s, 2))
-  const blobs: [number, number, number][] = []
-  for (let m = 0; m < masses; m++) {
-    const u = hash(s, 10 + m) * 2 - 1, up = Math.sqrt(1 - u * u) * (0.35 + 0.65 * hash(s, 30 + m))
-    blobs.push([x + u * r * 0.8, y - up * h * 0.85 - r * 0.15, r * (0.32 + 0.22 * hash(s, 50 + m))])
-  }
-  target.fillStyle = css(body)
-  target.beginPath()
-  for (const [bx, by, br] of blobs) { target.moveTo(bx + br, by); target.arc(bx, by, br, 0, Math.PI * 2) }
-  target.ellipse(x, y - r * 0.12, r * 0.85, r * 0.22, 0, 0, Math.PI * 2)
-  target.fill()
-  if (day > 0.15) {
-    target.fillStyle = css(litInk, 0.85)
-    target.beginPath()
-    for (const [bx, by, br] of blobs) {
-      const lx = bx - fx * br * 0.3 - br * 0.12, ly = by - br * 0.3
-      target.moveTo(lx + br * 0.55, ly); target.arc(lx, ly, br * 0.55, 0, Math.PI * 2)
+/**
+ * The ground's own form, the land's and not the hour's, as overlays (each a factor `2·S` on a dark ground): its tone
+ * (patches, grit, specks), its swells' slope across and along at each sign (the sun's rake, laid at the alpha of the
+ * sun's fall along it), their cupping (the sky's light, its hollows sky-blue under snow); thin snow's bare ground and the
+ * marks' bodies, multiplies (and the marks' lit px, recorded for `liftOf`).
+ */
+function fixedOf(env: PaintEnv, land: Land): Fixed {
+  if (land.fixed) return land.fixed
+  const { W, H, tone, slope, snowAt, bare, snow, column } = land, N = W * H
+  const toneImg = imageOf(env, land, MID, (R) => {
+    for (let n = 0; n < N; n++) for (let c = 0; c < 3; c++) R[n * 4 + c] = 255 * clamp01(0.5 + (tone[n * 3 + c] - 1) / 2)
+  })
+  // The slope's overlay: 2·S − 1 = ±SLOPE·slope (a drift's swells more), so at alpha α its factor is 1 ± α·SLOPE·slope.
+  const slopeImg = (axis: 0 | 1, sign: 1 | -1) => imageOf(env, land, MID, (R) => {
+    for (let n = 0; n < N; n++) {
+      const v = 255 * clamp01(0.5 + sign * SLOPE * slope[n * 3 + axis] * (1 + (DRIFT_RAKE - 1) * snowAt[n]) / 2)
+      R[n * 4] = R[n * 4 + 1] = R[n * 4 + 2] = v
     }
-    target.fill()
+  })
+  const cupImg = imageOf(env, land, MID, (R) => {
+    for (let n = 0; n < N; n++) {
+      const white = snowAt[n], turn = Math.max(-TURN_MOST, Math.min(TURN_MOST, slope[n * 3 + 2] * (CUP + (CUP_SNOW - CUP) * white)))
+      // A hollow under snow keeps the sky's blue: less of its darkening in blue.
+      for (let c = 0; c < 3; c++) R[n * 4 + c] = 255 * clamp01(0.5 + (turn < 0 ? turn * (1 + (SNOW_SHADE[c] - 1) * white) : turn) / 2)
+    }
+  })
+  let anyBare = false
+  for (let n = 0; n < N && !anyBare; n++) anyBare = bare[n] > 0
+  const bareImg = anyBare ? imageOf(env, land, WHITE, (B) => {
+    for (let n = 0; n < N; n++) {
+      const b = bare[n]
+      if (b <= 0) continue
+      // The ground under thin snow: darker than the mean of snow and ground the foot's colour is, as much as the snow is.
+      const white = snow[column[n % W]]
+      for (let c = 0; c < 3; c++) B[n * 4 + c] = 255 * (1 - b * white * (1 - BARE_TINT[c]))
+    }
+  }) : undefined
+  let lit!: Lit
+  const marks = imageOf(env, land, WHITE, (B) => { lit = layMarks(land, B) })
+  // The lit sides, each an overlay of one term of their lift: `c0 + c2` (laid at the day's share), `c1` (at the sun's), and
+  // `c3·facing` toward a sun falling at each of `FACES` (the two about the sun's own laid at their shares of its).
+  const liftImg = (by: (k: number) => number) => imageOf(env, land, MID, (R) => {
+    for (let k = 0; k < lit.count; k++) {
+      const v = 127.5 * by(k), warm = lit.warm[k], o = lit.n[k] * 4
+      if (v !== 0) { R[o] += v; R[o + 1] += v * (1 - 0.15 * warm); R[o + 2] += v * (0.92 - 0.5 * warm) }
+    }
+  })
+  const sky = liftImg((k) => lit.c[k * 4] + lit.c[k * 4 + 2]), sun = liftImg((k) => lit.c[k * 4 + 1])
+  const faces = FACES.map((fx) => {
+    const lx = -fx, ly = -0.75, ln = Math.hypot(lx, ly), sx = lx / ln, sy = ly / ln
+    return liftImg((k) => lit.c[k * 4 + 3] * Math.min(1, Math.max(0, -(lit.nx[k] * sx + lit.ny[k] * sy))))
+  })
+  return land.fixed = { tone: toneImg, slope: [slopeImg(0, 1), slopeImg(0, -1), slopeImg(1, 1), slopeImg(1, -1)], cup: cupImg, bare: bareImg, marks, sky, sun, faces }
+}
+
+/** Lays the strip's form and marks over its foot's colour on `target`, for the light (none of the sun's in the shade target). */
+function paintForm(target: Ctx2D, env: PaintEnv, land: Land, light: MarkLight, shaded: boolean) {
+  const fixed = fixedOf(env, land), sunny = shaded ? 0 : light.share, [fx, fy] = shaded ? [0, 0] : light.fall
+  const lay = (image: Scratch | undefined, alpha: number, w = land.w, h = land.h) => {
+    if (!image || alpha < 0.004) return
+    target.globalAlpha = Math.min(1, alpha)
+    target.drawImage(image.canvas as CanvasImageSource, land.x0, land.y0, w, h)
   }
-  if (white > 0.3) {
-    target.fillStyle = css(snowInk, 0.9)
-    target.beginPath()
-    for (const [bx, by, br] of blobs) { target.moveTo(bx + br * 0.7, by - br * 0.4); target.ellipse(bx, by - br * 0.45, br * 0.7, br * 0.4, 0, 0, Math.PI * 2) }
-    target.fill()
+  target.save()
+  target.imageSmoothingEnabled = false
+  target.globalCompositeOperation = 'overlay'
+  // The ground's small form is the sun's to show (as the plane's detail, `plane.ts`): under an even sky, quieter.
+  lay(fixed.tone, EVEN + (1 - EVEN) * sunny)
+  // The sun's rake of the swells: a factor 1 − gain·(fall · slope), its share of the light the sun's.
+  const gain = sunny * SWELL_RAKE * (1 - SKY_PART) / SLOPE, kx = -gain * fx, ky = -gain * fy
+  lay(fixed.slope[kx >= 0 ? 0 : 1], Math.abs(kx))
+  lay(fixed.slope[ky >= 0 ? 2 : 3], Math.abs(ky))
+  lay(fixed.cup, 1 - (1 - SKY_PART) * sunny)
+  lay(fixed.sky, light.day)
+  if (sunny > 0.004) {
+    lay(fixed.sun, sunny)
+    const at = Math.min(FACES.length - 1, Math.max(0, (fx - FACES[0]) / (FACES[1] - FACES[0]))), i = Math.min(FACES.length - 2, Math.floor(at)), k = at - i
+    lay(fixed.faces[i], sunny * (1 - k))
+    lay(fixed.faces[i + 1], sunny * k)
+  }
+  target.globalCompositeOperation = 'multiply'
+  lay(fixed.bare, 1)
+  // The marks' own dark: a crown or a stone's shaded side is darker than the ground under any light, most under the sun.
+  lay(fixed.marks, QUIET + (1 - QUIET) * sunny)
+  if (sunny > 0.02 && light.long > 0.05) {
+    target.imageSmoothingEnabled = true
+    lay(castsOf(env, land, light), sunny, land.w, land.h)
+  }
+  target.restore()
+}
+
+/** The marks' cast shadows (a multiply at the css px, at the whole of the sun: laid at its share) for a step of the sun's fall and length. */
+function castsOf(env: PaintEnv, land: Land, light: MarkLight): Scratch {
+  const [fx0, fy0] = light.fall
+  const bearing = q(Math.atan2(fy0, fx0) * 180 / Math.PI, STEP.deg), fall = q(Math.hypot(fx0, fy0), STEP.fall), long = q(Math.min(3, light.long), STEP.long)
+  const key = `${bearing}:${fall}:${long}`
+  const had = land.casts.get(key)
+  if (had) return had
+  const fx = fall * Math.cos(bearing * Math.PI / 180), fy = fall * Math.sin(bearing * Math.PI / 180)
+  const { w, h } = land, scratch = env.canvas(w, h), image = scratch.ctx.createImageData(w, h), data = image.data
+  new Uint32Array(data.buffer, data.byteOffset, w * h).fill(WHITE)
+  layCasts(land, fx, fy, long, data)
+  for (let j = 0; j < h; j++) {
+    const a = land.alpha[Math.min(land.H - 1, j * land.d)]
+    if (a < 255) for (let x = 0, o = j * w * 4 + 3; x < w; x++, o += 4) data[o] = a
+  }
+  scratch.ctx.putImageData(image, 0, 0)
+  if (land.casts.size > 5) land.casts.delete(land.casts.keys().next().value!)
+  land.casts.set(key, scratch)
+  return scratch
+}
+
+/** The marks' lit px: where (`n`), their lift's terms (`c`, 4 each), the normal they face the sun with, how warm. */
+interface Lit { count: number; n: Int32Array; c: Float32Array; nx: Float32Array; ny: Float32Array; warm: Uint8Array }
+
+/**
+ * Lays every mark's body (its dark, at the whole of the sun's quiet: a multiply laid at its share) into `B`, and records
+ * its lit px (`Lit`); the px the bodies cover into `owned`.
+ */
+function layMarks(land: Land, B: Uint8ClampedArray): Lit {
+  const { W, H, d, x0, y0, cover, snow, marks, owned } = land
+  let size = 4096, count = 0
+  let lit: Lit = { count: 0, n: new Int32Array(size), c: new Float32Array(size * 4), nx: new Float32Array(size), ny: new Float32Array(size), warm: new Uint8Array(size) }
+  const lift: Lift = (n, c0, c1, c2, c3 = 0, nx = 0, ny = 0, warm = 0) => {
+    if (count === size) {
+      size *= 2
+      const grown: Lit = { count, n: new Int32Array(size), c: new Float32Array(size * 4), nx: new Float32Array(size), ny: new Float32Array(size), warm: new Uint8Array(size) }
+      grown.n.set(lit.n); grown.c.set(lit.c); grown.nx.set(lit.nx); grown.ny.set(lit.ny); grown.warm.set(lit.warm)
+      lit = grown
+    }
+    lit.n[count] = n; lit.c[count * 4] = c0; lit.c[count * 4 + 1] = c1; lit.c[count * 4 + 2] = c2; lit.c[count * 4 + 3] = c3
+    lit.nx[count] = nx; lit.ny[count] = ny; lit.warm[count] = warm
+    count++
+  }
+  // A mark's body is its own (a nearer one laid over a farther); a tuft's blades the darkest.
+  const put = (n: number, k0: number, k1: number, k2: number) => {
+    const o = n * 4
+    B[o] = 255 * k0; B[o + 1] = 255 * k1; B[o + 2] = 255 * k2
+  }
+  const least = (n: number, k: number) => {
+    const o = n * 4
+    B[o] = Math.min(B[o], 255 * k); B[o + 1] = Math.min(B[o + 1], 255 * k); B[o + 2] = Math.min(B[o + 2], 255 * k * 0.92)
+  }
+  const at = (b: Body) => [(b.x - x0) * d, (b.y - y0) * d, b.r * d] as const
+  for (const b of marks.get('gravel')!) {
+    const [x, y, r] = at(b)
+    pebble(x, y, r, b, W, H, snow[b.i], put, lift)
+  }
+  for (const b of marks.get('tuft')!) {
+    const [x, y, r] = at(b)
+    tuft(x, y, r, b, W, H, least, lift)
+  }
+  for (const b of marks.get('stone')!) {
+    const [x, y, r] = at(b)
+    stone(x, y, r, b, W, H, snow[b.i], put, lift, owned)
+  }
+  for (const b of marks.get('scrub')!) {
+    const [x, y, r] = at(b)
+    const green = clamp01(cover[b.i * COVER + 3]), tint: RGB = [0, 1, 2].map((c) => CROWN_DRY[c] + (CROWN[c] - CROWN_DRY[c]) * green) as unknown as RGB
+    scrub(x, y, r, b, W, H, snow[b.i], tint, put, lift, owned)
+  }
+  lit.count = count
+  return lit
+}
+
+/** Records a lit px: its lift `c0 + c1·sun + c2·day + c3·sun·facing` (facing the sun with the normal `nx`, `ny`), warmed toward dry grass. */
+type Lift = (n: number, c0: number, c1: number, c2: number, c3?: number, nx?: number, ny?: number, warm?: number) => void
+
+/** The casts of the stones and scrub (css px): on the ground about them (not over their own bodies), along the sun's fall. */
+function layCasts(land: Land, fx: number, fy: number, long: number, B: Uint8ClampedArray) {
+  const { w, h, W, d, x0, y0, marks, owned } = land, len = long * CAST_LONG
+  for (const kind of ['stone', 'scrub'] as const) for (const b of marks.get(kind)!) {
+    const x = b.x - x0, r = b.r, y = b.y - y0 + (kind === 'stone' ? 0.1 : -0.05) * r
+    const rx = r * (kind === 'stone' ? 1.1 : 0.95), ry = r * (kind === 'stone' ? 0.35 : 0.34)
+    for (const [ahead, size, part] of [[0.35, 1, 0.7], [0.8, 0.7, 0.45]] as const) {
+      if (part < 0.6 && len < 0.6) continue
+      const ex = x + fx * len * rx * ahead, ey = y + fy * len * ry * ahead * 2, erx = rx * size * (1 + 0.35 * len * Math.abs(fx)), ery = ry * size * (1 + 0.6 * len * Math.abs(fy))
+      const xa = Math.max(0, Math.floor(ex - erx)), xb = Math.min(w - 1, Math.ceil(ex + erx)), ya = Math.max(0, Math.floor(ey - ery)), yb = Math.min(h - 1, Math.ceil(ey + ery))
+      for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) {
+        if (owned[(yy * d + (d >> 1)) * W + xx * d + (d >> 1)]) continue
+        const u = (xx + 0.5 - ex) / erx, v = (yy + 0.5 - ey) / ery, e = 1 - Math.sqrt(u * u + v * v)
+        if (e <= 0) continue
+        const k = 1 - CAST * part * clamp01(e * Math.min(erx, ery) * 1.8), o = (yy * w + xx) * 4
+        B[o] *= k; B[o + 1] *= k; B[o + 2] *= Math.min(1, k * 1.02)
+      }
+    }
   }
 }
 
-/** A tuft of grass: thin blades fanned from one foot, dark at the foot, the lit tips dry. */
-function tuft(target: Ctx2D, { x, y, r, s }: Body, footInk: RGB, tipInk: RGB, day: number) {
-  const blades = 5 + Math.floor(hash(s, 19) * 6), lean = (hash(s, 23) - 0.5) * 0.9
-  // Its dark foot, where the blades crowd and shade each other.
-  target.fillStyle = css(footInk, 0.6)
-  target.beginPath(); target.ellipse(x, y - r * 0.1, r * 0.6, r * 0.22, 0, 0, Math.PI * 2); target.fill()
-  target.lineCap = 'round'
-  // The blades in two sets: those in their own shade, those that take the light (dry grass, pale).
-  for (const lit of [false, true]) {
-    if (lit && day < 0.15) continue
-    target.beginPath()
-    for (let b = lit ? 1 : 0; b < blades; b += 2) {
-      const fan = b / (blades - 1) - 0.5, tall = r * 1.9 * (1 - 0.5 * Math.abs(fan)) * (0.75 + 0.5 * hash(s, 29 + b))
-      target.moveTo(x + fan * r * 0.4, y)
-      target.quadraticCurveTo(x + fan * r * 0.8 + lean * r * 0.3, y - tall * 0.6, x + fan * r * 1.5 + lean * r, y - tall)
+/** A tuft of dry grass: blades fanned from one foot, a device px wide (two near the eye), dark low, the lit tips dry. */
+function tuft(x: number, y: number, r: number, b: Body, W: number, H: number, dark: (n: number, k: number) => void, lift: Lift) {
+  const blades = 5 + Math.floor(hash(b.s, 19) * 7), lean = (hash(b.s, 23) - 0.5) * 0.9, thick = r > 7 ? 2 : 1
+  for (let k = 0; k < blades; k++) {
+    const fan = blades > 1 ? k / (blades - 1) - 0.5 : 0, tall = r * 1.9 * (1 - 0.5 * Math.abs(fan)) * (0.7 + 0.5 * hash(b.s, 29 + k))
+    const ax = x + fan * r * 0.4, bx = x + fan * r * 0.8 + lean * r * 0.3, by = y - tall * 0.6, ex = x + fan * r * 1.5 + lean * r, ey = y - tall
+    const steps = Math.ceil(tall * 1.4) + 1, shine = hash(b.s, 41 + k) < 0.6 ? 1 : 0.5
+    for (let q = 0; q <= steps; q++) {
+      const u = q / steps, a = (1 - u) * (1 - u), m = 2 * u * (1 - u), e = u * u
+      const px = Math.floor(a * ax + m * bx + e * ex), py = Math.floor(a * y + m * by + e * ey)
+      for (let t = 0; t < (u < 0.6 ? thick : 1); t++) {
+        const xx = px + t
+        if (xx < 0 || xx >= W || py < 0 || py >= H) continue
+        const n = py * W + xx
+        if (u < 0.3) dark(n, 1 - TUFT_FOOT * (1 - u / 0.3 * 0.6))
+        else {
+          const k = shine * Math.min(1, (u - 0.15) * 1.6)
+          lift(n, 0.05 * k, 0.13 * k, 0.1 * k, 0, 0, 0, 1)
+        }
+      }
     }
-    target.lineWidth = Math.max(0.45, r * 0.12)
-    target.strokeStyle = css(lit ? tipInk : footInk, lit ? 0.8 : 0.65)
-    target.stroke()
   }
+}
+
+/** A stone: an irregular low block bedded in the ground, its top toward the sky, its sun's face lit, its other in shade, a crevice under it. */
+function stone(x: number, y: number, r: number, b: Body, W: number, H: number, white: number,
+  put: (n: number, k0: number, k1: number, k2: number) => void, lift: Lift, owned: Uint8Array) {
+  if (r < 1.2) {
+    const xx = Math.round(x), yy = Math.round(y)
+    if (xx < 0 || xx >= W || yy < 1 || yy >= H) return
+    put(yy * W + xx, 0.7, 0.7, 0.72)
+    lift((yy - 1) * W + xx, STONE_SKY, STONE_TOP, 0)
+    return
+  }
+  // A small one rounder (its corners worn, too small to show), a large one a broken block.
+  const corners = r < 4 ? 12 : 6 + Math.floor(hash(b.s, 1) * 3), flat = 0.55 + 0.25 * hash(b.s, 2), rx = r * (0.9 + 0.35 * b.tone), ry = r * flat
+  const by = y - 0.35 * ry, vx: number[] = [], vy: number[] = []
+  for (let m = 0; m < corners; m++) {
+    const a = (m + 0.7 * (hash(b.s, 10 + m) - 0.5)) / corners * 2 * Math.PI, reach = r < 4 ? 0.85 + 0.15 * hash(b.s, 30 + m) : 0.62 + 0.45 * hash(b.s, 30 + m)
+    // Bedded: its foot cut flat where it meets the ground.
+    vx.push(x + Math.cos(a) * rx * reach); vy.push(Math.min(by + 0.7 * ry, by + Math.sin(a) * ry * reach))
+  }
+  const xa = Math.max(0, Math.floor(x - 1.2 * rx)), xb = Math.min(W - 1, Math.ceil(x + 1.2 * rx))
+  const ya = Math.max(0, Math.floor(by - 1.2 * ry)), yb = Math.min(H - 1, Math.ceil(by + 0.6 * ry))
+  // Pale limestone or dark flint: how much darker than the ground its shaded face is, how much its top lifts.
+  const pale = b.tone, slant = (hash(b.s, 7) - 0.5) * 0.9, top = 0.7 + 0.6 * pale
+  const shadeK = 1 - STONE_SHADE * (1.25 - 0.5 * pale), varnish = 1 - 0.22 * (1 - pale)
+  const capped = white > 0.3
+  for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) {
+    const px = xx + 0.5, py = yy + 0.5
+    let inside = false
+    for (let m = 0, l = corners - 1; m < corners; l = m++) {
+      if ((vy[m] > py) !== (vy[l] > py) && px < (vx[l] - vx[m]) * (py - vy[m]) / (vy[l] - vy[m]) + vx[m]) inside = !inside
+    }
+    if (!inside) continue
+    const n = yy * W + xx, up = (by - py) / ry, across = (px - (x + (py - by) * slant)) / rx
+    owned[n] = 1
+    // Rounded: from its shaded foot up to its top toward the sky, a large one's top broken off flatter (a facet).
+    const rise = clamp01((up + 0.35) / (r < 4 ? 1.1 : 0.7)), t = r < 4 ? rise * rise * (3 - 2 * rise) : rise > 0.55 + 0.25 * hash(b.s, 5) ? 1 : rise * 0.6
+    const k = shadeK + (1 - shadeK) * t
+    put(n, k * varnish, k * varnish * 0.98, k * varnish * 0.95)
+    if (capped && t > 0.5) lift(n, 0.55 * white * t, 0, 0)
+    else {
+      // The top the sky's and the sun's; the side toward the sun lit as it faces it.
+      const lit = top * t * t * (0.85 + 0.3 * hash(b.s + xx, yy))
+      lift(n, 0.6 * STONE_SKY * lit, STONE_TOP * lit, 0.4 * STONE_SKY * lit, 0.55 * (STONE_SKY + STONE_TOP) * top * 1.6 * (1 - t), -2 * across, up)
+    }
+  }
+  // The crevice where it meets the ground.
+  const yy = Math.round(by + 0.55 * ry)
+  if (yy >= 0 && yy < H) for (let xx = Math.max(0, Math.round(x - 0.55 * rx)); xx <= Math.min(W - 1, Math.round(x + 0.55 * rx)); xx++) {
+    put(yy * W + xx, CREVICE + 0.4, CREVICE + 0.4, CREVICE + 0.45)
+    owned[yy * W + xx] = 1
+  }
+}
+
+/**
+ * A scrub bush: a crown of leafy clumps (irregular, its edge ragged with leaves), its body dark at its core and foot, the
+ * clumps on the sun's side and its top lit, the gaps between them deep; snow lies on its upper clumps.
+ */
+function scrub(x: number, y: number, r: number, b: Body, W: number, H: number, white: number, tint: RGB,
+  put: (n: number, k0: number, k1: number, k2: number) => void, lift: Lift, owned: Uint8Array) {
+  const clumps = 6 + Math.floor(hash(b.s, 1) * 6), tall = r * (0.75 + 0.35 * hash(b.s, 2)), cx: number[] = [], cy: number[] = [], cr: number[] = []
+  for (let m = 0; m < clumps; m++) {
+    const u = hash(b.s, 10 + m) * 2 - 1, rise = Math.sqrt(1 - u * u) * (0.3 + 0.7 * hash(b.s, 30 + m))
+    cx.push(x + u * r * 0.78); cy.push(y - 0.2 * r - rise * tall * 0.75); cr.push(r * (0.3 + 0.24 * hash(b.s, 50 + m)))
+  }
+  const xa = Math.max(0, Math.floor(x - 1.25 * r)), xb = Math.min(W - 1, Math.ceil(x + 1.25 * r))
+  const ya = Math.max(0, Math.floor(y - 0.2 * r - tall * 1.35)), yb = Math.min(H - 1, Math.ceil(y + 0.15 * r))
+  // The leaves' size (device px): a clump's texture, a px or two near the eye.
+  const leaf = Math.max(1, r * 0.14), seed = b.s * 3 + 5, capped = white > 0.3
+  for (let yy = ya; yy <= yb; yy++) for (let xx = xa; xx <= xb; xx++) {
+    const px = xx + 0.5, py = yy + 0.5
+    // The nearest clump's depth at this px (1 at its centre, 0 at its edge) and the way it faces.
+    let best = -1, nx = 0, ny = 0
+    for (let m = 0; m < clumps; m++) {
+      const u = (px - cx[m]) / cr[m], v = (py - cy[m]) / cr[m], e = 1 - Math.sqrt(u * u + v * v)
+      if (e > best) { best = e; nx = u; ny = v }
+    }
+    // The skirt at its foot (the crown's bottom flat on the ground).
+    const fu = (px - x) / (r * 0.95), fv = (py - (y - 0.12 * r)) / (r * 0.22), foot = 1 - Math.sqrt(fu * fu + fv * fv)
+    const leafy = fractal(seed, px, py, 1 / leaf, 1 / leaf, 2) - 0.5
+    const depth = Math.max(best, foot * 0.8) + 0.45 * leafy * (best > foot * 0.8 ? 1 : 0.6)
+    const cover = clamp01(depth * Math.min(6, r * 0.45) + 0.5)
+    if (cover <= 0.02) continue
+    const n = yy * W + xx
+    if (cover > 0.5) owned[n] = 1
+    const high = clamp01((y - py) / (tall * 1.2)), up = Math.max(0, -ny)
+    if (capped && ny < -0.25 && high > 0.35 && leafy > -0.15) {
+      // Snow on the crown's upper clumps: the ground's snow shows (no dark), lifted a little.
+      lift(n, 0.25 * white * cover, 0, 0)
+      continue
+    }
+    // Its core and foot in the crown's own shade, the gaps between its leaves deep.
+    const core = (1 - high) * 0.5 + (leafy < -0.12 ? 0.35 : 0) + (best < 0.15 && foot > 0 ? 0.15 : 0)
+    put(n, 1 - cover * (1 - tint[0] * (1 - 0.55 * core)), 1 - cover * (1 - tint[1] * (1 - 0.55 * core)), 1 - cover * (1 - tint[2] * (1 - 0.55 * core)))
+    // Lit: its clump toward the sun (its leaves, not the gaps), and upward to the sky.
+    const len = Math.hypot(nx, ny), toward = (0.4 + 0.6 * Math.min(1, len)) / Math.max(0.3, len)
+    const sky = LEAF_LIFT * CROWN_SKY * up * cover
+    lift(n, 0.4 * sky, 0, 0.6 * sky, LEAF_LIFT * LEAF_LIT * toward * len * (leafy > -0.05 ? 1 : 0.4) * cover, len > 1e-6 ? nx / len : 0, len > 1e-6 ? ny / len : 0)
+  }
+}
+
+/** A pebble: a dark px or a few (its shaded side and the hollow it lies in), its top glinting in the sun, pale or dark as its stone. */
+function pebble(x: number, y: number, r: number, b: Body, W: number, H: number, white: number,
+  put: (n: number, k0: number, k1: number, k2: number) => void, lift: Lift) {
+  if (white > 0.5 && b.tone > 0.3) return
+  const xx = Math.round(x), yy = Math.round(y), wide = Math.max(1, Math.round(r * (0.8 + 0.4 * b.tone))), tall = Math.max(1, Math.round(r * 0.55))
+  const dark = 1 - (0.45 - 0.25 * b.tone), top = 0.5 + b.tone
+  for (let j = 0; j < tall; j++) for (let i = 0; i < wide; i++) {
+    const px = xx + i - (wide >> 1), py = yy - j
+    if (px < 0 || px >= W || py < 0 || py >= H) continue
+    if (j === tall - 1 && tall > 1 && (i === 0 || i === wide - 1)) continue
+    const n = py * W + px
+    if (j === 0) put(n, dark, dark * 0.97, dark * 0.93)
+    else lift(n, 0.1 * top, 0.3 * top, 0)
+  }
+  // Its glint: the top px (a pebble a px tall shows it over itself).
+  if (tall === 1 && yy - 1 >= 0 && xx >= 0 && xx < W && b.tone > 0.4) lift((yy - 1) * W + xx, 0.1 * top, 0.3 * top, 0)
 }

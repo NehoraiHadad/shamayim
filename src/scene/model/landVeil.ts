@@ -9,6 +9,7 @@ import {
 } from './landRadiance'
 import { gradeSky } from './skyTone'
 import { mixLight, mixRgb, rgbOf, scaleLight } from './tone'
+import { sunLight } from '../../world/sceneLight'
 
 /**
  * Koschmieder aerial-perspective haze and shared lit ground tones (Stages 3 & 7).
@@ -48,12 +49,23 @@ function airOf(world: WorldState): RGB {
   const glow = towards * smoothstep(7, 1, altitude) * smoothstep(-10, -3, altitude) * (1 - 0.65 * world.light.diffuse)
   const veiled = dustSky(world)
   const horizon = veiled?.[2] ?? rgbOf(palette.horizon)
-  const sky = mixRgb(veiled?.[1] ?? rgbOf(palette.mid), horizon, 0.45)
-  const w = 0.3 * (1 - world.night.dark)
+  const day = 1 - world.night.dark
+  // Under a deck the air before the land is the grey of the sky at the horizon, not the zenith's blue the clear sky mixes in.
+  const deck = clamp01(world.light.diffuse) * day * smoothstep(2, 12, altitude)
+  const clear = mixRgb(veiled?.[1] ?? rgbOf(palette.mid), horizon, 0.45)
+  const sky = deck > 1e-4 ? atLuminanceOf(mixRgb(veiled?.[1] ?? rgbOf(palette.mid), horizon, 0.45 + SKY_DECK * deck), clear) : clear
+  const w = 0.3 * day
   if (w <= 1e-4) return sky
   // Aerosol (`air.haze`) tints the path-scattered sky's chromaticity at the sky's own luminance (never injects daytime brightness at dusk).
   const skyLin = srgbRgbToLinear(sky), ySky = linearLuminance(skyLin)
-  const scatter = unitChroma(world.air.haze)
+  // The haze's own light is the sun's, scattered forward: toward a lower sun and in a clear sky, its colour is more the
+  // sunlight's (warm in the afternoon) than the aerosol's cool grey.
+  // Under a deck, less: the sun a brighter patch of the cloud, its light through it still the sun's.
+  const diffuse = clamp01(world.light.diffuse)
+  const sunward = altitude > 0 ? (0.35 + 0.65 * towards) * smoothstep(55, 12, altitude) * (SUNLIT_AIR * (1 - diffuse) + SUN_DECK * diffuse) : 0
+  const aerosol = unitChroma(world.air.haze)
+  const lit = sunward > 1e-4 ? unitChroma(sunLight(altitude, world.air).rgb) : aerosol
+  const scatter = aerosol.map((value, i) => value + (lit[i] - value) * sunward)
   const glowTint = unitChroma(afterglow?.rgb ?? horizon)
   // Bearing changes the warm path chromaticity at twilight. Its luminance is set by the broad sky.
   const tint = scatter.map((value, i) => value + (glowTint[i] - value) * glow)
@@ -62,6 +74,17 @@ function airOf(world: WorldState): RGB {
     skyLin[1] * (1 - w) + ySky * tint[1] * w,
     skyLin[2] * (1 - w) + ySky * tint[2] * w,
   ])
+}
+
+/** How far an overcast deck moves the air's colour from the sky's mix toward its horizon, and the most of the sunlight's colour in the haze. */
+const SKY_DECK = 0.4, SUNLIT_AIR = 0.6, SUN_DECK = 0.35
+/** 0 … 1, and 0 for a value a minimal world leaves out. */
+const clamp01 = (v: number | undefined) => Number.isFinite(v) ? Math.min(1, Math.max(0, v!)) : 0
+
+/** `rgb`'s chromaticity at `like`'s luminance (linear light). */
+function atLuminanceOf(rgb: RGB, like: RGB): RGB {
+  const lin = srgbRgbToLinear(rgb), y = linearLuminance(lin), want = linearLuminance(srgbRgbToLinear(like))
+  return y > 1e-6 ? linearRgbToSrgb(lin.map((c) => c * want / y) as [number, number, number]) : like
 }
 
 /** The illustrated palette retains the original aerial contrast floor. */
