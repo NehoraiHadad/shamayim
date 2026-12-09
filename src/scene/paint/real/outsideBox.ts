@@ -13,7 +13,7 @@ import { facetDetail, facetOf, realFaces } from './town/facets'
 import { dressFaces, finishOf } from './town/material'
 import { balconies } from './town/balconies'
 import { clutterTones, roofClutter } from './town/roofClutter'
-import { albedoOf, alleyShade, capTone, dulledClay, frontForm, ownPlaster, quarryOf, seat, softEdge } from './town/bodyForm'
+import { albedoOf, alleyShade, capTone, dulledClay, frontForm, ownPlaster, quarryOf, seat, skyShare, softEdge } from './town/bodyForm'
 
 /** The least width (px) of a flat roof that shows its solar heater: on a smaller one it is a dot of blue, not a heater. */
 const HEATER_LEAST = 6
@@ -27,12 +27,13 @@ export function paintBoxGeometry(ctx: Ctx2D, b: Box, t: Tones, s: Shine,
   const enclosure = b.neighbours ?? 0
   // Paint the facade behind the top's coverage so there is no translucent
   // seam between two separately antialiased, subpixel surfaces.
-  const front = realFaces(ctx, x0, b.top, b.w, h, f, facetOf(f, b.seed, b.w), facetDetail(b.w, h), b.roof === 'tile' ? .42 : .20, enclosure)
-  if (cap) topPlane(ctx, x0, b.top, b.w, cap, capTone(f))
+  const front = realFaces(ctx, x0, b.top, b.w, h, f, facetOf(f, b.seed, b.w, b.roof === 'tile'), facetDetail(b.w, h), b.roof === 'tile' ? .42 : .20, enclosure)
+  const capped = capTone(f, skyShare(s))
+  if (cap) topPlane(ctx, x0, b.top, b.w, cap, capped)
   if (!cap && b.roof === 'tile' && f.tile) tileRoof(ctx, x0, b.top, b.w, f.tile, s, t, f.tileBase ?? f.tile[0], detail)
 
-  if (b.heater && b.w > HEATER_LEAST && accessories) solarHeater(ctx, x0 + b.w * (.3 + .4 * tint), b.top, accessories, b.w, cap ? capTone(f) : f.top)
-  else if (b.roof !== 'tile') roofClutter(ctx, x0, b.top, b.w, b.seed, clutterTones(capTone(f), f.front.wall, t.deep), detail)
+  if (b.heater && b.w > HEATER_LEAST && accessories) solarHeater(ctx, x0 + b.w * (.3 + .4 * tint), b.top, accessories, b.w, cap ? capped : f.top)
+  else if (b.roof !== 'tile') roofClutter(ctx, x0, b.top, b.w, b.seed, clutterTones(capped, f.front.wall, t.deep), detail)
   return front
 }
 
@@ -41,8 +42,10 @@ export function paintBox(ctx: Ctx2D, b: Box, t: Tones, s: Shine, lamps: Lamp[], 
   const r = rng(b.seed), tint = r()
   const x0 = b.x - b.w / 2
   const walls = { stone: s.stone ?? 0, quarry: quarryOf(b.seed), glass: receiverMaterial(b.receiver).glass ? 1 - s.night : 0 }
-  const plaster = ownPlaster(faces, albedoOf(b.seed), walls)
-  const own = dulledClay(walls.glass ? plaster : dressFaces(plaster, finishOf(b.seed, walls.stone), t.mist, haze), s)
+  // A dressed body takes its stone in its finish (on its surface, under its air); a glass front keeps the plain tint.
+  const plaster = ownPlaster(faces, albedoOf(b.seed), walls.glass ? walls : { ...walls, stone: 0 })
+  const own = dulledClay(walls.glass ? plaster
+    : dressFaces(plaster, finishOf(b.seed, walls.stone, false, walls.quarry, b.roof === 'tile'), t.mist, haze, walls.stone), s)
   alleyShade(ctx, alley, t, s)
   softEdge(ctx, x0, b.top, b.w, b.foot, own)
   const front = paintBoxGeometry(ctx, b, t, s, own, accessories, tint)
@@ -54,5 +57,5 @@ export function paintBox(ctx: Ctx2D, b: Box, t: Tones, s: Shine, lamps: Lamp[], 
   const warm = mix(mix(t.wall, t.stone, .1 + .45 * tint), t.win, .9)
   paintBoxWindows(ctx, b, t, s, lamps, r, warm, faces.recess, t.win, scale, front)
   if (b.roof !== 'tile') balconies(ctx, front[0], front[1], b.top, b.foot, b.storeys, b.seed,
-    { wall: own.front.wall, top: capTone(own), recess: faces.recess }, facetDetail(b.w, h), s.night)
+    { wall: own.front.wall, top: capTone(own, skyShare(s)), recess: faces.recess }, facetDetail(b.w, h), s.night)
 }

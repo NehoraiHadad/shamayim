@@ -13,6 +13,9 @@ import { css, mix, type Ctx2D } from '../../shared/base/hand'
 
 /** The return's share of the body's width at no turn, and how much more a turned facing shows; its seeded spread. */
 const RETURN = .26, TURNED = .36, SPREAD = .12
+/** A house under a clay roof is a small cube: it shows its return as wide as its front's half (a village's houses read as
+ *  cubes, each with its lit or shaded side). */
+const HOUSE_RETURN = .4
 /** The return's widest (share of the width, px). */
 const RETURN_MAX = .5, RETURN_PX = 7
 /** A face's foot darkening with the street's enclosure (as the shared faces). */
@@ -21,12 +24,12 @@ const FOOT = .31
 export interface Facet { side: -1 | 1; w: number }
 
 /** The return a body shows: −1 its left, 1 its right, and its width (px). */
-export function facetOf(f: Pick<BuildingFaces, 'leftWidth' | 'rightWidth'>, seed: number, w: number): Facet {
+export function facetOf(f: Pick<BuildingFaces, 'leftWidth' | 'rightWidth'>, seed: number, w: number, house = false): Facet {
   const turn = f.leftWidth - f.rightWidth, r = rng(seed * 61 + 5)
   const u = r(), v = r()
   const side: -1 | 1 = Math.abs(turn) > .01 ? (turn > 0 ? -1 : 1) : (u < .5 ? -1 : 1)
   // The facing's turn (.36·sin, .19 at its widest) widens the return toward its widest.
-  const share = Math.min(RETURN_MAX, RETURN + TURNED * Math.abs(turn) / .19 + SPREAD * (v - .5))
+  const share = Math.min(RETURN_MAX, (house ? HOUSE_RETURN : RETURN) + TURNED * Math.abs(turn) / .19 + SPREAD * (v - .5))
   return { side, w: Math.min(RETURN_PX, w * share) }
 }
 

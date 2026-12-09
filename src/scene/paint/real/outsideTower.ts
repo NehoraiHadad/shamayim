@@ -9,7 +9,8 @@ import { paintTowerWindows } from './outsideWindows'
 import type { Alley } from './town/alleys'
 import { facetDetail, facetOf, realFaces } from './town/facets'
 import { dressFaces, finishOf } from './town/material'
-import { albedoOf, alleyShade, capTone, frontForm, ownPlaster, quarryOf, seat } from './town/bodyForm'
+import { glassSheen } from './town/glass'
+import { albedoOf, alleyShade, capTone, frontForm, ownPlaster, quarryOf, seat, skyShare } from './town/bodyForm'
 
 type Tower = Extract<OutsideItem, { kind: 'tower' }>
 
@@ -26,20 +27,22 @@ export function paintTower(ctx: Ctx2D, tw: Tower, t: Tones, s: Shine, lamps: Lam
   const podium = tw.full ? Math.min(2.6, tw.h * .12) : 0
   const shaftBase = tw.base - podium
   // A glass shaft keeps more of its sky than a house's windows do: its grey is drawn in less.
-  const glass = receiverMaterial(tw.receiver).glass ? TOWER_GLASS * (1 - s.night) : 0
+  const glazed = receiverMaterial(tw.receiver).glass, glass = glazed ? TOWER_GLASS * (1 - s.night) : 0
   const stone = tw.industrial ? 0 : s.stone ?? 0
-  const plaster = ownPlaster(faces, albedoOf(tw.seed), { stone, quarry: quarryOf(tw.seed), glass })
-  const f = glass || tw.industrial ? plaster : dressFaces(plaster, finishOf(tw.seed, stone, true), t.mist, haze)
+  const plain = glass || tw.industrial, quarry = quarryOf(tw.seed)
+  const plaster = ownPlaster(faces, albedoOf(tw.seed), { stone: plain ? stone : 0, quarry, glass })
+  const f = plain ? plaster : dressFaces(plaster, finishOf(tw.seed, stone, true, quarry), t.mist, haze, stone)
   const facet = facetOf(f, tw.seed, tw.w)
   const block = (x: number, y: number, w: number, h: number) => {
     const detail = facadeDetail(w, h), cap = capDepth(w, h)
     const span = realFaces(ctx, x, y, w, h, f, { side: facet.side, w: facet.w * w / tw.w }, facetDetail(w, h), .18)
-    topPlane(ctx, x, y, w, cap, mix(capTone(f), f.front.wall, .2))
+    topPlane(ctx, x, y, w, cap, mix(capTone(f, skyShare(s)), f.front.wall, .2))
     frontForm(ctx, x, y, w, y + h, f, t, s, detail, false, false)
     return span
   }
   alleyShade(ctx, alley, t, s)
   const front = block(x0, shaftTop, tw.w, shaftBase - shaftTop)
+  if (glazed) glassSheen(ctx, front[0], front[1], shaftTop, shaftBase, x0, x0 + tw.w, tw.seed, t, s)
   if (f.band) {
     const frequency = Math.max(1.5, tw.h / tw.storeys * 2)
     ctx.fillStyle = css(f.band, .33)

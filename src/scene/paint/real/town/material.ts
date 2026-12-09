@@ -32,25 +32,54 @@ const TOWER: readonly Finish[] = [
   { share: .28, k: [.86, .88, .9] },
   { share: .12, k: [.7, .71, .72] },
 ]
-/** A stone town's (on its lime): whiter dressed stone, the honey of the common quarry, a rose cast, older greyer blocks. */
+/**
+ * A stone town's: Jerusalem limestone is a bright stone (dressed, about .6 reflectance against the receiver's plaster's
+ * .45 to .55), so every block is a step over the plain plaster; whiter dressed stone, the honey of the common quarry, a
+ * rose cast, older greyer blocks. Its lime's hue (`LIME`) is laid on these with the body's quarry, on the surface alone
+ * (the air over a far quarter stays the air's).
+ */
 const STONE: readonly Finish[] = [
-  { share: .3, k: [1.14, 1.13, 1.1] },
-  { share: .35, k: [1.06, 1.0, .9] },
-  { share: .12, k: [1.08, .97, .9] },
-  { share: .23, k: [.86, .86, .86] },
+  { share: .3, k: [1.38, 1.44, 1.62] },
+  { share: .35, k: [1.42, 1.38, 1.3] },
+  { share: .12, k: [1.46, 1.32, 1.36] },
+  { share: .23, k: [1.08, 1.1, 1.18] },
 ]
+/** A house under a clay roof (a village's, a moshav's): mostly whitewash, some cream, a few sand or peach. */
+const HOUSE: readonly Finish[] = [
+  { share: .52, k: [1.62, 1.6, 1.54] },
+  { share: .26, k: [1.5, 1.38, 1.12] },
+  { share: .12, k: [1.32, 1.14, .84] },
+  { share: .1, k: [1.44, 1.06, .9] },
+]
+/**
+ * The limestone's hue in linear light (a luminance of 1): Jerusalem stone in the sun runs from a cream of about sRGB .88,
+ * .80, .67 (red over green over blue 1.23 : 1 : .66 in linear light) to the honey of .86, .75, .55 (1.4 : 1 : .5); each
+ * body's quarry turns it about the mean (some honey, some grey), its finish whiter or older.
+ */
+const LIME_HUE: RGB = [1.3, 1.0, .58], QUARRY: RGB = [.08, 0, -.14]
+const LIME = LIME_HUE.map((c) => c / (.2126 * LIME_HUE[0] + .7152 * LIME_HUE[1] + .0722 * LIME_HUE[2]))
 
 function pick(list: readonly Finish[], u: number): RGB {
   for (const f of list) { if ((u -= f.share) < 0) return f.k }
   return list[list.length - 1].k
 }
 
-/** The finish of a body: its reflectance per channel, between plaster and stone by how far the town is stone. */
-export function finishOf(seed: number, stone: number, tower = false): RGB {
+/**
+ * The finish of a body: its reflectance per channel, between plaster and stone by how far the town is stone (`quarry`,
+ * −1…1, the body's own stone); `house`, a body under a clay roof.
+ */
+export function finishOf(seed: number, stone: number, tower = false, quarry = 0, house = false): RGB {
   const u = rng(seed * 97 + 13)()
-  const p = pick(tower ? TOWER : PLASTER, u), q = pick(STONE, u)
-  return [p[0] + (q[0] - p[0]) * stone, p[1] + (q[1] - p[1]) * stone, p[2] + (q[2] - p[2]) * stone]
+  const p = pick(tower ? TOWER : house ? HOUSE : PLASTER, u), q = pick(STONE, u)
+  const lime = (i: number) => q[i] * LIME[i] * (1 + quarry * QUARRY[i])
+  return [0, 1, 2].map((i) => p[i] + (lime(i) - p[i]) * stone) as unknown as RGB
 }
+
+/**
+ * A clay roof's tiles in the real hand: Israeli terracotta is a red-orange well brighter and redder than the receiver's
+ * brown clay (sRGB .43, .28, .19): its surface scaled channel by channel, the air over it left as it was.
+ */
+const CLAY: RGB = [1.75, 1.12, .9]
 
 /**
  * A photograph's tone curve on the town's surfaces: a face's light against the body's mean (its unresolved tone) (its finish's included) raised
@@ -69,25 +98,42 @@ function seenOf(c: RGB, air: readonly number[], haze: number) {
   return { lin, own, surface: y * own }
 }
 
-/** A seen colour with its surface scaled by `k` and curved about `pivot` (a surface luminance), its air left as it was. */
-export function dressed(c: RGB, k: RGB, air: readonly number[], haze: number, pivot = 0): RGB {
+/**
+ * A seen colour with its surface scaled by `k` and curved about `pivot` (a surface luminance), its air left as it was;
+ * `bounce`: light added to the surface (linear, per channel, already reflected by the wall).
+ */
+export function dressed(c: RGB, k: RGB, air: readonly number[], haze: number, pivot = 0, bounce?: readonly number[]): RGB {
   const { lin, own, surface } = seenOf(c, air, haze), y = surface * lum(k)
   const curve = pivot > 0 && y > 0 ? Math.min(2, (y / pivot) ** (CURVE - 1)) : 1
   const out: number[] = [0, 0, 0]
-  for (let i = 0; i < 3; i++) out[i] = Math.min(1, Math.max(0, toSrgb(lin[i] * (1 + own * (k[i] * curve - 1)))))
+  for (let i = 0; i < 3; i++) out[i] = Math.min(1, Math.max(0, toSrgb(lin[i] * (1 + own * (k[i] * curve - 1)) + (bounce?.[i] ?? 0))))
   return out as unknown as RGB
 }
 
-/** A body's faces in its finish (the walls; the roof, the openings and a tile roof keep theirs). */
-export function dressFaces(f: BuildingFaces, k: RGB, mist: RGB, haze: number): BuildingFaces {
+/**
+ * A stone town's own bounce: its streets and its neighbours' sunlit walls are its limestone (about .6 against the dry
+ * ground's .25 the receivers bounce), so every wall, a shaded front most of all, takes that much more light from below,
+ * in the stone's colour. Of the sun-and-sky light on a flat roof (the receiver's lit top, through its .53 albedo), the
+ * share a wall's half view of the ground adds: ½ × (.6 − .25) / .53 ≈ .33, times the wall's own plaster (≈ .5).
+ */
+const STONE_BOUNCE = .16
+
+/** A body's faces in its finish (the walls, and a clay roof in the real hand's terracotta; the flat roof and the openings
+ *  keep theirs). */
+export function dressFaces(f: BuildingFaces, k: RGB, mist: RGB, haze: number, stone = 0): BuildingFaces {
   const air = [toLinear(mist[0]), toLinear(mist[1]), toLinear(mist[2])]
   const pivot = seenOf(f.unresolved, air, haze).surface
-  const wall = (c: RGB) => dressed(c, k, air, haze, pivot)
+  const ground = stone > 0 ? STONE_BOUNCE * stone * seenOf(f.top, air, haze).surface : 0
+  const bounce = ground > 0 ? k.map((c) => c * ground) : undefined
+  const wall = (c: RGB) => dressed(c, k, air, haze, pivot, bounce)
   const face = (t: FaceTones): FaceTones => {
     const w = wall(t.wall)
     return { wall: w, foot: t.foot === t.wall ? w : wall(t.foot), eave: t.eave === t.wall ? w : wall(t.eave) }
   }
   const front = face(f.front)
+  const clay = (c: RGB) => dressed(c, CLAY, air, haze)
   return { ...f, front, left: f.left === f.front ? front : face(f.left), right: f.right === f.front ? front : face(f.right),
-    unresolved: wall(f.unresolved) }
+    unresolved: wall(f.unresolved),
+    ...(f.tile ? { tile: [clay(f.tile[0]), clay(f.tile[1]), clay(f.tile[2])] as const } : {}),
+    ...(f.tileBase ? { tileBase: clay(f.tileBase) } : {}) }
 }
