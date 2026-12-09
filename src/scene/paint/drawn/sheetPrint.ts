@@ -49,9 +49,9 @@ const UNDER = { strong: 0.3, deep: 0.5, least: 2, most: 8, clear: 3, past: 40, c
 const MOONLIT = { dark: [0.42, 0.7], deep: 0.7, strong: 0.35, relief: 0.6, size: 0.7, calm: 0.35 } as const
 /** A torn deck's key line against a capped sheet's, how much of the mass's top-and-foot light it keeps (a rain deck is lit flat
  *  by its grey sky), and how much deeper and stronger its underside's dark band is: the rain hangs from a dark base. */
-const TORN_LINE = 0.45, TORN_RELIEF = 0.3, TORN_UNDER = 1.3, TORN_DARK = 0.14
+const TORN_LINE = 0.45, TORN_RELIEF = 0.3, TORN_UNDER = 1, TORN_DARK = 0.14
 /** Its strata: the grid they are cut on (px), the step of light each band stands from the deck's, and how strong their ink lies. */
-const STRATA_CELL = 4, STRATA_STEP = 0.18, STRATA_INK = 0.5
+const STRATA_CELL = 4, STRATA_STEP = 0.08, STRATA_INK = 0.45
 /** A torn deck's cut as it is: nothing cut out of it as cloudlets. */
 const UNCUT = (edge: Grid) => ({ lets: [], on: () => false, rest: edge })
 
@@ -61,7 +61,7 @@ const STEPS = 12
 /** Prints it at its share (`open`); `beneath` lays what is not printed, over the key line and under the print. */
 export function printSheet(ctx: Ctx2D, desc: Sheet, read: Eased, env: PaintEnv, open: number, beneath: () => void): void {
   const { f } = read, seed = hashId(desc.id), torn = tornDeck(desc)
-  const cut = cutOf(read, seed, torn ? tearOf(f, seed) : undefined)
+  const cut = cutOf(read, seed, torn ? tearOf(f, seed, windOf(desc)) : undefined)
   if (!cut.edge.at.some((v) => v > 0)) return beneath()
   // A torn deck is one ragged block: no caps, no cloudlets, no level feet; its rags are the block's own.
   const all = torn ? [] : sheetCaps(desc, read, cut, seed), { cols, rows } = cut.edge

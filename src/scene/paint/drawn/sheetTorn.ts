@@ -13,13 +13,13 @@ import { nearAt, type Tear } from './sheetEdge'
 
 /** The genera printed torn, not capped; and how wet an hour tears any low or mid deck (rain or snow falling at the place). */
 const TORN = new Set(['ns', 'st']), WET = 0.5
-/** How far the tear moves the cut's level (in alpha), and how far it shears the cloud along the wind (of the rows' spacing);
- *  how much more of both an underside takes. */
-const TEAR = 0.22, SHEAR = 5, UNDER = 1.8
-/** The shear's bands against the rows' spacing: long across, thin down. */
-const SHEAR_ALONG = 30, SHEAR_DOWN = 1.1
-/** The tear's size against the rows' spacing there: long along the wind, short down. */
-const ALONG = 9, DOWN = 1.6
+/** How far the tear moves the cut's level (in alpha): a broad, calm swell of the main edge; and how much more an underside takes. */
+const TEAR = 0.06, UNDER = 1.6
+/** The swell's size against the rows' spacing: long along the wind, deep down. */
+const ALONG = 22, DOWN = 4
+/** The tatters: the longest (of the rows' spacing), each a thin strip down (of the spacing) that keeps its length a long way
+ *  across, and the share of the strips that trail none (the edge stays calm between them). */
+const TATTER = 30, TATTER_DOWN = 0.9, TATTER_ACROSS = 70, CALM = 0.58
 /** The tear's noise seed. */
 const SEED = 60_013
 
@@ -29,18 +29,22 @@ export const tornDeck = (desc: Pick<LayerOf<'cloudSheet'>, 'genus' | 'lattice' |
 
 /** The strata along a torn deck's body: how far from the middle of their noise a band is cut, and how much more far off; their
  *  size against the rows' spacing, long along the wind and short down. */
-const STRATA_CUT = 0.1, STRATA = 0.12, STRATA_ALONG = 26, STRATA_DOWN = 2.4
+const STRATA_CUT = 0.12, STRATA = 0.12, STRATA_ALONG = 30, STRATA_DOWN = 2.2
 
 /** What the tear does to the cut at a place (px) with its place in its mass (`side`: 1 top … −1 foot): the cloud read off a
- *  place along the wind, by bands short down and long across, so that its edges shear into rags; and its level moved. */
-export function tearOf(f: SheetField, seed: number): Tear {
+ *  place upwind (`dir` the way the wind carries it), by thin strips each its own length, so that its edges trail tatters of
+ *  many lengths, all downwind, and between them the edge is the deck's own; and its level moved in a broad swell. */
+export function tearOf(f: SheetField, seed: number, dir: number): Tear {
+  const way = dir < 0 ? -1 : 1
   return (x, y, side) => {
     const gy = Math.min(f.rows - 1, Math.max(0, ((y - f.y0) / f.height) * (f.rows - 1))), s = Math.max(0.6, spacingAt(f, gy))
     // Far off a torn edge is a ruled line: it tears less there.
     const near = 0.35 + 0.65 * nearAt(f, gy), under = 1 + (UNDER - 1) * Math.max(0, -side)
-    const shear = 2 * (fractal(seed + SEED, x, y, 1 / (SHEAR_ALONG * s), 1 / (SHEAR_DOWN * s), 2) - 0.5)
-    const lift = 2 * (fractal(seed + SEED + 2, x, y, 1 / (ALONG * s), 1 / (DOWN * s), 3) - 0.5)
-    return [SHEAR * s * near * under * shear, TEAR * near * under * lift] as const
+    const strip = fractal(seed + SEED, x, y, 1 / (TATTER_ACROSS * s), 1 / (TATTER_DOWN * s), 2)
+    // Each strip's length peaks in its middle and falls off to its sides: a tatter narrows to its tip, never a bar.
+    const long = Math.max(0, (strip - CALM) / (1 - CALM))
+    const lift = 2 * (fractal(seed + SEED + 2, x, y, 1 / (ALONG * s), 1 / (DOWN * s), 2) - 0.5)
+    return [-way * TATTER * s * near * under * long * long, TEAR * near * under * lift] as const
   }
 }
 
