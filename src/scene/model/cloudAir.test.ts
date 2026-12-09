@@ -8,6 +8,7 @@ import { clumpAt } from '../../world/field/handover'
 import { altitudeOf } from '../../world/field/project'
 import { makeWorldBuilder } from '../../world/world'
 import { airAt, withCloudAir } from './cloudAir'
+import { squeezeAt } from './dome'
 import { sceneModel, skyLayers } from './index'
 import { skyGeom, type SkyGeom } from './sky'
 import { PLAIN_LIGHT } from './styleLight'
@@ -113,7 +114,10 @@ it('gives each node the very rays the sheet is drawn by', () => {
     for (const row of [1, sheet.ys.length >> 1, sheet.ys.length - 1]) for (const col of [0, sheet.xs.length - 1]) {
       const place = airAt(air, row, col), [x, y] = place.map((v, k) => v + d[k])
       place.forEach((v, k) => expect(noise[k](x, y)).toBeCloseTo(v, 9))
-      expect(turn(Math.atan2(x, y) / RAD, geom.azimuthAt(sheet.xs[col]))).toBeCloseTo(0, 6)
+      // Its column's bearing, narrowed about the view's middle as its row is drawn (`squeezeAt`).
+      const middle = geom.azimuthRange.min + geom.azimuthRange.period / 2
+      const shown = middle + (sheet.xs[col] - middle) * squeezeAt(geom.domeAltitudeAt(sheet.ys[row]))
+      expect(turn(Math.atan2(x, y) / RAD, geom.azimuthAt(shown))).toBeCloseTo(0, 6)
       expect(altitudeOf(heightKm, Math.hypot(x, y))).toBeCloseTo(geom.domeAltitudeAt(sheet.ys[row]), 6)
     }
   }

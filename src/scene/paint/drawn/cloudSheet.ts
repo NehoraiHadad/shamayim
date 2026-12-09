@@ -4,6 +4,7 @@ import type { LayerOf, RGB } from '../../model/types'
 import { addLight, scaleLight } from '../../model/tone'
 import { toneOf } from '../shared/cloud/deck'
 import { carryDown, rowsBelow } from '../shared/cloud/belowEye'
+import { paintRainVeil } from '../shared/cloud/rainVeil'
 import { throughAir } from '../shared/cloud/throughAir'
 import { mix, type Ctx2D, type PaintEnv } from '../shared/base/hand'
 import { billows } from './billows'
@@ -19,6 +20,8 @@ import { printSheet } from './sheetPrint'
  * smoothing, and the print over it. Pure: the desc and its seed.
  */
 
+/** How much of the rain's opacity is laid over a raining deck (`paintRainVeil`): less than a photograph's, the print keeps its ink. */
+const RAIN_LAID = 0.38
 /** Raster px per sky px, and where all that is cut is printed: soft wisps alone are left. */
 const RASTER = 0.5, WISPS = 0.25
 /** The light's hand: a puff's lit cap and shaded foot, how far a closed deck's banks move the tone; the puffs' light inside a
@@ -57,6 +60,7 @@ export function paintDrawnSheet(ctx: Ctx2D, desc: LayerOf<'cloudSheet'>, env: Pa
   if (read) printSheet(ctx, desc, read, env, open, soft)
   else soft()
   ctx.restore()
+  paintRainVeil(ctx, desc, RAIN_LAID)
 }
 
 /** What is not printed: the model's own alpha as far as it is `left`, with the hand's broad light over it, less the more `open` it is. */

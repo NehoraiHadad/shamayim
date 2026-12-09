@@ -5,10 +5,14 @@ import { gridFor } from './cloudSheetGrid'
 import { skyGeom } from './sky'
 import type { CloudAir, LayerDesc, SceneBox } from './types'
 
+const RAD = Math.PI / 180
+
 /** A node's place in a sheet's own air (km east, north): the same cloud keeps it as the wind carries it over the ground. */
-export function airAt({ ranges, east, north, frames }: CloudAir, row: number, col: number, frame = 0): [number, number] {
+export function airAt({ ranges, east, north, squeeze, centre, frames }: CloudAir, row: number, col: number, frame = 0): [number, number] {
   const [dx, dy] = frames[frame].d
-  return [ranges[row] * east[col] - dx, ranges[row] * north[col] - dy]
+  // The column's bearing, narrowed about the view's middle as its row is drawn (`squeezeAt`).
+  const off = Math.atan2(east[col], north[col]) - centre, bearing = centre + (off - 2 * Math.PI * Math.round(off / (2 * Math.PI))) * squeeze[row]
+  return [ranges[row] * Math.sin(bearing) - dx, ranges[row] * Math.cos(bearing) - dy]
 }
 
 /** What of the air a sheet's own key does not hold: the carry, and the rays' bearing and reach. */
@@ -25,8 +29,9 @@ export function withCloudAir(layers: LayerDesc[], world: WorldState, box: SceneB
     const snapshot = cloudField.snapshot.find(({ layer }) => layer?.lattice === desc.lattice)
     if (!snapshot?.layer) return desc
     const { layer, heightKm } = snapshot
-    const { ranges, east, north } = gridFor(world.place.id, layer, geom, heightKm, genusOf(layer.lattice, layer.form, 0.5))
-    const air = { ranges: ranges.slice(), east: east.slice(), north: north.slice(), frames: airFrames(layer, cloudField.field.t) }
+    const { ranges, east, north, squeeze, centre } = gridFor(world.place.id, layer, geom, heightKm, genusOf(layer.lattice, layer.form, 0.5))
+    const air = { ranges: ranges.slice(), east: east.slice(), north: north.slice(), squeeze: squeeze.slice(), centre: geom.azimuthAt(centre) * RAD,
+      frames: airFrames(layer, cloudField.field.t) }
     return { ...desc, air, key: desc.key + airBits(air) }
   })
 }

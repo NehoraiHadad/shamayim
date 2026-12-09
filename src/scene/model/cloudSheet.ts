@@ -19,6 +19,20 @@ import { sheetDetail, sheetTexture, textureCorrection } from './cloudSheetTextur
 import { DIFFUSE_EXTINCTION, rowSpeeds, shadeAmount, sheetOpacity, sheetPathFactor, RAD } from './cloudSheetMath'
 export { DIFFUSE_EXTINCTION, OVERCAST_HORIZON, sheetPathFactor } from './cloudSheetMath'
 export const sheetZ: Record<Lattice, number> = { high: 5.9, mid: 6.9, low: 7.9, tower: 7.95 }
+/** Rain's extinction (km⁻¹) at 1 mm/h and its power in the rate: visibility in rain falls as R^-0.63, some 6 km at 1 mm/h
+ *  (σ = 3.9 / V; Atlas 1953, Rasmussen et al. 1999). The longest path (km) under a base it is taken over. */
+const RAIN_EXTINCTION = 0.65, RAIN_POWER = 0.63, RAIN_PATH = 12
+/** Per row, the opacity of the rain falling on the eye along the row's slant under the base of the deck it rains out of. */
+function rainVeil(world: WorldState, layer: NonNullable<Snapshot['layer']>, altitudes: readonly number[]): number[] | null {
+  const rain = world.rain, over = rain?.cells.find((cell) => cell.atEye && cell.level === layer.lattice)
+  if (!rain?.rateMmH || !over) return null
+  // Under its base, and no farther out than the bank it falls from: a shower's rain is a column, a deck's a sheet.
+  const sigma = RAIN_EXTINCTION * rain.rateMmH ** RAIN_POWER, reach = Math.max(over.radiusKm, 1e-3)
+  return altitudes.map((altitude) => {
+    const sin = Math.max(1e-3, Math.sin(altitude * RAD)), cos = Math.max(1e-3, Math.cos(altitude * RAD))
+    return 1 - Math.exp(-sigma * Math.min(RAIN_PATH, layer.baseKm / sin, reach / cos))
+  })
+}
 type Snapshot = NonNullable<WorldState['cloudField']>['snapshot'][number]
 type Colours = { body: RGB; shade: RGB; lit: RGB; light: number; closed?: number; daylit?: number }
 const sheetCache = new WeakMap<Snapshot, { world: WorldState; key: string; sheet: LayerOf<'cloudSheet'> }>()
@@ -36,7 +50,7 @@ export function cloudSheetOf(world: WorldState, geom: SkyGeom, snapshot: Snapsho
   if (cached?.world === world && cached.key === key) return cached.sheet
   const veil = genus === 'cs'
   const grid = gridFor(world.place.id, layer, geom, heightKm, genus)
-  const { xs, ys, altitudes, ranges, east, north, alpha, tone, tau, texture: raw, weights, path, slant, detail, expected, fade, facing } = grid
+  const { xs, ys, altitudes, ranges, east, north, squeeze, eastAt, northAt, alpha, tone, tau, texture: raw, weights, path, slant, detail, expected, fade, facing } = grid
   const seed = hashId(`${world.place.id}:sheet:${layer.lattice}`)
   const texture = sheetTexture(genus, layer, seed)
   const deckEnd = Math.min(groundRangeAt(heightKm, 0), RANGES[layer.lattice][1])
@@ -53,7 +67,7 @@ export function cloudSheetOf(world: WorldState, geom: SkyGeom, snapshot: Snapsho
     const range = ranges[row]
     const alt = altitudes[row]
     const previous = ranges[row - 1] ?? range, next = ranges[row + 1] ?? range
-    const footprint = sheetFootprint(ranges, row, angularStep)
+    const footprint = sheetFootprint(ranges, row, angularStep, squeeze[row])
     // Feather the cellular source over the outer half of the resolved radius.
     // The footprint limit can start that transition earlier.
     const handoff = cellular ? smoothstep(resolvedEnd / 2, resolvedEnd, range)
@@ -69,8 +83,8 @@ export function cloudSheetOf(world: WorldState, geom: SkyGeom, snapshot: Snapsho
     const meanRange = Math.min(range, deckEnd)
     weights[row] = path[row] ? outer * outer - inner * inner : 0
     for (let col = 0; col < xs.length; col++) {
-      const x = range * east[col], y = range * north[col]
       const index = row * xs.length + col
+      const x = range * eastAt[index], y = range * northAt[index]
       if (range === 0 && col) {
         const first = index - col
         expected[index] = expected[first]
@@ -80,7 +94,7 @@ export function cloudSheetOf(world: WorldState, geom: SkyGeom, snapshot: Snapsho
         continue
       }
       const depth = tau[index] = f < 1 ? depthAt(x, y) : 0
-      expected[index] = f ? expectedTauAt(meanRange * east[col], meanRange * north[col]) : 0
+      expected[index] = f ? expectedTauAt(meanRange * eastAt[index], meanRange * northAt[index]) : 0
       detail[index] = depth > layer.floorTau || (!cellular && f > 0) ? level : 0
       raw[index] = sample && detail[index] ? sample(x, y) : 1
     }
@@ -134,6 +148,7 @@ export function cloudSheetOf(world: WorldState, geom: SkyGeom, snapshot: Snapsho
   }
   const source = genus === 'ns' ? baseSource(grid, layer, seed, angularStep, corrected) : null
   for (const value of source ?? []) fingerprint = Math.imul(fingerprint ^ Math.round(value * 255), 16777619)
+  const rain = rainVeil(world, layer, altitudes)
   const through = sheetThrough(world.air, layer.baseKm, altitudes, world.bodies.sun.altitude)
   // A 1/64 step keeps the maximum change in drawn low-light weight below 2% and fits the key's hundredths.
   const paintDaylight = Math.round(daylit * 64) / 64
@@ -141,10 +156,10 @@ export function cloudSheetOf(world: WorldState, geom: SkyGeom, snapshot: Snapsho
     kind: 'cloudSheet', id: `cloudSheet.${layer.lattice}`, lattice: layer.lattice, genus,
     surface: 'sky', z: sheetZ[layer.lattice], soft: true, bounds: { x: 0, y: 0, w: geom.width, h: geom.horizon },
     xs: xs.slice(), ys: ys.slice(), alpha: alpha.slice(), tone: tone.slice(), body: colours.body, shade: colours.shade, lit: colours.lit,
-    ...(source && { source }), ...(through && { through }), ...(paintDaylight && { daylit: paintDaylight }),
+    ...(source && { source }), ...(through && { through }), ...(rain && { rain }), ...(paintDaylight && { daylit: paintDaylight }),
     ...(city && { city: { rgb: CITY_RGB, weight: city } }),
-    speeds: rowSpeeds(geom, layer.vel, east, north, ranges.map((range) => Math.hypot(range, heightKm))),
-    key: layerKey('cloudSheet', fingerprint, xs.length, ys, geom.width, colours.body, colours.shade, colours.lit, ...(through ? [through] : []),
+    speeds: rowSpeeds(geom, layer.vel, east, north, ranges.map((range) => Math.hypot(range, heightKm)), squeeze),
+    key: layerKey('cloudSheet', fingerprint, xs.length, ys, geom.width, colours.body, colours.shade, colours.lit, ...(through ? [through] : []), ...(rain ? [rain.map((v) => Math.round(v * 255))] : []),
       ...(paintDaylight ? [paintDaylight] : [])),
   }
   sheetCache.set(snapshot, { world, key, sheet })

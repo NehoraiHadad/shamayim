@@ -14,9 +14,16 @@ it.each(['jerusalem', 'haifa', 'tiberias'])('compares sheet and light transmissi
     if (lattice === 'tower') continue
     const snapshot = layerSnapshot(at.field, lattice, 0, 0, RANGES[lattice][1])
     const sheet = cloudSheetOf(at.world, direction, snapshot, neutral)!
-    const row = sheet.ys.findIndex(y => direction.domeAltitudeAt(y) <= 40)
-    const altitude = direction.domeAltitudeAt(sheet.ys[row])
-    expect(altitude).toBeGreaterThan(25)
+    // The node under the sun as it is drawn, on the relief: the sun is put where a row's centre stands.
+    const row = sheet.ys.findIndex(y => y >= direction.y(30))
+    let low = 0, high = 90
+    for (let i = 0; i < 60; i++) {
+      const mid = (low + high) / 2
+      if (direction.y(mid) > sheet.ys[row]) low = mid
+      else high = mid
+    }
+    const altitude = (low + high) / 2
+    expect(altitude).toBeGreaterThan(15)
     const world = { ...at.world, bodies: { ...at.world.bodies, sun: { ...at.world.bodies.sun, altitude } } }
     const solarSheet = cloudSheetOf(world, direction, snapshot, neutral)!
     // Check the rendered solar node against independent 20 m column quadrature.

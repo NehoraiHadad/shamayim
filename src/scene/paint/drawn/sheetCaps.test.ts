@@ -17,7 +17,8 @@ function capsAt(frames: NonNullable<Sheet['air']>['frames']) {
   const desc = { kind: 'cloudSheet', id: 'cloudSheet.low', lattice: 'low', genus: 'cu', xs: Array.from({ length: COLS }, (_, c) => c * 20),
     ys: [0, SECOND, 80, 120, 160, 200, 230, 250], alpha: Array.from({ length: RANGES.length * COLS }, (_, n) => cloud(n)),
     tone: Array(RANGES.length * COLS).fill(0.5), body: [0.6, 0.6, 0.65], shade: [0.3, 0.3, 0.35], lit: [0.95, 0.95, 0.95],
-    air: { ranges: RANGES, east: [Math.sin(az(0)), Math.sin(az(1))], north: [Math.cos(az(0)), Math.cos(az(1))], frames } } as unknown as Sheet
+    air: { ranges: RANGES, east: [Math.sin(az(0)), Math.sin(az(1))], north: [Math.cos(az(0)), Math.cos(az(1))],
+      squeeze: RANGES.map(() => 1), centre: az(10), frames } } as unknown as Sheet
   const field = sheetField(desc)
   if (!field) throw new Error('no field')
   const read = easedField(field)

@@ -14,6 +14,8 @@ export interface CloudAir {
   ranges: number[]
   /** Per column of `xs`: the unit look. */
   east: number[]; north: number[]
+  /** Per row: the share of the view's bearings it is drawn over (`squeezeAt`), about the bearing `centre` (rad) of the view's middle. */
+  squeeze: number[]; centre: number
   frames: { d: [eastKm: number, northKm: number]; weight: number }[]
 }
 
@@ -37,6 +39,9 @@ export type CloudLayers =
       through?: number[]
       /** By day, how far the sun stands above the twilight's last degrees (0–1). */
       daylit?: number
+      /** Under the deck it rains out of onto the eye, per row of `ys`: the rain's own opacity along the row's slant under the
+       *  base (0–1), laid in the deck's body colour behind its clouds: a gap in a rain deck is a paler patch, not a clear hole. */
+      rain?: number[]
       /** Px its last row goes on down, as it stands at eye level, to the far horizon of a place that looks down on it. */
       below?: number }
   /** The field's towers as sprites (sky px, far first), each at its cell's place and its across-wind speed (px/s). */

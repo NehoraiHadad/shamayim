@@ -32,7 +32,8 @@ function lightness(sheet: LayerOf<'cloudSheet'>, style: SceneStyle) {
   let image = { data: new Uint8ClampedArray(), width: 0, height: 0 }
   const scratch = { createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(width * height * 4), width, height }),
     putImageData: (next: typeof image) => { image = next } }
-  PAINTERS[style].cloudSheet.form({ save() {}, restore() {}, drawImage() {} } as unknown as Ctx2D, sheet,
+  PAINTERS[style].cloudSheet.form({ save() {}, restore() {}, drawImage() {}, fillRect() {},
+    createLinearGradient: () => ({ addColorStop() {} }) } as unknown as Ctx2D, sheet,
     { canvas: (w: number, h: number) => ({ canvas: {}, ctx: scratch, w, h }) } as unknown as PaintEnv)
   const linear = (c: number) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   return Array.from({ length: image.width * Math.floor(image.height / 2) }, (_, i) => {
