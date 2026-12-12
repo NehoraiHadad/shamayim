@@ -26,6 +26,9 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   // The build a feedback report came from (src/data/feedbackContext.ts): the commit Workers Builds deploys, else "dev".
   define: { __APP_BUILD__: JSON.stringify(process.env.WORKERS_CI_COMMIT_SHA?.slice(0, 7) ?? 'dev') },
+  // Nested worktrees contain entire copies of the app. Watching them slows local startup.
+  server: { watch: { ignored: ['**/.claude/**'] } },
+  optimizeDeps: { entries: ['index.html', 'scene.html'] },
   plugins: [
     compileHint(),
     react(),
@@ -58,6 +61,7 @@ export default defineConfig({
         // its decoders) until a turning view asks for this week's land colours.
         globIgnores: ['**/maplibre-gl-*.{js,css}', '**/{geotiff,pako.esm,lerc,basedecoder,deflate,jpeg,lzw,packbits,raw,webimage}-*.js'],
         navigateFallback: 'index.html',
+        navigateFallbackDenylist: [/^\/v1\//],
         runtimeCaching: [{
           urlPattern: /\/data\/landmarks\//,
           handler: 'StaleWhileRevalidate',

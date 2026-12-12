@@ -1,6 +1,6 @@
 .track {
   position: relative;
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--sheet-ink) 9%, transparent);
 }

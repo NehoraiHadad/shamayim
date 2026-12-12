@@ -13,9 +13,10 @@
 
 /* The place name opens the picker; the chevron says so. */
 .place {
-  display: inline-flex;
+  display: inline-grid;
+  grid-template-columns: minmax(0, auto) auto;
   align-items: center;
-  gap: 8px;
+  column-gap: 8px;
   max-width: 100%;
   min-width: 44px;
   min-height: 44px;
@@ -29,7 +30,7 @@
   cursor: pointer;
 }
 
-/* When space runs out the region gives way first, then the name; both end in an ellipsis. */
+/* Both lines truncate independently and share a full accessible name. */
 .name,
 .region {
   min-width: 0;
@@ -63,16 +64,21 @@
   .bar:has([data-update-label]) .chevron { grid-area: 1 / 2 / span 2; }
 }
 
+.place:hover .chevron { transform: translateY(2px); }
+.chevron { transition: transform var(--d1) var(--ease-out); }
+@media (prefers-reduced-motion: reduce) {
+  .place:hover .chevron { transform: none; }
+}
+
 .name {
-  flex-shrink: 1;
   font-family: var(--font-serif);
   font-weight: 500;
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   line-height: 1.2;
 }
 
 .chevron {
-  flex-shrink: 0;
+  grid-area: 1 / 2;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -82,6 +88,6 @@
 }
 
 .region {
-  flex-shrink: 100;
+  grid-area: 2 / 1 / auto / span 2;
   font-size: var(--text-sm);
 }

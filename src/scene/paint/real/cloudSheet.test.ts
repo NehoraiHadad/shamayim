@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { LayerOf } from '../../model/types'
 import { paintCloudSheet } from './cloudSheet'
+import { cloudPoint, cloudTone } from './cloud/tone'
+import { softCover } from './cloud/softCover'
 import type { Ctx2D, PaintEnv } from '../shared/base/hand'
 
 const sheet = (alpha: number[]): LayerOf<'cloudSheet'> => ({
@@ -25,6 +27,28 @@ function harness() {
 }
 
 describe('cloud sheet painter', () => {
+  it('keeps the parent scale across both halves of every split overhead row', () => {
+    const desc = sheet(Array(15).fill(0.8))
+    desc.genus = 'sc'
+    desc.ys = [0, 40, 80, 120, 160]
+    const { scale } = softCover(desc, 11)
+    expect(Math.max(...scale) - Math.min(...scale)).toBeLessThan(1e-6)
+  })
+
+  it('cools thick interiors in shade while leaving distant and translucent cloud in light', () => {
+    const paint = cloudTone(sheet([]), 1)
+    const sample = (thick: number, near: number, light: number) => {
+      const rgb = new Float32Array(3)
+      paint({ ...cloudPoint(), tone: 0.5, shade: 0.3, light, thick, near }, rgb)
+      return rgb
+    }
+    const shade = sample(1, 1, 0), rim = sample(0, 1, 0)
+    expect(shade[0]).toBeLessThan(rim[0] - 0.08)
+    expect(shade[2] - shade[0]).toBeGreaterThan(0.025)
+    expect(sample(1, 0, 0)).toEqual(sample(0, 0, 0))
+    expect(sample(1, 1, 1)).toEqual(sample(0, 1, 1))
+  })
+
   it('rasterises the sheet at half a sky px and stretches it in one draw, centre to centre, edge to edge', () => {
     const h = harness()
     paintCloudSheet(h.ctx, sheet(Array(12).fill(0.5)), h.env)

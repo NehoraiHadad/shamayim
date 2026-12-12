@@ -62,7 +62,7 @@ const HILL = 0.9, HILL_PX = 16
  * the other in shade): their width (of the depth's mark size), how much longer they run down than across, their height
  * (px a px of width), and their share on each plane (the back plane's are lost in the haze).
  */
-const SPUR = 5.5, SPUR_LONG = 1.8, SPUR_HIGH = 1.8
+const SPUR = 4.2, SPUR_LONG = 2.2, SPUR_HIGH = 0.42
 const SPURS: Record<LayerOf<'plane'>['plane'], number> = { back: 0.5, far: 0.85, near: 1 }
 
 /** A town's ground: the scrub and rock it clears, the form it treads flat; its dust (tint of the ground's own value), how far it goes. */
@@ -77,6 +77,10 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const smooth = (lo: number, hi: number, v: number) => { const x = clamp01((v - lo) / (hi - lo)); return x * x * (3 - 2 * x) }
 
 const forms = new Map<string, GroundForm>()
+
+/** A ridged noise octave in units of its own width. */
+const ridge = (seed: number, x: number, y: number, sw: number) =>
+  sw * (0.5 - Math.abs(2 * fractal(seed + 211, x, y, 1 / sw, 1 / (SPUR_LONG * sw), 1) - 1))
 
 /** The ground of a plane, kept while the light on it changes. */
 export function groundFormOf(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
@@ -142,9 +146,10 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
     size[n] = c
     nearOf[n] = near
     // The spurs: wide across, long down the slope, ridges of the noise kept sharp (|n|) so each has a crest line and two flanks.
-    const sw = SPUR * c, sx = off + 0.4 * bend, sy = (y - bounds.y) - 0.6 * line[i]
-    const ridged = 1 - Math.abs(2 * fractal(seed + 211, sx, sy, 1 / sw, 1 / (SPUR_LONG * sw), 1) - 1)
-    spur[n] = SPURS[desc.plane] * SPUR_HIGH * sw * (ridged - 0.5)
+    // Keep each frequency anchored to the hillside. Dividing the coordinates by a continuously
+    // changing mark size shears a distant spur into a stack of horizontal ridges at the foot.
+    const sx = off + 0.4 * bend, sy = (y - bounds.y) - 0.6 * line[i]
+    spur[n] = SPURS[desc.plane] * SPUR_HIGH * ((1 - near) * ridge(seed, sx, sy, SPUR * c0) + near * ridge(seed, sx, sy, SPUR * c1))
     layout[n] = field(11, x, d, wL[level])
     rock[n] = field(41, x / LEDGE, d, wR[level])
     drift[n] = smooth(0.3, 0.7, fractal(seed + 131, off, down, 1 / DRIFT, 1 / DRIFT, 1))
@@ -200,7 +205,10 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
     r *= shrub(0); gg *= shrub(1); bb *= shrub(2)
     const shut = tone * (1 - ledge)
     rho[o] = clamp01(r * shut); rho[o + 1] = clamp01(gg * shut); rho[o + 2] = clamp01(bb * shut)
-    height[n] = rough * k * (SWELL * layout[n] + LIFT * stone + BUSH * bush + 0.5 * gritty * grain[n]) * (1 - CLEARED.form * lived) - DEEP * fold + spur[n]
+    // At grazing angles small rocks and shrubs merge into the slope before its broad folds do.
+    const detail = 0.22 + 0.6 * k
+    const relief = 0.7 * SWELL * layout[n] + detail * (LIFT * stone + BUSH * bush + 0.3 * gritty * grain[n])
+    height[n] = rough * k * relief * (1 - CLEARED.form * lived) - DEEP * fold + spur[n]
     const cleared = town ? Math.max(lived, town.lane[n], town.yard[n], town.garden[n], town.tree[n]) : 0
     cover[n * COVER] = bush; cover[n * COVER + 1] = stone; cover[n * COVER + 2] = grass; cover[n * COVER + 3] = g; cover[n * COVER + 4] = cleared
     was += 0.2126 * b0 + 0.7152 * b1 + 0.0722 * b2

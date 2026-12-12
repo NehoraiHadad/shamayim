@@ -87,23 +87,41 @@ export function agreementMotion(older: string, newer: string, minutes: number, n
   const share = (a.count / Math.max(1, av.count) + b.count / Math.max(1, bv.count)) / 2
   if (minutes <= 0 || share < MIN_SHARE || share > 1 - MIN_SHARE) return null
   const reach = Math.min(31, Math.ceil((MAX_KMH * minutes) / 60 / KM_PER_CELL))
+  // Reuse horizontal shifts for every vertical displacement. Keep dy first
+  // when scoring so the chosen direction on exact ties remains unchanged.
+  const stride = 2 * n
+  const clouds = new Uint32Array((2 * reach + 1) * stride)
+  const valid = new Uint32Array(clouds.length)
+  for (let dx = -reach; dx <= reach; dx++) {
+    for (let row = 0; row < stride; row += 2) {
+      const i = (dx + reach) * stride + row
+      const [c0, c1] = shifted(a.rows[row], a.rows[row + 1], dx)
+      const [v0, v1] = shifted(av.rows[row], av.rows[row + 1], dx)
+      clouds[i] = c0
+      clouds[i + 1] = c1
+      valid[i] = v0
+      valid[i + 1] = v1
+    }
+  }
   let best = { miss: 2, dx: 0, dy: 0 }
-  for (let dy = -reach; dy <= reach; dy++)
+  for (let dy = -reach; dy <= reach; dy++) {
+    const start = 2 * Math.max(0, -dy), end = 2 * Math.min(n, n - dy)
     for (let dx = -reach; dx <= reach; dx++) {
+      if ((n - Math.abs(dx)) * (n - Math.abs(dy)) < MIN_OVERLAP * n * n) continue
+      const offset = (dx + reach) * stride
       let seen = 0, differ = 0
-      for (let y = Math.max(0, -dy); y < Math.min(n, n - dy); y++) {
-        const [c0, c1] = shifted(a.rows[2 * y], a.rows[2 * y + 1], dx)
-        const [v0, v1] = shifted(av.rows[2 * y], av.rows[2 * y + 1], dx)
-        const t = 2 * (y + dy)
-        const k0 = v0 & bv.rows[t], k1 = v1 & bv.rows[t + 1]
-        seen += bits(k0) + bits(k1)
-        differ += bits((c0 ^ b.rows[t]) & k0) + bits((c1 ^ b.rows[t + 1]) & k1)
+      for (let row = start; row < end; row++) {
+        const t = row + 2 * dy
+        const known = valid[offset + row] & bv.rows[t]
+        seen += bits(known)
+        differ += bits((clouds[offset + row] ^ b.rows[t]) & known)
       }
       if (seen < MIN_OVERLAP * n * n) continue
       const miss = differ / seen
       const closer = dx * dx + dy * dy < best.dx * best.dx + best.dy * best.dy
       if (miss < best.miss - 1e-9 || (Math.abs(miss - best.miss) <= 1e-9 && closer)) best = { miss, dx, dy }
     }
+  }
   if (best.miss > 1) return null
   return { dx: best.dx / minutes, dy: best.dy / minutes, cells: Math.min(a.count, b.count) }
 }

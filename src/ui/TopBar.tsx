@@ -18,7 +18,7 @@ export function TopBar({ place, recent, onSelectPlace, status }: Props) {
     <header className={styles.bar}>
       <h1 className="visually-hidden">מזג האוויר ב{place.nameHe}</h1>
       <div className={styles.location}>
-        {/* One line: the place, its region muted beside it, and the chevron. The whole line opens the picker. */}
+        {/* The region sits below the place. The whole line opens the picker. */}
         <button
           type="button"
           className={styles.place}

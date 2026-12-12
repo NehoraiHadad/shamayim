@@ -1,6 +1,7 @@
 import { smoothstep } from '../../domain/smoothstep'
 import type { WorldState } from '../../world/types'
 import { cityOnSky } from './cityLight'
+import { tinted } from './cloudChromaticity'
 import { dustSky, dustVeilWeight } from './cloudDust'
 import { SKY_FILTER_MID } from './skyFilter'
 import { gradeSky } from './skyTone'
@@ -12,7 +13,17 @@ type Stops = { top: RGB; mid: RGB; horizon: RGB }
 /** The town's light on each, then the hand's grade, once: the dust filter and the ink's samples read the graded colours. */
 function withCity(world: WorldState, [t, m, h]: readonly [RGB, RGB, RGB]): Stops {
   const at = (rgb: RGB, altitude: number) => gradeSky(world, cityOnSky(world, rgb, altitude))
-  return { top: at(t, 90), mid: at(m, 30), horizon: at(h, 0) }
+  // A short column overhead preserves deep blue. Near the horizon the longer path
+  // scatters the warmer light back in. Let actual dust and overcast replace this
+  // clear-air gradient, and keep the middle ink sample at or below its old value.
+  const clear = smoothstep(-1, 14, world.bodies.sun.altitude)
+    * (1 - clamp01(world.light.diffuse ?? 0)) * (1 - dustVeilWeight(world, 0))
+  if (!clear) return { top: at(t, 90), mid: at(m, 30), horizon: at(h, 0) }
+  const top: RGB = [t[0] * (1 - 0.32 * clear), t[1] * (1 - 0.25 * clear), t[2] * (1 - 0.1 * clear)]
+  const mid = tinted(m, [0.1, 0.41, 0.74], 0.28 * clear)
+  const warm: RGB = [1, 0.95, 0.87]
+  const horizon = tinted(mixRgb(h, warm, 0.08 * clear), warm, 0.24 * clear)
+  return { top: at(top, 90), mid: at(mid, 30), horizon: at(horizon, 0) }
 }
 
 /** The same display palette before adding the scene's visible dust veil. */

@@ -124,7 +124,7 @@ export function HourlyStrip({ slots, label, tone = 'sky', selected = null, onSel
                         data-index={i}
                         ref={i === nowIndex ? nowButton : undefined}
                         tabIndex={i === focusIndex ? 0 : -1}
-                        aria-pressed={picked}
+                        aria-pressed={picked || (!selectedHour && h.isNow)}
                         onClick={() => onSelect(h.isNow || picked ? null : h.time)}
                       >
                         {content}

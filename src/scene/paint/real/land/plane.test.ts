@@ -38,6 +38,14 @@ const mean = (pixels: Uint8ClampedArray, from = 4 * COLS * 3 * PER): RGB => {
   return sum.map((s) => s / ((pixels.length - from) / 4) / 255) as unknown as RGB
 }
 
+it('separates identical slopes by their distance even in diffuse daylight', () => {
+  const base = desc(field(0))
+  const average = (plane: LayerOf<'plane'>['plane']) => mean(raster(paintRealPlane, { ...base, plane }), 0)
+  const near = average('near'), far = average('far'), back = average('back')
+  expect(far[2] - near[2]).toBeGreaterThan(0.035)
+  expect(back[2] - far[2]).toBeGreaterThan(0.025)
+})
+
 it('keeps a plane near its mean colour', () => {
   for (const sun of [0, 0.5, 1]) {
     const own = mean(raster(paintRealPlane, desc(field(sun), lamp(90)))), plain = mean(raster(paintPlaneLight, desc(field(sun))))

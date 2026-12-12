@@ -1,15 +1,16 @@
 .sheet {
   position: relative;
+  container: paper / inline-size;
   /* A page laid over the bottom of the landscape, not a piece of it: the paper is lighter than any near ground could be,
      so it reads honestly as its own surface, with soft top corners and a faint shadow onto the valley below it. */
   margin-block-start: var(--space-4);
   margin-inline: var(--bleed);
-  padding-block: var(--space-4) var(--space-2);
+  padding-block: var(--space-2);
   padding-inline: var(--gutter);
-  border-radius: 22px 22px 0 0;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   background: var(--sheet);
   color: var(--sheet-ink);
-  box-shadow: 0 -4px 18px color-mix(in srgb, #000 20%, transparent);
+  box-shadow: 0 -5px 24px rgb(9 23 44 / 15%), inset 0 1px rgb(255 255 255 / 15%);
   transition: background-color var(--d6), color var(--d6);
 }
 

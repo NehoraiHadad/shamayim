@@ -11,8 +11,8 @@ import { SHAPES } from './shapes'
  * The clothesline in the scene's hand (`model/wear.ts`). MEDIUM: the scene's tone shapes, lit from the light's true side
  * (a falloff across the cloth from a lit edge with its rim to a shade side, the drape and sleeve shadows on the side away
  * from it), a cloth grain (a weave, a knit, a twill), seams and stitches in a thin line, and a soft ink edge so the cloth
- * reads on paper as the old drawing did. The garments' shapes are the old line's own (`ui/wear/*.tsx`, now gone), in
- * the same frame: (0, 0) where the rope passes, y down. ORDER (each garment): the parts as the old drawing stacked them,
+ * reads on paper. The garments are drawn in the hanging's frame: (0, 0) where the rope passes, y down.
+ * ORDER (each garment): the parts back to front,
  * each cloth part filled, lit, grained, wetted and snowed inside its own outline, then edged; the pegs last.
  * Pure: randomness only from the garment's seed; worker-safe (Path2D, no DOM).
  */
@@ -33,8 +33,8 @@ export function paintWearItem(ctx: Ctx2D, desc: LayerOf<'wearItem'>, env: PaintE
   const hanging = hangingOf(it.garment)
   if (!shape || !hanging) return
   const t = it.tones
-  // One device px in garment units: the edges and seams keep their weight at any size.
-  const px = 1 / (it.scale * env.scale)
+  // Keep a hairline on small displays without losing the seams to subpixel sampling on dense ones.
+  const px = Math.max(0.55, 1 / (it.scale * env.scale))
   ctx.save()
   ctx.translate(it.x, it.y)
   ctx.rotate(it.tilt)
@@ -66,17 +66,20 @@ export function paintWearItem(ctx: Ctx2D, desc: LayerOf<'wearItem'>, env: PaintE
           const a = 0.5 + (0.05 + 0.4 * it.shine) * Math.abs(it.across)
           const right = (1 + it.across) / 2
           for (const [mirror, w] of [[false, 1 - right], [true, right]] as const) {
-            if (w <= 0.004 || (mirror && part.t)) continue
+            if (w <= 0.004) continue
             ctx.save()
             if (region && !part.t) ctx.clip(region)
-            else ctx.clip(p)
             if (mirror) ctx.scale(-1, 1)
-            ctx.fillStyle = css(t.shade, a * (part.t ? 1 : w))
+            ctx.fillStyle = css(t.shade, a * w)
             ctx.fill(p)
             ctx.restore()
           }
           break
         }
+        // A doubled fabric edge keeps its local colour as the sun turns. Facings turned up
+        // to the sky pick up a little of its light even under cloud.
+        case 'trim': ctx.fillStyle = css(t.deep, 0.52); ctx.fill(p); break
+        case 'turn': ctx.fillStyle = css(t.glint, 0.23 + 0.16 * it.up); ctx.fill(p); break
         case 'inner': ctx.fillStyle = css(t.deep); ctx.fill(p); stroke(ctx, p, t.edge, 0.9 * px, 0.6); break
         case 'tag': ctx.fillStyle = css(t.tag); ctx.fill(p); break
         case 'water': ctx.fillStyle = css(t.water); ctx.fill(p); break
@@ -125,10 +128,13 @@ export function paintWearItem(ctx: Ctx2D, desc: LayerOf<'wearItem'>, env: PaintE
       const mid = (3.4 + hem) / 2
       ctx.save()
       if (region) ctx.clip(region)
-      ctx.fillStyle = css(t.shade, 0.38)
-      ctx.fill(path(`M${x - 0.4} 3.4Q${x - 1.7} ${mid} ${x * 0.86} ${hem - 2.5}Q${x + 0.4} ${mid} ${x + 0.6} 3.4Z`))
-      ctx.restore()
+      const edge = x * 0.8
+      ctx.fillStyle = css(t.shade, 0.54)
+      ctx.fill(path(`M${x} 3.4Q${x * 1.18} ${mid} ${edge} ${hem - 2.5}Q${x * 0.86} ${mid} ${x} 3.4Z`))
+      ctx.fillStyle = css(t.glint, 0.12 + 0.12 * it.shine * (1 - Math.sign(x) * it.across))
+      ctx.fill(path(`M${x} 3.4Q${x * 0.86} ${mid} ${edge} ${hem - 2.5}Q${x * 0.48} ${mid} ${x} 3.4Z`))
       stroke(ctx, path(`M${x * 0.86} 3Q${x * 0.74} 6 ${x * 0.5} 7.8`), t.seam, 0.7 * px, 0.6)
+      ctx.restore()
     }
     peg(ctx, x, it.pegTilts[j] ?? 0, t, px)
   })

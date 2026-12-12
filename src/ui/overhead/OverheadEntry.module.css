@@ -5,7 +5,7 @@
   gap: var(--space-1);
   min-width: 0;
   min-height: 44px;
-  padding: 6px var(--space-2);
+  padding: 6px 0;
   border: 0;
   border-radius: var(--radius-slot);
   background: transparent;
@@ -15,7 +15,7 @@
   cursor: pointer;
 }
 
-.entry:has(.story) { background: color-mix(in srgb, var(--sheet-ink) 6%, var(--sheet)); }
+.entry:has(.story) { padding-inline: var(--space-2); background: color-mix(in srgb, var(--sheet-ink) 6%, var(--sheet)); }
 .entry:hover { background: color-mix(in srgb, var(--sheet-ink) 10%, var(--sheet)); }
 
 .label {
@@ -24,7 +24,7 @@
   align-self: center;
   gap: var(--space-2);
   font-weight: 600;
-  font-size: var(--text-md);
+  font-size: 1rem;
 }
 
 .story {

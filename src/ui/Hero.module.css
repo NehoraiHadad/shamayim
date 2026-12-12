@@ -2,16 +2,21 @@
   display: grid;
   justify-items: center; /* the hero is a centred block between the edge-aligned top bar and the strip */
   gap: var(--space-1);
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .now {
-  font-size: var(--text-sm);
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  font-size: var(--text-md);
   line-height: 1.25;
   font-weight: 600;
   text-align: center;
   text-shadow: var(--sky-text-shadow);
 }
+
+.now svg { filter: var(--sky-svg-shadow); }
 
 .temp {
   margin: 0;
@@ -32,8 +37,10 @@
 }
 
 .degree {
-  font-size: 0.42em;
-  margin-top: 0.12em;
+  font-family: var(--font-sans);
+  font-size: 0.45em;
+  font-weight: 600;
+  margin-top: 0.17em;
   color: var(--accent);
   transition: color var(--d6) var(--ease-in-out);
 }

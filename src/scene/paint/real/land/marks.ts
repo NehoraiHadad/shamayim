@@ -42,7 +42,7 @@ const GRITTY: Record<LayerOf<'plane'>['plane'], number> = { back: 0, far: 0.35, 
 const VARNISH = [0.5, 0.44, 0.38] as const, PALE = 0.22
 /** The share of each plane's marks (the far planes' fewer under the haze), and their strength. */
 const PLANE: Record<LayerOf<'plane'>['plane'], { count: number; strength: number }> = {
-  back: { count: 0.45, strength: 0.4 }, far: { count: 0.8, strength: 0.7 }, near: { count: 1, strength: 1 },
+  back: { count: 0.32, strength: 0.22 }, far: { count: 0.72, strength: 0.48 }, near: { count: 1, strength: 0.86 },
 }
 /** A scrub crown's dark (a share of the ground's value) where green and where dry; how far its lit side comes back. */
 const CROWN_GREEN = [0.34, 0.43, 0.27] as const, CROWN_DRY = [0.46, 0.43, 0.38] as const, CROWN_LIT = 0.62

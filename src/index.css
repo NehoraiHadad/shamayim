@@ -64,6 +64,22 @@ bdi {
   padding-inline: var(--gutter); /* The sky has its own 20 px content gutter. */
 }
 
+/* Keep a continuous sky across the page. Fade the reading shade before the horizon. */
+.sky-area::before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset-block: 0 -48px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgb(10 30 54 / 40%), rgb(13 32 58 / 22%) 36%,
+    rgb(12 31 52 / 35%) 72%, transparent);
+}
+
+.dark-sheet .sky-area::before { opacity: .38; }
+
 .lower {
   grid-area: details;
   padding-inline: var(--page-pad);
@@ -79,13 +95,30 @@ bdi {
   flex-direction: column;
 }
 
+/* Continue the paper colour beneath the fold on wide screens, including
+   below the sky canvas on long forecasts. */
+@media (min-width: 521px) {
+  .paper { position: relative; }
+  .paper::before {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    z-index: -1;
+    inset-block: 0;
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background: linear-gradient(transparent, var(--sheet) 340px);
+  }
+}
+
 .forecast-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-1) var(--space-2);
-  padding-block-end: var(--space-2);
+  padding-block-end: var(--space-1);
   border-bottom: 1px solid color-mix(in srgb, var(--sheet-ink) 8%, transparent);
 }
 

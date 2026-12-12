@@ -43,9 +43,12 @@ function spacings({ ys, genus }: LayerOf<'cloudSheet'>, out: number) {
   for (let k = 0, r = 0; k < out; k++) {
     const y = y0 + (k * span) / (out - 1)
     while (r + 2 < ys.length && ys[r + 1] < y) r++
-    const whole = fine > 1 && r < OVERHEAD_ROWS ? r - (r % fine) : r
+    // Both halves of a split interval use the same parent spacing. Using just
+    // the first half for the even rows put horizontal bands through dense banks.
+    const step = r < OVERHEAD_ROWS ? fine : 1
+    const whole = r - (r % step)
     own.push(ys[r + 1] - ys[r])
-    grid.push(ys[Math.min(ys.length - 1, whole === r ? r + 1 : whole + fine)] - ys[whole])
+    grid.push(ys[Math.min(ys.length - 1, whole + step)] - ys[whole])
   }
   return { grid, own }
 }

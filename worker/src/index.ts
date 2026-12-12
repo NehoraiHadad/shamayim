@@ -9,6 +9,7 @@ import { GROUND_PATH, groundFor } from './ground'
 import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
 import { liveFor, refreshLive, type LiveRun } from './live'
 import { metnoForecast } from './metno'
+import { publicPaths, publicRead } from './publicApi'
 import { plain } from './plain'
 import { cacheKey, proxy, type ProxyDeps } from './proxy'
 import { routeFor } from './routes'
@@ -26,6 +27,9 @@ import { overFeedbackLimit, overVoteLimit, overVotesOfAll, type VoteLimits } fro
 export interface Env extends VoteLimits {
   /** Comma-separated browser origins allowed to call the Worker. */
   ALLOWED_ORIGINS?: string
+  /** Additional browser origins for the three read-only public routes only. */
+  PUBLIC_API_ORIGINS?: string
+  PUBLIC_API_LIMIT?: RateLimit
   /** IMS (Israel Meteorological Service) API token, a secret: `wrangler secret put IMS_TOKEN`. */
   IMS_TOKEN?: string
   /** Where the hourly live-correction run is kept (`wrangler.toml` [[kv_namespaces]]). */
@@ -176,8 +180,11 @@ function withHeaders(res: Response, extra: Record<string, string>): Response {
 
 export async function handle(request: Request, env: Env, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const origin = request.headers.get('Origin')
-  const check = checkOrigin(origin, parseOrigins(env.ALLOWED_ORIGINS))
   const url = new URL(request.url)
+  const isPublic = publicPaths.has(url.pathname)
+  const origins = parseOrigins(env.ALLOWED_ORIGINS)
+  if (isPublic) for (const entry of parseOrigins(env.PUBLIC_API_ORIGINS)) origins.add(entry)
+  const check = checkOrigin(origin, origins)
   const method = url.pathname === VOTE_PATH || url.pathname === FEEDBACK_PATH ? 'POST' : 'GET'
   if (request.method === 'OPTIONS') return preflight(origin, check, method)
   const cors = corsHeaders(origin, check)
@@ -185,6 +192,15 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   if (check === 'denied') return withHeaders(plain(403, 'Origin not allowed'), cors)
   if (request.method !== method) return withHeaders(plain(405, 'Method not allowed'), { ...cors, Allow: `${method}, OPTIONS` })
 
+  if (isPublic) {
+    const now = Date.now()
+    const response = await publicRead(request, url, {
+      rain: { ...proxyDeps(ctx, cache), origin: url.origin },
+      forecast: () => imsRun(env, now), live: () => liveRun(env, now),
+      limiter: env.PUBLIC_API_LIMIT,
+    })
+    return withHeaders(response, { ...cors, ...(check === 'allowed' ? { 'Access-Control-Expose-Headers': 'Retry-After' } : {}) })
+  }
   if ((url.pathname === VOTE_PATH || url.pathname === TOTALS_PATH) && await overVoteLimit(request, env)) {
     return withHeaders(plain(429, 'Too many requests'), cors)
   }

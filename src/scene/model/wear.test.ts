@@ -5,7 +5,9 @@ import { SCENE_PLACES } from '../../test/scenePlaces'
 import type { WorldInput, WorldState } from '../../world/types'
 import { buildWorld } from '../../world/world'
 import { gustAt, swayAt, GUST, GUST_TIMES } from './anim'
-import { labOf } from './tone'
+import { labOf, rgbOf } from './tone'
+import { HANGING } from './wearKit'
+import { SKY_THEMES } from '../../theme/skyThemes'
 import type { LayerOf, RGB } from './types'
 import { catenary, dimmed, ropeOf, wearAir, wearLayers, wearLight, wearSurface, wearWet, W } from './wear'
 
@@ -176,6 +178,21 @@ describe('the light', () => {
     // Overcast: no side, the cloth lit from the sky above.
     const grey = world('jerusalem', '12:00', { cloudCover: 100, thickCloud: 100, precipitation: 0, weatherCode: 3 })
     expect(items(grey).every((l) => l.item.side === 0)).toBe(true)
+  })
+
+  it('keeps the fabric and outline distinct from the dark sheet, including in rain', () => {
+    const { sheet, sheetInk: ink, sheetMuted: muted, sheetAccent: accent } = SKY_THEMES.night
+    const paper = { sheet, ink, muted, accent }
+    const background = lightness(rgbOf(sheet))
+    for (const weather of [CALM, RAIN]) {
+      const w = world('jerusalem', '21:00', weather)
+      for (const layer of wearLayers(w, Object.keys(HANGING), paper, BOX)) {
+        if (layer.kind !== 'wearItem') continue
+        const { body, edge } = layer.item.tones
+        expect(lightness(body) - background, layer.item.garment).toBeGreaterThan(0.08)
+        expect(lightness(edge) - background, layer.item.garment).toBeGreaterThan(0.25)
+      }
+    }
   })
 
   it('by night everything is dim and moonlit (cooler), the rope and the pegs too', () => {

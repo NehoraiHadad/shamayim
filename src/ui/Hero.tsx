@@ -6,6 +6,7 @@ import type { CurrentWeather, LocalTime } from '../domain/types'
 import { formatTemp } from '../text/format'
 import { ltr, tempText } from '../text/isolate'
 import styles from './Hero.module.css'
+import { WeatherIcon } from './WeatherIcon'
 import { useCountUp } from './useCountUp'
 
 const SHOW_GUSTS_FROM = 20
@@ -31,7 +32,10 @@ export function Hero({ current, now }: { current: CurrentWeather; now: LocalTime
 
   return (
     <section className={styles.hero} aria-label={isNow ? 'מזג האוויר עכשיו' : 'נתוני מזג אוויר שמורים'}>
-      {isNow ? <span className={styles.now} aria-hidden="true">עכשיו</span> : (
+      {isNow ? <span className={styles.now} aria-hidden="true">
+        <WeatherIcon kind={kind} isDay={current.isDay} size={19} decorative />
+        עכשיו · {conditionLabel(kind, current.isDay)}
+      </span> : (
         <span className={styles.now}>
           {current.time < now ? 'נתון אחרון' : 'תחזית שמורה'} מ־<time dateTime={current.time}><bdi>{day}</bdi> ב־<bdi>{clockOf(current.time)}</bdi></time>
         </span>

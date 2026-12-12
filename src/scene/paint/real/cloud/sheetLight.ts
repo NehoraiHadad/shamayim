@@ -9,7 +9,7 @@ const BEFORE = 70
 /** Raster cells per cell of the grid the light is worked out on (light is soft), and the one whose place stands for them. */
 const CELL = 3, MIDDLE = 1
 /** What of its heads' sides a broad body keeps. */
-const HEADS_KEPT = 0.3
+const HEADS_KEPT = 0.5
 /** How far round a point (px overhead) the sky is cloud, and how full, where it is inside a deck. */
 const ROUND = 75, FULL = [0.93, 1] as const
 
@@ -47,7 +47,11 @@ export function sheetLight(field: SheetField, from: { x: number; y: number }, be
   const { light, shade } = cloudLight({ w: cw, h: ch, k: RASTER / CELL, thick, scale, calm }, { x: from.x / CELL, y: from.y / CELL }, beam, meanShade(field))
   const relief = reliefOf(field, thick, calm, cw, ch, from)
   return (i: number, j: number, p: number, point: CloudPoint) => {
-    const x = Math.min(cw - 1.001, Math.max(0, (i - MIDDLE) / CELL)), y = Math.min(ch - 1.001, Math.max(0, (j - MIDDLE) / CELL))
+    // Bend the low-resolution light with the same wisps as the density. The small
+    // displacement breaks up the grid on broad banks, and dies away at the horizon.
+    const bend = field.bend[p] * field.near[j]
+    const x = Math.min(cw - 1.001, Math.max(0, (i - MIDDLE) / CELL + bend))
+    const y = Math.min(ch - 1.001, Math.max(0, (j - MIDDLE) / CELL - bend * 0.65))
     const c = x | 0, r = y | 0, tx = x - c, ty = y - r, n = r * cw + c, m = n + cw
     const at = (g: Float32Array) => {
       const top = g[n] + (g[n + 1] - g[n]) * tx

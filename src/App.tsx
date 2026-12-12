@@ -9,6 +9,8 @@ import { useCity } from './data/city/useCity'
 import { useHasFootprints } from './data/village/useVillageTile'
 import { useObservedCloud } from './data/overhead/useObservedCloud'
 import { useRainOutlook } from './data/overhead/useRainOutlook'
+import { useRainfall } from './data/rainfall'
+import { Rainfall } from './ui/Rainfall'
 import { useGround } from './data/ground'
 import { openMeteoIcon } from './data/openMeteo/provider'
 import { usePlace } from './data/usePlace'
@@ -84,6 +86,7 @@ export default function App() {
   const observedCloud = useObservedCloud(place, receiptTime)
   const outlook = useRainOutlook(place)
   const gauges = useGround(place)
+  const rainfall = useRainfall(place)
   // The satellite's cloud around the place corrects "now" (fading over ~2.5 h); later hours stay the model's.
   // Each day also learns when the sun is really seen to rise and set over the land around (horizon panorama).
   const timeline = useMemo(() => raw ? withVisibleSun(rollForward(raw, now), terrain, place) : null, [raw, now, terrain, place])
@@ -211,6 +214,7 @@ export default function App() {
                   <OverheadEntry headline={rainHeadline} onOpen={overhead.show} />
                   <StyleVoteToggle state={styleVote} />
                 </div>
+                {rainfall.enabled && <Rainfall key={place.id} report={rainfall.report} retry={rainfall.retry} />}
                 <WearCard tip={wear} restOfDay={restOfDayWear} />
                 <SpecialLine text={special} />
                 <WeekList forecast={forecast} now={now} />
@@ -219,10 +223,11 @@ export default function App() {
                 year: new Date(arrivalMs).getFullYear(),
                 forecast: forecast.fallback ? 'met-norway' : 'open-meteo',
                 ims: [
-                  ...(forecast.imsLive ? ['observations' as const] : []),
+                  ...(forecast.imsLive || rainfall.report?.ims ? ['observations' as const] : []),
                   ...(forecast.imsBlend || forecast.fallback?.ims ? ['city' as const] : []),
                   ...(forecast.imsBlend ? ['inca' as const] : []),
                 ],
+                cabri: Boolean(rainfall.report?.cabri),
                 air: Boolean(forecast.air), normals: Boolean(forecast.normals),
                 observedCloud: Boolean(observedCloud),
                 sentinelYear: land.near?.date?.slice(0, 4) ?? null,

@@ -12,7 +12,7 @@ import { toneOf } from '../../shared/cloud/deck'
 /** How far the model's tone places a point between lit and shade (the rest is the cloud's own light). */
 const MODEL_SHARE = 0.34
 /** How strongly a head's side toward the light and its far side part, and what of it is left deep in the mass's shade. */
-const RELIEF = 0.72, IN_SHADE = 0.45
+const RELIEF = 0.88, IN_SHADE = 0.56
 /** How far over the model's lit colour the brightest crowns stand, as light (the model's lit is a mass's mean). */
 const CROWN = 0.24
 /** How much brighter yet the heads that face the light stand out of a mass already lit, against its crowns. */
@@ -84,6 +84,11 @@ export function cloudTone(tones: Pick<LayerOf<'cloudSheet'>, 'lit' | 'body' | 's
   return (p: CloudPoint, out: Float32Array) => {
     const { tone, light } = p, near = p.near * formed
     const heads = p.relief * RELIEF * self * Math.min(1, 1.6 * p.thick) * (IN_SHADE + (1 - IN_SHADE) * light)
+    // The eye sees through a thin edge into skylight, but through the centre it
+    // sees the cool underside. Use the existing ray march and actual column depth,
+    // keeping closed decks and distant clouds at their original values.
+    const depth = own * p.thick * (1 - light) * bright * formed
+    const occlusion = depth * (0.23 + 0.15 * p.relief)
     const there = tone + own * (MODEL_SHARE * tone + p.shade + heads - tone + EDGE * p.flat - WALL * p.wall), place = within(there, own)
     const n = Math.round(Math.min(1, place) * RAMP) * 3, under = range * self * Math.max(0, place - UNDER_FROM)
     const crown = 1 + over * CROWN_TO * clamp(((0.4 - there) * 2.4) / CROWN_TO) * (0.35 + 0.65 * light) * own
@@ -92,7 +97,7 @@ export function cloudTone(tones: Pick<LayerOf<'cloudSheet'>, 'lit' | 'body' | 's
     const kept = glow ? thick + (1 - smoothstep(LEAN[0], LEAN[1], light) - thick) * glow * p.near : thick, grey = 1 - own * (1 - kept)
     for (let k = 0; k < 3; k++) {
       const far = lit[k] + (model[m + k] - lit[k]) * grey
-      out[k] = Math.min(1, far + near * (ramp[n + k] * (1 - DEEPEST[k] * under) * crown - far))
+      out[k] = Math.min(1, far + near * (ramp[n + k] * (1 - DEEPEST[k] * (under + occlusion)) * crown - far))
     }
   }
 }

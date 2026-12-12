@@ -32,7 +32,12 @@ export function solarSkyGlows(world: WorldState, top: number, left: number, scal
     const g = up * low * (1 - 0.85 * veil) * (1 - coin)
     const x = left + sun.x * scale, y = top + sun.y
     if (g > 0.01) {
-      for (const [r, a] of [[200, 0.26], [86, 0.36], [32, 0.5]] as const) out.push({ x, y, r: r * bloom * Math.max(0.8, scale), rgb, alpha: a * g })
+      // The broad aureole stretches parallel to the horizon in the low air. The two
+      // smaller rings remain centred on the disc, even when it slips behind a ridge.
+      const spread = bloom * Math.max(0.8, scale)
+      const grazing = 1 - smoothstep(5, 50, sun.altitude)
+      out.push({ x, y, r: (200 + 40 * grazing) * spread, ry: (200 - 100 * grazing) * spread, rgb, alpha: 0.3 * g })
+      for (const [r, a] of [[90, 0.36], [32, 0.5]] as const) out.push({ x, y, r: r * spread, rgb, alpha: a * g })
     }
     // Under a deck the sun is a brighter patch in the cloud, wide and soft.
     if (veil > 0.6 && up > 0) out.push({ x, y, r: 120 * scale, rgb: mixRgb(rgb, WHITE, 0.5), alpha: 0.22 * up * smoothstep(0.6, 0.95, veil) * (1 - coin) })

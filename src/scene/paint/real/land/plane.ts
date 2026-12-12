@@ -25,7 +25,7 @@ const CHROMA: Record<LayerOf<'plane'>['plane'], number> = { back: 0.06, far: 0.1
  * The air between the eye and each plane, over the model's own haze (a share of the way to the haze's colour): the far
  * ridges step paler and bluer and flatter than the near, and the near plane's crest a little more than its foot.
  */
-const AIR: Record<LayerOf<'plane'>['plane'], readonly [number, number]> = { back: [0.1, 0.1], far: [0.06, 0.03], near: [0.04, 0] }
+const AIR: Record<LayerOf<'plane'>['plane'], readonly [number, number]> = { back: [0.36, 0.31], far: [0.24, 0.13], near: [0.095, 0] }
 /**
  * How long the marks' shadows are for a sun at this height (of `cos / sin`, in the mark's radii: a crown stands about as
  * high as it is wide, so its shadow runs some of its own heights at a low sun), and their most.
@@ -197,7 +197,15 @@ function lit(t: PlaneTexelCtx, { rho, form, near }: GroundForm, plane: LayerOf<'
       if (s.sVis > 0) s.sVis = Math.min(1, Math.max(0.25 * s.sVis, mean + (s.sVis - mean) * APART))
       const slope = form[n * 3] * across[i] + form[n * 3 + 1] * away[i]
       // The hand's air over the model's haze, less where the model's own is thick already (a far ridge in a hazy hour).
-      const thick = air * (airCrest + (airFoot - airCrest) * near[n]) * Math.max(0, 1 - HAZED * s.haze)
+      const depth = 1 - near[n]
+      const thick = air * (airFoot + (airCrest - airFoot) * depth * depth) * Math.max(0, 1 - HAZED * s.haze)
+      // The nearest folds see less open sky. Keep the light on the crest and nest the foreground
+      // under it, strongest in diffuse weather when there is little shadow from the direct beam.
+      if (plane === 'near') {
+        const hollow = near[n] * light.day
+        s.vSky *= 1 - 0.32 * hollow
+        s.sVis *= 1 - 0.16 * hollow
+      }
       s.haze = 1 - (1 - s.haze) * (1 - thick)
       if (!moon) {
         let turned = raked(s.sVis, slope)

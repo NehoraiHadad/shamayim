@@ -1,6 +1,6 @@
 .card {
-  margin-block: var(--space-2) var(--space-4);
-  padding-bottom: var(--space-4);
+  margin-block: var(--space-4) var(--space-4);
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid color-mix(in srgb, var(--sheet-ink) 8%, transparent);
 }
 
@@ -32,7 +32,7 @@
 
 .title {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   line-height: 1.4;
   font-weight: 600;
   color: var(--sheet-muted);

@@ -24,6 +24,7 @@ export interface CreditUse {
   forecast: 'open-meteo' | 'met-norway' | null
   /** IMS data in what is shown: station observations (the live correction), city forecasts, INCA. Empty: none. */
   ims: readonly ('observations' | 'city' | 'inca')[]
+  cabri?: boolean
   air: boolean
   normals: boolean
   /** The satellite's cloud picture of now (EUMETSAT Meteosat) shaped the sky. */
@@ -63,6 +64,9 @@ export function creditsFor(use: CreditUse): Credit[] {
       ` (${use.ims.map((p) => IMS_PART[p]).join(', ')}). השירות המטאורולוגי אינו נושא באחריות כלשהי למידע ולשימוש בו, ואינו צד לפרסומו.`,
     ] })
   }
+  if (use.cabri) out.push({ id: 'cabri', topic: 'דיווחי הגשם', pieces: [
+    link('משקעים', 'https://rain.cabri.org.il/'), ' — דיווחי תחנות יומיים וסיכומים חודשיים ועונתיים.',
+  ] })
   if (use.forecast === 'open-meteo') {
     out.push({ id: 'open-meteo', topic: 'התחזית', pieces: [
       link('Weather data by Open-Meteo.com', 'https://open-meteo.com/'), ' (', CC_BY, '), מהמודלים ',
@@ -156,6 +160,7 @@ export interface Chip { text: string; href: string }
 export function chipsFor(use: CreditUse): Chip[] {
   const chips: Chip[] = []
   const add = (text: string, href: string) => { if (!chips.some((c) => c.text === text)) chips.push({ text, href }) }
+  if (use.cabri) add('משקעים', 'https://rain.cabri.org.il/')
   if (use.ims.length) add('השירות המטאורולוגי', 'https://ims.gov.il/')
   if (use.forecast === 'open-meteo') {
     add('Open-Meteo.com', 'https://open-meteo.com/')
@@ -191,6 +196,7 @@ export const SOURCE_HOSTS: Record<string, string> = {
   'archive-api.open-meteo.com': 'era5',
   'geocoding-api.open-meteo.com': 'geonames',
   'api.met.no': 'met-norway',
+  'rain.cabri.org.il': 'cabri',
   'ims.gov.il': 'ims',
   'api.ims.gov.il': 'ims',
   'view.eumetsat.int': 'eumetsat',

@@ -11,7 +11,7 @@ import { noiseAt, placeOf, puffTile, swellTile, wispTile } from './noise'
  *  stretch across; the puffs' part in the noise (the rest wisps); the rim's softness; how much the noise thins it;
  *  how far it is one broad body, whole inside (0–1). */
 export interface Make { soft: number; carry: number; tile: number; along: number; puff: number; rim: number; thin: number; calm: number }
-const HEAP: Make = { soft: 14, carry: 1, tile: 230, along: 1.1, puff: 0.62, rim: 1, thin: 0.3, calm: 0 }
+const HEAP: Make = { soft: 11, carry: 1, tile: 230, along: 1.1, puff: 0.62, rim: 0.84, thin: 0.3, calm: 0 }
 const FLEECE: Make = { soft: 13, carry: 1.15, tile: 170, along: 1.15, puff: 0.6, rim: 0.95, thin: 0.34, calm: 0 }
 const DECK: Make = { soft: 14, carry: 1, tile: 210, along: 1.25, puff: 0.5, rim: 1, thin: 0.2, calm: 0 }
 /** A high veil has no edge to carry: the grain only combs it. */

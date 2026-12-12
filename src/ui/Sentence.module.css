@@ -1,12 +1,12 @@
 .summary {
   display: grid;
   gap: var(--space-1);
-  margin: var(--space-5) auto 0;
+  margin: var(--space-3) auto 0;
   max-width: 30ch;
   text-align: center; /* centred under the hero; text-wrap: balance keeps the lines even */
   font-family: var(--font-serif);
   font-weight: 500;
-  font-size: var(--text-xl);
+  font-size: clamp(1.25rem, 5.85vw, var(--text-xl));
   line-height: 1.32;
 }
 

@@ -38,6 +38,12 @@ Dev only: append `?at=2026-11-17T13:00` to preview another local time, `?wx=rain
 - [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (terrarium PNGs, open CORS, no key) for the land in the valley scene: a horizon panorama from the place (`src/data/terrain/panorama.ts`), the true angle of the land in every direction, drawn on the sky's own vertical scale so the sun and moon rise and set behind the hill that really hides them. Fetched once per place (zoom 10 near, zoom 8 far, ~0.3–0.6 MB) and kept in localStorage for good.
 - Free tier is non-commercial; a store release needs an API key. Attribution "נתונים: Open-Meteo" stays in the app.
 
+### Station rainfall and external API
+
+Open **כמה גשם ירד?** below the rain map for nearby measurements. The [Israel Meteorological Service](https://ims.gov.il/he/Realtimeandaccumulatedobservations) reports rolling 1, 24 and 72-hour totals. [משקעים](https://rain.cabri.org.il/) supplies a separate daily, monthly and seasonal report. The app shows each station and timestamp, distinguishes zero from missing observations and never adds the two sources.
+
+The [read-only API guide](docs/weather-api.md) covers local setup, source attribution, field meanings, errors, browser access and limits. Fetch `/v1/openapi.json` for the schema. Existing internal routes retain their origin policy.
+
 ### Weather proxy (`worker/`)
 
 Open-Meteo's free tier limits requests per IP address, so many users behind one mobile-carrier IP can hit "Daily API request limit exceeded". A small Cloudflare Worker sits in between and caches each place's answer for everyone, so the request volume follows the number of places, not users.
@@ -48,6 +54,8 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 | `GET /v1/air-quality` | `air-quality-api.open-meteo.com/v1/air-quality` | 60 min | up to 12 h |
 | `GET /v1/elevation` | `api.open-meteo.com/v1/elevation` (no longer called by the app since the horizon panorama; kept for older clients) | 30 days | any age |
 | `GET /v1/live` | IMS stations (hourly cron, KV), see below | 5 min | 3 h |
+| `GET /v1/rainfall` | IMS and Cabri observations, independently selected within 15 km | 10 min / 30 min per network | — |
+| `GET /v1/weather` | Rainfall plus IMS forecast steps and local temperature anomaly | same rain snapshots and hourly KV runs | — |
 | `GET /v1/ground` | IMS rain gauges within 15 km of the place: last three 10-minute rain records, humidity, temperature (on request) | 10 min per gauge | — |
 | `GET /v1/comets` | COBS visual observations, NASA/JPL Horizons (daily cron, KV) | 5 min | up to 30 h from collection and subject to observation expiry |
 | `GET /v1/sky-now` | EUMETView WMS, Meteosat cloud mask and cloud-top height (on demand, one image per product and 15-min slot), see below | 5 min (slot images: 6 h) | the newest slot that can be read |

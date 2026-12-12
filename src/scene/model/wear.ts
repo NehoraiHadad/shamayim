@@ -108,7 +108,7 @@ export function wearLight(world: WorldState): WearLight {
 
 /** By night every colour on the line dims and cools toward moonlight (`dark` 0…1). */
 export function dimmed(rgb: RGB, dark: number): RGB {
-  return dark <= 0 ? rgb : mixRgb(rgb, mul(rgb, [0.34, 0.38, 0.52]), 0.85 * dark)
+  return dark <= 0 ? rgb : mixRgb(rgb, mul(rgb, [0.52, 0.56, 0.71]), 0.85 * dark)
 }
 
 /** A line hung between two posts `w` apart at the same height, sagging `sag` at its middle: a catenary, y down. */
@@ -290,7 +290,10 @@ interface ToneInput { P: RGB; I: RGB; A: RGB; light: WearLight; wet: number; dus
  * dust, dimmed and cooled by night.
  */
 function toneOf(cloth: RGB, { P, I, A, light, wet, dust, haze, dim }: ToneInput): WearItem['tones'] {
-  let body = mixRgb(P, cloth, 0.52)
+  // The sheet turns almost black at night. Washing the pigment into that black and then dimming it
+  // again loses the whole silhouette. Let the cloth keep a little of the blue skylight instead.
+  const ground = mixRgb(P, [0.82, 0.87, 1], 0.82 * light.dark)
+  let body = mixRgb(ground, cloth, 0.68)
   if (dust > 0) body = mixRgb(body, haze, 0.25 * dust)
   if (wet > 0) body = mixRgb(body, mul(cloth, 0.62), 0.55 * wet)
   const day = 1 - light.dark
@@ -308,9 +311,9 @@ function toneOf(cloth: RGB, { P, I, A, light, wet, dust, haze, dim }: ToneInput)
     shade: dim(shade),
     deep: dim(mul(body, 0.55)),
     rim: dim(mixRgb(lit, tint, 0.55)),
-    seam: dim(mixRgb(body, I, 0.4)),
-    edge: dim(mixRgb(I, P, 0.28)),
-    tag: dim(mixRgb(P, I, 0.1)),
+    seam: dim(mixRgb(body, I, 0.54)),
+    edge: dim(mixRgb(I, P, 0.24 - 0.2 * light.dark)),
+    tag: dim(mixRgb(ground, I, 0.1)),
     peg: dim(mixRgb(P, A, 0.52)),
     pegEdge: dim(mixRgb(A, I, 0.4)),
     pegLight: dim(mixRgb(P, A, 0.18)),
