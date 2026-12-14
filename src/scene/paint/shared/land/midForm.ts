@@ -125,6 +125,28 @@ function easedCrest(spec: MidSpec, xs: (i: number) => number, cols: number): Flo
   return line
 }
 
+/** The lattice (css px) the warp is reckoned on. */
+const WARP_EVERY = 4
+
+/** A smooth pair of fields on every `WARP_EVERY`th node (by `of`), read at any node bilinear; each lattice node once. */
+function warpOf(cols: number, rows: number, of: (i: number, j: number, out: Float32Array) => void) {
+  const gc = Math.ceil((cols - 1) / WARP_EVERY) + 1, gr = Math.ceil((rows - 1) / WARP_EVERY) + 1
+  const got = new Uint8Array(gc * gr), xy = new Float32Array(2 * gc * gr), out = new Float32Array(2)
+  const node = (a: number, b: number) => {
+    const n = b * gc + a
+    if (!got[n]) { of(a * WARP_EVERY, b * WARP_EVERY, out); xy[2 * n] = out[0]; xy[2 * n + 1] = out[1]; got[n] = 1 }
+    return 2 * n
+  }
+  return {
+    at(i: number, j: number, c: 0 | 1): number {
+      const a = Math.floor(i / WARP_EVERY), b = Math.floor(j / WARP_EVERY), tx = i / WARP_EVERY - a, ty = j / WARP_EVERY - b
+      const a1 = Math.min(gc - 1, a + 1), b1 = Math.min(gr - 1, b + 1)
+      const p = xy[node(a, b) + c], q = xy[node(a1, b) + c], r = xy[node(a, b1) + c], u = xy[node(a1, b1) + c]
+      return (p + (q - p) * tx) * (1 - ty) + (r + (u - r) * tx) * ty
+    },
+  }
+}
+
 /** The middle-scale form of a plane's ground. */
 export function midFormOf(spec: MidSpec): MidField {
   const { bounds, crestY, footY, texel, plane, seed, arid, below } = spec, step = MID_STEP, share = PLANES[plane]
@@ -134,6 +156,14 @@ export function midFormOf(spec: MidSpec): MidField {
   const nL = new Float32Array(N), nC = new Float32Array(N), wantL = new Float32Array(N), wantC = new Float32Array(N)
   const rad = spanDeg() * Math.PI / 180 / Math.max(1, bounds.w), fallback = FALLBACK_M[plane], cover = new Float32Array(5)
   const line = easedCrest(spec, (i) => x0 + i * step, cols), last = crestY.length - 1
+  // The warp (a band twice the folds') on a coarser lattice, between its nodes bilinear: it moves smoothly.
+  const warp = warpOf(cols, rows, (i, j, out) => {
+    const x = x0 + i * step, y = y0 + j * step, k = Math.min(last, Math.max(0, Math.floor((x - bounds.x) / texel)))
+    const v = clamp01((y - crestY[k]) / Math.max(1, footY[k] - crestY[k]))
+    const m = below && y > below.top ? below.metres(x, Math.min(below.bottom, y)) : metresAt(spec.metres, bounds, x, v, fallback)
+    const cF = STATED[plane].fold * FOLD_M / m, wb = warpBand(2 * cF), d = y - FOLLOW * (1 - v) * line[Math.min(cols - 1, i)]
+    out[0] = WARP * cF * bandNoise(seed + 11, x, d, wb); out[1] = WARP * cF * bandNoise(seed + 13, x, d, wb)
+  })
   for (let i = 0; i < cols; i++) {
     const x = x0 + i * step, k = Math.min(last, Math.max(0, Math.floor((x - bounds.x) / texel))), crest = crestY[k], foot = footY[k], tall = Math.max(1, foot - crest)
     // How face-on the ground is down this column: the ground's distance grows slowly up a slope square to the eye, fast
@@ -161,8 +191,7 @@ export function midFormOf(spec: MidSpec): MidField {
       // The contour runs with the crest above it; the forms are laid along it and across it.
       const d = y - FOLLOW * (1 - v) * line[i]
       const cF = STATED[plane].fold * FOLD_M / m, cL = STATED[plane].ledge * LEDGE_M / m, cC = CLUMP_M / m
-      const wb = warpBand(2 * cF), wx = WARP * cF * bandNoise(seed + 11, x, d, wb), wy = WARP * cF * bandNoise(seed + 13, x, d, wb)
-      const X = x + wx, Y = d + wy
+      const X = x + warp.at(i, j, 0), Y = d + warp.at(i, j, 1)
       // The folds: creases where the noise crosses its mean (|n| is a V there), rounded between; long down the fall line.
       const fb = foldBand(cF), nf = bandNoise(seed + 17, X, Y, fb, 1, FOLD_LONG)
       const amp = share.fold * fb.held * smooth01(BIG.fold, BIG.fold / 2, cF) * (0.25 + 0.75 * st) * (0.35 + 0.65 * open), an = Math.abs(nf)

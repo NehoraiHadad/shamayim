@@ -92,16 +92,23 @@ function fixedOf(field: MidField, ground: GroundForm, tag: string, texelAt: (x: 
   const { x0, y0, cols, rows, step, inside, fold, crease, ledge, ledgeH, clump, clumpH, green } = field, N = w * h
   const H = new Float32Array(N), L = new Float32Array(N), C = new Float32Array(N), G = new Float32Array(N), F = new Float32Array(N), D = new Float32Array(N), on = new Uint8Array(N)
   const desert = ground.arid > 0.3
+  // Each device column's node and its share (the same down every row).
+  const colI = new Int32Array(w), colT = new Float32Array(w)
+  for (let xx = 0; xx < w; xx++) {
+    const fx = ((xx + 0.5 - dx) / s - x0) / step
+    colI[xx] = fx < 0 || fx >= cols - 1 ? -1 : Math.floor(fx); colT[xx] = fx - Math.floor(fx)
+  }
   for (let yy = 0; yy < h; yy++) {
     const y = (yy + 0.5 - dy) / s, fy = (y - y0) / step
     if (fy < 0 || fy >= rows - 1) continue
     const j = Math.floor(fy), ty = fy - j
     for (let xx = 0; xx < w; xx++) {
-      const x = (xx + 0.5 - dx) / s, fx = (x - x0) / step
-      if (fx < 0 || fx >= cols - 1) continue
-      const i = Math.floor(fx), tx = fx - i, a = j * cols + i, b = a + 1, c = a + cols, d = c + 1
+      const i = colI[xx]
+      if (i < 0) continue
+      const tx = colT[xx], a = j * cols + i, b = a + 1, c = a + cols, d = c + 1
       if (!(inside[a] & inside[b] & inside[c] & inside[d])) continue
-      const lerp = (f: Float32Array) => (f[a] + (f[b] - f[a]) * tx) * (1 - ty) + (f[c] + (f[d] - f[c]) * tx) * ty
+      const ua = (1 - tx) * (1 - ty), ub = tx * (1 - ty), uc = (1 - tx) * ty, ud = tx * ty
+      const lerp = (f: Float32Array) => f[a] * ua + f[b] * ub + f[c] * uc + f[d] * ud
       const p = yy * w + xx
       on[p] = 1
       // The edges cut at the device px: a ledge's lip crisp, its top running back into the slope (its upper edge soft).
@@ -117,7 +124,11 @@ function fixedOf(field: MidField, ground: GroundForm, tag: string, texelAt: (x: 
       H[p] = (f + lm * lh + cm * ch * (0.35 + 0.65 * dome)) * s
     }
   }
-  const at: number[] = [], sxs: number[] = [], sys: number[] = [], hs: number[] = [], darks: number[] = [], crowns: number[] = [], greens: number[] = [], pales: number[] = [], ns: number[] = []
+  let count = 0
+  for (let p = 0; p < on.length; p++) count += on[p]
+  const at = new Int32Array(count), ns = new Int32Array(count), sxs = new Float32Array(count), sys = new Float32Array(count), hs = new Float32Array(count)
+  const darks = new Float32Array(count), crowns = new Float32Array(count), greens = new Float32Array(count), pales = new Float32Array(count)
+  let q = 0
   for (let yy = 1; yy < h - 1; yy++) for (let xx = 1; xx < w - 1; xx++) {
     const p = yy * w + xx
     if (!on[p]) continue
@@ -141,11 +152,12 @@ function fixedOf(field: MidField, ground: GroundForm, tag: string, texelAt: (x: 
     const bed = F[p] * CREASE
     const dark = Math.min(0.6, CREVICE * crev + bed + CROWN_UNDER * under + CROWN_SEAT * seat)
     if (!gx && !gy && !dark && !C[p] && !L[p]) continue
-    at.push(p); ns.push(texelAt((xx + 0.5 - dx) / s, (yy + 0.5 - dy) / s)); sxs.push(gx); sys.push(gy); hs.push(H[p]); darks.push(dark); crowns.push(C[p]); greens.push(G[p])
-    pales.push(L[p] * (desert ? PALE_DESERT : PALE) * (1 - crev) + CROWN_TOP * C[p] * (0.3 * D[p] + top))
+    at[q] = p; ns[q] = texelAt((xx + 0.5 - dx) / s, (yy + 0.5 - dy) / s); sxs[q] = gx; sys[q] = gy; hs[q] = H[p]; darks[q] = dark; crowns[q] = C[p]; greens[q] = G[p]
+    pales[q] = L[p] * (desert ? PALE_DESERT : PALE) * (1 - crev) + CROWN_TOP * C[p] * (0.3 * D[p] + top)
+    q++
   }
-  const fixed: Fixed = { key, at: Int32Array.from(at), n: Int32Array.from(ns), sx: Float32Array.from(sxs), sy: Float32Array.from(sys),
-    hgt: Float32Array.from(hs), dark: Float32Array.from(darks), crown: Float32Array.from(crowns), green: Float32Array.from(greens), pale: Float32Array.from(pales), count: at.length }
+  const fixed: Fixed = { key, at: at.slice(0, q), n: ns.slice(0, q), sx: sxs.slice(0, q), sy: sys.slice(0, q), hgt: hs.slice(0, q), dark: darks.slice(0, q),
+    crown: crowns.slice(0, q), green: greens.slice(0, q), pale: pales.slice(0, q), count: q }
   // The heights for the casts, at every px (0 off the form).
   heights.set(fixed, H)
   byTag.set(tag, fixed)

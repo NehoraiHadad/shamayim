@@ -24,13 +24,20 @@ export const hash01 = (seed: number, ix: number, iy: number) => hash32(seed, ix,
 /** Gradient noise at (x, y), lattice of 1: about −1 … 1, 0 on the lattice points. */
 export function gnoise(seed: number, x: number, y: number): number {
   const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0
-  const a = hash32(seed, x0, y0) & (DIRS - 1), b = hash32(seed, x0 + 1, y0) & (DIRS - 1)
-  const c = hash32(seed, x0, y0 + 1) & (DIRS - 1), d = hash32(seed, x0 + 1, y0 + 1) & (DIRS - 1)
+  // A corner's direction: one round of a multiply-xorshift on its lattice point, read from the top bits (its best mixed).
+  const hx = Math.imul(x0, HX), my = Math.imul(y0, HY), hx1 = (hx + HX) | 0, hy = seed ^ my, hy1 = seed ^ ((my + HY) | 0)
+  const a = dirOf(hx ^ hy), b = dirOf(hx1 ^ hy), c = dirOf(hx ^ hy1), d = dirOf(hx1 ^ hy1)
   const va = COS[a] * fx + SIN[a] * fy, vb = COS[b] * (fx - 1) + SIN[b] * fy
   const vc = COS[c] * fx + SIN[c] * (fy - 1), vd = COS[d] * (fx - 1) + SIN[d] * (fy - 1)
   const sx = fx * fx * fx * (fx * (fx * 6 - 15) + 10), sy = fy * fy * fy * (fy * (fy * 6 - 15) + 10)
   const top = va + (vb - va) * sx, low = vc + (vd - vc) * sx
   return 1.42 * (top + (low - top) * sy)
+}
+
+const HX = 0x27d4eb2d, HY = 0x165667b1
+const dirOf = (h: number) => {
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
+  return (h ^ (h >>> 12)) >>> 26
 }
 
 /** The half-octaves' wavelengths (css px): from under a px to a long reach. */
@@ -65,7 +72,7 @@ function bandOf(size: number, fine: number, coarse: number): Band {
     kept += w[k] * w[k]
   }
   const norm = 1 / Math.sqrt(Math.max(1e-9, kept))
-  for (let k = 0; k < w.length; k++) w[k] = w[k] * norm < 0.06 ? 0 : w[k] * norm
+  for (let k = 0; k < w.length; k++) w[k] = w[k] * norm < 0.15 ? 0 : w[k] * norm
   return { w, held: Math.sqrt(kept / Math.max(1e-9, all)) }
 }
 
