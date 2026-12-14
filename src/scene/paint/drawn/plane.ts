@@ -9,6 +9,7 @@ import { inkAt, printGround, type GroundInk } from './land/groundInk'
 import { printFields, printRows } from './land/fields'
 import { groundDabs, groundLines } from './land/groundMarks'
 import { printPlaneCover } from './land/cover'
+import { printMidCuts } from './land/midCuts'
 import { patchesOf } from './land/patches'
 import { groundOf } from './land/pots'
 import { printSeats } from './land/seats'
@@ -48,6 +49,8 @@ export function paintDrawnPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintE
     if (desc.town && desc.own) printSeats(brush, desc, at)
     printFields(brush, desc, t, ground, at)
     groundLines(brush, desc, at)
+    // The ground's middle-scale form: its rills and rock benches, cut where the form has them (`land/midCuts.ts`).
+    printMidCuts(brush, desc, t, ground, at)
     printRows(brush, desc, at)
     groundDabs(brush, desc, t, at)
     printPlaneCover(brush, desc, t, ground, at)
