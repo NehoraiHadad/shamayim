@@ -31,10 +31,14 @@ const GLASS_GREY = .55
 const ALLEY_SKY = .3, ALLEY_SUN = .26
 /** The front's own turn away from the sun: the share of the width (at most, px) that darkens, and how much. */
 const TURN = .4, TURN_MAX = 1.6, TURN_DEPTH = .1
-/** Where the eave's shadow begins under the tile line (px, the tiles keep their own lower edge), and its depth. */
-const EAVE_GAP = .2, EAVE = .26
+/** Where the eave's shadow begins under the tile line (px, the tiles keep their own lower edge), and its depth: the
+ *  overhang's own dark line (`EAVE_LINE`, px, at least a device px), then its softer shade down the wall. */
+const EAVE_GAP = .05, EAVE = .52, EAVE_LINE = .45, EAVE_SOFT = .2, EAVE_FINE = .26
 /** The parapet's sky-lit line (px) and its strength. */
 const PARAPET = .4, PARAPET_SKY = .5
+/** Under the parapet, its coping's drip shadow: a painter's one dark line (px, at least a device px) that parts the roof
+ *  from the wall below it at any size, and its depth (in the sky's shade it is the cap's own shadow; in the sun, sharper). */
+const LIP = .4, LIP_DEPTH = .34, LIP_SUN = .14
 /**
  * A body against the sun (the light behind the town, `Shine.faces.rim`): its roof line catches the light the front does
  * not (a contre-jour town's bright outline), at most this much over the parapet's sky line.
@@ -44,6 +48,8 @@ const RIM_ALPHA = .75
 const FOOT = 2.2, FOOT_SHARE = .3, FOOT_DEPTH = .32
 /** The plinth under a body: its depth (px) against the body's width, at most, and its cover where it leaves the wall. */
 const PLINTH = .22, PLINTH_MAX = 1.1, PLINTH_DEPTH = .9
+/** The contact line at a body's foot: its height (px, at least a device px), its cover, and how much darker than the plinth. */
+const CONTACT_H = .4, CONTACT = .55, CONTACT_DARK = .3
 
 /**
  * A flat roof's cap: how far it goes from the wall's tone to the sky-lit top's, and at most how much brighter than the
@@ -56,8 +62,6 @@ const CAP_TOP = .8, CAP_OVER_WALL = 1.7
 /** Under a sky without the sun (dusk, an overcast), the roofs take the open sky the walls see half of: the cap goes this
  *  much further to the sky-lit top, and may stand this much more over the walls, so the town's roofs part from its fronts. */
 const CAP_SKY = .4, CAP_SKY_OVER = .9
-/** The soft edge's reach (px) and strength. */
-const SOFT = .3, SOFT_ALPHA = .3
 
 /** A body's own plaster: −1…1 from its seed (its own draw, so the window grid's draws stay its own). */
 export const albedoOf = (seed: number) => rng(seed * 31 + 7)() * 2 - 1
@@ -157,10 +161,10 @@ export function alleyShade(ctx: Ctx2D, rects: Alley | undefined,
 /**
  * The front's form over its faces: the far side from the sun turning away, the parapet's sky line. `detail` fades it
  * with the facade's own resolution (an unresolved block takes neither); `roofed` (a tile roof's eave over it) drops the
- * parapet for the eave's shadow.
+ * parapet for the eave's shadow; `cap` (px) the flat roof's seen depth, under which its coping throws its line.
  */
 export function frontForm(ctx: Ctx2D, x: number, top: number, w: number, foot: number, f: BuildingFaces,
-  t: Pick<Tones, 'deep' | 'rim'>, s: Shine, detail: number, roofed: boolean, turn = true) {
+  t: Pick<Tones, 'deep' | 'rim'>, s: Shine, detail: number, roofed: boolean, turn = true, scale = 0, cap = 0) {
   if (!detail) return
   const h = foot - top, band = Math.min(TURN_MAX, w * TURN)
   // A body drawn with its own return (`town/facets`) turns from the light by it: no band.
@@ -172,17 +176,33 @@ export function frontForm(ctx: Ctx2D, x: number, top: number, w: number, foot: n
     ctx.fillRect(x + w - band, top, band, h)
   }
   if (roofed) {
-    // The eave's shadow on the wall under the tiles.
-    ctx.fillStyle = css(t.deep, EAVE * Math.max(.4, detail) * (1 - .5 * s.night))
-    ctx.fillRect(x, top + EAVE_GAP, w, Math.min(.36, h * .3))
+    // The eave's shadow on the wall under the tiles: the overhang's crisp dark line, then its softer shade.
+    // Under a device px of its own (dpr 1) the line would grey its whole row: the soft shade alone, as it was.
+    const k = Math.max(.4, detail) * (1 - .5 * s.night), line = Math.min(EAVE_LINE, h * .3)
+    if (line * scale >= .9) {
+      ctx.fillStyle = css(t.deep, EAVE * k)
+      crispRect(ctx, x, top + EAVE_GAP, w, line, scale)
+      ctx.fillStyle = css(t.deep, EAVE_SOFT * k)
+      ctx.fillRect(x, top + EAVE_GAP + line, w, Math.min(.5, h * .25))
+    } else {
+      ctx.fillStyle = css(t.deep, EAVE_FINE * k)
+      ctx.fillRect(x, top + .2, w, Math.min(.36, h * .3))
+    }
   } else {
     // The parapet's sky line, and against the sun its rim: the sun behind the town lights the roof line the front does not
     // see (no edge on the sun's side: that is its return's, lit already, `town/facets`). One fill.
     const rim = RIM_ALPHA * s.faces.rim * Math.min(1, s.direct * 4) * (1 - s.night)
     const sky = PARAPET_SKY * (1 - .4 * s.night), alpha = sky + (1 - sky) * rim
     const tone = mix(mix(f.top, f.front.wall, .3 * (1 - skyShare(s))), t.rim, alpha > 0 ? (1 - sky) * rim / alpha : 0)
+    const par = Math.min(PARAPET, h * .25)
     ctx.fillStyle = css(tone, alpha * detail)
-    ctx.fillRect(x, top, w, Math.min(PARAPET, h * .25))
+    ctx.fillRect(x, top, w, par)
+    // The coping's drip shadow under it, on the wall under the cap (`cap`: the roof's seen depth, px).
+    if (h > 1.4 && cap + LIP < h * .5) {
+      const sun = Math.max(0, s.faces.front) * Math.min(1, s.direct * 4)
+      ctx.fillStyle = css(t.deep, (LIP_DEPTH + LIP_SUN * sun) * detail * (1 - .5 * s.night))
+      crispRect(ctx, x, top + Math.max(par, cap), w, Math.min(LIP, h * .2), scale, 'drop')
+    }
   }
 }
 
@@ -192,7 +212,7 @@ export function frontForm(ctx: Ctx2D, x: number, top: number, w: number, foot: n
  * `ground`: the dark of the ground it stands on (its shadowed ground's contact), else the town's deep shade.
  */
 export function seat(ctx: Ctx2D, x: number, foot: number, w: number, h: number, f: BuildingFaces, t: Pick<Tones, 'deep'>, detail: number,
-  ground?: RGB) {
+  ground?: RGB, scale = 0) {
   const up = Math.min(FOOT, h * FOOT_SHARE), down = Math.min(PLINTH_MAX, PLINTH * w + .2, .6 * h)
   const stone = mix(f.front.foot, ground ?? t.deep, .35), at = up / (up + down)
   const g = ctx.createLinearGradient(0, foot - up, 0, foot + down)
@@ -202,13 +222,29 @@ export function seat(ctx: Ctx2D, x: number, foot: number, w: number, h: number, 
   g.addColorStop(1, css(stone, 0))
   ctx.fillStyle = g
   ctx.fillRect(x - .1, foot - up, w + .2, up + down)
+  // The contact itself: one crisp dark line where the wall meets its ground (no sky reaches that corner), a painter's
+  // last stroke under a house.
+  if (scale && detail > 0) {
+    ctx.fillStyle = css(mix(stone, [0, 0, 0], CONTACT_DARK), CONTACT * detail)
+    crispRect(ctx, x - .1, foot - CONTACT_H, w + .2, CONTACT_H, scale, 'drop')
+  }
 }
 
 /**
- * A body's edge as soft as the ground's at its distance: its own plaster spread a fraction of a px past its sides at a
- * low alpha (a penumbra of the eye's focus, not a glow), under the body.
+ * A painter's mark at the device's own resolution: a span (px) snapped to the device grid (`scale` device px a px), at
+ * least one device px, so a window speck or an eave line is one crisp dot of colour, not an antialiased smear over two.
+ * Below `least` device px of its own it keeps its fraction (a speck that small would be a whole px too heavy: dpr 1).
  */
-export function softEdge(ctx: Ctx2D, x: number, top: number, w: number, foot: number, f: BuildingFaces) {
-  ctx.fillStyle = css(f.unresolved, SOFT_ALPHA)
-  ctx.fillRect(x - SOFT, top - SOFT * .5, w + 2 * SOFT, foot - top + SOFT * .5)
+export function snap(a: number, len: number, scale: number, least = .9): [number, number] {
+  if (!scale || len * scale < least) return [a, len]
+  const a0 = Math.round(a * scale), n = Math.max(1, Math.round(len * scale))
+  return [a0 / scale, n / scale]
+}
+
+/** A crisp mark (`snap`); `fine`: what it does under a device px of its own: kept as its fraction, or left out (a line that
+ *  thin would only grey its whole pixel row: at dpr 1 a house's foot is a third of its wall). */
+export function crispRect(ctx: Ctx2D, x: number, y: number, w: number, h: number, scale: number, fine: 'keep' | 'drop' = 'keep') {
+  if (fine === 'drop' && (!scale || h * scale < .9)) return
+  const [sx, sw] = snap(x, w, scale), [sy, sh] = snap(y, h, scale)
+  ctx.fillRect(sx, sy, sw, sh)
 }

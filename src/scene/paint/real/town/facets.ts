@@ -4,6 +4,7 @@ import type { RGB } from '../../../model/types'
 import { toLinear, toSrgb } from '../../../model/tone'
 import { rng } from '../../shared/base/core'
 import { css, mix, type Ctx2D } from '../../shared/base/hand'
+import { snap } from './bodyForm'
 
 /*
  * A body's faces in the real hand: a box seen a little from one side shows its front and ONE return, never two (the
@@ -27,9 +28,15 @@ const FOOT = .31
  * light a wall takes from the sky and the ground alone (the front's, where the sun is off it), this share, so a return in
  * the shade stands darker than its front under any sky (an overcast's, a dusk's), and a sunlit one keeps its sun. Linear.
  */
-const RETURN_SKY = .36
+const RETURN_SKY = .5
 /** The return's storey rows (its windows seen edge-on, a dark band a storey): their share of a storey and their depth. */
 const ROW = .42, ROW_DEPTH = .34
+/** The least return (px) that shows its openings, how much its bays and windows narrow, seen at a slant, and their depth. */
+const RETURN_OPEN = 2.6, FORESHORTEN = .65, RETURN_OPEN_DEPTH = .75
+
+/** A body's openings' rhythm (`outsideWindows.openingsOf`): its bay's pitch and its windows' width (px), their height
+ *  (share of a storey). */
+export interface Openings { bay: number; ww: number; wh: number }
 
 export interface Facet { side: -1 | 1; w: number }
 
@@ -82,13 +89,34 @@ function occludedFace(ret: FaceTones, front: FaceTones, own: number): FaceTones 
 
 /**
  * The return's storey rows: its windows seen edge-on, a dark band to each storey (at least a px apart), so the side of
- * a block reads as part of the same building as its front, not a pasted panel. `[x0, x1]`: the return's span.
+ * a block reads as part of the same building as its front, not a pasted panel. `[x0, x1]`: the return's span. A return
+ * wide enough to show its openings (`RETURN_OPEN` px, its storeys apart) shows them as the front does, foreshortened:
+ * narrower, closer, in the body's own rhythm (`open`), each a crisp speck on the device's grid (`scale`).
  */
 export function returnRows(ctx: Ctx2D, x0: number, x1: number, top: number, foot: number, storeys: number, recess: RGB,
-  detail: number, night: number) {
+  detail: number, night: number, open?: Openings, scale = 0) {
   const h = foot - top, storey = h / Math.max(1, storeys)
   // A return under a px and a half, or a body not yet resolved into faces, shows none (each row is a fill: they add up over a town).
   if (x1 - x0 < 1.4 || h < 2.4 || detail < .5) return
+  if (open && x1 - x0 >= RETURN_OPEN && storey >= .85) {
+    const pitch = open.bay * FORESHORTEN, ww = Math.max(.3, open.ww * FORESHORTEN), wh = Math.min(.75, storey * open.wh)
+    const a = x0 + .4, z = x1 - .35, n = Math.floor((z - a - ww) / pitch) + 1
+    if (n < 1) return
+    const lead = (z - a - (n - 1) * pitch - ww) / 2
+    ctx.fillStyle = css(recess, RETURN_OPEN_DEPTH * detail * (1 - .7 * night))
+    ctx.beginPath()
+    for (let k = 0; k < storeys; k++) {
+      const wy = top + .7 + k * storey
+      if (wy + .5 > foot - .4) break
+      const [y, hy] = snap(wy, wh, scale)
+      for (let i = 0; i < n; i++) {
+        const [x, wx] = snap(a + lead + i * pitch, ww, scale)
+        ctx.rect(x, y, wx, hy)
+      }
+    }
+    ctx.fill()
+    return
+  }
   const pitch = storey * Math.ceil(1.1 / storey), band = Math.max(.35, Math.min(.6, pitch * ROW))
   ctx.fillStyle = css(recess, ROW_DEPTH * detail * (1 - .5 * night))
   // One fill for the return's rows (a fill is the cost, at a thousand returns a town): rows never share a device px

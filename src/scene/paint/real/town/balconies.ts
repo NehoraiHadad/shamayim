@@ -13,6 +13,8 @@ import { css, mix, type Ctx2D } from '../../shared/base/hand'
 
 /** A block's share with balconies; its least storeys; the parapet's height and the recess over it (shares of a storey). */
 const SHARE = .7, LEAST_STOREYS = 3, PARAPET = .3, RECESS = .42
+/** A two-storey flat-roofed house's share with one (its upper floor's balcony or terrace over the street door). */
+const HOUSE_SHARE = .4
 /** The parapet's tone, from the wall toward its sky-lit top; the recess's depth (both gone by night, when the lit rooms show). */
 const PARAPET_SKY = .35, RECESS_DEPTH = .55
 
@@ -22,9 +24,9 @@ export interface BalconyTones { wall: RGB; top: RGB; recess: RGB }
 export function balconies(ctx: Ctx2D, x0: number, x1: number, top: number, foot: number, storeys: number, seed: number,
   t: BalconyTones, detail: number, night: number) {
   const storey = (foot - top) / storeys
-  if (storeys < LEAST_STOREYS || storey < .7 || x1 - x0 < 2 || detail <= 0) return
+  if (storeys < LEAST_STOREYS - 1 || storey < .7 || x1 - x0 < 2 || detail <= 0) return
   const r = rng(seed * 71 + 29)
-  if (r() > SHARE) return
+  if (r() > (storeys < LEAST_STOREYS ? HOUSE_SHARE : SHARE)) return
   const run = r(), w = x1 - x0
   const [a, b] = run < .5 ? [x0, x1] : run < .7 ? [x0, x0 + w * (.45 + .2 * r())] : run < .85 ? [x1 - w * (.45 + .2 * r()), x1]
     : [x0 + w * .2, x1 - w * .2]

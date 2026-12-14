@@ -6,17 +6,22 @@ import { capDepth, topPlane } from '../shared/town/buildingFaces'
 import { rng } from '../shared/base/core'
 import type { Lamp } from '../shared/town/glyphs/kit'
 import { mix, type Ctx2D } from '../shared/base/hand'
-import { paintBoxWindows, type Box } from './outsideWindows'
+import { openingsOf, paintBoxWindows, type Box } from './outsideWindows'
 import { roofForm, solarHeater, tileRoof, tileTooth } from './outsideRoof'
 import type { Alley } from './town/alleys'
 import { facetDetail, facetOf, realFaces, returnRows } from './town/facets'
 import { clayOf, dressFaces, finishOf } from './town/material'
 import { balconies } from './town/balconies'
 import { clutterTones, roofClutter } from './town/roofClutter'
-import { albedoOf, alleyShade, capTone, dulledClay, frontForm, ownPlaster, quarryOf, seat, skyShare, softEdge } from './town/bodyForm'
+import { albedoOf, alleyShade, capTone, dulledClay, frontForm, ownPlaster, quarryOf, seat, skyShare } from './town/bodyForm'
 
 /** The least width (px) of a flat roof that shows its solar heater: on a smaller one it is a dot of blue, not a heater. */
 const HEATER_LEAST = 6
+/** A return's openings against its own wall's light (sRGB, before the street's shade on it, `town/facets`). */
+const RETURN_DARK = .5
+/** The device px a px from which a return's openings are drawn as crisp specks (a half-px speck is a device px). */
+const CRISP_SCALE = 1.8
+const scaled = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k]
 
 export function paintBoxGeometry(ctx: Ctx2D, b: Box, t: Tones, s: Shine,
   f: BuildingFaces, accessories: ReturnType<typeof accessoryTones> | null, tint = 0, haze = 0): [number, number] {
@@ -49,18 +54,25 @@ export function paintBox(ctx: Ctx2D, b: Box, t: Tones, s: Shine, lamps: Lamp[], 
     : dressFaces(plaster, finishOf(b.seed, walls.stone, false, walls.quarry, b.roof === 'tile'), t.mist, haze, walls.stone,
       clayOf(b.seed)), s)
   alleyShade(ctx, alley, t, s)
-  softEdge(ctx, x0, b.top, b.w, b.foot, own)
   const front = paintBoxGeometry(ctx, b, t, s, own, accessories, tint, haze)
   if (tooth && b.roof === 'tile' && own.tile) tileTooth(ctx, x0, b.top, b.w, tooth, roofForm(b.seed))
   // The light's form over the geometry (the masks of the building checks take the geometry alone).
   const h = b.foot - b.top, detail = facadeDetail(b.w, h)
-  frontForm(ctx, x0, b.top, b.w, b.foot, own, t, s, detail, b.roof === 'tile' && !!own.tile, false)
-  seat(ctx, x0, b.foot, b.w, h, own, t, detail, ground)
+  frontForm(ctx, x0, b.top, b.w, b.foot, own, t, s, detail, b.roof === 'tile' && !!own.tile, false, scale,
+    b.roof === 'tile' ? 0 : capDepth(b.w, h) * Math.min(1, 3 * detail))
+  seat(ctx, x0, b.foot, b.w, h, own, t, detail, ground, scale)
   const warm = mix(mix(t.wall, t.stone, .1 + .45 * tint), t.win, .9)
   paintBoxWindows(ctx, b, t, s, lamps, r, warm, faces.recess, t.win, scale, front)
   const fd = facetDetail(b.w, h)
-  if (front[0] > x0 + .01) returnRows(ctx, x0, front[0], b.top, b.foot, b.storeys, faces.recess, fd, s.night)
-  else if (front[1] < x0 + b.w - .01) returnRows(ctx, front[1], x0 + b.w, b.top, b.foot, b.storeys, faces.recess, fd, s.night)
+  // The return's openings a step under its own wall: that wall is already in its street's shade, as dark as the recess's
+  // own light, so the recess alone vanished on it.
+  // (Under a device px of their own, dpr 1, they stay the recess's soft rows they were.)
+  const crisp = scale >= CRISP_SCALE, open = crisp ? openingsOf(b.seed) : undefined
+  const dark = (c: RGB) => crisp ? mix(faces.recess, scaled(c, RETURN_DARK), 1 - s.night) : faces.recess
+  if (front[0] > x0 + .01) returnRows(ctx, x0, front[0], b.top, b.foot, b.storeys, dark(own.left.wall), fd, s.night, open, scale)
+  else if (front[1] < x0 + b.w - .01) {
+    returnRows(ctx, front[1], x0 + b.w, b.top, b.foot, b.storeys, dark(own.right.wall), fd, s.night, open, scale)
+  }
   if (b.roof !== 'tile') balconies(ctx, front[0], front[1], b.top, b.foot, b.storeys, b.seed,
     { wall: own.front.wall, top: capTone(own, skyShare(s)), recess: faces.recess }, facetDetail(b.w, h), s.night)
 }
