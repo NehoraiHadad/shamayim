@@ -21,6 +21,8 @@ import { apron, shadowedGround } from './town/apron'
 import { leafy } from './town/leaf'
 import { crownOf, paintCrownMark } from './town/crowns'
 import { itemsKey } from './town/itemsKey'
+import { softenTown } from './town/soften'
+import { warmGlyph } from './town/glyphTone'
 
 /*
  * The place seen from outside (stage C5, variant B) in the enriched hand.
@@ -95,13 +97,14 @@ export function paintOutside(ctx: Ctx2D, desc: LayerOf<'outside'>, env: PaintEnv
     else if (item.kind === 'tree') {
       paintPass(ctx, 'background', () => paintTree(ctx, item.tree, leafy(tiers[item.tier]), s, lateralLight, rockOf(desc, env, item.tree.seed)))
     }
-    else lamps.push(...drawGlyph(ctx, item.glyph, s))
+    else lamps.push(...drawGlyph(ctx, warmGlyph(item.glyph), s))
     // The lit rooms show from the walls' first shade (the model's dusk share); the streets only once it is dark.
     if (s.windows > 0) paintFoldedWindows(ctx, item, tiers, s)
     if (night) paintStreetLight(ctx, env, item, night)
   }
   // The small trees before the houses' feet, after the houses (they belong to the town: no background pass).
   for (const { tree, tier } of realFronts(desc.items, geometry)) paintTree(ctx, tree, leafy(tiers[tier]), s, lateralLight, rockOf(desc, env, tree.seed))
+  softenTown(ctx, desc.items, env, desc.bounds)
   if (night && desc.sea) paintNightWater(ctx, desc.sea, desc.items, night, stripPhase(desc, env))
   if (night) paintWindowBloom(ctx, env, lamps, night)
   drawLamps(ctx, lamps, 1 / env.scale)

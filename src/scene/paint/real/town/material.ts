@@ -76,10 +76,33 @@ export function finishOf(seed: number, stone: number, tower = false, quarry = 0,
 }
 
 /**
- * A clay roof's tiles in the real hand: Israeli terracotta is a red-orange well brighter and redder than the receiver's
- * brown clay (sRGB .43, .28, .19): its surface scaled channel by channel, the air over it left as it was.
+ * A clay roof's tiles in the real hand: Israeli terracotta, a little redder than the receiver's brown clay (sRGB .43, .28,
+ * .19), its surface scaled channel by channel, the air over it left as it was. Seen from outside a village across its
+ * valley a roof's colour is no stronger than the land's at the same distance (in a photograph its chroma about 1 to 1.15
+ * of the slope's beside it, a few fresh roofs a little over), so the scale is mild; each body then weathers its own
+ * (`clayOf`): seen together, a village's roofs are a mottle about a dulled red, not one red.
  */
-const CLAY: RGB = [1.75, 1.12, .9]
+const CLAY: RGB = [1.31, 1.055, 1.01]
+/**
+ * Not every roof is new: a village's clay runs from fresh red-orange to a sun-bleached, dusty or lichened tile that is
+ * browner, greyer and paler, roof by roof. `DUST`: the weathered tile's reflectance against the receiver's clay (a dusty
+ * grey-brown of about sRGB .52, .43, .36, the land's dust on an old tile); each body its own share of it (`dust`) and its
+ * own light (`k`): a few fresh, most weathered some, a few old and grey.
+ */
+const DUST: RGB = [1.45, 2.2, 3.3]
+const WEATHER: readonly { share: number; dust: number; k: number }[] = [
+  { share: .2, dust: .08, k: 1 },
+  { share: .4, dust: .28, k: .94 },
+  { share: .25, dust: .44, k: 1.02 },
+  { share: .15, dust: .6, k: .86 },
+]
+
+/** A body's own clay: the hand's terracotta weathered by its own draw (from the seed alone). */
+export function clayOf(seed: number): RGB {
+  let u = rng(seed * 71 + 29)()
+  const w = WEATHER.find((f) => (u -= f.share) < 0) ?? WEATHER[WEATHER.length - 1]
+  return CLAY.map((c, i) => (c + (DUST[i] - c) * w.dust) * w.k) as unknown as RGB
+}
 /**
  * The camera's curve on a hipped roof's three planes about their mean (`tileBase`): the plane turned from the light
  * deepens under the one turned to it, so a village's roofs read as small pyramids with a lit and a dark side, not flat
@@ -162,7 +185,7 @@ function planed(c: RGB, base: RGB, air: readonly number[], haze: number): RGB {
 
 /** A body's faces in its finish (the walls, and a clay roof in the real hand's terracotta; the flat roof and the openings
  *  keep theirs). */
-export function dressFaces(f: BuildingFaces, own: RGB, mist: RGB, haze: number, stone = 0): BuildingFaces {
+export function dressFaces(f: BuildingFaces, own: RGB, mist: RGB, haze: number, stone = 0, ownClay: RGB = CLAY): BuildingFaces {
   // Under a sky of diffuse light the finishes lose the chroma the faces did (no sun warms the stone), and a snowed roof is white.
   const { grey = 0, snow = 0 } = f.weather ?? {}, k = greyed(own, grey)
   const air = [toLinear(mist[0]), toLinear(mist[1]), toLinear(mist[2])]
@@ -177,7 +200,7 @@ export function dressFaces(f: BuildingFaces, own: RGB, mist: RGB, haze: number, 
     return { wall: w, foot: t.foot === t.wall ? w : wall(t.foot), eave: t.eave === t.wall ? w : wall(t.eave) }
   }
   const front = face(f.front)
-  const tiles = snow ? greyed(CLAY.map((v) => v + (1 - v) * snow) as unknown as RGB, grey) : greyed(CLAY, grey)
+  const tiles = snow ? greyed(ownClay.map((v) => v + (1 - v) * snow) as unknown as RGB, grey) : greyed(ownClay, grey)
   const clay = (c: RGB) => dressed(c, tiles, air, haze)
   const base = f.tileBase ? clay(f.tileBase) : undefined
   const plane = (c: RGB) => base ? planed(clay(c), base, air, haze) : clay(c)

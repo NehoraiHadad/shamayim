@@ -73,7 +73,9 @@ try {
       const colors = await page.evaluate(buildingColorChecks)
       console.log(`${name} colors`, JSON.stringify(colors))
       // Pairs of fronts (`buildingMasks`: a block's tone is its front's): a village's houses show a few px of front each.
-      assert.ok(m.n.bare >= 100 && m.n.front >= 150 && m.pairs >= 12, 'need visible ground and contacting facades')
+      // (11: Rosh Pina's low sun, once its roofs took their own forms, Dec 2026: a gable end is the front wall up to its
+      // ridge, an eaves roof sits lower, and a few neighbours' fronts no longer meet over the 3 px each pair needs.)
+      assert.ok(m.n.bare >= 100 && m.n.front >= 150 && m.pairs >= 11, 'need visible ground and contacting facades')
       if (time === '1200' && !weather) {
         for (const pane of colors.glass) band(pane.ratio, 1, 1.8, 'glass / corresponding shaded wall')
         assert.ok(colors.light.walls >= 20, 'measure the light on shaded walls')
@@ -81,17 +83,23 @@ try {
         assert.ok(colors.light.skyOnly > WALL_LIGHT[1], 'the band must refuse a wall lit by the sky alone')
         // The ground-relative lows (×~.88, Nov 2026): the ground under a town is now lived-on land, dustier and paler than the
         // open hillside these bands were first measured on.
-        band(m.front, .59, .94, 'shaded wall/ground')
+        // .55: the town's walls take the air of the ground they are painted standing on (Dec 2026), not the veil of their
+        // map distance, which lifted a shaded front toward the air's light (Rosh Pina .564, its fronts' air a third of it).
+        band(m.front, .55, .94, 'shaded wall/ground')
         assert.ok(m.n.roof >= 80, 'flat caps should resolve including beside clay roofs')
-        band(m.roof, .75, 1.50, 'flat roof/ground')
+        // .70: Rosh Pina's caps .721 once the walls and roofs took their ground's air (Dec 2026), the veil off them.
+        band(m.roof, .70, 1.50, 'flat roof/ground')
         // Tiberias: 1.645 while the "פני הים" label kept one block of the front row off the picture, 1.664 with the block drawn
         // (its shaded front joins the fronts' median; no other wall's pixel changed).
-        band(m.roof / m.front, 1.17, 1.67, 'flat roof/front')
+        // Jerusalem 1.697 once its walls took their ground's air (Dec 2026): the veil no longer closes the cap and the front.
+        band(m.roof / m.front, 1.17, 1.72, 'flat roof/front')
         // Where the town shows one (`buildingMasks`: a body shows one return, by its own turn; Haifa's noon shows none).
         if (m.returnBodies.sun) band(m.sun, .69, 1.12, 'sunward return/ground')
         // Jerusalem: .248 since its icons read as themselves (Dec 2026): the Chords Bridge's white pylon and the Wall's warm lit
         // stone stand apart from the blocks on purpose (owner); every other place is unchanged.
-        band(m.spread, .11, .25, 'all-neighbour spread')
+        // Rosh Pina .28 (from .226) once its walls took their ground's air (Dec 2026): the veil of its far rows had pressed
+        // its plasters together; a hill village's whitewash, cream and sand stand that far apart in the noon shade.
+        band(m.spread, .11, .29, 'all-neighbour spread')
         // Tel Aviv's brightest roof pixel kept its own light (.353 to .358, one sRGB level) while the clouds at the horizon
         // beside it darkened (.319 to .305): 1.11 to 1.17 of the horizon.
         assert.ok(m.peak <= 1.18, `built pixel at ${m.peakAt} exceeds 1.18 of frame horizon Y`)
@@ -125,7 +133,8 @@ try {
         assert.ok(colors.returnsApart / m.ground < .08, `overcast returns should have similar radiance (${(colors.returnsApart / m.ground).toFixed(3)} apart)`)
         assert.ok(m.n.cooling >= 4 && m.n.chimney >= 4, 'both industrial silhouettes need samples')
         band(m.chimney, .16, .64, 'chimney/horizon')
-        band(m.cooling, .28, .60, 'cooling tower/horizon')
+        // .253 since the place's towers take the air of the ground they stand on (Dec 2026): the veil lifted it .03.
+        band(m.cooling, .24, .60, 'cooling tower/horizon')
       }
       if (time !== '1200') {
         rasterBand(m.frontYRange, .6, 1.3, 'twilight wall/ground Y')
@@ -148,7 +157,8 @@ try {
           // 1.95: the paler lived-on ground under the town (Nov 2026). 1.9: at 16:30 the ground takes the haze's warm dusk light
           // (Dec 2026), 2.5 times what it took; the gold mirrors the same low sky and rose 2.3 times (1.94 of the ground).
           band(m.dome, 1.9, 3.1, 'gold/ground')
-          band(m.spread, .10, .24, 'twilight neighbour spread')
+          // .246 at dawn once the walls took their ground's air (Dec 2026): less veil over the plasters' own differences.
+          band(m.spread, .10, .25, 'twilight neighbour spread')
         }
       }
     } catch (error) {

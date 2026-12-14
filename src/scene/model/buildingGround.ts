@@ -26,7 +26,7 @@ export function sunlitGround({ up }: LandIrradiance['sunDir']) {
 }
 
 export interface Surroundings { irr: LandIrradiance; ground: RGB; air: RGB }
-export interface BuildingSurroundings extends Surroundings { streetY: number }
+export interface BuildingSurroundings extends Surroundings { streetY: number; rho?: RGB }
 const memo = new WeakMap<WorldState, { buildings: BuildingSurroundings; accents: Surroundings }>()
 const metalLobes = new WeakMap<WorldState, RGB>()
 
@@ -43,6 +43,20 @@ export function metalHorizon(world: WorldState) {
   return lobe
 }
 
+const VISIBLE_GROUND = .92
+
+/**
+ * The surroundings with `seen` of the sun's beam (the place's ground in the terrain's shadow, `townSun`): the beam on the
+ * faces and on the street that bounces to them both cut, the sky's light kept. As given while the whole beam is seen.
+ */
+export function beamSeen(s: BuildingSurroundings, seen: number): BuildingSurroundings {
+  if (seen >= 1 || !s.rho) return s
+  const k = Math.max(0, seen)
+  const irr = { ...s.irr, eSunPi: s.irr.eSunPi * k, eSunVec: s.irr.eSunVec.map((v) => v * k) as LandIrradiance['eSunVec'] }
+  const ground = reflectedGround(s.rho, irr, VISIBLE_GROUND, sunlitGround(irr.sunDir))
+  return { ...s, irr, ground, streetY: irr.yHorizon * (linearLuminance(ground) / VISIBLE_GROUND) ** EXPOSURE_GAMMA }
+}
+
 export function groundLighting(world: WorldState) {
   const cached = memo.get(world)
   if (cached) return cached
@@ -56,11 +70,11 @@ export function groundLighting(world: WorldState) {
     ...glow, rgb: afterglowHorizon(world.light, irr.sunAlt),
   } } } : world
   const buildingIrr = lightWorld === world ? irr : landIrradiance(lightWorld)
-  const visibleGround = .92
-  const ground = reflectedGround(albedoLinear(albedo), buildingIrr, visibleGround, sunlitGround(buildingIrr.sunDir))
+  const rho = albedoLinear(albedo)
+  const ground = reflectedGround(rho, buildingIrr, VISIBLE_GROUND, sunlitGround(buildingIrr.sunDir))
   const result = {
-    buildings: { irr: buildingIrr, air,
-      ground, streetY: buildingIrr.yHorizon * (linearLuminance(ground) / visibleGround) ** EXPOSURE_GAMMA },
+    buildings: { irr: buildingIrr, air, rho,
+      ground, streetY: buildingIrr.yHorizon * (linearLuminance(ground) / VISIBLE_GROUND) ** EXPOSURE_GAMMA },
     // Existing plant, cast-shadow and lamp tints retain their original ground input.
     accents: { irr, air, ground: reflectedGround(srgbRgbToLinear(nearby), irr, .18, 1) },
   }
