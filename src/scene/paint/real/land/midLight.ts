@@ -275,12 +275,9 @@ export function paintStripMid(targets: readonly (readonly [Ctx2D, boolean])[], t
   new Uint32Array(body.data.buffer, body.data.byteOffset, w * h).fill(WHITE)
   new Uint32Array(cast.data.buffer, cast.data.byteOffset, w * h).fill(WHITE)
   new Uint32Array(lift.data.buffer, lift.data.byteOffset, w * h).fill(MID)
-  // The light at the plane's foot, by its texel column.
-  const { wPx, hPx, footY, texel } = t, sun = new Float32Array(wPx), clear = new Float32Array(wPx)
-  for (let i = 0; i < wPx; i++) {
-    const n = Math.min(hPx - 1, Math.max(0, Math.floor((footY[i] - 1 - bounds.y) / texel))) * wPx + i
-    sun[i] = light.sun[n]; clear[i] = Math.max(light.clear[n], 0.9)
-  }
+  // The strip's light is even across it, as its own form's is (`paintForm`: the beam's share and the day's, no texel's):
+  // the plane's texels past its foot hold no light to read.
+  const { wPx, texel } = t, sun = new Float32Array(wPx).fill(1), clear = new Float32Array(wPx).fill(1)
   const column = (x: number) => Math.min(wPx - 1, Math.max(0, Math.floor((x - bounds.x) / texel)))
   const field = midFieldOf(t, desc, ground), fixed = fixedOf(field, ground, 'strip', column, w, h, s, dx, dy)
   layFixed(fixed, images, light, sun, clear, desc, amount, w, s, dx)
