@@ -18,7 +18,7 @@ const HOLDS: Record<string, { form: readonly [number, number, number, number, nu
   shrub: { form: [0.7, 0.4, 0.3, 0.4, 0], stone: 0.12, gravel: 1, scrub: 0.08, tuft: 0.1 },
   grass: { form: [0.1, 0.1, 0.9, 0.5, 0], stone: 0.04, gravel: 0.3, scrub: 0.008, tuft: 0.35 },
   crop: { form: [0, 0, 0.3, 0.4, 0.7], stone: 0, gravel: 0.2, scrub: 0, tuft: 0 },
-  built: { form: [0.15, 0.25, 0.3, 0.25, 0.45], stone: 0.02, gravel: 0.6, scrub: 0.006, tuft: 0.04 },
+  built: { form: [0.1, 0.25, 0.15, 0.1, 0.65], stone: 0.02, gravel: 0.6, scrub: 0.005, tuft: 0.025 },
   bare: { form: [0.05, 0.9, 0, 0, 0], stone: 0.5, gravel: 3, scrub: 0.004, tuft: 0.005 },
   snow: { form: [0, 0.2, 0, 0, 0], stone: 0.02, gravel: 0, scrub: 0, tuft: 0 },
   water: { form: [0, 0, 0, 0, 1], stone: 0, gravel: 0, scrub: 0, tuft: 0 },

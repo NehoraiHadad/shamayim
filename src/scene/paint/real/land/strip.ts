@@ -36,6 +36,8 @@ const WIDE = 14
 const FOOT_SPREAD = 4, FOOT_BLEND = 14
 /** The most the hand's look may turn a channel from the model's colour (either way). */
 const LOOK = 1.35
+/** The most the hand's look turns a channel about its mean (its hue). */
+const LOOK_HUE = 1.08
 /** The ground's small form, sized on the ground (m): its soil patches, the lay of grass and stone in them, its mottle, its swells and a snow drift's. */
 const PATCH_M = 3.2, LAY_M = 1.5, MOTTLE_M = 0.45, SWELL_M = 1.6, DRIFT_M = 3.5, BARE_M = 0.6
 /** The patches of green and of bare soil in the ground (m), and the turn of a channel by a unit of them (+ greener). */
@@ -54,9 +56,9 @@ const FLAT = [2.0, 1.15] as const
  */
 const RESOLVED = [0.8, 2.6] as const, GRAIN_PART = 0.35
 /** The patches' strength (a share of the ground's value), the grit's (at the screen's px), and its size (device px). */
-const PATCHY = 0.16, GRIT = 0.2, GRIT_PX = 0.8
+const PATCHY = 0.16, GRIT = 0.15, GRIT_PX = 0.8
 /** The salt and pepper of the ground (its pale grit, as the plane's detail lays it): how much of it, how strong; its dark crumbs fewer and softer. */
-const SPECKS = 0.2, SPECKED = 0.3, CRUMBS = 0.28, CRUMBED = 0.2
+const SPECKS = 0.24, SPECKED = 0.2, CRUMBS = 0.3, CRUMBED = 0.14
 /** The mottle's strength and the scrub's dark blots in it. */
 const MOTTLED = 0.16, BLOT = 0.3
 /** The swells' slope gain (a unit of their height over their size) and the sun's rake of them, a drift's more. */
@@ -188,8 +190,20 @@ function handLook(t: PlaneTexelCtx, own: OwnGround) {
       footShade[i * 3 + c] = footShade[l * 3 + c] + (footShade[r * 3 + c] - footShade[l * 3 + c]) * k
     }
   }
-  return { lit: smoothed(lit, cols, 3, WIDE), shade: smoothed(shade, cols, 3, WIDE),
+  return { lit: hueHeld(smoothed(lit, cols, 3, WIDE)), shade: hueHeld(smoothed(shade, cols, 3, WIDE)),
     footLit: smoothed(footLit, cols, 3, FOOT_SPREAD), footShade: smoothed(footShade, cols, 3, FOOT_SPREAD) }
+}
+
+/**
+ * The hand's look kept to its value and a little of its hue: the foot's ground is not the strip's (a green hillside's
+ * foot over a town's yards), so its hue turns the strip's colour by at most `LOOK_HUE` a channel about its mean.
+ */
+function hueHeld(look: Float32Array): Float32Array {
+  for (let i = 0; i < look.length; i += 3) {
+    const mean = (look[i] + look[i + 1] + look[i + 2]) / 3
+    for (let c = 0; c < 3; c++) look[i + c] = mean * Math.min(LOOK_HUE, Math.max(1 / LOOK_HUE, look[i + c] / mean))
+  }
+  return look
 }
 
 /** The strip's colour at each node (sRGB bytes, four a node), lit and in the shade's beam: the model's, turned by the hand's look at the foot. */
@@ -310,7 +324,7 @@ function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top
   const read = gridReader(form, x0, bounds.w)
   const column = (x: number) => Math.max(0, Math.min(t.wPx - 1, Math.floor((x - x0) / texel)))
   // The ground under each css px: where on it (m across, m out from the eye) and how many m a px spans there.
-  const U = new Float32Array(w * h), V = new Float32Array(w * h), F = new Float32Array(w * h)
+  const U = new Float32Array(w * h), V = new Float32Array(w * h), F = new Float32Array(w * h), L = new Float32Array(w * h)
   for (let j = 0; j < h; j++) {
     const y = y0 + j + 0.5
     for (let x = 0; x < w; x++) {
@@ -318,20 +332,35 @@ function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top
       // Across, the ground's own metres; down, a px of it seen `FLAT` times deeper than wide (the plane's foot draws its
       // ground so: the true foreshortening at the strip's top would draw every form out into a streak along it).
       const a = m * form.radPerPx, flat = FLAT[0] + (FLAT[1] - FLAT[0]) * clamp01((y - top) / Math.max(1, bottom - top))
-      U[k] = (px - x0 - bounds.w / 2) * form.radPerPx * m; V[k] = j ? V[k - w] + a * flat : m
+      // On the screen's own px (from the middle; down, `flat` a row), and the ground's scale there (log2 of m a px).
+      U[k] = px - x0 - bounds.w / 2; V[k] = j ? V[k - w] + flat : 0
+      L[k] = Math.log2(Math.max(1e-3, a))
       F[k] = a * flat
     }
   }
   const shown = (size: number, f: number) => GRAIN_PART + (1 - GRAIN_PART) * smooth01(RESOLVED[0], RESOLVED[1], size / Math.max(1e-4, f))
   const TURN_C = Math.cos(0.47), TURN_S = Math.sin(0.47)
-  const noise = (sd: number, u: number, v: number, size: number, oct: number) =>
+  const turned = (sd: number, u: number, v: number, size: number, oct: number) =>
     fractal(sd, TURN_C * u - TURN_S * v, TURN_S * u + TURN_C * v, 1 / size, 1 / size, oct) - 0.5
+  /*
+   * The ground's forms at their size in metres, read on the screen's px scaled by the ground's scale there: between the
+   * two powers of two about it (each a plain zoom of the screen, so no line of the ground converges anywhere), eased
+   * between them as the ground nears, at an even variance. A mapping that follows the ground's perspective (with its
+   * depth flattened as the foot's) drew every form out into lines radiating from the eye.
+   */
+  let at0 = 0
+  const noise = (sd: number, _u: number, _v: number, size: number, oct: number, du = 0, dv = 0) => {
+    const l = L[at0], lo = Math.floor(l), f = l - lo, s0 = Math.pow(2, lo), s1 = s0 * 2
+    const a = turned(sd + 7 * lo, U[at0] * s0 + du, V[at0] * s0 + dv, size, oct), b = turned(sd + 7 * lo + 7, U[at0] * s1 + du, V[at0] * s1 + dv, size, oct)
+    return (a * (1 - f) + b * f) / Math.sqrt((1 - f) * (1 - f) + f * f)
+  }
   // The broad fields (patches, mottle, swells) at the css px, read at each device px between them.
   const patch = new Float32Array(w * h), lay = new Float32Array(w * h), mottle = new Float32Array(w * h), slopes = new Float32Array(w * h * 3), height = new Float32Array(w * h)
   const fine = new Float32Array(w * h), veg = new Float32Array(w * h)
   for (let j = 0; j < h; j++) {
     for (let x = 0; x < w; x++) {
-      const k = j * w + x, u = U[k], v = V[k], f = F[k], snow = white[column(x0 + x + 0.5)]
+      const k = j * w + x, u = 0, v = 0, f = F[k], snow = white[column(x0 + x + 0.5)]
+      at0 = k
       patch[k] = noise(seed, u, v, PATCH_M, 3) * shown(PATCH_M, f)
       lay[k] = noise(seed + 3, u, v, LAY_M, 1) * shown(LAY_M, f)
       veg[k] = noise(seed + 21, u, v, VEG_M, 3) * shown(VEG_M, f) + 0.6 * noise(seed + 23, u, v, MOTTLE_M * 1.5, 2) * shown(MOTTLE_M * 1.5, f)
@@ -340,7 +369,7 @@ function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top
       // The swells: a height on the ground (a drift's under snow, broader), its slope across and along (a unit of it
       // over its size) and its cupping (hollows < 0), as much as it is seen at this distance.
       const size = SWELL_M + (DRIFT_M - SWELL_M) * Math.min(1, snow * 1.5), seen = shown(size, f), e = size * 0.15
-      const hAt = (du: number, dv: number) => noise(seed + 11, u + du, v + dv, size, 2)
+      const hAt = (du: number, dv: number) => noise(seed + 11, u, v, size, 2, du, dv)
       const h0 = hAt(0, 0), around = (hAt(-0.7 * size, 0) + hAt(0.7 * size, 0) + hAt(0, -0.7 * size) + hAt(0, 0.7 * size)) / 4
       slopes[k * 3] = (hAt(e, 0) - hAt(-e, 0)) / (2 * e) * size * SWELL_GAIN * seen
       // Along: the ground nearer the eye is lower on the screen, so a rise away from the eye faces it.
@@ -379,7 +408,7 @@ function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top
       // Under snow the ground's grit and tints are gone; its swells stay (raked by the light), its mottle a soft unevenness.
       const shows = (1 - covered) * dry, lift = snow > 0.02 && snow < 0.98 ? covered * SNOW_LIFT * (1 - snow) : 0
       dev[n] = (PATCHY * soil * (0.5 + 0.5 * open) + grit + speck) * shows + MOTTLED * 2 * m * (1 - 0.7 * covered) * dry - blot * shows
-      hue[n] = at(veg) * shows
+      hue[n] = at(veg) * shows * (1 - 0.6 * cover[4])
       tone[n * 3] = lift
       for (let c = 0; c < 3; c++) tint[n * 3 + c] = 1 + (Math.max(0, soil) * 0.5 * (SOIL[c] - 1) + grassy * (GRASS[c] - 1) + rocky * (BARE[c] - 1)) * shows
     }
