@@ -110,3 +110,14 @@ it('eases the horizon gradient into the mid anchor', () => {
   // The first cubic segment gains under an eighth of the mid-segment slope.
   expect(shoulder).toBeLessThan(slope / 8)
 })
+
+it('carries the dust filter on down through the sky seen under eye level', () => {
+  const input = worldInput(places.get('ramon-crater')!, NOON)
+  const world = makeWorldBuilder()({ ...input, forced: { pm10: 400, dust: 400, visibilityKm: 3 } })
+  const level = skyFilterLayer(world, BOX)!
+  const deep = skyFilterLayer(world, BOX, 12)!
+  expect(level.bounds.h).toBe(Math.min(BOX.skyHeight, level.horizon))
+  // A gap in the land down to 12 px under eye level shows that sky filtered too, not bright under a hard line.
+  expect(deep.bounds.h).toBe(Math.min(BOX.skyHeight, level.horizon + 12))
+  expect(deep.key).not.toBe(level.key)
+})

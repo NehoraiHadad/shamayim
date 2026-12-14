@@ -139,7 +139,7 @@ export function skyLayers(world: WorldState, box: SceneBox, life: LifeClock = LI
   const rainbow = rainbowLayer(world, box, geom)
   const veil = cloudLayers.find((layer): layer is LayerOf<'cloudSheet'> => layer.kind === 'cloudSheet' && layer.genus === 'cs')
   const halo = veil ? haloLayer(world, box, geom, veil) : null
-  const filter = skyFilterLayer(world, box)
+  const filter = skyFilterLayer(world, box, below)
   return [sky, ...(milkyWay ? [milkyWay] : []), ...(stars ? [stars] : []), ...twinkle.layers, ...(planets ? [planets] : []),
     ...meteorLayers(world, box, geom, life), ...bodyLayers(world, box, geom, cloudLayers), ...carried, ...flashLayersOf(world, box, geom),
     ...(shimmer ? [shimmer] : []), ...(halo ? [halo] : []), ...(rainbow ? [rainbow] : []), ...contrailLayers(world, box, geom, life),

@@ -72,13 +72,17 @@ export function unfilterDisc(grade: Grade | null, y: number, rgb: RGB): RGB {
   return [Math.min(1, rgb[0] / r), Math.min(1, rgb[1] / g), Math.min(1, rgb[2] / b)]
 }
 
-export function skyFilterLayer(world: WorldState, box: SceneBox): LayerOf<'skyFilter'> | null {
+/**
+ * The multiply filter over the sky, from the top down to eye level and on through the `below` px of sky seen under it
+ * (`skyBelowEye`), at eye level's own strength: stopped at eye level, a deep gap in the land showed that sky undimmed.
+ */
+export function skyFilterLayer(world: WorldState, box: SceneBox, below = 0): LayerOf<'skyFilter'> | null {
   const grade = skyGradeOf(world, box)
   if (!grade) return null
   const { horizon: h, stops } = grade
   const w = box.skyWidth ?? box.width
   // The aureole and rainbow dim with the sky. Lightning follows the filter.
   return { kind: 'skyFilter', id: 'skyFilter', surface: 'sky', z: 8.9, blend: 'multiply',
-    bounds: { x: 0, y: 0, w, h: Math.min(box.skyHeight, h) }, horizon: h, stops,
-    key: layerKey('skyFilter', stops.map(([row, rgb]) => [row * h, colourKey(rgb)])) }
+    bounds: { x: 0, y: 0, w, h: Math.min(box.skyHeight, h + below) }, horizon: h, stops,
+    key: layerKey('skyFilter', below, stops.map(([row, rgb]) => [row * h, colourKey(rgb)])) }
 }
