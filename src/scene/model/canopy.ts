@@ -56,7 +56,7 @@ export function canopyOf(plane: LayerOf<'plane'>, response: PlantWind, clear: re
   const h = Math.max(1, Math.min(bounds.y + bounds.h, bottom) - y)
   const gust = Math.abs(response.gust) * travel >= MIN_SWAY_PX ? response.gust : 0
   const lean = travel ? response.lean : 0
-  const { seed, tones: rawTones, trees, treeMeta, tufts, tuftMeta } = vegetation
+  const { seed, tones: rawTones, trees, treeMeta, tufts, tuftMeta, tuftRise } = vegetation
   const zones = lean || gust ? clear : []
   const key = layerKey('canopy', plane.key, lean, gust, zones)
   const canopyBounds = { x, y, w, h }
@@ -66,7 +66,7 @@ export function canopyOf(plane: LayerOf<'plane'>, response: PlantWind, clear: re
   const dull = dullOf(plane)
   return {
     kind: 'canopy', surface: 'land', id: plane.canopyId, z: plane.z + 0.1, key, receiver: { form: plane.key },
-    bounds: canopyBounds, outline, vegetation: { seed, tones: rawTones, trees, treeMeta, tufts, tuftMeta }, wind: { lean, gust },
+    bounds: canopyBounds, outline, vegetation: { seed, tones: rawTones, trees, treeMeta, tufts, tuftMeta, ...(tuftRise && { tuftRise }) }, wind: { lean, gust },
     clear: zones,
     animated: animate && gust ? { mode: 'frames', frames: LAND_GUST } : undefined,
     cloudShadow: shadedTones && cloudShadow, tones, shadedTones, ...(dull && { dull }),

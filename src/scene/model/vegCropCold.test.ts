@@ -26,7 +26,10 @@ it('preserves the Nahalal vegetation descriptor and bounds the relative cold cro
     }
     // Pin vegetation geometry independently of its palette (Finding 10) so palette updates cannot mask geometry changes.
     const veg = build(true)
-    const { tones: _tones, ...geomOnly } = veg
+    // The tufts' stand (their true height, `tuftRise`) is pinned by its own count, not the placement's hash.
+    const { tones: _tones, tuftRise, ...geomOnly } = veg
+    expect(tuftRise?.length).toBe(veg.tufts.length / 4)
+    expect([...tuftRise ?? []].every((rise) => rise > 0)).toBe(true)
     expect(createHash('sha256').update(JSON.stringify(geomOnly)).digest('hex'))
       .toBe('7eea1357b983e54261137a1beca5fa7c127c894df1ae9123e0b2a9062cd06359')
     const time = (withCrops: boolean) => {

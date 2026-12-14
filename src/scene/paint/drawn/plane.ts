@@ -8,7 +8,7 @@ import { groundKey } from './land/crest'
 import { inkAt, printGround, type GroundInk } from './land/groundInk'
 import { printFields, printRows } from './land/fields'
 import { groundDabs, groundLines } from './land/groundMarks'
-import { printCover } from './land/foreground'
+import { printPlaneCover } from './land/cover'
 import { patchesOf } from './land/patches'
 import { groundOf } from './land/pots'
 import { printSeats } from './land/seats'
@@ -50,7 +50,7 @@ export function paintDrawnPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintE
     groundLines(brush, desc, at)
     printRows(brush, desc, at)
     groundDabs(brush, desc, t, at)
-    printCover(brush, desc, t, ground, at)
+    printPlaneCover(brush, desc, t, ground, at)
     groundKey(targets, brush, desc, t, baseOf(shading))
     if (whole.strip) strip = () => printStrip(targets, receiverBrush(ctx, env.shade), whole, t, ground, at, grain)
   } else for (const target of targets) {

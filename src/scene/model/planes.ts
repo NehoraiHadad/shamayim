@@ -13,9 +13,11 @@ import { planeLight } from './planeLight'
 import { planeCrest } from './planeCrest'
 import { planeTownOf } from './planeTown'
 import { cropEvidenceKey } from './vegCropEvidence'
+import { faceAtY, localFootY } from './faceProjection'
+import { mPerPxAt } from './vegRules'
 import { EMPTY_VEGETATION } from './vegDescriptor'
 import { landFootOf } from './layers/base'
-import type { Box, LayerOf, Pt, SceneBox } from './types'
+import type { Box, LayerOf, PlaneMetres, Pt, SceneBox } from './types'
 
 type PlaneName = 'back' | 'far' | 'near'
 
@@ -45,6 +47,31 @@ function shapeOf(world: WorldState, box: SceneBox, name: PlaneName, plane: Plane
   return shape
 }
 
+/** The columns and depths a plane's true scale is sampled at (`PlaneMetres`). */
+const METRE_COLS = 32, METRE_ROWS = 9
+const metresHeld = new WeakMap<Plane, Map<string, PlaneMetres>>()
+
+/** How many metres a css px of the plane's ground spans across, through its face (its marks' true size). */
+function planeMetresOf(world: WorldState, box: SceneBox, name: PlaneName, plane: Plane, geomKey: string): PlaneMetres {
+  let byBox = metresHeld.get(plane)
+  if (!byBox) metresHeld.set(plane, byBox = new Map())
+  const foot = landFootOf(box), key = `${name}:${box.width}:${foot}:${geomKey}:${world.camera.pxPerDeg}`
+  const had = byBox.get(key)
+  if (had) return had
+  const sx = box.width / SCENE_W, at = new Float32Array(METRE_COLS * METRE_ROWS)
+  for (let c = 0; c < METRE_COLS; c++) {
+    const x = (c + 0.5) / METRE_COLS * SCENE_W, crest = lineAt(plane.points, x), low = localFootY(world, name, x, crest, foot)
+    for (let r = 0; r < METRE_ROWS; r++) {
+      const { km } = faceAtY(world, name, plane, x, crest, low, crest + (low - crest) * r / (METRE_ROWS - 1))
+      at[r * METRE_COLS + c] = mPerPxAt(km * 1000, world.camera) / sx
+    }
+  }
+  if (byBox.size > 8) byBox.clear()
+  const metres = { cols: METRE_COLS, rows: METRE_ROWS, at }
+  byBox.set(key, metres)
+  return metres
+}
+
 /**
  * One plane of land (stage C2 + Stage 7 round 2): raw BOA albedo form (`key` independent of hour) paired with
  * exact single-pass linear-light `planeLight` (`litField`, per-sample linear haze, snow reflectance and crest rims).
@@ -72,6 +99,7 @@ export function planeLayer(world: WorldState, box: SceneBox, name: PlaneName, pl
     grain: { amount: name === 'near' ? 1 : 0, seed: hashId(`${world.place.id}:${name}:grain`) },
     light: { ...light, key: layerKey(light.key, key) },
     ...(town ? { town } : {}),
+    metres: planeMetresOf(world, box, name, plane, geom.geomKey),
     ...(strip ? { strip } : {}),
   }
 }

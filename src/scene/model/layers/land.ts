@@ -61,6 +61,11 @@ export interface PlaneVegetation {
   tufts: Float32Array
   /** Per-tuft metadata (stride 2: kind 0=shrub 1=grass; toneIdx into `tones`). */
   tuftMeta: Uint8Array
+  /**
+   * How high each tuft stands (px): its true height at its distance, stood up as the land's drawing stands its relief.
+   * Absent: as high as its glyph is drawn.
+   */
+  tuftRise?: Float32Array
   /** Soft geological strata bands on bare/desert slopes (stride 6: x0, y0, x1, y1, thickness, alpha). */
   strata: Float32Array
   /** Per-strata tone index into `tones` (stride 1). */
@@ -70,7 +75,7 @@ export interface PlaneVegetation {
 }
 
 /** The upright vegetation is the only part needed by the canopy strips. */
-export type CanopyVegetation = Pick<PlaneVegetation, 'seed' | 'tones' | 'trees' | 'treeMeta' | 'tufts' | 'tuftMeta'>
+export type CanopyVegetation = Pick<PlaneVegetation, 'seed' | 'tones' | 'trees' | 'treeMeta' | 'tufts' | 'tuftMeta' | 'tuftRise'>
 
 /** Compact linear irradiance, receiver visibility, snow and face-distance haze for the Worker. */
 export interface PlaneLitField {
@@ -129,11 +134,19 @@ export interface OutsideLandDesc {
  */
 export interface PlaneTown { bodies: number[]; trees: number[]; land: Pt[] | null; key: string }
 
+/**
+ * The ground's true scale through a plane: metres a css px spans across, at `cols` columns evenly over the plane's
+ * bounds and `rows` depths from its crest (0) to its foot (1), row by row.
+ */
+export interface PlaneMetres { cols: number; rows: number; at: Float32Array }
+
 export type LandLayers =
   | LayerBase & { kind: 'plane'; plane: 'back' | 'far' | 'near'; outline: Pt[]; fill: RGB; surfaceTone: PlanePalette;
       gullies: Gully[]; terraces: Path[]; vegetation: PlaneVegetation; grain: Grain; light: PlaneLight; canopyId?: string; cloudShadow?: ReceiverShadow; lamp?: Lamp
       /** The near plane's town (`planeTown`). */
       town?: PlaneTown
+      /** How many metres of the ground a css px spans across, through the plane (`PlaneMetres`): the size its marks may take. */
+      metres?: PlaneMetres
       /**
        * The near plane's foreground strip: under `top` (the modelled land's foot, where `outline` ends) down to the
        * bottom of `bounds` the painters continue the plane's own ground at the eye's feet (`landFootOf`).
