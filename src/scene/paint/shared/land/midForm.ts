@@ -169,7 +169,7 @@ export function midFormOf(spec: MidSpec): MidField {
       fold[n] = FOLD_HIGH * cF * amp * (an ** 0.7 - 0.6)
       crease[n] = amp * Math.max(0, 1 - an / CREASE)
       // The ledges where rock breaks out: more where the land is dry and steep, none in a field or a cleared yard.
-      const wl = share.ledge * clamp01(0.02 + 0.45 * rock + 0.3 * arid * st) * (0.15 + 0.85 * st) * open * (1 - cover[4])
+      const wl = share.ledge * clamp01(0.02 + 0.45 * rock + 0.18 * arid * st) * (0.15 + 0.85 * st) * open * (1 - cover[4])
       if (wl > 0.004) {
         const lb = ledgeBand(cL)
         const held = lb.held * smooth01(BIG.ledge, BIG.ledge / 2, cL)

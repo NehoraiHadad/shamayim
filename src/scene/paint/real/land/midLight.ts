@@ -66,17 +66,17 @@ interface Fixed {
 const poses = new WeakMap<GroundForm, Map<string, Fixed>>()
 
 /** How dark a crevice under a ledge is, and a crease of a fold under the sky (per css px of its depth); a crown's own dark where green and where dry. */
-const CREVICE = 0.13, CREASE = 0.22, CROWN_GREEN = [0.55, 0.62, 0.48] as const, CROWN_DRY = [0.62, 0.6, 0.54] as const
+const CREVICE = 0.1, CREASE = 0.22, CROWN_GREEN = [0.55, 0.62, 0.48] as const, CROWN_DRY = [0.62, 0.6, 0.54] as const
 /** A rock bench's pale top (a lift of the ground's value), less in a desert (its rock is varnished dark as its ground). */
 const PALE = 0.1, PALE_DESERT = 0.03
 /** How hard the beam rakes the form (as the plane's texels: `plane.ts`), how much a lit side lifts and a turned one darkens. */
-const RAKE = 1.5, HIGH = 0.35, LIT = 0.55, SHADE = 0.5
+const RAKE = 1.5, HIGH = 0.35, LIT = 0.38, SHADE = 0.35
 /** The cast's taps toward the sun (device px of each step), and how hard its edge is (device px of height). */
 const TAPS = [1, 2, 3.5, 5.5, 8] as const, CAST_EDGE = 1.6
 /** How tall a ledge's riser shows (of its height); how dark the forms' casts are against a whole one. */
-const RISER = 0.8, CAST = 0.75
+const RISER = 0.8, CAST = 0.55
 /** The most a shade side or a cast darkens. */
-const DARKEST = 0.5
+const DARKEST = 0.4
 /** A crown's top, lit by the sky over it (a lift). */
 const CROWN_TOP = 0.16
 /** A crown's lower half in its own shade, and the ground's dark at its foot. */
@@ -168,12 +168,12 @@ export function layMidForm(images: { body: ImageData; cast: ImageData; lift: Ima
   ground: GroundForm, light: MarkLight, strength: number, w: number, h: number, s: number, dx: number, dy: number): void {
   if (strength <= 0) return
   const field = midFieldOf(t, desc, ground), fixed = fixedOf(field, ground, 'plane', texelOf(t), w, h, s, dx, dy)
-  layFixed(fixed, images, light, light.sun, light.clear, desc, ground.arid, strength, w, s, dx)
+  layFixed(fixed, images, light, light.sun, light.clear, desc, strength, w, s, dx)
 }
 
 /** Lays a pose's form under the light: `sun` and `clear` by the texel each px holds (`Fixed.n`). */
 function layFixed(fixed: Fixed, images: { body: ImageData; cast: ImageData; lift: ImageData }, light: MarkLight, sunOf: Float32Array,
-  clearOf: Float32Array, desc: LayerOf<'plane'>, _arid: number, strength: number, w: number, s: number, dx: number): void {
+  clearOf: Float32Array, desc: LayerOf<'plane'>, strength: number, w: number, s: number, dx: number): void {
   const H = heights.get(fixed)!
   const body = images.body.data, cast = images.cast.data, lift = images.lift.data
   const lamp = desc.lamp, beam = light.beam
@@ -271,7 +271,7 @@ export function paintStripMid(targets: readonly (readonly [Ctx2D, boolean])[], t
   }
   const column = (x: number) => Math.min(wPx - 1, Math.max(0, Math.floor((x - bounds.x) / texel)))
   const field = midFieldOf(t, desc, ground), fixed = fixedOf(field, ground, 'strip', column, w, h, s, dx, dy)
-  layFixed(fixed, images, light, sun, clear, desc, ground.arid, amount, w, s, dx)
+  layFixed(fixed, images, light, sun, clear, desc, amount, w, s, dx)
   // The seam: its first rows fading in over the foot, as the strip's colour does.
   for (let yy = 0; yy < h; yy++) {
     const a = Math.round(255 * Math.min(1, Math.max(0, ((yy + 0.5 - dy) / s - top) / SEAM)))
