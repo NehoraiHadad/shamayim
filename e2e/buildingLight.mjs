@@ -73,7 +73,9 @@ try {
       const colors = await page.evaluate(buildingColorChecks)
       console.log(`${name} colors`, JSON.stringify(colors))
       // Pairs of fronts (`buildingMasks`: a block's tone is its front's): a village's houses show a few px of front each.
-      assert.ok(m.n.bare >= 100 && m.n.front >= 150 && m.pairs >= 12, 'need visible ground and contacting facades')
+      // (11: Rosh Pina's low sun, once its roofs took their own forms, Dec 2026: a gable end is the front wall up to its
+      // ridge, an eaves roof sits lower, and a few neighbours' fronts no longer meet over the 3 px each pair needs.)
+      assert.ok(m.n.bare >= 100 && m.n.front >= 150 && m.pairs >= 11, 'need visible ground and contacting facades')
       if (time === '1200' && !weather) {
         for (const pane of colors.glass) band(pane.ratio, 1, 1.8, 'glass / corresponding shaded wall')
         assert.ok(colors.light.walls >= 20, 'measure the light on shaded walls')

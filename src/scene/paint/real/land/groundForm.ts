@@ -65,10 +65,16 @@ const HILL = 0.9, HILL_PX = 16
 const SPUR = 4.2, SPUR_LONG = 2.2, SPUR_HIGH = 0.42
 const SPURS: Record<LayerOf<'plane'>['plane'], number> = { back: 0.5, far: 0.85, near: 1 }
 
-/** A town's ground: the scrub and rock it clears, the form it treads flat; its dust (tint of the ground's own value), how far it goes. */
-const CLEARED = { scrub: 0.9, rock: 0.35, form: 0.3 } as const, DUST = [1.3, 1.18, 0.9] as const, DUSTED = 0.8
+/**
+ * A town's ground: the scrub and rock it clears, the form it treads flat, and the share of the land's marks it clears (a
+ * village's ground keeps some of its scrub and stones between the houses, as a photograph of one on a slope shows it); its
+ * dust (tint of the ground's own value, barely paler: trodden earth, not a pad) and how far it goes, more in the drifts and
+ * less between them; where the land is green, its gardens' green in the rests between the drifts.
+ */
+const CLEARED = { scrub: 0.5, rock: 0.25, form: 0.2, marks: 0.6 } as const, DUST = [1.16, 1.06, 0.84] as const, DUSTED = 0.5
+const GREENED = 0.35
 /** A yard's and a lane's tint and how far each goes; a garden's tint; a small tree's albedo (linear) and the grain it keeps. */
-const YARD_TINT = [1.36, 1.22, 0.98] as const, YARDED = 0.8, LANE_TINT = [1.7, 1.55, 1.28] as const, LANED = 1
+const YARD_TINT = [1.36, 1.22, 0.98] as const, YARDED = 0.6, LANE_TINT = [1.7, 1.55, 1.28] as const, LANED = 1
 const GARDEN_TINT = [0.7, 0.92, 0.6] as const, GARDENED = 0.75, LEAF = [0.045, 0.06, 0.028] as const, LEAF_GRAIN = 0.35
 
 /** How much of its marks a ground keeps at a depth (its size of the foot's). */
@@ -209,14 +215,14 @@ function made(t: PlaneTexelCtx, desc: LayerOf<'plane'>): GroundForm {
     const detail = 0.22 + 0.6 * k
     const relief = 0.7 * SWELL * layout[n] + detail * (LIFT * stone + BUSH * bush + 0.3 * gritty * grain[n])
     height[n] = rough * k * relief * (1 - CLEARED.form * lived) - DEEP * fold + spur[n]
-    const cleared = town ? Math.max(lived, town.lane[n], town.yard[n], town.garden[n], town.tree[n]) : 0
+    const cleared = town ? Math.max(CLEARED.marks * lived, town.lane[n], town.yard[n], town.garden[n], town.tree[n]) : 0
     cover[n * COVER] = bush; cover[n * COVER + 1] = stone; cover[n * COVER + 2] = grass; cover[n * COVER + 3] = g; cover[n * COVER + 4] = cleared
     was += 0.2126 * b0 + 0.7152 * b1 + 0.0722 * b2
     is += 0.2126 * rho[o] + 0.7152 * rho[o + 1] + 0.0722 * rho[o + 2]
   }
   const even = is > 0 ? was / is : 1
   for (let n = 0; n < rho.length; n++) rho[n] = Math.min(1, rho[n] * even)
-  if (town) settle(rho, height, inside, grain, town)
+  if (town) settle(rho, height, inside, grain, drift, green, town)
   const form = formOf(height, t)
   // The houses take the sky from the ground at their feet.
   if (town) for (let n = 0; n < cells; n++) form[n * 3 + 2] *= 1 - town.held[n]
@@ -249,7 +255,8 @@ function fieldsOf({ wPx: cols, hPx: rows, bounds, texel }: PlaneTexelCtx, desc: 
  * gardens greener, small trees as dark crowns standing off the ground (the light rakes them as it does the land). Each is a
  * tint of the texel's own value, so the ground's grain runs on through it; the lanes flatten the ground they cross.
  */
-function settle(rho: Float32Array, height: Float32Array, inside: Uint8Array, grain: Float32Array, town: Settled): void {
+function settle(rho: Float32Array, height: Float32Array, inside: Uint8Array, grain: Float32Array, drift: Float32Array,
+  green: Float32Array, town: Settled): void {
   const tint = (o: number, to: readonly number[], by: number) => {
     if (by <= 0) return
     const y = 0.2126 * rho[o] + 0.7152 * rho[o + 1] + 0.0722 * rho[o + 2]
@@ -258,7 +265,9 @@ function settle(rho: Float32Array, height: Float32Array, inside: Uint8Array, gra
   for (let n = 0; n < inside.length; n++) {
     if (!inside[n]) continue
     const o = n * 3, lane = town.lane[n], tree = town.tree[n]
-    tint(o, DUST, DUSTED * town.lived[n])
+    const lived = town.lived[n], mottle = drift[n]
+    tint(o, DUST, DUSTED * lived * (0.5 + mottle))
+    for (let c = 0; c < 3; c++) rho[o + c] *= 1 + (GARDEN_TINT[c] - 1) * GREENED * lived * green[n] * (1 - mottle)
     tint(o, YARD_TINT, YARDED * town.yard[n])
     for (let c = 0; c < 3; c++) rho[o + c] *= 1 + (GARDEN_TINT[c] - 1) * GARDENED * town.garden[n]
     tint(o, LANE_TINT, LANED * lane)

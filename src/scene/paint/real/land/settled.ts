@@ -19,13 +19,15 @@ export interface Settled {
 const WORN = 0.45, WORN_PX = 5
 /** The sky a house takes from the ground before its foot: at most this share, over this depth and this reach past its sides (of its width). */
 const HELD = 0.3, HELD_DEEP = 0.3, HELD_SIDE = 0.15
+/** How far the lived-on ground's edge eases into the slope around it (px): no rim where the village's ground meets the land's. */
+const FEATHER_PX = 5
 
 export function settledOf(t: PlaneTexelCtx, desc: LayerOf<'plane'>): Settled | null {
   const town = desc.town, bodies = town ? bodiesOf(town) : []
   if (!town || !bodies.length) return null
   const { wPx: cols, hPx: rows, bounds, texel } = t, cells = cols * rows, seed = desc.grain.seed
   const grid = { x: bounds.x + texel / 2, y: bounds.y + texel / 2, cols, rows, cell: texel }
-  const out: Settled = { lived: livedOn(bodies, grid, seed), lane: new Float32Array(cells), yard: new Float32Array(cells),
+  const out: Settled = { lived: feather(livedOn(bodies, grid, seed), cols, rows, Math.max(1, Math.round(FEATHER_PX / texel))), lane: new Float32Array(cells), yard: new Float32Array(cells),
     garden: new Float32Array(cells), tree: new Float32Array(cells), lift: new Float32Array(cells), held: new Float32Array(cells) }
   const { lanes, patches, shrubs } = townMarks(town, REAL_MARKS)
   // Each mark over the texels of its box: `at` gives a texel's share of it from its middle (px).
@@ -69,6 +71,24 @@ function held({ x0, x1, foot, w }: Body, texel: number, over: Over, into: Float3
     if (down <= 0 || out >= 1) return
     into[n] = Math.max(into[n], HELD * down * down * (1 - out * out))
   })
+}
+
+/** A field eased over `r` cells each way: a box blur run twice across and down, near enough a bell. */
+function feather(f: Float32Array, cols: number, rows: number, r: number): Float32Array {
+  const tmp = new Float32Array(f.length), k = 1 / (2 * r + 1)
+  const pass = (from: Float32Array, to: Float32Array, len: number, lines: number, step: number, next: number) => {
+    for (let l = 0; l < lines; l++) {
+      const o = l * next
+      let sum = 0
+      for (let i = -r; i <= r; i++) sum += from[o + Math.min(len - 1, Math.max(0, i)) * step]
+      for (let i = 0; i < len; i++) {
+        to[o + i * step] = sum * k
+        sum += from[o + Math.min(len - 1, i + r + 1) * step] - from[o + Math.max(0, i - r) * step]
+      }
+    }
+  }
+  for (let t = 0; t < 2; t++) { pass(f, tmp, cols, rows, 1, cols); pass(tmp, f, rows, cols, cols, 1) }
+  return f
 }
 
 type Over = (x0: number, x1: number, y0: number, y1: number, at: (x: number, y: number, n: number) => void) => void

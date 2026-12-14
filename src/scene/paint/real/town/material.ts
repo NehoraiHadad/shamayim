@@ -76,11 +76,13 @@ export function finishOf(seed: number, stone: number, tower = false, quarry = 0,
 }
 
 /**
- * A clay roof's tiles in the real hand: Israeli terracotta is a red-orange brighter and redder than the receiver's brown
- * clay (sRGB .43, .28, .19), a new tile's; its surface scaled channel by channel, the air over it left as it was. Each
- * body then weathers its own (`clayOf`): seen together, a village's roofs are a mottle about a dulled red, not one red.
+ * A clay roof's tiles in the real hand: Israeli terracotta, a little redder than the receiver's brown clay (sRGB .43, .28,
+ * .19), its surface scaled channel by channel, the air over it left as it was. Seen from outside a village across its
+ * valley a roof's colour is no stronger than the land's at the same distance (in a photograph its chroma about 1 to 1.15
+ * of the slope's beside it, a few fresh roofs a little over), so the scale is mild; each body then weathers its own
+ * (`clayOf`): seen together, a village's roofs are a mottle about a dulled red, not one red.
  */
-const CLAY: RGB = [1.56, 1.08, .94]
+const CLAY: RGB = [1.31, 1.055, 1.01]
 /**
  * Not every roof is new: a village's clay runs from fresh red-orange to a sun-bleached, dusty or lichened tile that is
  * browner, greyer and paler, roof by roof. `DUST`: the weathered tile's reflectance against the receiver's clay (a dusty
@@ -89,10 +91,10 @@ const CLAY: RGB = [1.56, 1.08, .94]
  */
 const DUST: RGB = [1.45, 2.2, 3.3]
 const WEATHER: readonly { share: number; dust: number; k: number }[] = [
-  { share: .25, dust: .06, k: 1 },
-  { share: .37, dust: .2, k: .94 },
-  { share: .22, dust: .36, k: 1.04 },
-  { share: .16, dust: .5, k: .84 },
+  { share: .2, dust: .08, k: 1 },
+  { share: .4, dust: .28, k: .94 },
+  { share: .25, dust: .44, k: 1.02 },
+  { share: .15, dust: .6, k: .86 },
 ]
 
 /** A body's own clay: the hand's terracotta weathered by its own draw (from the seed alone). */
