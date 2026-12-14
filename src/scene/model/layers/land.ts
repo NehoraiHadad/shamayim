@@ -4,6 +4,7 @@ import type { Lamp } from './lamp'
 import type { PlantWind } from '../landWind'
 import type { ReceiverShadow } from '../planeCloudShadow'
 import type { Box, LayerBase, LightPart, Plain } from './base'
+import type { NearStripForm } from '../nearStrip'
 
 /**
  * Land, plane and outside-ground scene-model descriptors (Stage C2 + Living Land Stage 3).
@@ -101,6 +102,11 @@ export interface PlaneLitField {
   sunAir?: readonly { x: number; y: number; r: number; ry?: number; rgb: RGB; alpha: number }[]
   /** What stands behind the skyline at each css px column (`0..255`): 255 the sky, less where a farther ridge rises over it. */
   skyBehind?: Uint8Array
+  /**
+   * The light on the near plane's foreground strip, node by node on its grid (`NearStripForm`): stride 4 as `grid`
+   * (`[sVis, mVis, vSky, hazeShare]` in `0..255`), each node lit by its own ground's slope.
+   */
+  strip?: { cols: number; rows: number; grid: Uint8Array }
   /** Small crest-edge occlusion accent on overlapping snowy planes. */
   snowSeam?: number
   /** Optional ragged snow-line edge (`[x, y]` in box px) and snow cover (`0..1`), blended into reflectance before lighting. */
@@ -136,9 +142,9 @@ export type LandLayers =
       town?: PlaneTown
       /**
        * The near plane's foreground strip: under `top` (the modelled land's foot, where `outline` ends) down to the
-       * bottom of `bounds` the painters continue the plane's own ground at the eye's feet (`landFootOf`).
+       * bottom of `bounds`, the ground at the eye's feet as the line of sight meets it (`near`, `nearStrip.ts`).
        */
-      strip?: { top: number }
+      strip?: { top: number; near: NearStripForm }
       /** What a style's own light adds for its painter alone (`StyleLight.meet`). */
       own?: Plain }
   | LayerBase & { kind: 'canopy'; outline: Pt[]; vegetation: CanopyVegetation; wind: PlantWind; clear: readonly Box[]; receiver?: { form: string }; cloudShadow?: ReceiverShadow;

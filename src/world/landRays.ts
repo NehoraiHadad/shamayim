@@ -52,6 +52,10 @@ export function livingLandKey(land: LivingLand): string {
   for (const col of land.rays) {
     mixNum(col.x); mixNum(col.azimuth)
     mixNear(col.near)
+    for (const b of col.nearBands ?? []) {
+      mix(b.distanceM); mixNum(b.riseM); mix(b.cover ?? -1)
+      if (b.albedo) { mixNum(b.albedo[0]); mixNum(b.albedo[1]); mixNum(b.albedo[2]) } else mix(-1)
+    }
     for (const b of col.bands) { mix(b.distanceM); mixNum(b.elevationM); mixSample(b.sample) }
   }
   return (h >>> 0).toString(36)

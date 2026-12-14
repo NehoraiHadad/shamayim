@@ -15,6 +15,9 @@ import { terrainVisibility } from './terrainVisibility'
 import type { PlaneLight, Pt, SceneBox } from './types'
 import type { LightDir, Normal } from '../../world/livingLight'
 import { landFootOf } from './layers/base'
+import { nearStripForm } from './nearStrip'
+import { surfaceNormal } from './landRadiance'
+import { azimuthAt } from '../../domain/camera'
 
 const byte = (value: number) => Math.round(Math.max(0, Math.min(1, value)) * 255)
 const incidence = (n: Normal, s: LightDir) => n[0] * s.across + n[1] * s.ahead + n[2] * s.up
@@ -104,6 +107,8 @@ export function planeLight(world: WorldState, box: SceneBox, name: PlaneName, pl
       grid[i * 4 + 3] = byte(hazeRows[r][c])
     }
   }
+  const strip = name === 'near' && box.landHeight > landFootOf(box)
+    ? stripLight(world, box, geom, (s, n) => incidence(n, s), sunVisible, moonVisible || undefined, irr, hasSun, hasMoon) : undefined
   const snow = snowMaskOf(world, box, name)
   const hazeLin = srgbRgbToLinear(hazeOf(world))
   const snowSeam = name === 'near' && snow && world.terrain.far.points.length > 1 ? snow.cover : 0
@@ -113,13 +118,43 @@ export function planeLight(world: WorldState, box: SceneBox, name: PlaneName, pl
   }))
   const skyBehind = skyBehindOf(world, box, name, plane)
   const key = layerKey('plane.light', geom.geomKey, byteKey(grid), skyBehind ? byteKey(skyBehind) : '',
-    glow ? byteKey(new Uint8Array(glow.buffer)) : '',
+    glow ? byteKey(new Uint8Array(glow.buffer)) : '', strip ? byteKey(strip.grid) : '',
     JSON.stringify([irr.eSunVec, irr.eMoonVec, irr.eSkyVec, glow ? irr.eGlowVec : 0, hazeLin, irr.yHorizon, snow, snowSeam, sunAir]))
   return {
     key, blend: 'source-over',
     litField: {
       cols, rows, grid, eSun: irr.eSunVec, eMoon: irr.eMoonVec, eSky: irr.eSkyVec, ...(glow ? { glow, eGlow: irr.eGlowVec } : {}),
-      hazeLin, yHorizon: irr.yHorizon, snow, snowSeam, sunAir, ...(skyBehind ? { skyBehind } : {}),
+      hazeLin, yHorizon: irr.yHorizon, snow, snowSeam, sunAir, ...(skyBehind ? { skyBehind } : {}), ...(strip ? { strip } : {}),
     },
   }
+}
+
+/**
+ * The light on the foreground strip's ground (`nearStrip.ts`), node by node as the plane's: each node's own slope turned to
+ * the sun, the moon and the sky, the terrain's shadow as it falls on the plane's foot in that column (the strip lies at
+ * its feet), and the air between (little, so near).
+ */
+function stripLight(world: WorldState, box: SceneBox, geom: ReturnType<typeof planeGeomOf>, inc: (s: LightDir, n: Normal) => number,
+  sunVisible: ((i: number) => number) | undefined, moonVisible: ((i: number) => number) | undefined,
+  irr: ReturnType<typeof landIrradiance>, hasSun: boolean, hasMoon: boolean) {
+  const form = nearStripForm(world, box, landFootOf(box)), { cols, rows } = form
+  const grid = new Uint8Array(cols * rows * 4)
+  for (let c = 0; c < cols; c++) {
+    const frac = cols > 1 ? c / (cols - 1) : 0.5, bearing = azimuthAt(frac, world.camera)
+    const s = hasSun || irr.skyBias ? dirAtBearing(irr.sunAz, irr.sunAlt, bearing, world.camera.handed) : irr.sunDir
+    const m = hasMoon ? dirAtBearing(irr.moonAz, irr.moonAlt, bearing, world.camera.handed) : irr.moonDir
+    // The plane's foot in this column: the terrain's shadow on it is the strip's.
+    const foot = (geom.rows - 1) * geom.cols + Math.min(geom.cols - 1, Math.round(frac * (geom.cols - 1)))
+    const sunSeen = sunVisible?.(foot) ?? 1, moonSeen = moonVisible?.(foot) ?? 1
+    for (let r = 0; r < rows; r++) {
+      const k = r * cols + c, flat = surfaceNormal(form.across[k], form.ahead[k]), n = relieved(flat[0], flat[1], flat[2])
+      const sun = hasSun ? inc(s, n) : 0, moon = hasMoon ? inc(m, n) : 0
+      grid[k * 4] = byte(sun > 0 ? sun * sunSeen : 0)
+      grid[k * 4 + 1] = byte(moon > 0 ? moon * moonSeen : 0)
+      const iso = Math.min(1, (1 + flat[2]) * 0.5)
+      grid[k * 4 + 2] = byte(Math.min(1, Math.max(0, skyView(n, s, irr.skyBias) - Math.min(1, (1 + n[2]) * 0.5) + iso)))
+      grid[k * 4 + 3] = byte(hazeAt(world, form.dist[k] / 1000))
+    }
+  }
+  return { cols, rows, grid }
 }

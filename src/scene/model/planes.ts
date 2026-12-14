@@ -15,6 +15,7 @@ import { planeTownOf } from './planeTown'
 import { cropEvidenceKey } from './vegCropEvidence'
 import { EMPTY_VEGETATION } from './vegDescriptor'
 import { landFootOf } from './layers/base'
+import { nearStripForm } from './nearStrip'
 import type { Box, LayerOf, Pt, SceneBox } from './types'
 
 type PlaneName = 'back' | 'far' | 'near'
@@ -57,7 +58,7 @@ export function planeLayer(world: WorldState, box: SceneBox, name: PlaneName, pl
   const ground = name === 'back' ? { gullies: [], terraces: [] } : groundForm(world, box, name, clear)
   const surface = planeSurfaceOf(world, name, plane, foot)
   // The near plane goes on under the modelled land's foot to the figure's bottom: its foreground strip (`sceneBox.ts`).
-  const strip = name === 'near' && box.landHeight > foot ? { top: foot } : undefined
+  const strip = name === 'near' && box.landHeight > foot ? { top: foot, near: nearStripForm(world, box, foot) } : undefined
   const vegetation = name === 'back' ? EMPTY_VEGETATION : planeVegetationOf(world, box, name, plane, surface.mean, clear)
   const town = name === 'near' ? planeTownOf(world, box, clear) : null
   const key = layerKey('plane', name, FORM, world.keys.terrain, geom.geomKey, world.keys.place, world.keys.land, landBoxKey(box),

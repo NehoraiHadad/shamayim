@@ -52,7 +52,7 @@ export function paintDrawnPlane(ctx: Ctx2D, given: LayerOf<'plane'>, env: PaintE
     groundDabs(brush, desc, t, at)
     printCover(brush, desc, t, ground, at)
     groundKey(targets, brush, desc, t, baseOf(shading))
-    if (whole.strip) strip = () => printStrip(targets, receiverBrush(ctx, env.shade), whole, t, ground, at, grain)
+    if (whole.strip) strip = () => printStrip(targets, receiverBrush(ctx, env.shade), whole, t, ground, at, env, grain)
   } else for (const target of targets) {
     target.fillStyle = css(pigment(desc.fill))
     target.fillRect(bounds.x, bounds.y, bounds.w, bounds.h)
