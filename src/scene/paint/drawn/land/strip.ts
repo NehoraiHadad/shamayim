@@ -1,4 +1,4 @@
-import { COVER, COVER_WATER } from '../../../../data/land/grid'
+import { COVER } from '../../../../data/land/grid'
 import { linearRgbToSrgb } from '../../../model/landRadiance'
 import type { NearStripForm } from '../../../model/nearStrip'
 import { shadowBeam } from '../../../model/planeField'
@@ -36,10 +36,15 @@ import type { Ground } from './pots'
 const SEAM = 4
 /** Across, how far (texel columns) each side the hand's look at the foot is smoothed, and the most it turns a channel. */
 const WIDE = 14, LOOK = 1.35
-/** A block's ink steps of the ground's light: where its light stands this far off its block's mean it takes the lit or shade ink. */
-const RELIEF = { at: 0.12, by: 0.07 } as const
-/** How unevenly the knife follows a block's edge (of a node's weight), at what size (px across, down). */
-const WOBBLE = { by: 0.22, across: 7, down: 3 } as const
+/**
+ * The receding bands the strip is cut in, their edges down it (a share of its height: thin far, broad near), how far an
+ * edge wanders (px, at the top and the bottom) and over what length (px), and the bands' alternate step of value.
+ */
+const BANDS = [0, 0.07, 0.17, 0.31, 0.5, 0.74, 1] as const, WANDER = [0.8, 4] as const, WANDER_PX = 46, BAND_STEP = 0.035
+/** How much of each band is the foot's own ink (the first is the foot carried on; then its ground's own). */
+const FOOT_SHARE = [1, 0.45, 0.12] as const
+/** How far (strip columns) each side a band's ink is smoothed across, twice: covers give way softly along the band. */
+const ACROSS = 4
 /** The drifts: how many per 100 px of width at most, their size on the ground (m, across) and flattening, their steps of value. */
 const DRIFTS = 3, DRIFT_M = [5, 14] as const, DRIFT_STEP = { dry: 0.05, lush: -0.06, alpha: 0.85 } as const
 /** The bokashi: from how far down the strip it starts, and its step of value at the bottom. */
@@ -58,8 +63,8 @@ const SEED = 7121
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const ground = (ink: ReceiverInk, key: number): GroundInk => ({ key, ink, level: 0, air: 0, light: 1, shown: 1 })
 
-/** A block: a cover and its light's step, its inks, the key the plank grain knows it by. */
-interface Block { cover: number; step: -1 | 0 | 1; ink: ReceiverInk; key: number }
+/** A place's ink on the strip: its cover, its inks (lit, shade), the key the plank grain and the marks' inks know it by. */
+interface Block { cover: number; ink: ReceiverInk; key: number }
 
 /** Prints the strip under the near plane's foot (`desc.strip`) on the targets, from its ground and the plane's printed foot. */
 export function printStrip(targets: readonly Ctx2D[], brush: ReceiverBrush, desc: LayerOf<'plane'>, t: PlaneTexelCtx, _ground: Ground,
@@ -72,12 +77,12 @@ export function printStrip(targets: readonly Ctx2D[], brush: ReceiverBrush, desc
   const column = (x: number) => Math.max(0, Math.min(t.wPx - 1, Math.floor((x - t.bounds.x) / t.texel)))
   const model = stripShade(form, desc.light.litField, lit.grid, bounds.x, bounds.w, (x) => white[column(x)])
   const look = footLook(t, inkAt, top)
-  const { blocks, at } = blocksOf(form, model, look, t, bounds.x, bounds.w, lightOf(form, desc.light.litField, lit.grid))
-  // The blocks, each flat in its ink, laid as one image a target (their edges the cover's on the ground).
-  printBlocks(targets, env, form, blocks, at, bounds.x, bounds.w, top, bottom, seed)
-  const main = blocks[mostKey(at)] ?? blocks[0]
+  const bands = bandsOf(form, model, look, t, inkAt, bounds.x, bounds.w, top, bottom, seed)
+  // The bands, each its ground's inks along it, laid as one image a target.
+  printBands(targets, env, bands, bounds.x, bounds.w, top, bottom)
+  const blockAt = (x: number, y: number) => bands.blockAt(x, y)
+  const main = blockAt(bounds.x + bounds.w / 2, (top + bottom) / 2)
   targets.forEach((ctx) => grain?.(ctx, { x: bounds.x, y: top - SEAM, w: bounds.w, h: bottom - top + SEAM }, null, main.key))
-  const blockAt = (x: number, y: number) => blocks[at[nodeAt(form, bounds.x, bounds.w, x, y)]] ?? main
   drifts(brush, form, blockAt, bounds.x, bounds.w, top, bottom, seed)
   bokashi(targets, ground(main.ink, main.key), bounds.x, bounds.w, top + BOKASHI.from * (bottom - top), bottom)
   // The marks the cover holds, true to their size, the farther first.
@@ -101,75 +106,6 @@ function footLook(t: PlaneTexelCtx, inkAt: InkAt, top: number) {
   return { lit: smoothed(lit, cols, 3, WIDE), shade: smoothed(shade, cols, 3, WIDE) }
 }
 
-/**
- * The light on each node's ground alone (its sun, moon and sky, not its colour), smoothed over its neighbours: a slope's
- * light, which a block's lit and shade inks follow; a node's own step is no block.
- */
-function lightOf(form: NearStripForm, f: { eSun: readonly number[]; eMoon: readonly number[]; eSky: readonly number[] }, grid: Uint8Array) {
-  const { cols, rows } = form, n = cols * rows, raw = new Float32Array(n), out = new Float32Array(n)
-  for (let k = 0; k < n; k++) raw[k] = (f.eSun[1] * grid[k * 4] + f.eMoon[1] * grid[k * 4 + 1] + f.eSky[1] * grid[k * 4 + 2]) / 255
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    let sum = 0, count = 0
-    for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
-      const rr = r + dr, cc = c + dc
-      if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue
-      sum += raw[rr * cols + cc]; count++
-    }
-    out[r * cols + c] = sum / count
-  }
-  return out
-}
-
-/**
- * The strip's blocks: each cover the ground holds, in the mean of its nodes' colours (turned by the foot's look) and in a
- * lit and a shade ink where its slopes take more or less of the light than its mean; and each node's block.
- */
-function blocksOf(form: NearStripForm, model: { lit: Float32Array; shade: Float32Array }, look: { lit: Float32Array; shade: Float32Array },
-  t: PlaneTexelCtx, x0: number, width: number, lights: Float32Array) {
-  const { cols, rows } = form, n = cols * rows
-  const turned = (from: Float32Array, part: Float32Array, k: number, c: number) => {
-    const i = Math.max(0, Math.min(t.wPx - 1, Math.floor((x0 + c / Math.max(1, cols - 1) * width - t.bounds.x) / t.texel)))
-    return [0, 1, 2].map((ch) => toLinear(from[k * 3 + ch]) * part[i * 3 + ch])
-  }
-  // Each cover's mean colour (linear), lit and shade, and its mean light.
-  const sums = new Map<number, { lit: number[]; shade: number[]; light: number; count: number }>()
-  const linLit: number[][] = [], linShade: number[][] = []
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const k = r * cols + c, a = turned(model.lit, look.lit, k, c), b = turned(model.shade, look.shade, k, c)
-    linLit[k] = a; linShade[k] = b
-    const cover = form.cover[k]
-    let s = sums.get(cover)
-    if (!s) sums.set(cover, s = { lit: [0, 0, 0], shade: [0, 0, 0], light: 0, count: 0 })
-    for (let ch = 0; ch < 3; ch++) { s.lit[ch] += a[ch]; s.shade[ch] += b[ch] }
-    s.light += lights[k]; s.count++
-  }
-  const blocks: Block[] = [], index = new Map<string, number>(), at = new Uint16Array(n)
-  const inkOfMean = (sum: number[], count: number) => pigment(sum.map((v) => toSrgb(v / count)) as unknown as RGB)
-  for (let k = 0; k < n; k++) {
-    const cover = form.cover[k], s = sums.get(cover)!, mean = s.light / s.count
-    // A water block is one ink: the water's own light is the water layer's to give.
-    const off = cover === COVER_WATER ? 0 : lights[k] / Math.max(1e-4, mean) - 1
-    const step: -1 | 0 | 1 = off > RELIEF.at ? 1 : off < -RELIEF.at ? -1 : 0, name = `${cover}:${step}`
-    let b = index.get(name)
-    if (b === undefined) {
-      const base: ReceiverInk = [inkOfMean(s.lit, s.count), inkOfMean(s.shade, s.count)]
-      const ink = step ? stepped(ground(base, 0), step * RELIEF.by) : base
-      index.set(name, b = blocks.length)
-      blocks.push({ cover, step, ink, key: 7 * cover + step + 1 })
-    }
-    at[k] = b
-  }
-  return { blocks, at }
-}
-
-const mostKey = (at: Uint16Array) => {
-  const count = new Map<number, number>()
-  for (const b of at) count.set(b, (count.get(b) ?? 0) + 1)
-  let best = 0, most = -1
-  for (const [b, c] of count) if (c > most) { most = c; best = b }
-  return best
-}
-
 /** The node nearest a css px of the strip. */
 function nodeAt(form: NearStripForm, x0: number, width: number, x: number, y: number) {
   const c = Math.max(0, Math.min(form.cols - 1, Math.round((x - x0) / width * (form.cols - 1))))
@@ -177,67 +113,103 @@ function nodeAt(form: NearStripForm, x0: number, width: number, x: number, y: nu
   return r * form.cols + c
 }
 
+/** The strip's bands: their inks (sRGB 0…1, lit and shade, by band and strip column) and where their edges run. */
+interface Bands {
+  cols: number; lit: Float32Array[]; shade: Float32Array[]
+  /** The y of band `b`'s top edge at x (b ≥ 1; band 0 starts at the seam). */
+  edge: (b: number, x: number) => number
+  blockAt: (x: number, y: number) => Block
+}
+
 /**
- * The blocks printed as one image a target at the device px: at each px the block most held by the four nodes about it
- * (weighted by nearness, the knife's edge wobbling a little), flat in its ink, the seam's rows fading in over the foot.
+ * The strip cut in receding bands, as the print cuts a foreground: each band, along it, in its ground's colour there (the
+ * model's under the ground's light, turned by the foot's look; a cover giving way to the next softly along the band), the
+ * first the foot's own inks carried on, the bands a step lighter and darker in turn. Its edges wander a little, as a
+ * knife follows the ground's lie.
  */
-function printBlocks(targets: readonly Ctx2D[], env: PaintEnv, form: NearStripForm, blocks: Block[], at: Uint16Array, x0: number, width: number,
-  top: number, bottom: number, seed: number) {
+function bandsOf(form: NearStripForm, model: { lit: Float32Array; shade: Float32Array }, look: { lit: Float32Array; shade: Float32Array },
+  t: PlaneTexelCtx, inkAt: InkAt, x0: number, width: number, top: number, bottom: number, seed: number): Bands {
+  const { cols, rows } = form, H = bottom - top, B = BANDS.length - 1, step = width / Math.max(1, cols - 1)
+  const texelOf = (c: number) => Math.max(0, Math.min(t.wPx - 1, Math.floor((x0 + c * step - t.bounds.x) / t.texel)))
+  const foot = [new Float32Array(cols * 3), new Float32Array(cols * 3)]
+  for (let c = 0; c < cols; c++) {
+    const ink = inkAt(x0 + c * step, top - 1.2).ink
+    for (let ch = 0; ch < 3; ch++) { foot[0][c * 3 + ch] = toLinear(ink[0][ch]); foot[1][c * 3 + ch] = toLinear((ink[1] ?? ink[0])[ch]) }
+  }
+  const lit: Float32Array[] = [], shade: Float32Array[] = []
+  for (let b = 0; b < B; b++) {
+    const ya = top + BANDS[b] * H, yb = top + BANDS[b + 1] * H
+    let r0 = Math.max(0, Math.ceil((ya - form.y0) / form.dy)), r1 = Math.min(rows - 1, Math.floor((yb - form.y0) / form.dy))
+    if (r1 < r0) r0 = r1 = Math.max(0, Math.min(rows - 1, Math.round(((ya + yb) / 2 - form.y0) / form.dy)))
+    const share = FOOT_SHARE[b] ?? 0, by = 1 + (b % 2 ? BAND_STEP : -BAND_STEP) * (b ? 1 : 0)
+    const out = [lit, shade].map((_, target) => {
+      const from = target ? model.shade : model.lit, part = target ? look.shade : look.lit, mean = new Float32Array(cols * 3)
+      for (let c = 0; c < cols; c++) {
+        const i = texelOf(c)
+        for (let r = r0; r <= r1; r++) for (let ch = 0; ch < 3; ch++) mean[c * 3 + ch] += toLinear(from[(r * cols + c) * 3 + ch]) * part[i * 3 + ch] / (r1 - r0 + 1)
+      }
+      const soft = smoothed(smoothed(mean, cols, 3, ACROSS), cols, 3, ACROSS), ink = new Float32Array(cols * 3)
+      for (let c = 0; c < cols; c++) {
+        const rgb = [0, 1, 2].map((ch) => toSrgb((soft[c * 3 + ch] * (1 - share) + foot[target][c * 3 + ch] * share) * by)) as unknown as RGB
+        const own = share >= 1 ? rgb : pigment(rgb)
+        for (let ch = 0; ch < 3; ch++) ink[c * 3 + ch] = own[ch]
+      }
+      return ink
+    })
+    lit.push(out[0]); shade.push(out[1])
+  }
+  const edge = (b: number, x: number) => {
+    const z = BANDS[b], wander = WANDER[0] + (WANDER[1] - WANDER[0]) * z
+    return top + z * H + wander * 2 * (fractal(seed + 31 * b, x, 0.5, 1 / WANDER_PX, 1, 2) - 0.5)
+  }
+  const bandOf = (x: number, y: number) => {
+    let b = 0
+    while (b < B - 1 && y >= edge(b + 1, x)) b++
+    return b
+  }
+  const blocks = new Map<number, Block>()
+  const blockAt = (x: number, y: number): Block => {
+    const b = bandOf(x, y), c = Math.max(0, Math.min(cols - 1, Math.round((x - x0) / step))), bucket = Math.round(c / 3), key = SEED + b * 4096 + bucket
+    let block = blocks.get(key)
+    if (!block) {
+      const cc = Math.min(cols - 1, bucket * 3), at = (a: Float32Array) => [a[cc * 3], a[cc * 3 + 1], a[cc * 3 + 2]] as unknown as RGB
+      const r = Math.max(0, Math.min(rows - 1, Math.round((y - form.y0) / form.dy)))
+      blocks.set(key, block = { cover: form.cover[r * cols + cc], ink: [at(lit[b]), at(shade[b])], key })
+    }
+    return block
+  }
+  return { cols, lit, shade, edge, blockAt }
+}
+
+/** The bands printed as one image a target at the device px: each px its band's ink along it (read between columns), the seam's rows fading in over the foot. */
+function printBands(targets: readonly Ctx2D[], env: PaintEnv, bands: Bands, x0: number, width: number, top: number, bottom: number) {
   const scale = Math.max(1, Math.min(2, Math.round(env.scale)))
   const y0 = Math.floor(top) - SEAM, W = Math.ceil(width) * scale, H = Math.ceil(bottom - y0) * scale
   if (W < 1 || H < 1) return
+  const { cols } = bands, B = bands.lit.length, step = width / Math.max(1, cols - 1)
   const scratches = targets.map(() => env.canvas(W, H)), images = scratches.map((sc) => sc.ctx.createImageData(W, H))
-  const inks = targets.map((_, target) => blocks.map((b) => (target ? b.ink[1] ?? b.ink[0] : b.ink[0]).map((v) => Math.round(255 * v))))
-  const { cols, rows, dy } = form, step = width / Math.max(1, cols - 1)
-  // Each block's share of the ground about each node (its nodes, blurred over their neighbours): its edges are read
-  // where the shares cross, smooth as the knife cuts them, not along the grid's cells.
-  const n = cols * rows, field = blocks.map(() => new Float32Array(n))
-  for (let k = 0; k < n; k++) field[at[k]][k] = 1
-  const tmp = new Float32Array(n)
-  for (const f of field) for (let pass = 0; pass < 2; pass++) {
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const k = r * cols + c
-      tmp[k] = (f[r * cols + Math.max(0, c - 1)] + 2 * f[k] + f[r * cols + Math.min(cols - 1, c + 1)]) / 4
-    }
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const k = r * cols + c
-      f[k] = (tmp[Math.max(0, r - 1) * cols + c] + 2 * tmp[k] + tmp[Math.min(rows - 1, r + 1) * cols + c]) / 4
-    }
-  }
-  for (let jj = 0; jj < H; jj++) {
-    const y = y0 + (jj + 0.5) / scale, gy = Math.min(rows - 1.001, Math.max(0, (y - form.y0) / dy)), r = Math.floor(gy), ty = gy - r
-    const alpha = 255 * clamp01((y - (top - SEAM)) / SEAM)
-    for (let xx = 0; xx < W; xx++) {
-      const x = x0 + (xx + 0.5) / scale, gx = Math.min(cols - 1.001, Math.max(0, (x - x0) / step)), c = Math.floor(gx), tx = gx - c
-      const k = r * cols + c
-      let best = at[k]
-      const r0 = Math.max(0, r - 1), r1 = Math.min(rows - 1, r + 2), c0 = Math.max(0, c - 1), c1 = Math.min(cols - 1, c + 2)
-      let mixed = false
-      for (let rr = r0; rr <= r1 && !mixed; rr++) for (let cc = c0; cc <= c1; cc++) if (at[rr * cols + cc] !== best) { mixed = true; break }
-      if (mixed) {
-        const wobble = 1 + WOBBLE.by * (fractal(seed, x, y, 1 / WOBBLE.across, 1 / WOBBLE.down, 2) - 0.5) * 2
-        let most = -Infinity
-        const seen = new Set<number>()
-        for (let rr = r0; rr <= r1; rr++) for (let cc = c0; cc <= c1; cc++) seen.add(at[rr * cols + cc])
-        let flip = 0
-        for (const b of seen) {
-          const f = field[b], v = ((f[k] * (1 - tx) + f[k + 1] * tx) * (1 - ty) + (f[k + cols] * (1 - tx) + f[k + cols + 1] * tx) * ty) * (flip++ % 2 ? wobble : 2 - wobble)
-          if (v > most) { most = v; best = b }
-        }
-      }
-      const o = (jj * W + xx) * 4
-      for (let t = 0; t < images.length; t++) {
-        const ink = inks[t][best], data = images[t].data
-        data[o] = ink[0]; data[o + 1] = ink[1]; data[o + 2] = ink[2]; data[o + 3] = alpha
+  const edges = Array.from({ length: B }, (_, b) => {
+    const e = new Float32Array(W)
+    for (let xx = 0; xx < W; xx++) e[xx] = b ? bands.edge(b, x0 + (xx + 0.5) / scale) : -Infinity
+    return e
+  })
+  for (let xx = 0; xx < W; xx++) {
+    const x = x0 + (xx + 0.5) / scale, gx = Math.min(cols - 1.001, Math.max(0, (x - x0) / step)), c = Math.floor(gx), tx = gx - c
+    let b = 0
+    for (let jj = 0; jj < H; jj++) {
+      const y = y0 + (jj + 0.5) / scale
+      while (b < B - 1 && y >= edges[b + 1][xx]) b++
+      const alpha = 255 * clamp01((y - (top - SEAM)) / SEAM), o = (jj * W + xx) * 4
+      for (let target = 0; target < images.length; target++) {
+        const ink = target ? bands.shade[b] : bands.lit[b], data = images[target].data
+        for (let ch = 0; ch < 3; ch++) data[o + ch] = 255 * (ink[c * 3 + ch] + (ink[c * 3 + 3 + ch] - ink[c * 3 + ch]) * tx)
+        data[o + 3] = alpha
       }
     }
   }
-  targets.forEach((ctx, t) => {
-    scratches[t].ctx.putImageData(images[t], 0, 0)
-    ctx.save()
-    ctx.imageSmoothingEnabled = false
-    ctx.drawImage(scratches[t].canvas as CanvasImageSource, x0, y0, W / scale, H / scale)
-    ctx.restore()
+  targets.forEach((ctx, target) => {
+    scratches[target].ctx.putImageData(images[target], 0, 0)
+    ctx.drawImage(scratches[target].canvas as CanvasImageSource, x0, y0, W / scale, H / scale)
   })
 }
 
@@ -250,7 +222,7 @@ function drifts(brush: ReceiverBrush, form: NearStripForm, blockAt: (x: number, 
   for (let n = 0, many = Math.round(DRIFTS * width / 100); n < many; n++) {
     const x = x0 + r() * width, y = top + 2 + r() * (bottom - top - 2), block = blockAt(x, y), lush = r() < 0.5, size = r(), shape = seed + n
     const name = COVER[block.cover]
-    if (name === 'built' || name === 'crop' || name === 'water' || name === 'none') continue
+    if (name === 'crop' || name === 'water' || name === 'none') continue
     const k = nodeAt(form, x0, width, x, y), m = Math.max(0.5, form.dist[k]), mx = m * form.radPerPx
     const below = form.dist[Math.min(form.cols * form.rows - 1, k + form.cols)], my = Math.max(mx, Math.abs(m - below) / form.dy)
     const wM = DRIFT_M[0] + (DRIFT_M[1] - DRIFT_M[0]) * size, w = wM / mx, h = wM * 0.45 / my

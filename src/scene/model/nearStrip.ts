@@ -5,6 +5,7 @@ import type { NearBand } from '../../world/landLiving'
 import { spanDeg } from '../../domain/camera'
 import { SCENE_W } from '../../world/sceneBox'
 import type { RGB, WorldState } from '../../world/types'
+import { fractal } from '../paint/shared/base/core'
 import { sampleBandAtKm } from './landPalette'
 import { angleAt } from './waterSurface'
 import type { SceneBox } from './types'
@@ -26,6 +27,15 @@ export const STRIP_SEAM = 4
 /** Curvature with refraction (m per km²), as the panorama counts it. */
 const CURVATURE = 1000 * (1 - REFRACTION_K) / (2 * EARTH_R_KM)
 const RAD = Math.PI / 180
+/**
+ * The cover grid is read in cells of tens of metres, its edges straight: where one lies on the ground is not known closer
+ * than a cell. Each node reads it at its ground point moved by a noise on the ground (m: `WARP_M` and `WARP_PART` of its
+ * distance, over features `WARP_SIZE_M` and that share of the distance), so a cover gives way to the next along an
+ * irregular edge a few metres wide, never along a ray's bearing.
+ */
+const WARP_M = 2.5, WARP_PART = 0.22, WARP_SIZE_M = 7, WARP_SIZE_PART = 0.15, WARP_SEED = 9137
+/** And over how wide (m, and a share of its distance) a cover gives way to the next: the ground read about the point. */
+const BLUR_M = 1.2, BLUR_PART = 0.07
 
 /** The strip's ground, node by node (row-major, `cols` across the box's width, `rows` from `y0` every `dy` px). */
 export interface NearStripForm {
@@ -72,6 +82,8 @@ function buildForm(world: WorldState, box: SceneBox, top: number): NearStripForm
   // The rays' bearings apart (rad), for the slope across.
   const spread = nRays > 1 ? Math.abs(rays[1].azimuth - rays[0].azimuth + 540) % 360 - 180 : 6
   const apart = Math.max(0.5, Math.abs(spread)) * RAD
+  // The view's breadth (rad) the rays span, and each ray's own soil (for its built ground's yards).
+  const span = spanDeg(world.camera) * RAD, soils = withPlaceSoil(rays.map((ray) => soilOf(ray.nearBands)))
   for (let c = 0; c < cols; c++) {
     const frac = cols > 1 ? c / (cols - 1) : 0.5, at = frac * Math.max(0, nRays - 1)
     const i0 = Math.floor(at), i1 = Math.min(nRays - 1, i0 + 1), t = at - i0
@@ -91,12 +103,35 @@ function buildForm(world: WorldState, box: SceneBox, top: number): NearStripForm
       const left = profiles[i0], right = profiles[i1]
       across[k] = hit.m <= RAY_DISTANCES[0] * 1000 && left && right && i1 > i0
         ? clampSlope((riseAt(right, hit.m) - riseAt(left, hit.m)) / Math.max(1, hit.m * apart)) : 0
-      const ground = groundAt(world, at, hit.m)
+      // The ground point (m across, m out), moved by the warp, read back as a fractional ray and a distance.
+      const th = (frac - 0.5) * span, gx = hit.m * Math.sin(th), gy = hit.m * Math.cos(th)
+      const amp = WARP_M + WARP_PART * hit.m, size = WARP_SIZE_M + WARP_SIZE_PART * hit.m
+      const wx = gx + 2 * amp * (fractal(WARP_SEED, gx, gy, 1 / size, 1 / size, 3) - 0.5)
+      const wy = gy + 2 * amp * (fractal(WARP_SEED + 17, gx, gy, 1 / size, 1 / size, 3) - 0.5)
+      const ground = hit.m <= RAY_DISTANCES[0] * 1000 ? softGround(world, wx, wy, span, soils, BLUR_M + BLUR_PART * hit.m) : groundAt(world, at, hit.m, soils)
       cover[k] = ground.cover
       for (let ch = 0; ch < 3; ch++) albedo[k * 3 + ch] = Math.round(255 * Math.min(1, Math.max(0, ground.albedo[ch])))
     }
   }
   return { cols, rows, y0, dy: ROW, dist, ahead, across, cover, albedo, radPerPx: spanDeg(world.camera) * RAD / Math.max(1, box.width) }
+}
+
+/**
+ * The ground about a point (m across, m out) as the warp leaves it: its albedo the mean of five reads (the point and four
+ * about it, `blur` m off), its cover the one most of them hold.
+ */
+function softGround(world: WorldState, gx: number, gy: number, span: number, soils: (RGB | null)[], blur: number): { cover: number; albedo: RGB } {
+  const nRays = world.land.rays.length, albedo: [number, number, number] = [0, 0, 0], held = new Map<number, number>()
+  for (const [dx, dy, w] of [[0, 0, 2], [blur, 0, 1], [-blur, 0, 1], [0, blur, 1], [0, -blur, 1]] as const) {
+    const x = gx + dx, y = gy + dy, m = Math.max(1, Math.hypot(x, y))
+    const at = Math.max(0, Math.min(nRays - 1, (Math.atan2(x, y) / span + 0.5) * (nRays - 1)))
+    const g = groundAt(world, at, m, soils)
+    for (let ch = 0; ch < 3; ch++) albedo[ch] += g.albedo[ch] * w / 6
+    held.set(g.cover, (held.get(g.cover) ?? 0) + w)
+  }
+  let cover = 0, most = -1
+  for (const [c, weight] of held) if (weight > most) { most = weight; cover = c }
+  return { cover, albedo }
 }
 
 const clampSlope = (v: number) => Math.max(-1.5, Math.min(1.5, v))
@@ -152,7 +187,7 @@ function sight(near: Profile | null, beyond: (km: number) => number | null, fall
  * albedo mixed between the two rays and the two points read either side (where a cell's edge lies between them is not
  * known closer than that), the class the nearest corner's.
  */
-function groundAt(world: WorldState, at: number, m: number): { cover: number; albedo: RGB } {
+function groundAt(world: WorldState, at: number, m: number, soils: (RGB | null)[]): { cover: number; albedo: RGB } {
   const rays = world.land.rays, i0 = Math.max(0, Math.min(rays.length - 1, Math.floor(at))), i1 = Math.min(rays.length - 1, i0 + 1)
   const t = Math.min(1, Math.max(0, at - i0)), b0 = rays[i0]?.nearBands, b1 = rays[i1]?.nearBands
   if (b0?.length && b1?.length && m <= b0[b0.length - 1].distanceM) {
@@ -162,15 +197,18 @@ function groundAt(world: WorldState, at: number, m: number): { cover: number; al
     const j1 = Math.min(b0.length - 1, j + 1), lo = b0[j].distanceM, hi = b0[j1].distanceM
     const u = hi > lo ? Math.min(1, Math.max(0, Math.log(Math.max(lo, m) / lo) / Math.log(hi / lo))) : 0
     const corners: [NearBand, number][] = [[b0[j], (1 - t) * (1 - u)], [b0[j1], (1 - t) * u], [b1[j], t * (1 - u)], [b1[j1], t * u]]
-    const albedo: [number, number, number] = [0, 0, 0]
-    let cover = 0, most = -1
+    const albedo: [number, number, number] = [0, 0, 0], held = new Map<number, number>()
+    const soil = soils[t < 0.5 ? i0 : i1] ?? soils[i0] ?? soils[i1] ?? null
     for (const [band, weight] of corners) {
       const seen = band.cover === COVER_WATER ? WATER : band.albedo ?? fallbackAlbedo(world, at)
-      const own = band.cover === COVER_TREE ? underCanopy(seen) : seen
+      const own = band.cover === COVER_TREE ? underCanopy(seen) : band.cover === COVER_BUILT ? yards(seen, soil) : seen
       for (let ch = 0; ch < 3; ch++) albedo[ch] += own[ch] * weight
-      if (weight > most) { most = weight; cover = band.cover ?? 0 }
+      const c = Math.max(0, band.cover ?? 0)
+      held.set(c, (held.get(c) ?? 0) + weight)
     }
-    return { cover: Math.max(0, cover), albedo }
+    let cover = 0, most = -1
+    for (const [c, weight] of held) if (weight > most) { most = weight; cover = c }
+    return { cover, albedo }
   }
   // Past the first ring (over a brow) the rays' own bands, as the plane colours them.
   const ray = rays[Math.round(at)] ?? rays[i0]
@@ -178,12 +216,40 @@ function groundAt(world: WorldState, at: number, m: number): { cover: number; al
   return { cover: band?.sample.cover ?? 0, albedo: sampleBandAtKm(world.land, at, m / 1000).albedo }
 }
 
-const COVER_TREE = COVER.indexOf('tree')
+const COVER_TREE = COVER.indexOf('tree'), COVER_BUILT = COVER.indexOf('built')
+/**
+ * A ray's open soil near the eye: the mean albedo of its points neither built, tree, water nor unknown (null where it
+ * has none). A village's ground at the eye's feet is its yards, paths and packed earth, of this soil, more than its roofs.
+ */
+function soilOf(bands: readonly NearBand[] | undefined): RGB | null {
+  if (!bands) return null
+  const sum = [0, 0, 0]
+  let count = 0
+  for (const b of bands) {
+    if (!b.albedo || b.cover === null || b.cover === COVER_BUILT || b.cover === COVER_TREE || b.cover === COVER_WATER) continue
+    for (let ch = 0; ch < 3; ch++) sum[ch] += b.albedo[ch]
+    count++
+  }
+  return count ? sum.map((v) => v / count) as unknown as RGB : null
+}
+/** Rays with no open soil of their own take the mean of the others' (the place's soil). */
+function withPlaceSoil(soils: (RGB | null)[]): (RGB | null)[] {
+  const known = soils.filter((s): s is RGB => s !== null)
+  if (!known.length) return soils
+  const mean = [0, 1, 2].map((ch) => known.reduce((a, s) => a + s[ch], 0) / known.length) as unknown as RGB
+  return soils.map((s) => s ?? mean)
+}
+/** Built ground seen at the eye's feet: its yards and paths, mostly the place's soil (packed a little paler), some of the built albedo. */
+const YARD_SOIL = 0.55, PACKED = 1.04, PACKED_SOIL: RGB = [0.5, 0.43, 0.34]
+function yards(built: RGB, soil: RGB | null): RGB {
+  const s = soil ?? PACKED_SOIL
+  return [0, 1, 2].map((ch) => Math.min(1, (built[ch] * (1 - YARD_SOIL) + s[ch] * YARD_SOIL) * PACKED)) as unknown as RGB
+}
 /**
  * Under a tree cover the eye at its height sees the floor between the trunks, in the canopy's shade, not the crowns' tops
  * the satellite sees: their colour darkened and greyed toward the litter's.
  */
-const CANOPY_SHADE = 0.62, CANOPY_GREY = 0.4
+const CANOPY_SHADE = 0.82, CANOPY_GREY = 0.25
 function underCanopy([r, g, b]: RGB): RGB {
   const mean = (r + g + b) / 3
   return [r, g, b].map((v) => CANOPY_SHADE * (v + (mean * 1.05 - v) * CANOPY_GREY)) as unknown as RGB

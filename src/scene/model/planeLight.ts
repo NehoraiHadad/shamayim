@@ -139,14 +139,26 @@ function stripLight(world: WorldState, box: SceneBox, geom: ReturnType<typeof pl
   irr: ReturnType<typeof landIrradiance>, hasSun: boolean, hasMoon: boolean) {
   const form = nearStripForm(world, box, landFootOf(box)), { cols, rows } = form
   const grid = new Uint8Array(cols * rows * 4)
+  // The plane's foot in each column: the terrain's shadow on it, smoothed across (a shadow's edge on the ground is soft,
+  // and the foot's columns are not the strip's).
+  const footSun = new Float32Array(cols).fill(1), footMoon = new Float32Array(cols).fill(1)
+  for (let c = 0; c < cols; c++) {
+    const foot = (geom.rows - 1) * geom.cols + Math.min(geom.cols - 1, Math.round((cols > 1 ? c / (cols - 1) : 0.5) * (geom.cols - 1)))
+    footSun[c] = sunVisible?.(foot) ?? 1; footMoon[c] = moonVisible?.(foot) ?? 1
+  }
+  const sunFoot = softened(footSun, FOOT_SOFT), moonFoot = softened(footMoon, FOOT_SOFT)
+  // The terrain's shadow on the strip's own ground, from the local grid toward the sun (null: none known).
+  const heights = world.flightTerrain
+  const local = hasSun && heights ? localShadow(world, form, (e, n) => heights.heightAt(e, n), irr.sunAz, irr.sunAlt) : null
   for (let c = 0; c < cols; c++) {
     const frac = cols > 1 ? c / (cols - 1) : 0.5, bearing = azimuthAt(frac, world.camera)
     const s = hasSun || irr.skyBias ? dirAtBearing(irr.sunAz, irr.sunAlt, bearing, world.camera.handed) : irr.sunDir
     const m = hasMoon ? dirAtBearing(irr.moonAz, irr.moonAlt, bearing, world.camera.handed) : irr.moonDir
-    // The plane's foot in this column: the terrain's shadow on it is the strip's.
-    const foot = (geom.rows - 1) * geom.cols + Math.min(geom.cols - 1, Math.round(frac * (geom.cols - 1)))
-    const sunSeen = sunVisible?.(foot) ?? 1, moonSeen = moonVisible?.(foot) ?? 1
+    const moonSeen = moonFoot[c]
     for (let r = 0; r < rows; r++) {
+      // Its first rows carry the foot's shadow on (no seam); below them the ground's own.
+      const own = local ? local[r * cols + c] : sunFoot[c], w = Math.min(1, r / FOOT_ROWS_SHADOW)
+      const sunSeen = sunFoot[c] + (own - sunFoot[c]) * w
       const k = r * cols + c, flat = surfaceNormal(form.across[k], form.ahead[k]), n = relieved(flat[0], flat[1], flat[2])
       const sun = hasSun ? inc(s, n) : 0, moon = hasMoon ? inc(m, n) : 0
       grid[k * 4] = byte(sun > 0 ? sun * sunSeen : 0)
@@ -157,4 +169,59 @@ function stripLight(world: WorldState, box: SceneBox, geom: ReturnType<typeof pl
     }
   }
   return { cols, rows, grid }
+}
+
+/** Over how many columns each side the foot's shadow is softened, and over how many rows the strip's own takes over from it. */
+const FOOT_SOFT = 6, FOOT_ROWS_SHADOW = 8
+/** The local shadow's grid: every this many of the strip's nodes, and its march toward the sun (km, geometric) and the sun's radius (deg). */
+const SHADOW_EVERY = 3, MARCH = { from: 0.015, to: 5, steps: 28 } as const, SUN_RADIUS = 0.265
+
+/** A running mean twice over (`spread` each side): a soft edge. */
+function softened(a: Float32Array, spread: number): Float32Array {
+  let v = a
+  for (let pass = 0; pass < 2; pass++) {
+    const out = new Float32Array(v.length)
+    for (let i = 0; i < v.length; i++) {
+      let sum = 0, n = 0
+      for (let j = Math.max(0, i - spread); j <= Math.min(v.length - 1, i + spread); j++) { sum += v[j]; n++ }
+      out[i] = sum / n
+    }
+    v = out
+  }
+  return v
+}
+
+/**
+ * How much of the sun reaches the strip's ground at each node: from its ground point (its bearing and distance) a march
+ * toward the sun over the local height grid, the sun's disc seen above the highest ground on the way. Read every
+ * `SHADOW_EVERY` nodes and between them, so its edge is soft as the ground's own.
+ */
+function localShadow(world: WorldState, form: ReturnType<typeof nearStripForm>, near: (dx: number, dy: number) => number | null, az: number, alt: number): Float32Array {
+  const { cols, rows } = form, out = new Float32Array(cols * rows)
+  const cc = Math.ceil((cols - 1) / SHADOW_EVERY) + 1, rr = Math.ceil((rows - 1) / SHADOW_EVERY) + 1, coarse = new Float32Array(cc * rr)
+  const ux = Math.sin(az * Math.PI / 180), uy = Math.cos(az * Math.PI / 180), ratio = Math.pow(MARCH.to / MARCH.from, 1 / (MARCH.steps - 1))
+  for (let a = 0; a < cc; a++) {
+    const c = Math.min(cols - 1, a * SHADOW_EVERY), b = azimuthAt(cols > 1 ? c / (cols - 1) : 0.5, world.camera) * Math.PI / 180
+    for (let q = 0; q < rr; q++) {
+      const r = Math.min(rows - 1, q * SHADOW_EVERY), km = form.dist[r * cols + c] / 1000
+      const x = km * Math.sin(b), y = km * Math.cos(b), h0 = near(x, y)
+      let most = -90
+      if (h0 !== null) {
+        for (let i = 0, s = MARCH.from; i < MARCH.steps; i++, s *= ratio) {
+          const h = near(x + ux * s, y + uy * s)
+          if (h === null) break
+          most = Math.max(most, Math.atan2(h - h0 - 0.3, s * 1000) * 180 / Math.PI)
+        }
+      }
+      const k = Math.min(1, Math.max(0, (alt - most + SUN_RADIUS) / (2 * SUN_RADIUS)))
+      coarse[q * cc + a] = k * k * (3 - 2 * k)
+    }
+  }
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const gx = Math.min(cc - 1.001, c / SHADOW_EVERY), gy = Math.min(rr - 1.001, r / SHADOW_EVERY)
+    const a = Math.floor(gx), q = Math.floor(gy), tx = gx - a, ty = gy - q, k = q * cc + a
+    const top = coarse[k] + (coarse[k + 1] - coarse[k]) * tx, low = coarse[k + cc] + (coarse[k + cc + 1] - coarse[k + cc]) * tx
+    out[r * cols + c] = top + (low - top) * ty
+  }
+  return out
 }

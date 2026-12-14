@@ -32,10 +32,22 @@ import { FORMS, holdsOf, stripMarks, type StripKind, type StripMark } from '../.
 const SEAM = 4, FOOT_ROWS = 2, FOOT_STEP = 5
 /** Across, how far (texel columns) each side the hand's look at the foot is smoothed (a look, not a column of the foot drawn down). */
 const WIDE = 14
+/** The foot's painted colour: smoothed across this many texel columns each side, and carried this many css px down the strip. */
+const FOOT_SPREAD = 4, FOOT_BLEND = 14
 /** The most the hand's look may turn a channel from the model's colour (either way). */
 const LOOK = 1.35
 /** The ground's small form, sized on the ground (m): its soil patches, the lay of grass and stone in them, its mottle, its swells and a snow drift's. */
 const PATCH_M = 3.2, LAY_M = 1.5, MOTTLE_M = 0.45, SWELL_M = 1.6, DRIFT_M = 3.5, BARE_M = 0.6
+/** The patches of green and of bare soil in the ground (m), and the turn of a channel by a unit of them (+ greener). */
+const VEG_M = 1.1, GREENER: RGB = [-0.35, 0.2, -0.55], BARER: RGB = [0.3, 0.1, -0.25]
+/** A unit of `GREENER` as the foot's green is measured (g − (r + b)/2, a share of the value). */
+const HUE_GREEN = 0.2 + 0.45
+/** The foot's texture: its last texel rows read, the columns each side its spread is taken over. */
+const TEX_ROWS = 6, TEX_SPREAD = 8
+/** The strip's first rows (css px, below the seam) its texture is matched on, the most it is turned, how much it grows to the eye. */
+const TOP_ROWS = 6, GAIN_MOST = 2.6, HUE_MOST = 1.6, NEARER_GROW = 0.35
+/** How much deeper than wide a px of the ground is drawn at the strip's top and at its bottom. */
+const FLAT = [2.0, 1.15] as const
 /**
  * A form shows whole as far as it is larger than this many px; smaller, only `GRAIN_PART` of it, as the ground's grain (a
  * far ground still has a grain at the screen's px, but its patches no longer read as patches).
@@ -130,9 +142,9 @@ export function paintRealStrip(ctx: Ctx2D, desc: LayerOf<'plane'>, env: PaintEnv
   if (bottom - top < 1) return
   const d = Math.max(1, Math.min(2, Math.round(env.scale)))
   const form = strip.near, white = footSnow(t)
-  const land = landOf(form, t, ground, top, bottom, d, desc.grain.seed, white)
+  const land = landOf(form, t, own, ground, top, bottom, d, desc.grain.seed, white)
   const look = handLook(t, own)
-  const colour = stripColour(form, t, desc.light.litField, lit.grid, look, white)
+  const colour = stripColour(form, t, desc.light.litField, lit.grid, look, white, top)
   for (const [target, shaded] of env.shade ? [[ctx, false], [env.shade, true]] as const : [[ctx, false]] as const) {
     paintBase(target, env, form, land, shaded ? colour.shade : colour.lit, top, desc.bounds.w)
     paintForm(target, env, land, light, shaded)
@@ -147,6 +159,7 @@ export function paintRealStrip(ctx: Ctx2D, desc: LayerOf<'plane'>, env: PaintEnv
 function handLook(t: PlaneTexelCtx, own: OwnGround) {
   const { wPx: cols, hPx: rows, bounds, texel, footY } = t, diffuse = shadowBeam(t.litField)
   const lit = new Float32Array(cols * 3).fill(1), shade = new Float32Array(cols * 3).fill(1), rho: [number, number, number] = [0, 0, 0]
+  const footLit = new Float32Array(cols * 3), footShade = new Float32Array(cols * 3)
   const ratio = (a: number, b: number) => Math.min(LOOK, Math.max(1 / LOOK, toLinear(a) / Math.max(1e-4, toLinear(b))))
   for (let i = 0; i < cols; i = i + FOOT_STEP < cols || i === cols - 1 ? i + FOOT_STEP : cols - 1) {
     const x = bounds.x + (i + 0.5) * texel
@@ -158,7 +171,10 @@ function handLook(t: PlaneTexelCtx, own: OwnGround) {
       const a = shadeTexelSrgb(t, hand, turned), b = shadeTexelSrgb(t, hand, Math.min(1, turned), diffuse)
       // The model's own colour of that ground: its palette cell, under the field's light alone.
       const ma = modelGround(t, i, x, y), mb = modelGround(t, i, x, y, diffuse)
-      for (let c = 0; c < 3; c++) { l[c] += ratio(a[c], ma[c]) / FOOT_ROWS; s[c] += ratio(b[c], mb[c]) / FOOT_ROWS }
+      for (let c = 0; c < 3; c++) {
+        l[c] += ratio(a[c], ma[c]) / FOOT_ROWS; s[c] += ratio(b[c], mb[c]) / FOOT_ROWS
+        footLit[i * 3 + c] += toLinear(a[c]) / FOOT_ROWS; footShade[i * 3 + c] += toLinear(b[c]) / FOOT_ROWS
+      }
     }
     for (let c = 0; c < 3; c++) { lit[i * 3 + c] = l[c]; shade[i * 3 + c] = s[c] }
   }
@@ -168,22 +184,27 @@ function handLook(t: PlaneTexelCtx, own: OwnGround) {
     for (let c = 0; c < 3; c++) {
       lit[i * 3 + c] = lit[l * 3 + c] + (lit[r * 3 + c] - lit[l * 3 + c]) * k
       shade[i * 3 + c] = shade[l * 3 + c] + (shade[r * 3 + c] - shade[l * 3 + c]) * k
+      footLit[i * 3 + c] = footLit[l * 3 + c] + (footLit[r * 3 + c] - footLit[l * 3 + c]) * k
+      footShade[i * 3 + c] = footShade[l * 3 + c] + (footShade[r * 3 + c] - footShade[l * 3 + c]) * k
     }
   }
-  return { lit: smoothed(lit, cols, 3, WIDE), shade: smoothed(shade, cols, 3, WIDE) }
+  return { lit: smoothed(lit, cols, 3, WIDE), shade: smoothed(shade, cols, 3, WIDE),
+    footLit: smoothed(footLit, cols, 3, FOOT_SPREAD), footShade: smoothed(footShade, cols, 3, FOOT_SPREAD) }
 }
 
 /** The strip's colour at each node (sRGB bytes, four a node), lit and in the shade's beam: the model's, turned by the hand's look at the foot. */
-function stripColour(form: NearStripForm, t: PlaneTexelCtx, f: PlaneLitField, grid: Uint8Array, look: { lit: Float32Array; shade: Float32Array }, white: Float32Array) {
+function stripColour(form: NearStripForm, t: PlaneTexelCtx, f: PlaneLitField, grid: Uint8Array, look: ReturnType<typeof handLook>, white: Float32Array, top: number) {
   const column = (x: number) => Math.max(0, Math.min(t.wPx - 1, Math.floor((x - t.bounds.x) / t.texel)))
   const model = stripShade(form, f, grid, t.bounds.x, t.bounds.w, (x) => white[column(x)])
   const { cols, rows } = form, n = cols * rows, lit = new Uint8ClampedArray(n * 4), shade = new Uint8ClampedArray(n * 4)
   for (let c = 0; c < cols; c++) {
     const i = column(t.bounds.x + (cols > 1 ? c / (cols - 1) : 0.5) * t.bounds.w)
     for (let r = 0; r < rows; r++) {
-      const k = r * cols + c
-      for (const [into, from, part] of [[lit, model.lit, look.lit], [shade, model.shade, look.shade]] as const) {
-        for (let ch = 0; ch < 3; ch++) into[k * 4 + ch] = 255 * toSrgb(toLinear(from[k * 3 + ch]) * part[i * 3 + ch])
+      const k = r * cols + c, y = form.y0 + r * form.dy
+      // Its first rows the foot's own painted colour, giving way to its own ground's below (the seam is no edge).
+      const z = clamp01((y - top) / FOOT_BLEND), w = 1 - z * z * (3 - 2 * z)
+      for (const [into, from, part, foot] of [[lit, model.lit, look.lit, look.footLit], [shade, model.shade, look.shade, look.footShade]] as const) {
+        for (let ch = 0; ch < 3; ch++) into[k * 4 + ch] = 255 * toSrgb(toLinear(from[k * 3 + ch]) * part[i * 3 + ch] * (1 - w) + foot[i * 3 + ch] * w)
         into[k * 4 + 3] = 255
       }
     }
@@ -219,7 +240,7 @@ function paintBase(target: Ctx2D, env: PaintEnv, form: NearStripForm, land: Land
 const lands = new WeakMap<GroundForm, Map<string, Land>>()
 
 /** The strip's ground for a plane's ground form, its box and its snow: built once, kept with the form. */
-function landOf(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top: number, bottom: number, d: number, seed: number, white: Float32Array): Land {
+function landOf(form: NearStripForm, t: PlaneTexelCtx, own: OwnGround, ground: GroundForm, top: number, bottom: number, d: number, seed: number, white: Float32Array): Land {
   let snowSum = 0
   for (const v of white) snowSum += v
   let held = lands.get(ground)
@@ -228,7 +249,7 @@ function landOf(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top: 
   const had = held.get(key)
   if (had) return had
   if (held.size > 3) held.clear()
-  const made = makeLand(form, t, ground, top, bottom, d, seed, white)
+  const made = makeLand(form, t, ground, top, bottom, d, seed, white, footTexture(t, own))
   held.set(key, made)
   return made
 }
@@ -244,7 +265,38 @@ function gridReader(form: NearStripForm, x0: number, width: number) {
   }
 }
 
-function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top: number, bottom: number, d: number, seed0: number, white: Float32Array): Land {
+/**
+ * How textured the hand painted the plane's foot, by texel column: the spread of its value (a share of its mean) and of
+ * its green against its red and blue (the same share), over its last rows and a few columns each side. The strip's own
+ * texture is laid to the same strength where it meets the foot, so the one carries on as the other.
+ */
+function footTexture(t: PlaneTexelCtx, own: OwnGround) {
+  const { wPx: cols, hPx: rows, bounds, texel, footY } = t, rho: [number, number, number] = [0, 0, 0]
+  const value = new Float32Array(cols * TEX_ROWS), green = new Float32Array(cols * TEX_ROWS)
+  for (let i = 0; i < cols; i++) {
+    const x = bounds.x + (i + 0.5) * texel
+    for (let k = 0; k < TEX_ROWS; k++) {
+      const y = footY[i] - (k + 0.5) * texel, j = Math.max(0, Math.min(rows - 1, Math.floor((y - bounds.y) / texel))), n = j * cols + i
+      own.rho(n, rho)
+      const hand = samplePlaneTexel(t, i, x, y, rho), a = shadeTexelSrgb(t, hand, own.turn(n, i, hand))
+      value[i * TEX_ROWS + k] = (a[0] + a[1] + a[2]) / 3; green[i * TEX_ROWS + k] = a[1] - (a[0] + a[2]) / 2
+    }
+  }
+  const sigL = new Float32Array(cols), sigG = new Float32Array(cols)
+  for (let i = 0; i < cols; i++) {
+    const lo = Math.max(0, i - TEX_SPREAD), hi = Math.min(cols - 1, i + TEX_SPREAD)
+    let sv = 0, sg = 0, count = 0
+    for (let q = lo * TEX_ROWS; q < (hi + 1) * TEX_ROWS; q++) { sv += value[q]; sg += green[q]; count++ }
+    const mv = sv / count, mg = sg / count
+    let dv = 0, dg = 0
+    for (let q = lo * TEX_ROWS; q < (hi + 1) * TEX_ROWS; q++) { dv += Math.abs(value[q] - mv); dg += Math.abs(green[q] - mg) }
+    sigL[i] = 1.25 * dv / count / Math.max(0.02, mv); sigG[i] = 1.25 * dg / count / Math.max(0.02, mv)
+  }
+  return { sigL: smoothed(sigL, cols, 1, TEX_SPREAD), sigG: smoothed(sigG, cols, 1, TEX_SPREAD) }
+}
+
+function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top: number, bottom: number, d: number, seed0: number, white: Float32Array,
+  foot: { sigL: Float32Array; sigG: Float32Array }): Land {
   const { bounds, texel } = t, seed = t.seed + SEED
   const x0 = bounds.x, w = Math.max(1, Math.ceil(bounds.w)), y0 = Math.floor(top) - SEAM, h = Math.max(1, Math.ceil(bottom) - y0)
   const W = w * d, H = h * d, { cols, rows } = form, n = cols * rows
@@ -263,10 +315,11 @@ function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top
     const y = y0 + j + 0.5
     for (let x = 0; x < w; x++) {
       const px = x0 + x + 0.5, m = Math.max(0.5, read(px, y, form.dist)), k = j * w + x
-      const below = Math.max(0.5, read(px, y + 1, form.dist))
-      U[k] = px * form.radPerPx * m; V[k] = m
-      // A px's footprint on the ground: the larger of its breadth and its depth.
-      F[k] = Math.max(m * form.radPerPx, Math.abs(m - below))
+      // Across, the ground's own metres; down, a px of it seen `FLAT` times deeper than wide (the plane's foot draws its
+      // ground so: the true foreshortening at the strip's top would draw every form out into a streak along it).
+      const a = m * form.radPerPx, flat = FLAT[0] + (FLAT[1] - FLAT[0]) * clamp01((y - top) / Math.max(1, bottom - top))
+      U[k] = (px - x0 - bounds.w / 2) * form.radPerPx * m; V[k] = j ? V[k - w] + a * flat : m
+      F[k] = a * flat
     }
   }
   const shown = (size: number, f: number) => GRAIN_PART + (1 - GRAIN_PART) * smooth01(RESOLVED[0], RESOLVED[1], size / Math.max(1e-4, f))
@@ -275,12 +328,13 @@ function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top
     fractal(sd, TURN_C * u - TURN_S * v, TURN_S * u + TURN_C * v, 1 / size, 1 / size, oct) - 0.5
   // The broad fields (patches, mottle, swells) at the css px, read at each device px between them.
   const patch = new Float32Array(w * h), lay = new Float32Array(w * h), mottle = new Float32Array(w * h), slopes = new Float32Array(w * h * 3), height = new Float32Array(w * h)
-  const fine = new Float32Array(w * h)
+  const fine = new Float32Array(w * h), veg = new Float32Array(w * h)
   for (let j = 0; j < h; j++) {
     for (let x = 0; x < w; x++) {
       const k = j * w + x, u = U[k], v = V[k], f = F[k], snow = white[column(x0 + x + 0.5)]
       patch[k] = noise(seed, u, v, PATCH_M, 3) * shown(PATCH_M, f)
       lay[k] = noise(seed + 3, u, v, LAY_M, 1) * shown(LAY_M, f)
+      veg[k] = noise(seed + 21, u, v, VEG_M, 3) * shown(VEG_M, f) + 0.6 * noise(seed + 23, u, v, MOTTLE_M * 1.5, 2) * shown(MOTTLE_M * 1.5, f)
       mottle[k] = noise(seed + 9, u, v, MOTTLE_M, 1) * shown(MOTTLE_M, f)
       fine[k] = snow > 0.02 && snow < 0.98 ? noise(seed + 15, u, v, BARE_M, 3) * shown(BARE_M, f) : 0
       // The swells: a height on the ground (a drift's under snow, broader), its slope across and along (a unit of it
@@ -296,7 +350,7 @@ function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top
     }
   }
   const tone = new Float32Array(W * H * 3), slope = new Float32Array(W * H * 3), snowAt = new Float32Array(W * H), bareAt = new Float32Array(W * H), whiteAt = new Float32Array(W * H)
-  const cover = new Float32Array(FORMS)
+  const cover = new Float32Array(FORMS), dev = new Float32Array(W * H), hue = new Float32Array(W * H), tint = new Float32Array(W * H * 3)
   for (let jj = 0; jj < H; jj++) {
     const fy = Math.max(0, Math.min(h - 1, (jj + 0.5) / d - 0.5)), j = Math.floor(fy), j1 = Math.min(h - 1, j + 1), ty = fy - j, gy = y0 + (jj + 0.5) / d
     for (let xx = 0; xx < W; xx++) {
@@ -324,10 +378,34 @@ function makeLand(form: NearStripForm, t: PlaneTexelCtx, ground: GroundForm, top
       const m = at(mottle), blot = BLOT * clamp01((-m - 0.22 + 0.25 * bush) * 8) * (0.3 + 0.7 * bush) * open
       // Under snow the ground's grit and tints are gone; its swells stay (raked by the light), its mottle a soft unevenness.
       const shows = (1 - covered) * dry, lift = snow > 0.02 && snow < 0.98 ? covered * SNOW_LIFT * (1 - snow) : 0
-      const value = 1 + (PATCHY * soil * (0.5 + 0.5 * open) + grit + speck) * shows + MOTTLED * 2 * m * (1 - 0.7 * covered) * dry - blot * shows + lift
-      for (let c = 0; c < 3; c++) {
-        tone[n * 3 + c] = value * (1 + (Math.max(0, soil) * 0.5 * (SOIL[c] - 1) + grassy * (GRASS[c] - 1) + rocky * (BARE[c] - 1)) * shows)
-      }
+      dev[n] = (PATCHY * soil * (0.5 + 0.5 * open) + grit + speck) * shows + MOTTLED * 2 * m * (1 - 0.7 * covered) * dry - blot * shows
+      hue[n] = at(veg) * shows
+      tone[n * 3] = lift
+      for (let c = 0; c < 3; c++) tint[n * 3 + c] = 1 + (Math.max(0, soil) * 0.5 * (SOIL[c] - 1) + grassy * (GRASS[c] - 1) + rocky * (BARE[c] - 1)) * shows
+    }
+  }
+  // The texture's strength by device column: where the strip meets the foot, the foot's own (value and green), its
+  // forms then growing toward the eye as they resolve. Measured on the strip's first rows, in blocks of columns.
+  const BLOCK = 8 * d, blocks = Math.ceil(W / BLOCK), gainL = new Float32Array(blocks), gainG = new Float32Array(blocks)
+  const rowsTop = Math.min(H, Math.round((SEAM + TOP_ROWS) * d))
+  for (let b = 0; b < blocks; b++) {
+    let sl = 0, sh = 0, ml = 0, mh = 0, count = 0
+    for (let jj = Math.round(SEAM * d); jj < rowsTop; jj++) for (let xx = b * BLOCK; xx < Math.min(W, (b + 1) * BLOCK); xx++) { ml += dev[jj * W + xx]; mh += hue[jj * W + xx]; count++ }
+    ml /= Math.max(1, count); mh /= Math.max(1, count)
+    for (let jj = Math.round(SEAM * d); jj < rowsTop; jj++) for (let xx = b * BLOCK; xx < Math.min(W, (b + 1) * BLOCK); xx++) { sl += Math.abs(dev[jj * W + xx] - ml); sh += Math.abs(hue[jj * W + xx] - mh) }
+    const i = column(x0 + ((b + 0.5) * BLOCK) / d), own = 1.25 * sl / Math.max(1, count), ownH = 1.25 * sh / Math.max(1, count) * HUE_GREEN
+    gainL[b] = Math.min(GAIN_MOST, Math.max(1 / GAIN_MOST, foot.sigL[i] / Math.max(1e-3, own)))
+    gainG[b] = Math.min(HUE_MOST, foot.sigG[i] / Math.max(1e-3, ownH))
+  }
+  const gl = smoothed(gainL, blocks, 1, 2), gg = smoothed(gainG, blocks, 1, 2)
+  for (let jj = 0; jj < H; jj++) {
+    const z = clamp01(((jj + 0.5) / d - SEAM) / Math.max(1, h - SEAM)), grow = 1 + NEARER_GROW * z
+    for (let xx = 0; xx < W; xx++) {
+      const n = jj * W + xx, bf = Math.min(blocks - 1.001, Math.max(0, xx / BLOCK - 0.5)), b = Math.floor(bf), tb = bf - b
+      const kL = (gl[b] + (gl[b + 1] - gl[b]) * tb) * grow, kG = (gg[b] + (gg[b + 1] - gg[b]) * tb) * grow
+      const value = 1 + dev[n] * kL + tone[n * 3], hv = hue[n] * kG
+      const toward = hv > 0 ? GREENER : BARER
+      for (let c = 0; c < 3; c++) tone[n * 3 + c] = value * tint[n * 3 + c] * (1 + Math.abs(hv) * toward[c])
     }
   }
   const alpha = new Uint8ClampedArray(H)
