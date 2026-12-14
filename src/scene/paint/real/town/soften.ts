@@ -30,19 +30,28 @@ function extent(items: readonly OutsideItem[]) {
   return x0 < x1 ? { x0: x0 - PAD, x1: x1 + PAD, y0: y0 - PAD, y1: y1 + PAD } : null
 }
 
-/** Spreads the town's pixels painted so far on `ctx` by `REACH` (its bodies' extent). */
-export function softenTown(ctx: Ctx2D, items: readonly OutsideItem[], env: PaintEnv): void {
+/** Spreads the town's pixels painted so far on `ctx` by `REACH` (its bodies' extent, within the layer's `bounds`: a
+ *  strip's frame reads and writes its own band alone). */
+export function softenTown(ctx: Ctx2D, items: readonly OutsideItem[], env: PaintEnv,
+  bounds: { x: number; y: number; w: number; h: number }): void {
   const m = typeof ctx.getTransform === 'function' ? ctx.getTransform() : null
-  const e = extent(items)
-  if (!m || !e || !ctx.canvas) return
+  const own = extent(items)
+  if (!m || !own || !ctx.canvas) return
+  const e = { x0: Math.max(own.x0, bounds.x), x1: Math.min(own.x1, bounds.x + bounds.w),
+    y0: Math.max(own.y0, bounds.y), y1: Math.min(own.y1, bounds.y + bounds.h) }
   const canvas = ctx.canvas as { width: number; height: number }
   const ox = Math.max(0, Math.floor(m.e + e.x0 * m.a)), oy = Math.max(0, Math.floor(m.f + e.y0 * m.d))
   const w = Math.min(canvas.width, Math.ceil(m.e + e.x1 * m.a)) - ox, h = Math.min(canvas.height, Math.ceil(m.f + e.y1 * m.d)) - oy
   if (w <= 0 || h <= 0) return
   const d = REACH * m.a, k = Math.ceil(d) + 1
-  // The copy reaches `k` past the region on every side, so every tap inside it lands on paint (no seam at its edge).
-  const sx = Math.max(0, ox - k), sy = Math.max(0, oy - k)
-  const sw = Math.min(canvas.width, ox + w + k) - sx, sh = Math.min(canvas.height, oy + h + k) - sy
+  // The copy reaches `k` past the region on every side, so every tap inside it lands on paint (no seam at its edge);
+  // never past the layer's own band.
+  const bx0 = Math.max(0, Math.floor(m.e + bounds.x * m.a)), by0 = Math.max(0, Math.floor(m.f + bounds.y * m.d))
+  const bx1 = Math.min(canvas.width, Math.ceil(m.e + (bounds.x + bounds.w) * m.a))
+  const by1 = Math.min(canvas.height, Math.ceil(m.f + (bounds.y + bounds.h) * m.d))
+  const sx = Math.max(bx0, ox - k), sy = Math.max(by0, oy - k)
+  const sw = Math.min(bx1, ox + w + k) - sx, sh = Math.min(by1, oy + h + k) - sy
+  if (sw <= 0 || sh <= 0) return
   const copy = env.canvas(sw, sh), spread = env.canvas(w, h)
   copy.ctx.save()
   copy.ctx.setTransform(1, 0, 0, 1, 0, 0)
