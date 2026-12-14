@@ -13,11 +13,16 @@ import { rng } from '../../shared/base/core'
  * and loses its colours with it. Pure: from the seed alone.
  */
 
-/** A finish: its share of a town's bodies, and its reflectance against the receiver's plain plaster (linear, per channel). */
+/**
+ * A finish: its share of a town's bodies, and its reflectance against the receiver's plain plaster (linear, per channel).
+ * The receiver's plaster is a warm mineral one (red over green about 1.06, blue .93, `WALL_ALBEDOS`): a white finish
+ * takes that warmth back out (red .94 of its green, blue 1.07), so whitewash is white, its shade the sky's cool grey beside
+ * the warm sunlit ground (it was a second cream over the plaster's, the town the ground's own tan).
+ */
 interface Finish { share: number; k: RGB }
 
 const PLASTER: readonly Finish[] = [
-  { share: .24, k: [1.5, 1.47, 1.4] }, // whitewash, white render
+  { share: .24, k: [1.39, 1.47, 1.57] }, // whitewash, white render
   { share: .22, k: [1.42, 1.22, .88] }, // off-white, cream
   { share: .16, k: [1.3, 1.03, .66] }, // sand render
   { share: .08, k: [1.22, .9, .54] }, // ochre
@@ -27,7 +32,7 @@ const PLASTER: readonly Finish[] = [
 ]
 /** A tower's: white and pale render, cladding greys (no ochre or peach high over a town). */
 const TOWER: readonly Finish[] = [
-  { share: .35, k: [1.4, 1.39, 1.36] },
+  { share: .35, k: [1.31, 1.39, 1.49] },
   { share: .25, k: [1.22, 1.16, 1.02] },
   { share: .28, k: [.86, .88, .9] },
   { share: .12, k: [.7, .71, .72] },
@@ -46,7 +51,7 @@ const STONE: readonly Finish[] = [
 ]
 /** A house under a clay roof (a village's, a moshav's): mostly whitewash, some cream, a few sand or peach. */
 const HOUSE: readonly Finish[] = [
-  { share: .52, k: [1.62, 1.6, 1.54] },
+  { share: .52, k: [1.51, 1.6, 1.71] },
   { share: .26, k: [1.5, 1.38, 1.12] },
   { share: .12, k: [1.32, 1.14, .84] },
   { share: .1, k: [1.44, 1.06, .9] },
@@ -76,13 +81,13 @@ export function finishOf(seed: number, stone: number, tower = false, quarry = 0,
 }
 
 /**
- * A clay roof's tiles in the real hand: Israeli terracotta, a little redder than the receiver's brown clay (sRGB .43, .28,
- * .19), its surface scaled channel by channel, the air over it left as it was. Seen from outside a village across its
- * valley a roof's colour is no stronger than the land's at the same distance (in a photograph its chroma about 1 to 1.15
- * of the slope's beside it, a few fresh roofs a little over), so the scale is mild; each body then weathers its own
- * (`clayOf`): seen together, a village's roofs are a mottle about a dulled red, not one red.
+ * A clay roof's tiles in the real hand: Israeli terracotta, redder than the receiver's brown clay (sRGB .43, .28, .19),
+ * its surface scaled channel by channel, the air over it left as it was. Seen across a valley a village's tile still reads
+ * as tile: its chroma a little over the slope's beside it at the same distance (about 1.2 of it at the median, the
+ * fresher roofs more, as in a photograph), not a sticker over it nor the ground's own colour; each body then weathers its
+ * own (`clayOf`): seen together, a village's roofs are a mottle about a dulled red, not one red.
  */
-const CLAY: RGB = [1.31, 1.055, 1.01]
+const CLAY: RGB = [1.63, 1.1, .93]
 /**
  * Not every roof is new: a village's clay runs from fresh red-orange to a sun-bleached, dusty or lichened tile that is
  * browner, greyer and paler, roof by roof. `DUST`: the weathered tile's reflectance against the receiver's clay (a dusty

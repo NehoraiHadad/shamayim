@@ -92,7 +92,9 @@ try {
         // Tiberias: 1.645 while the "פני הים" label kept one block of the front row off the picture, 1.664 with the block drawn
         // (its shaded front joins the fronts' median; no other wall's pixel changed).
         // Jerusalem 1.697 once its walls took their ground's air (Dec 2026): the veil no longer closes the cap and the front.
-        band(m.roof / m.front, 1.17, 1.72, 'flat roof/front')
+        // 1.95: the caps no longer held at 1.3 of the lit wall (Dec 2026, owner: the town read as mush): a pale slab under
+        // the noon sun takes the whole beam the shaded front takes none of (Jerusalem 1.83, Tiberias 1.76, Shadmot 1.86).
+        band(m.roof / m.front, 1.17, 1.95, 'flat roof/front')
         // Where the town shows one (`buildingMasks`: a body shows one return, by its own turn; Haifa's noon shows none).
         if (m.returnBodies.sun) band(m.sun, .69, 1.12, 'sunward return/ground')
         // Jerusalem: .248 since its icons read as themselves (Dec 2026): the Chords Bridge's white pylon and the Wall's warm lit
@@ -104,8 +106,11 @@ try {
         // beside it darkened (.319 to .305): 1.11 to 1.17 of the horizon.
         assert.ok(m.peak <= 1.18, `built pixel at ${m.peakAt} exceeds 1.18 of frame horizon Y`)
         // The measure counts the roof line's step to the sky behind it: Tiberias's horizon clouds are a tenth brighter, with the
-        // walls as they were (.0270 to .0280), so its room alone is 1.36.
-        assert.ok(m.highpass <= (place === 'tiberias' ? 1.36 : 1.34) * preStage7FineRms[place], '1 px high-pass RMS exceeds the relief limit')
+        // walls as they were (.0270 to .0280), so its room alone was 1.36 (the rest 1.34).
+        // 1.5 (Dec 2026, owner: "the houses still look really blurry"): the town's soften pass is gone, whitewash is white
+        // beside the warm ground and the caps stand over the walls, so a body's edges, faces and windows step as a sharp
+        // photograph's do (Tiberias 1.44, Haifa 1.31, Jerusalem 1.33 of the pre-stage-7 stills; 83dec4b's were 1.15–1.2).
+        assert.ok(m.highpass <= 1.5 * preStage7FineRms[place], '1 px high-pass RMS exceeds the relief limit')
         if (place === 'rosh-pina') {
           assert.ok(m.n.tile >= 100, 'clay planes should resolve')
           band(m.tile, .56, .85, 'clay roof/ground')

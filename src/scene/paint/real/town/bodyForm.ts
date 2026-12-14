@@ -45,9 +45,14 @@ const FOOT = 2.2, FOOT_SHARE = .3, FOOT_DEPTH = .32
 /** The plinth under a body: its depth (px) against the body's width, at most, and its cover where it leaves the wall. */
 const PLINTH = .22, PLINTH_MAX = 1.1, PLINTH_DEPTH = .9
 
-/** A flat roof's cap: how far it goes from the wall's tone to the sky-lit top's, and at most how much brighter than the
- *  lit wall it stands (the sun on a roof is real; the stripes of the brightest caps in a town were not). */
-const CAP_TOP = .6, CAP_OVER_WALL = 1.3
+/**
+ * A flat roof's cap: how far it goes from the wall's tone to the sky-lit top's, and at most how much brighter than the
+ * lit wall it stands. A pale roof slab under a high sun takes the whole beam and sky a wall takes a slant share of: with
+ * the sun behind the town (its fronts in the sky's shade) its caps are among the brightest things in the view, as in a
+ * photograph of a village on a slope (they were held at 1.3 of the lit wall, under the sunlit ground beside them); still
+ * held under 1.7 of it, so a city's many caps do not stripe it.
+ */
+const CAP_TOP = .8, CAP_OVER_WALL = 1.7
 /** Under a sky without the sun (dusk, an overcast), the roofs take the open sky the walls see half of: the cap goes this
  *  much further to the sky-lit top, and may stand this much more over the walls, so the town's roofs part from its fronts. */
 const CAP_SKY = .4, CAP_SKY_OVER = .9
