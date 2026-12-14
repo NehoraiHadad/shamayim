@@ -17,6 +17,7 @@ import { pigment } from '../kit/palette'
 import type { Grain } from '../kit/printGrain'
 import { dayOf } from './air'
 import { stepped, type GroundInk, type InkAt } from './groundInk'
+import { printStripCuts } from './midCuts'
 import { PATCH, patchInk } from './patches'
 import type { Ground } from './pots'
 
@@ -67,7 +68,7 @@ const ground = (ink: ReceiverInk, key: number): GroundInk => ({ key, ink, level:
 interface Block { cover: number; ink: ReceiverInk; key: number }
 
 /** Prints the strip under the near plane's foot (`desc.strip`) on the targets, from its ground and the plane's printed foot. */
-export function printStrip(targets: readonly Ctx2D[], brush: ReceiverBrush, desc: LayerOf<'plane'>, t: PlaneTexelCtx, _ground: Ground,
+export function printStrip(targets: readonly Ctx2D[], brush: ReceiverBrush, desc: LayerOf<'plane'>, t: PlaneTexelCtx, plane: Ground,
   inkAt: InkAt, env: PaintEnv, grain?: Grain): void {
   const strip = desc.strip, lit = desc.light.litField.strip
   if (!strip || !lit || lit.cols !== strip.near.cols || lit.rows !== strip.near.rows) return
@@ -85,6 +86,8 @@ export function printStrip(targets: readonly Ctx2D[], brush: ReceiverBrush, desc
   targets.forEach((ctx) => grain?.(ctx, { x: bounds.x, y: top - SEAM, w: bounds.w, h: bottom - top + SEAM }, null, main.key))
   drifts(brush, form, blockAt, bounds.x, bounds.w, top, bottom, seed)
   bokashi(targets, ground(main.ink, main.key), bounds.x, bounds.w, top + BOKASHI.from * (bottom - top), bottom)
+  // The foot's rills and rock benches carried on down the strip, in its inks (`midCuts.ts`).
+  printStripCuts(targets, brush, desc, t, plane, (x, y) => { const b = blockAt(x, y); return ground(b.ink, b.key) }, top - SEAM)
   // The marks the cover holds, true to their size, the farther first.
   const placed = placedMarks([desc.key, bounds.x, bounds.w, top, bottom].join('|'),
     () => stripMarks(form, 0, (x) => white[column(x)], bounds.x, bounds.w, top, seed, ['tuft', 'stone', 'scrub']))

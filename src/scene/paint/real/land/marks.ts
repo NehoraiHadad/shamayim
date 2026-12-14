@@ -4,6 +4,7 @@ import type { Ctx2D, PaintEnv } from '../../shared/base/hand'
 import type { PlaneTexelCtx } from '../../shared/land/planeTexel'
 import { metresAt } from '../../shared/land/planeMetres'
 import { COVER, type GroundForm } from './groundForm'
+import { layMidForm } from './midLight'
 
 /*
  * The things a photograph of a hillside resolves at the screen's own px, over the ground's texels: scrub clumps (a dark
@@ -51,6 +52,8 @@ const VARNISH = [0.5, 0.44, 0.38] as const, PALE = 0.22
 const PLANE: Record<LayerOf<'plane'>['plane'], { count: number; strength: number }> = {
   back: { count: 0.32, strength: 0.22 }, far: { count: 0.72, strength: 0.48 }, near: { count: 1, strength: 0.86 },
 }
+/** The strength of the ground's middle-scale form by plane (`midLight.ts`): the haze quiets the far ones further. */
+const MID_FORM: Record<LayerOf<'plane'>['plane'], number> = { back: 0.45, far: 0.75, near: 1 }
 /** A scrub crown's dark (a share of the ground's value) where green and where dry; how far its lit side comes back. */
 const CROWN_GREEN = [0.34, 0.43, 0.27] as const, CROWN_DRY = [0.46, 0.43, 0.38] as const, CROWN_LIT = 0.62
 /** A backlit crown's rim (a lift of the ground's value, of the rim's strength). */
@@ -265,6 +268,8 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
   new Uint32Array(cast.buffer, cast.byteOffset, w * h).fill(WHITE)
   new Uint32Array(lift.buffer, lift.byteOffset, w * h).fill(MID)
   const marks = marksOf(t, desc, ground), strength = amount * PLANE[desc.plane].strength
+  // The ground's middle-scale form first (its folds, ledges and clumps), the marks over it.
+  layMidForm(images, t, desc, ground, light, amount * MID_FORM[desc.plane], w, h, s, dx, dy)
   // The marks' own dark: a crown is darker than the ground under any light, most under the sun (its own shadow side).
   // Under an even sky (overcast, rain) a bush is only its albedo darker than the grass round it: much less than in the sun.
   const quiet = strength * (0.22 + 0.16 * light.day + 0.62 * light.share), [fx, fy] = light.fall

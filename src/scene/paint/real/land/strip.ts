@@ -8,6 +8,7 @@ import type { Ctx2D, PaintEnv, Scratch } from '../../shared/base/hand'
 import { samplePlaneTexel, shadeTexelSrgb, type OwnGround, type PlaneTexelCtx } from '../../shared/land/planeTexel'
 import type { GroundForm } from './groundForm'
 import { castDark, type MarkLight } from './marks'
+import { paintStripMid } from './midLight'
 import { footSnow, modelGround, smoothed, stripShade } from '../../shared/land/stripShade'
 import { FORMS, holdsOf, stripMarks, type StripKind, type StripMark } from '../../shared/land/stripMarks'
 
@@ -147,10 +148,13 @@ export function paintRealStrip(ctx: Ctx2D, desc: LayerOf<'plane'>, env: PaintEnv
   const land = landOf(form, t, own, ground, top, bottom, d, desc.grain.seed, white)
   const look = handLook(t, own)
   const colour = stripColour(form, t, desc.light.litField, lit.grid, look, white, top)
-  for (const [target, shaded] of env.shade ? [[ctx, false], [env.shade, true]] as const : [[ctx, false]] as const) {
+  const targets = env.shade ? [[ctx, false], [env.shade, true]] as const : [[ctx, false]] as const
+  for (const [target, shaded] of targets) {
     paintBase(target, env, form, land, shaded ? colour.shade : colour.lit, top, desc.bounds.w)
     paintForm(target, env, land, light, shaded)
   }
+  // The foot's middle-scale form carried on down the strip (`midLight.ts`).
+  paintStripMid(targets, t, desc, ground, light, env, Math.min(1, env.hand.grain))
 }
 
 /**
