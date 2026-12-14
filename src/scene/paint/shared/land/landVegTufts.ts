@@ -7,11 +7,15 @@ import type { ReceiverBrush, ReceiverInk } from './receiverBrush'
 import { TUFT_CROWN_BEND, tuftBend } from './landVegPose'
 import { h01 } from './vegInk'
 
-/** A tuft's glyph height (of its radius); the least share of it a glyph keeps; the least blade (px) cut. */
-const TUFT_HIGH = 0.9, LOWEST = 0.25, BLADES_PX = 0.9
+/** A tuft's glyph height (of its radius). */
+const TUFT_HIGH = 0.9
+/** The least share of its glyph's height a tuft keeps, and the least blade (px) drawn. */
+export interface TuftStand { least: number; blade: number }
+const TRUE_STAND: TuftStand = { least: 0.25, blade: 0.9 }
 
 /** Scattered scrub cushions (WorldCover 20) and grass tufts (WorldCover 30), clearly readable at 375 px. */
-export function paintVegTufts(brush: ReceiverBrush, veg: CanopyVegetation, wind?: PlantWind, time = 0, ink?: Uint8Array, shadeInk?: Uint8Array): void {
+export function paintVegTufts(brush: ReceiverBrush, veg: CanopyVegetation, wind?: PlantWind, time = 0, ink?: Uint8Array, shadeInk?: Uint8Array,
+  stand = TRUE_STAND): void {
   const { tufts, tuftMeta, tones, seed } = veg
   const count = tufts.length / 4
   if (!count || !tones.length) return
@@ -27,7 +31,7 @@ export function paintVegTufts(brush: ReceiverBrush, veg: CanopyVegetation, wind?
     const bend = tuftBend(seed, x, y, kind, r, alpha, wind, time)
     const crownX = x + bend * TUFT_CROWN_BEND
     // How far its glyph stands up (of its drawn height): a far drift's stand is as low as its true height there.
-    const rise = veg.tuftRise?.[i], k = rise === undefined ? 1 : Math.min(1, Math.max(LOWEST, rise / (TUFT_HIGH * r)))
+    const rise = veg.tuftRise?.[i], k = rise === undefined ? 1 : Math.min(1, Math.max(stand.least, rise / (TUFT_HIGH * r)))
     const ry = (v: number, least: number) => Math.max(least * k, r * v * k)
 
     // Grounded soft shadow under each tuft (its contact with the ground), proportional to tuft visibility so faded tufts
@@ -51,7 +55,7 @@ export function paintVegTufts(brush: ReceiverBrush, veg: CanopyVegetation, wind?
       brush.fill(lit, alpha * 0.58)
 
       // Its blades only where they stand a px and more.
-      if (k * r * 0.84 >= BLADES_PX) {
+      if (k * r * 0.84 >= stand.blade) {
         ctx = brush.path()
         ctx.moveTo(x - r * 0.35, y - r * 0.1 * k); ctx.quadraticCurveTo(x - r * 0.65 + bend * 0.35, y - r * 0.55 * k, x - r * 0.82 + lean + bend, y - r * 0.72 * k)
         ctx.moveTo(x + r * 0.05, y - r * 0.12 * k); ctx.quadraticCurveTo(x + lean * 0.5 + bend * 0.35, y - r * 0.58 * k, x + lean * 0.9 + bend, y - r * 0.84 * k)
