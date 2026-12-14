@@ -10,7 +10,7 @@ import { paintBoxWindows, type Box } from './outsideWindows'
 import { solarHeater, tileRoof, tileTooth } from './outsideRoof'
 import type { Alley } from './town/alleys'
 import { facetDetail, facetOf, realFaces, returnRows } from './town/facets'
-import { dressFaces, finishOf } from './town/material'
+import { clayOf, dressFaces, finishOf } from './town/material'
 import { balconies } from './town/balconies'
 import { clutterTones, roofClutter } from './town/roofClutter'
 import { albedoOf, alleyShade, capTone, dulledClay, frontForm, ownPlaster, quarryOf, seat, skyShare, softEdge } from './town/bodyForm'
@@ -45,7 +45,8 @@ export function paintBox(ctx: Ctx2D, b: Box, t: Tones, s: Shine, lamps: Lamp[], 
   // A dressed body takes its stone in its finish (on its surface, under its air); a glass front keeps the plain tint.
   const plaster = ownPlaster(faces, albedoOf(b.seed), walls.glass ? walls : { ...walls, stone: 0 })
   const own = dulledClay(walls.glass ? plaster
-    : dressFaces(plaster, finishOf(b.seed, walls.stone, false, walls.quarry, b.roof === 'tile'), t.mist, haze, walls.stone), s)
+    : dressFaces(plaster, finishOf(b.seed, walls.stone, false, walls.quarry, b.roof === 'tile'), t.mist, haze, walls.stone,
+      clayOf(b.seed)), s)
   alleyShade(ctx, alley, t, s)
   softEdge(ctx, x0, b.top, b.w, b.foot, own)
   const front = paintBoxGeometry(ctx, b, t, s, own, accessories, tint, haze)

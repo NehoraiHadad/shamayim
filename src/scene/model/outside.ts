@@ -14,6 +14,7 @@ import { KM_STEP, outsideShape } from './outsideShape'
 import { accessoryTones, buildingFaces, type BuildingFaces } from './buildingLight'
 import { receiverLightKey } from './receiverKey'
 import { PLAIN_LIGHT, type StyleLight } from './styleLight'
+import { townSunSeen } from './townSun'
 import { wallAir } from './wallDistance'
 import type { Box, LayerOf, SceneBox, Shine, Tones } from './types'
 
@@ -48,6 +49,23 @@ function duskWindows(world: WorldState, shine: Shine): Shine {
   return shows > shine.windows ? { ...shine, windows: shows } : shine
 }
 
+/** The share of the beam the place's ground sees, under the feet of its own bodies (`townSunSeen`). */
+function townSun(world: WorldState, box: SceneBox, shape: ReturnType<typeof outsideShape>) {
+  const sx = box.width / SCENE_W
+  const feet = shape.items.flatMap((item): [number, number][] => item.kind === 'box' && !item.beyond ? [[item.x / sx, item.foot]]
+    : item.kind === 'tower' ? [[item.x / sx, item.base]] : [])
+  return townSunSeen(world, box, feet)
+}
+
+/** The light's direct part on the place as its ground sees it: a town in the terrain's shadow has no lit side, no cast. */
+function inBeam(shine: Shine, seen: number): Shine {
+  if (seen >= 1) return shine
+  const f = shine.faces
+  return { ...shine, direct: shine.direct * seen, glint: (shine.glint ?? 0) * seen,
+    faces: { front: f.front * seen, left: f.left * seen, right: f.right * seen, top: f.top * seen, rim: f.rim * seen, across: f.across * seen },
+    cast: { ...shine.cast, alpha: shine.cast.alpha * seen } }
+}
+
 const tonesKey = (t: Tones) => (Object.keys(t) as (keyof Tones)[]).map((k) => colourCode(t[k]))
 
 export function outsideMass(world: WorldState, box: SceneBox, clear: readonly Box[]): readonly DrawnMass[] {
@@ -66,9 +84,11 @@ export function outsideLayer(world: WorldState, box: SceneBox, clear: readonly B
   const sx = box.width / SCENE_W
   const shape = outsideShape(world, box, clear)
   const look = light.outside?.({ world, box, shape, sx })
-  const shine: Shine = look?.shine ?? duskWindows(world, shineOf(world))
+  // The beam the place's ground sees: its walls and roofs stand in the same terrain shadow as the land about them.
+  const seen = look ? 1 : townSun(world, box, shape)
+  const shine: Shine = look?.shine ?? inBeam(duskWindows(world, shineOf(world)), seen)
   // The hour's tones per tier, and the marks' glyphs in them (the rest of the shapes kept as they are).
-  const tones = look?.tiers ?? shape.kms.map((km) => tonesAt(world, km))
+  const tones = look?.tiers ?? shape.placedKms.map((km) => tonesAt(world, km))
   const air = wallAir(world, shape.groundKm), wallKms = shape.wallKms.map(air)
   const out = look?.items ?? refreshLandmarkItems(world, shape.items, shape.marks, (_, glyph, km) =>
     refreshLandmarkGlyph(world, glyph, air(km)))
@@ -77,7 +97,7 @@ export function outsideLayer(world: WorldState, box: SceneBox, clear: readonly B
   const landDesc = outsideLandDesc(world, view, box, sx)
   const receivers = look ? [] : shape.receivers.map((ids, i) => {
     const palette: Record<number, BuildingFaces> = {}
-    for (const [id, { detail, tile }] of ids) palette[id] = buildingFaces(world, wallKms[i], id, tile, false, detail)
+    for (const [id, { detail, tile }] of ids) palette[id] = buildingFaces(world, wallKms[i], id, tile, false, detail, PLAIN_LIGHT, seen)
     return palette
   })
   if (!out.length && !sea) return null
@@ -98,7 +118,7 @@ export function outsideLayer(world: WorldState, box: SceneBox, clear: readonly B
   return {
     kind: 'outside', id: 'outside', surface: 'land', z: Z, bounds: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, key: formKey,
     items: out, tiers: tones, sea, shine, land: landDesc, receivers, haze: wallKms.map((km) => hazeAt(world, km)),
-    accessories: look ? [] : wallKms.map((km, i) => shape.heaters.has(i) ? accessoryTones(world, km) : null),
+    accessories: look ? [] : wallKms.map((km, i) => shape.heaters.has(i) ? accessoryTones(world, km, seen) : null),
     ...(look?.own === undefined ? {} : { own: look.own }),
     ...(moving ? { animated: { mode: 'frames' as const, frames: SWAY_FRAMES } } : {}),
     light: { key: layerKey('outside:light', formKey, tones.map(tonesKey), shape.marks.map((m) => Math.round(m.km / KM_STEP)),
@@ -106,7 +126,7 @@ export function outsideLayer(world: WorldState, box: SceneBox, clear: readonly B
       [facesKey(shine), Math.round(shine.night * 64), Math.round(shine.direct * 64), Math.round(shine.cast.dx * 32), Math.round(shine.cast.alpha * 64),
         Math.round(shine.cast.length * 16), Math.round((shine.cast.toward ?? 0) * 32), Math.round((shine.cast.run ?? 0) * 16),
         Math.round(shine.windows * 64), Math.round(shine.lean * 100), Math.round((shine.sway ?? 0) * 200)], seaKey,
-      sea && Math.round((sea.drift ?? 0) * 4), groundKey, look?.key ?? [receiverLightKey(world), wallKms.map(km => Math.round(hazeAt(world, km) * 255))]),
+      sea && Math.round((sea.drift ?? 0) * 4), groundKey, look?.key ?? [receiverLightKey(world), wallKms.map(km => Math.round(hazeAt(world, km) * 255)), seen]),
     blend: 'source-over', tint: tones[0]?.wall ?? [0.2, 0.2, 0.25] },
   }
 }

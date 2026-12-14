@@ -30,7 +30,10 @@ interface Shape {
   groundKm: number
   receivers: Map<number, { detail: boolean; tile: boolean }>[]
   heaters: Set<number>
-  /** The marks among the items: where they sit in `items`, and the world mark (its tones are the hour's). */
+  /** The tiers' distances for the air of what stands on the place's own ground (`kms` beyond it): the real hand's tones. */
+  placedKms: number[]
+  /** The marks among the items: where they sit in `items`, and the world mark (its tones are the hour's, at its own
+   *  distance: a landmark's air is its visibility's, `landmarkAtmosphere`). */
   marks: { at: number; km: number }[]
 }
 
@@ -68,19 +71,31 @@ export function outsideShape(world: WorldState, box: SceneBox, clear: readonly B
   const cached = byKey.get(key)
   if (cached) return cached
   const sx = box.width / SCENE_W
-  const kms: number[] = [], wallKms: number[] = []
+  const kms: number[] = [], placedKms: number[] = [], wallKms: number[] = []
   const index = new Map<string, number>()
-  const behind = landBehind(world)
-  const tier = (km: number, x: number, foot: number, own = false) => {
+  const behind = landBehind(world), groundKm = townGroundKm(world, view)
+  const standing = outsideBodies(view, clear, sx)
+  // `own`: a body of the place; `placed`: a thing standing on the place's ground (its bodies and trees). The view
+  // gathers the town onto the ground it is painted standing on (the place's own rise, else the land under its feet,
+  // `groundKm`), and what stands there is seen through that ground's air: a wall hazed for its map distance stood grey over
+  // a clear slope, the air not the ground's about it. Without a rise of its own the town's depths are gathered by one
+  // factor (`gather`: its bodies' mean distance brought to its ground's), so its rows keep their order of air and two
+  // neighbours at one distance keep one air. The rows beyond the place keep the land behind them; `kms` keeps the tiers'
+  // distances as the hands that light the place their own way take them.
+  const bodyKms = [...standing.boxes.map((b) => b.km), ...standing.towers.map((t) => t.km)].filter(Number.isFinite)
+  const meanKm = bodyKms.length ? bodyKms.reduce((sum, km) => sum + km, 0) / bodyKms.length : Infinity
+  const gather = Number.isFinite(groundKm) && meanKm > 0 ? Math.min(1, groundKm / meanKm) : 1
+  const placedAt = (km: number) => view.land ? Math.min(km, view.land.km) : km * gather
+  const tier = (km: number, x: number, foot: number, own = false, placed = own) => {
     const q = Math.round(Math.min(km, behind(x, foot)) / KM_STEP) * KM_STEP
-    const wall = own ? wallStep(Math.min(km, view.land?.km ?? Infinity)) : q
-    const key = `${q}:${wall}`
+    const p = placed ? Math.round(Math.min(km, behind(x, foot), placedAt(km)) / KM_STEP) * KM_STEP : q
+    const wall = own ? wallStep(placedAt(km)) : q
+    const key = `${q}:${wall}:${p}`
     let i = index.get(key)
-    if (i === undefined) { i = kms.length; index.set(key, i); kms.push(q); wallKms.push(wall) }
+    if (i === undefined) { i = kms.length; index.set(key, i); kms.push(q); placedKms.push(p); wallKms.push(wall) }
     return i
   }
   const out: OutsideItem[] = []
-  const standing = outsideBodies(view, clear, sx)
   // The towers beyond the place: at their true distance, far first, behind the place.
   // C9: with the towns beyond at their feet, far first (a nearer block hides a farther tower's foot).
   const beyond = [...standing.beyond.map((t) => ({ km: t.km, tower: t, block: null })),
@@ -111,7 +126,7 @@ export function outsideShape(world: WorldState, box: SceneBox, clear: readonly B
     own.push({ y: t.baseY, item: towerItem({ ...t, x: x / sx, w }, sx, tier(km, x / sx, t.baseY, true)) })
   }
   for (const t of standing.trees)
-    own.push({ y: t.base + .002, item: { kind: 'tree', tree: { kind: t.kind, x: t.x * sx, base: t.base, w: t.w, h: t.h, seed: t.seed }, tier: tier(t.km, t.x, t.base) } })
+    own.push({ y: t.base + .002, item: { kind: 'tree', tree: { kind: t.kind, x: t.x * sx, base: t.base, w: t.w, h: t.h, seed: t.seed }, tier: tier(t.km, t.x, t.base, false, true) } })
   const localItems = own.map(o => o.item)
   neighbourhood(localItems, sx)
   const home = homeRoofline(localItems, kms)
@@ -124,7 +139,7 @@ export function outsideShape(world: WorldState, box: SceneBox, clear: readonly B
   }
   const formKey = `${key}|${out.flatMap(item => item.kind === 'mark' ? [item.glyph.seed] : []).join(',')}`
   const { receivers, heaters } = receiversUsed(out, kms.length)
-  const shape = { key: formKey, items: out, bounds: boundsOf(out), kms, wallKms, groundKm: townGroundKm(world, view), receivers, heaters, marks, mass, home }
+  const shape = { key: formKey, items: out, bounds: boundsOf(out), kms, placedKms, wallKms, groundKm, receivers, heaters, marks, mass, home }
   if (byKey.size > 8) byKey.clear()
   byKey.set(key, shape)
   return shape

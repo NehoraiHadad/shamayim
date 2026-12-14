@@ -2,7 +2,7 @@ import { smoothstep } from '../../domain/smoothstep'
 import { NORMALS, type Normal } from '../../world/livingLight'
 import { SNOW_ALBEDO_LIN } from './landRadiance'
 import type { RGB, WorldState } from '../../world/types'
-import { groundLighting } from './buildingGround'
+import { beamSeen, groundLighting } from './buildingGround'
 import { PALE_METAL, PANEL, STONE, TILE } from './buildingMaterial'
 import { incidence } from './buildingIncidence'
 import { exposedColors } from './buildingExposure'
@@ -16,11 +16,11 @@ export type { BuildingFaces, FaceTones } from './buildingFaces'
 export const buildingSurroundings = (world: WorldState) => groundLighting(world).buildings
 export { groundView, reflectedGround } from './buildingGround'
 
-/** A minute's receivers, once per hand's light. */
-const receiversOf = new WeakMap<StyleLight, WeakMap<WorldState, ReturnType<typeof worldReceivers>>>()
+/** A minute's receivers, once per hand's light and share of the beam the town sees (`townSun`). */
+const receiversOf = new WeakMap<StyleLight, WeakMap<WorldState, Map<number, ReturnType<typeof worldReceivers>>>>()
 
-function worldReceivers(world: WorldState, light: StyleLight) {
-  const state = buildingSurroundings(world)
+function worldReceivers(world: WorldState, light: StyleLight, seen = 1) {
+  const state = beamSeen(buildingSurroundings(world), seen)
   const screen = light.screen?.(state.irr)
   const incident = incidence(state, screen)
   const normals = new WeakMap<Normal, ReturnType<typeof faceLight>>()
@@ -137,17 +137,20 @@ function roofSnow(world: WorldState): ((rho: RGB) => RGB) | null {
   }
 }
 
-function receivers(world: WorldState, light: StyleLight) {
+function receivers(world: WorldState, light: StyleLight, seen = 1) {
   let worlds = receiversOf.get(light)
   if (!worlds) receiversOf.set(light, worlds = new WeakMap())
-  let set = worlds.get(world)
-  if (!set) worlds.set(world, set = worldReceivers(world, light))
+  let bySeen = worlds.get(world)
+  if (!bySeen) worlds.set(world, bySeen = new Map())
+  let set = bySeen.get(seen)
+  if (!set) bySeen.set(seen, set = worldReceivers(world, light, seen))
   return set
 }
 
-/** Linear material × irradiance, then the land exposure and one air-light blend. */
-export function buildingLight(world: WorldState, km: number, light: StyleLight = PLAIN_LIGHT) {
-  const set = receivers(world, light)
+/** Linear material × irradiance, then the land exposure and one air-light blend. `seen`: the share of the beam the
+ *  place's ground sees (`townSun`). */
+export function buildingLight(world: WorldState, km: number, light: StyleLight = PLAIN_LIGHT, seen = 1) {
+  const set = receivers(world, light, seen)
   const show = set.showAt(km)
   const receive = (rho: RGB, n: Normal, open = 1, beam = open) => show((n[2] === 0 ? set.wall : set.surface)(rho, set.incident(n, open, beam)))
   return Object.assign(receive, {
@@ -158,8 +161,8 @@ export function buildingLight(world: WorldState, km: number, light: StyleLight =
 }
 
 export function buildingFaces(world: WorldState, km: number, id: number, tiled = false, plain = false, detail = true,
-  light: StyleLight = PLAIN_LIGHT): BuildingFaces {
-  const set = receivers(world, light)
+  light: StyleLight = PLAIN_LIGHT, seen = 1): BuildingFaces {
+  const set = receivers(world, light, seen)
   let byMaterial = set.facades.get(km)
   if (!byMaterial) set.facades.set(km, byMaterial = new Map())
   const key = id * 8 + Number(tiled) + Number(plain) * 2 + Number(detail) * 4
@@ -174,7 +177,7 @@ export function buildingFaces(world: WorldState, km: number, id: number, tiled =
 }
 
 const PANEL_NORMAL: Normal = [0, -.56, .83]
-export function accessoryTones(world: WorldState, km: number) {
-  const receive = buildingLight(world, km)
+export function accessoryTones(world: WorldState, km: number, seen = 1) {
+  const receive = buildingLight(world, km, PLAIN_LIGHT, seen)
   return { panel: receive(PANEL, PANEL_NORMAL), heater: receive(PALE_METAL, NORMALS.top) }
 }
