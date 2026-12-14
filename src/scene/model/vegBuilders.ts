@@ -7,6 +7,7 @@ import {
 import { TONE } from './vegSample'
 import type { AreaLimit, CoverCheck, Footprint } from './vegFootprint'
 import { treeExtent, tuftExtent } from './vegShapes'
+import { EXAGGERATION } from '../../world/ridgeLighting'
 
 /**
  * Natural vegetation & bare-strata geometry builders (Stage 4: woodland clusters, scrub/grass tufts, strata).
@@ -15,7 +16,7 @@ import { treeExtent, tuftExtent } from './vegShapes'
 
 export interface VegBuffers {
   trees: number[]; treeMeta: number[]; fields: number[]; fieldMeta: number[]
-  rows: number[]; rowMeta: number[]; tufts: number[]; tuftMeta: number[]; strata: number[]; strataMeta: number[]
+  rows: number[]; rowMeta: number[]; tufts: number[]; tuftMeta: number[]; tuftRise: number[]; strata: number[]; strataMeta: number[]
 }
 
 export interface BuildEnv {
@@ -81,6 +82,9 @@ export function addForestCluster(
   }
 }
 
+/** How high a scrub cushion and a grass tussock truly stand (m): a drift's stand is wide and low. */
+const SCRUB_HIGH_M = 1.4, GRASS_HIGH_M = 0.45
+
 /** Scattered scrub cushions (WorldCover 20) or grass tufts (WorldCover 30) on near slopes, contained in compatible cover. */
 export function addScrubOrGrass(
   buf: VegBuffers, env: BuildEnv, rand: () => number, refX: number, y: number, colW: number, cellH: number,
@@ -99,6 +103,7 @@ export function addScrubOrGrass(
     if (!env.fits(tuftExtent(rx, ry, r, env.sx), (c) => isGrass ? c === 3 : isShrubCover(c, srcCover))) continue
     buf.tufts.push(rx * env.sx, ry, r, clamp((0.62 + 0.28 * density) * fade, 0, 1))
     buf.tuftMeta.push(isGrass ? 1 : 0, isGrass ? TONE.GRASS : TONE.SHRUB)
+    buf.tuftRise.push((isGrass ? GRASS_HIGH_M : SCRUB_HIGH_M) * EXAGGERATION / Math.max(0.1, mPerPx))
   }
 }
 

@@ -2,15 +2,16 @@ import { EXPOSURE_GAMMA } from '../../../model/landRadiance'
 import type { LayerOf } from '../../../model/types'
 import type { Ctx2D, PaintEnv } from '../../shared/base/hand'
 import type { PlaneTexelCtx } from '../../shared/land/planeTexel'
+import { metresAt } from '../../shared/land/planeMetres'
 import { COVER, type GroundForm } from './groundForm'
 
 /*
  * The things a photograph of a hillside resolves at the screen's own px, over the ground's texels: scrub clumps (a dark
  * crown lit on the sun's side, its shadow cast on the ground away from it), limestone (a pale lit top over a dark under-edge
  * and its shadow), tufts of dry grass (a dark foot under a lit tip), and the stone terraces' lit lip over the dark of their
- * riser. Each is laid where the ground's own cover says (scrub in the scrub, stone in the rock, tufts in the grass), larger
- * toward the eye (the foreground's stones and bushes several device px across, a device px at the crest), fewer and fainter
- * on the far planes, so the valley's depth reads in their size.
+ * riser. Each is laid where the ground's own cover says (scrub in the scrub, stone in the rock, tufts in the grass), at the
+ * size its true size takes at its true distance (the plane's `metres`): a bush or a stone a km off is a device px or less,
+ * laid as one px of its share of the ground (fewer of them, never larger than they are), a terrace's wall a faint line.
  *
  * They take the ground's colour and light: the dark of each a multiply (a share of the ground's own value, as strong in the
  * evening's dark as at noon), its light an overlay (a lift of its own value); only the sun's part (lit sides, lit tops,
@@ -23,9 +24,15 @@ const MOST_PX = 4_000_000
 /** The marks' kinds. */
 const SHRUB = 0, STONE = 1, TUFT = 2, GRAVEL = 3
 
-/** A mark's radius (css px) at the crest and at the foot, by plane; and the foreground's extra at the very foot of the near plane. */
-const SIZE: Record<LayerOf<'plane'>['plane'], readonly [number, number]> = { back: [0.28, 0.36], far: [0.32, 0.62], near: [0.42, 2.1] }
-const FORE = 1.1, FORE_FROM = 0.78
+/** A mark's true radius (m): a scrub crown (a dry one smaller), a stone, a tuft of grass. */
+const SHRUB_M = 1.1, STONE_M = 0.35, TUFT_M = 0.3
+/**
+ * The least radius (css px) a mark is counted and laid at: smaller ones are laid as a px each, fewer of them, as many as
+ * cover the share of the ground the true ones would (so the ground's tone holds), never one drawn larger than a px.
+ */
+const LEAST = 0.3
+/** Metres a css px spans on a plane that carries no true scale (`PlaneMetres`). */
+const FALLBACK_M: Record<LayerOf<'plane'>['plane'], number> = { back: 120, far: 45, near: 12 }
 /** How much of the ground each kind covers where its cover is whole, and where it is not (the scattered ones). */
 const SHRUBS = 0.5, SHRUBS_LONE = 0.05, STONES = 0.2, STONES_LONE = 0.012, TUFTS = 0.55
 /**
@@ -62,12 +69,19 @@ const CAST = 1, LONGEST = 4.5, CAST_BLUE = 0.9
 const SHRUB_CAST = [[0.12, 1, 0.85], [0.5, 0.8, 0.45], [0.85, 0.6, 0.3]] as const
 /** The share of its shadow's length a stone keeps at the crest of the near plane and beyond; a desert rock's corners. */
 const REACH_FAR = 0.3, CORNERS = 7
-/** A stone's lit top (a lift of the ground's value), its shaded face and the dark crevice under it. */
-const STONE_TOP = 0.42, STONE_TOP_SKY = 0.12, STONE_FACE = 0.3, CREVICE = 0.45
+/**
+ * A stone's lit top (a lift of the ground's value: under the sky its pale albedo's over the soil's, and in the sun a little
+ * more where it faces the beam; the ground round it takes the same sun, so never a glow), its shaded face and the dark
+ * crevice under it.
+ */
+const STONE_TOP = 0.1, STONE_TOP_SKY = 0.09, STONE_FACE = 0.3, CREVICE = 0.45
 /** A tuft's dark foot and lit tip. */
-const TUFT_FOOT = 0.3, TUFT_TIP = 0.2
-/** A terrace's lit lip and the dark of its riser below. */
-const LIP = 0.45, RISER = 0.42
+const TUFT_FOOT = 0.3, TUFT_TIP = 0.12
+/**
+ * A terrace's lit lip and the dark of its riser below, where its wall is a device px high and more; its wall's true height
+ * (m) and how much the land's drawing stands it up (the ridges' own relief), so a far wall is a share of its px.
+ */
+const LIP = 0.16, RISER = 0.34, WALL_M = 1.2, WALL_RELIEF = 3
 
 export interface MarkLight {
   /** The sun's reach on each texel (its visibility times its rake), 0 where it does not come. */
@@ -92,7 +106,8 @@ export interface MarkLight {
   tint: readonly [number, number, number]
 }
 
-interface Marks { count: number; x: Float32Array; y: Float32Array; r: Float32Array; kind: Uint8Array; tone: Float32Array; n: Uint32Array }
+/** Each mark's place, the radius it is laid at and its true one (css px), its kind, tone and texel. */
+interface Marks { count: number; x: Float32Array; y: Float32Array; r: Float32Array; own: Float32Array; kind: Uint8Array; tone: Float32Array; n: Uint32Array }
 
 const held = new WeakMap<GroundForm, Marks>()
 
@@ -107,8 +122,8 @@ function marksOf(t: PlaneTexelCtx, desc: LayerOf<'plane'>, ground: GroundForm): 
   const had = held.get(ground)
   if (had) return had
   const { wPx: cols, hPx: rows, bounds, crestY, footY, texel, seed } = t, { cover, near, arid } = ground
-  const [r0, r1] = SIZE[desc.plane], share = PLANE[desc.plane].count, area = texel * texel
-  const x: number[] = [], y: number[] = [], r: number[] = [], kind: number[] = [], tone: number[] = [], at: number[] = []
+  const share = PLANE[desc.plane].count, area = texel * texel, fallback = FALLBACK_M[desc.plane]
+  const x: number[] = [], y: number[] = [], r: number[] = [], own: number[] = [], kind: number[] = [], tone: number[] = [], at: number[] = []
   for (let j = 0, n = 0; j < rows; j++) for (let i = 0; i < cols; i++, n++) {
     const py = bounds.y + (j + 0.5) * texel
     if (py < crestY[i] + 0.4 || py > footY[i] + texel) continue
@@ -116,34 +131,34 @@ function marksOf(t: PlaneTexelCtx, desc: LayerOf<'plane'>, ground: GroundForm): 
     if (open <= 0.05) continue
     // A field's ground is its rows' (`fieldRows`): no scrub nor stones in it.
     if (ground.field[n]) continue
-    const v = near[n], fore = desc.plane === 'near' ? FORE * Math.max(0, (v - FORE_FROM) / (1 - FORE_FROM)) : 0
-    const size = r0 + (r1 - r0) * Math.pow(v, 1.4) + fore
+    const v = near[n], metres = metresAt(desc.metres, bounds, bounds.x + (i + 0.5) * texel, v, fallback)
+    // Its true radius (css px), and the one it is counted at.
     const each = (k: number, cover: number, radius: number) => {
-      const want = share * open * cover * area / (Math.PI * radius * radius)
+      const counted = Math.max(LEAST, radius), want = share * open * cover * area / (Math.PI * counted * counted)
       const h = hash(seed + 977 * k, i, j), whole = Math.floor(want), count = whole + (h * 4.7 % 1 < want - whole ? 1 : 0)
       for (let m = 0; m < count; m++) {
         const a = hash(seed + 31 * m + k, i * 3 + 1, j * 5 + 2), b = hash(seed + 53 * m + k, j * 7 + 3, i * 11 + 5)
         x.push(bounds.x + (i + a) * texel); y.push(bounds.y + (j + b) * texel)
         // A desert's stones run from grit to boulders, most of them small.
         const h = hash(seed + 7 * m, i + 17 * k, j), spread = k === STONE && arid > 0.3 ? 0.6 + BOULDERS * h * h : 0.6 + 0.85 * h
-        r.push(radius * spread)
+        r.push(counted * spread); own.push(radius * spread)
         kind.push(k); tone.push(k === SHRUB ? green : hash(seed + m, j, i + 3 * k)); at.push(n)
       }
     }
     // Scrub is thin where the land is dry: a desert's few bushes are small and far apart.
-    each(SHRUB, (SHRUBS * bush + SHRUBS_LONE * (0.3 + green)) * (0.3 + 0.7 * green), size * (0.7 + 0.3 * green))
+    each(SHRUB, (SHRUBS * bush + SHRUBS_LONE * (0.3 + green)) * (0.3 + 0.7 * green), SHRUB_M / metres * (0.7 + 0.3 * green))
     const desert = Math.min(1, Math.max(0, (arid - 0.3) / 0.4))
-    each(STONE, (STONES * stone + STONES_LONE * (1 - grass)) * (1 - (1 - DESERT_STONES) * desert), 0.8 * size * (1 + (DESERT_SIZE - 1) * desert))
+    each(STONE, (STONES * stone + STONES_LONE * (1 - grass)) * (1 - (1 - DESERT_STONES) * desert), STONE_M / metres * (1 + (DESERT_SIZE - 1) * desert))
     // The desert's gravel: dark flint pebbles over its bare ground, thickest in the scree under a ledge.
     // Elsewhere the soil's own grit between the cover, so the ground under sparse marks is never a smooth wash.
     const up = n - SCREE_UP * cols, scree = up >= 0 ? cover[up * COVER + 1] : 0
     const gravel = GRAVELS * arid * (1 - 0.6 * stone) * (0.5 + SCREE * scree) + GRIT * GRITTY[desc.plane] * (1 - arid) * (1 - 0.5 * grass)
     if (gravel > 0.002) each(GRAVEL, gravel * (1 - bush), PEBBLE * (0.6 + 0.5 * v))
-    // Grass shows as tufts only where they are a device px and more: down the near plane.
-    if (desc.plane === 'near' && v > 0.3) each(TUFT, TUFTS * grass * (1 - bush) * (v - 0.3) / 0.7, 0.55 * size)
+    // Grass shows as tufts only where they are a px and more (the strip's, at the eye's feet; a plane's are in its texels).
+    if (TUFT_M / metres >= LEAST) each(TUFT, TUFTS * grass * (1 - bush), TUFT_M / metres)
   }
   const marks: Marks = {
-    count: x.length, x: Float32Array.from(x), y: Float32Array.from(y), r: Float32Array.from(r), kind: Uint8Array.from(kind),
+    count: x.length, x: Float32Array.from(x), y: Float32Array.from(y), r: Float32Array.from(r), own: Float32Array.from(own), kind: Uint8Array.from(kind),
     tone: Float32Array.from(tone), n: Uint32Array.from(at),
   }
   held.set(ground, marks)
@@ -362,6 +377,8 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
         const xx = Math.floor(cx), yy = Math.floor(cy - 0.5)
         if (xx < 1 || xx + 1 >= w || yy < 0 || yy >= h) continue
         darken(body, yy * w + xx, quiet * small * Math.min(1, R * R), c0, c1, c2)
+        // Its shadow only where the bush is near a px itself: a smaller one's is inside its own px.
+        if (marks.own[k] * s < 0.45) continue
         if (dim > 0.2 && long * Math.abs(fx) > 0.7) shadow(yy * w + xx + (fx > 0 ? 1 : -1), 0.6 * CAST * dim * strength * small)
         if (sunCast > 0.1 && long * fy > 0.5 && yy + 1 < h) shadow((yy + 1) * w + xx, 0.6 * CAST * sunCast * strength * small)
         continue
@@ -424,7 +441,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
         const xx = Math.round(cx), yy = Math.round(by)
         if (xx < 0 || xx + 1 >= w || yy < 0 || yy + 1 >= h) continue
         raise(yy * w + xx, top)
-        if (tone > 0.5) raise(yy * w + xx + 1, 0.7 * top)
+        if (tone > 0.5 && R > 1) raise(yy * w + xx + 1, 0.7 * top)
         darken(body, (yy + 1) * w + xx, quiet * small * CREVICE * 0.6, 0.1, 0.1, 0.12)
         continue
       }
@@ -463,7 +480,7 @@ function lay(images: { body: ImageData; cast: ImageData; lift: ImageData; glow: 
     }
   }
   if (light.rim > 0.02) rimmed(t, w, h, s, dx, dy, light, amount, glow)
-  terraces(desc, w, h, s, dx, dy, light, strength, quiet, (p, by, c0, c1, c2) => darken(body, p, by, c0, c1, c2), raise)
+  terraces(t, desc, w, h, s, dx, dy, light, strength, quiet, (p, by, c0, c1, c2) => darken(body, p, by, c0, c1, c2), raise)
   fieldRows(t, desc, w, h, s, dx, dy, light, strength, quiet, (p, by, c0, c1, c2) => darken(body, p, by, c0, c1, c2), raise)
 }
 
@@ -531,21 +548,28 @@ function fieldRows(t: PlaneTexelCtx, desc: LayerOf<'plane'>, w: number, h: numbe
   }
 }
 
-/** The stone terraces: a lit lip a device px over the dark of its riser, broken here and there. */
-function terraces(desc: LayerOf<'plane'>, w: number, h: number, s: number, dx: number, dy: number, light: MarkLight,
+/**
+ * The stone terraces: the dark of a riser a device px along the contour, a faint lit lip over it, broken here and there;
+ * as strong as its wall is high in the px (a far wall a share of one), under the haze as the ground there is.
+ */
+function terraces(t: PlaneTexelCtx, desc: LayerOf<'plane'>, w: number, h: number, s: number, dx: number, dy: number, light: MarkLight,
   strength: number, quiet: number, darken: (p: number, by: number, c0: number, c1: number, c2: number) => void, raise: (p: number, by: number) => void) {
-  const lip = LIP * strength * (0.3 + 0.7 * light.share), seed = desc.grain.seed
+  const { bounds, crestY, footY, texel, wPx, hPx } = t, lip = LIP * strength * (0.3 + 0.7 * light.share), seed = desc.grain.seed
   desc.terraces.forEach((run, r) => {
     for (let k = 0; k + 1 < run.length; k++) {
       const [ax, ay] = run[k], [bx, by] = run[k + 1], steps = Math.ceil(Math.hypot(bx - ax, by - ay) * s)
+      const mx = (ax + bx) / 2, my = (ay + by) / 2, i = Math.min(wPx - 1, Math.max(0, Math.floor((mx - bounds.x) / texel)))
+      const n = Math.min(hPx - 1, Math.max(0, Math.floor((my - bounds.y) / texel))) * wPx + i
+      const v = Math.min(1, Math.max(0, (my - crestY[i]) / Math.max(1, footY[i] - crestY[i])))
+      const high = Math.min(1, WALL_M * WALL_RELIEF * s / metresAt(desc.metres, bounds, mx, v, FALLBACK_M[desc.plane])) * light.clear[n]
+      if (high <= 0.03) continue
       for (let q = 0; q < steps; q++) {
         const f = q / steps, x = Math.round((ax + (bx - ax) * f) * s + dx), y = Math.round((ay + (by - ay) * f) * s + dy)
         if (x < 0 || x >= w || y < 1 || y + 1 >= h) continue
         // A wall's breaks: a slow wave along it.
         if (hash(seed + r, Math.floor((ax * s + q) / 5), k) < 0.18) continue
-        raise((y - 1) * w + x, lip)
-        darken(y * w + x, quiet * RISER, 0.08, 0.08, 0.1)
-        darken((y + 1) * w + x, 0.5 * quiet * RISER, 0.1, 0.1, 0.12)
+        raise((y - 1) * w + x, lip * high)
+        darken(y * w + x, quiet * RISER * high, 0.08, 0.08, 0.1)
       }
     }
   })

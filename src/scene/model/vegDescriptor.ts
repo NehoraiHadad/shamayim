@@ -3,7 +3,7 @@ import type { PlaneVegetation } from './types'
 import type { VegBuffers } from './vegBuilders'
 
 export const vegBuffers = (): VegBuffers => ({
-  trees: [], treeMeta: [], fields: [], fieldMeta: [], rows: [], rowMeta: [], tufts: [], tuftMeta: [], strata: [], strataMeta: [],
+  trees: [], treeMeta: [], fields: [], fieldMeta: [], rows: [], rowMeta: [], tufts: [], tuftMeta: [], tuftRise: [], strata: [], strataMeta: [],
 })
 
 /** Pack the trees in back-to-front order so overlapping crowns are drawn consistently. */
@@ -20,7 +20,7 @@ export function packVegetation(buf: VegBuffers, seed: number, tones: RGB[]): Pla
     seed, trees, treeMeta, tones,
     fields: new Float32Array(buf.fields), fieldMeta: new Uint8Array(buf.fieldMeta),
     rows: new Float32Array(buf.rows), rowMeta: new Uint8Array(buf.rowMeta),
-    tufts: new Float32Array(buf.tufts), tuftMeta: new Uint8Array(buf.tuftMeta),
+    tufts: new Float32Array(buf.tufts), tuftMeta: new Uint8Array(buf.tuftMeta), tuftRise: new Float32Array(buf.tuftRise),
     strata: new Float32Array(buf.strata), strataMeta: new Uint8Array(buf.strataMeta),
   }
 }

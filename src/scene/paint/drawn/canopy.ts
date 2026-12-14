@@ -49,6 +49,7 @@ function dress(brush: ReceiverBrush, { cx, cy, rx, ry, r, phase, lobes, alpha, b
   brush.fill(key, STRONG * alpha)
 }
 
-const PRINT: CanopyHand = { inks, dress }
+/** The print's tufts stand a little stylised: lower than their glyph, still tussocks with blades. */
+const PRINT: CanopyHand = { inks, dress, tufts: { least: 0.55, blade: 0.5 } }
 
 export const paintDrawnCanopy = (ctx: Ctx2D, desc: LayerOf<'canopy'>, env: PaintEnv): void => paintCanopy(ctx, desc, env, PRINT)
