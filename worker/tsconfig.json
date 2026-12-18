@@ -11,7 +11,10 @@
     "verbatimModuleSyntax": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    // The app's land code (../src/data/land) imports geotiff; resolve it from the Worker's own dependencies so the
+    // Worker builds without the app's node_modules (CI installs only the Worker's).
+    "paths": { "geotiff": ["./node_modules/geotiff"] }
   },
   "include": ["src", "test"]
 }
