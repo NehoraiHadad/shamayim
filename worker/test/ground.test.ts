@@ -51,4 +51,40 @@ describe('ground gauges', () => {
     const late = await groundFor(SHADMOT_MEHOLA.lat, SHADMOT_MEHOLA.lon, { ...deps, now: () => Date.UTC(2026, 11, 7, 17, 0) })
     expect(late.stations).toEqual([])
   })
+
+  it('gives a silent or failing gauge\'s slot to the next nearest, and asks a silent one again only after an hour', async () => {
+    // Near Shani: 504 MIZPE MIDRAG (dead since Feb 2026) used to take a slot; now Shani 28 and the next gauges answer.
+    expect(RAIN_STATIONS.some((s) => s[0] === 504 || s[0] === 64 || s[0] === 59)).toBe(false)
+    expect(nearestGauges(29.5541, 34.9491)[0]).toMatchObject({ id: 508, km: 0 })
+    const JERUSALEM = { lat: 31.7704, lon: 35.1973 }
+    const near = nearestGauges(JERUSALEM.lat, JERUSALEM.lon, 6).map((s) => s.id)
+    expect(near.slice(0, 2)).toEqual([22, 23])
+    const cache = new Map<string, Response>()
+    const old = structuredClone(SDE_ELIYAHU)
+    for (const row of old.data) row.datetime = row.datetime.replace('2026-12-07', '2026-12-05')
+    const fetch = vi.fn(async (url: RequestInfo | URL) => {
+      const u = String(url)
+      if (u.includes('/stations/22/')) return new Response(JSON.stringify(old)) // silent for two days
+      if (u.includes('/stations/23/')) return new Response('', { status: 500 })
+      return new Response(JSON.stringify({ ...SDE_ELIYAHU, stationId: 0 }))
+    })
+    const pending: Promise<unknown>[] = []
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const deps = {
+      cache: { match: async (k: string) => cache.get(k)?.clone(), put: async (k: string, r: Response) => { cache.set(k, r) } },
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      now: () => Date.UTC(2026, 11, 7, 15, 25),
+      waitUntil: (p: Promise<unknown>) => { pending.push(p) },
+      token: 't', origin: 'https://x.test', timeoutMs: 1000,
+    }
+    const a = await groundFor(JERUSALEM.lat, JERUSALEM.lon, deps)
+    const others = near.slice(2)
+    expect(a.stations.map((s) => s.id)).toEqual(others.slice(0, 2))
+    expect(warn).toHaveBeenCalledWith('[ground] station 23 failed: IMS station 23: 500')
+    await Promise.all(pending)
+    const silent = cache.get('https://x.test/v1/ground/station/22')!
+    expect(silent.headers.get('Cache-Control')).toBe('public, max-age=3600')
+    expect(cache.get(`https://x.test/v1/ground/station/${others[0]}`)!.headers.get('Cache-Control')).toBe('public, max-age=600')
+    warn.mockRestore()
+  })
 })
