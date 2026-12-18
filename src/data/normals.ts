@@ -7,6 +7,12 @@ const FIELDS = ['tempMax', 'tempMaxSd', 'tempMin', 'gustMax', 'gustMaxSd'] as co
 export type NormalsTable = Record<typeof FIELDS[number], number[]>
 const KEEP_MS = 180 * 24 * 3600_000
 const key = (id: string) => `shamayim:normals:v1:${id}`
+/** The forecast waits for every side fetch, so a slow normals answer must not hold it long (it was 8 s, and the
+ * Worker's first answer for a new place could take 10 s and end in 504 or 429). */
+const TIMEOUT_MS = 3000
+/** After a failure, do not ask again for this long: a failing route was asked at every open. */
+const RETRY_AFTER_MS = 30 * 60_000
+const failKey = (id: string) => `shamayim:normals:fail:${id}`
 
 export function validateNormals(input: unknown): NormalsTable {
   const raw = obj(input, 'normals')
@@ -30,14 +36,32 @@ export async function fetchNormals(place: Place, signal?: AbortSignal): Promise<
   if (!url) return null
   const cached = read(place.id)
   if (cached) return cached
-  const timeout = AbortSignal.timeout(8000)
-  const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
-  if (!res.ok) throw new Error(`Normals HTTP ${res.status}`)
-  const table = validateNormals(await res.json())
+  if (failedRecently(place.id)) return null
+  const timeout = AbortSignal.timeout(TIMEOUT_MS)
+  let table: NormalsTable
+  try {
+    const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+    if (!res.ok) throw new Error(`Normals HTTP ${res.status}`)
+    table = validateNormals(await res.json())
+  } catch (e) {
+    if (!signal?.aborted) markFailed(place.id)  // the caller's own abort is not the route's failure
+    throw e
+  }
   try {
     localStorage.setItem(key(place.id), JSON.stringify({ savedAt: Date.now(), table }))
   } catch { /* Storage may be blocked or full. */ }
   return table
+}
+
+function failedRecently(placeId: string): boolean {
+  try {
+    const at = Number(localStorage.getItem(failKey(placeId)))
+    return at > 0 && Date.now() - at >= 0 && Date.now() - at < RETRY_AFTER_MS
+  } catch { return false }
+}
+
+function markFailed(placeId: string): void {
+  try { localStorage.setItem(failKey(placeId), String(Date.now())) } catch { /* Storage may be blocked. */ }
 }
 
 /** Always index a leap year, including for dates in non-leap forecast years. */
