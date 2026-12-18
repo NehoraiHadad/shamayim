@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { airInput, sunElevation } from './atmo/airInput'
 import { dustShare } from './world/airParts'
 import { mapAir } from './world/mapAir'
@@ -66,10 +66,16 @@ import { FeedbackButton } from './ui/feedback/FeedbackButton'
 /**
  * The valley scene, drawn on canvas (docs/design/CANVAS-SCENE-PLAN.md): its world, model, painters and compositor load as
  * their own chunk, so the page's text and the sky's CSS gradient paint first; until it arrives the figure's place is held.
+ * The chunk is asked for once the page's first frame is committed (`App`'s effect), beside the forecast's fetch, rather
+ * than when the forecast arrives and the scene first renders.
  */
-const CanvasScene = lazy(() => import('./scene/react/CanvasScene'))
+let sceneChunk: Promise<typeof import('./scene/react/CanvasScene')> | undefined
+const loadScene = () => (sceneChunk ??= import('./scene/react/CanvasScene'))
+const CanvasScene = lazy(loadScene)
 
 export default function App() {
+  // A failed load is the scene's own to show (its Suspense); here it is only started.
+  useEffect(() => { loadScene().catch(() => {}) }, [])
   const { place, recent, selectPlace } = usePlace()
   const { now, arrivalMs, receiptTime } = useNow(place.timezone)
   const { forecast: raw, status, freshness, error, refresh } = useForecast(place, openMeteoIcon, receiptTime)
