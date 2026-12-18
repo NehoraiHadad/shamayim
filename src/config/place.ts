@@ -21,6 +21,8 @@ export const SHADMOT_MEHOLA: Place = {
   // The village's centre (by its synagogue, in the middle of its built-up area): the dot and its portrait stand here.
   lat: 32.3465,
   lon: 35.5325,
+  // Ground height (Open-Meteo elevation API): lets /v1/live and /v1/normals weigh stations at the village's height.
+  elevation: -175,
   timezone: 'Asia/Jerusalem',
   featureCode: 'PPL',
   settlementType: 'village',

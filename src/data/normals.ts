@@ -32,7 +32,10 @@ function read(placeId: string): NormalsTable | null {
 }
 
 export async function fetchNormals(place: Place, signal?: AbortSignal): Promise<NormalsTable | null> {
-  const url = normalsUrl(new URLSearchParams({ latitude: String(place.lat), longitude: String(place.lon) }))
+  const query = new URLSearchParams({ latitude: String(place.lat), longitude: String(place.lon) })
+  // With the place's height the Worker moves the cell's normals to it without looking the height up.
+  if (typeof place.elevation === 'number' && Number.isFinite(place.elevation)) query.set('elevation', String(Math.round(place.elevation)))
+  const url = normalsUrl(query)
   if (!url) return null
   const cached = read(place.id)
   if (cached) return cached

@@ -35,7 +35,7 @@ describe('normals', () => {
   })
   it('uses only the Worker, then reuses local data for 180 days', async () => {
     expect(await fetchNormals(place)).toEqual(table())
-    expect(fetch).toHaveBeenCalledWith(`https://w.test/v1/normals?latitude=${place.lat}&longitude=${place.lon}`, expect.anything())
+    expect(fetch).toHaveBeenCalledWith(`https://w.test/v1/normals?latitude=${place.lat}&longitude=${place.lon}&elevation=${place.elevation}`, expect.anything())
     vi.setSystemTime(NOW + 179 * 86400_000)
     await fetchNormals(place)
     expect(fetch).toHaveBeenCalledTimes(1)
