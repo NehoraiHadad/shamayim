@@ -17,7 +17,7 @@ const RAIN_14_15 = withRows({ 15: { precipProb: 80, precipitation: 2, weatherCod
 
 describe('rain at 14:00–15:00 (the row stamped 15:00)', () => {
   it('starts at noon, not in the afternoon', () => {
-    expect(composeSummary(RAIN_14_15, at('12:10'))[0]).toBe('צפוי גשם מהצהריים, כ־2 מ״מ.')
+    expect(composeSummary(RAIN_14_15, at('12:10'))[0]).toBe('צפוי גשם בהמשך הצהריים, כ־2 מ״מ.')
     expect(wearTip(RAIN_14_15, at('12:10'))!.text).toContain('צפוי גשם בצהריים, קחו מטרייה.')
   })
 

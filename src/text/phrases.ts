@@ -1,6 +1,7 @@
 import { THRESHOLDS as T } from '../config/thresholds'
 import type { ConditionKind } from '../domain/conditions'
 import { tempText } from './isolate'
+import { about } from '../domain/rainVerdict'
 import type { RainChange } from './nowcast'
 
 /** Whole Hebrew phrases. Words are chosen to agree with "היום/הלילה/מחר" (masc. sing.). */
@@ -69,13 +70,15 @@ export const upTo = (n: number) => `עד\u00A0${deg(n)}`
 export const around = (n: number) => `סביב\u00A0${deg(n)}`
 export const mm = (n: number) => `${Math.max(1, Math.round(n))} מ״מ`
 
-/** `snow`: the window's wet hours are all snow ("שלג צפוי להתחיל"). */
+/**
+ * "גשם צפוי להתחיל בעוד כ־25 דקות." The radar's minutes in the rain map's own words (`about`), so the summary and the
+ * map say the same; the models' stop by the hour only ("בשעה הקרובה"). `snow`: the window's wet hours are all snow.
+ */
 export function nowcastPhrase(change: RainChange, snow = false): string {
-  const times = [15, 30, 45, 60, 90, 120]
-  const words = ['כרבע שעה', 'כחצי שעה', 'כשלושה רבעי שעה', 'כשעה', 'כשעה וחצי', 'כשעתיים']
-  const nearest = times.reduce((best, value) => Math.abs(value - change.minutes) < Math.abs(best - change.minutes) ? value : best)
-  const when = change.minutes < 10 ? 'בדקות הקרובות' : `בעוד ${words[times.indexOf(nearest)]}`
-  const what = snow ? ['שלג', 'השלג'] : ['גשם', 'הגשם']
+  const what = snow ? ['שלג', 'השלג'] : [change.source === 'radar' && change.band === 3 ? 'גשם חזק' : 'גשם', 'הגשם']
+  const when = change.source === 'model'
+    ? change.minutes <= 60 ? 'בשעה הקרובה' : 'בשעתיים הקרובות'
+    : change.kind === 'stop' && change.minutes <= 10 ? 'בדקות הקרובות' : `בעוד ${about(change.minutes)}`
   return `${change.kind === 'start' ? `${what[0]} צפוי להתחיל` : `${what[1]} צפוי להיפסק`} ${when}.`
 }
 

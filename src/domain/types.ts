@@ -160,6 +160,26 @@ export interface Forecast {
    * kept so the scene can draw it at its rate and the cloud corrections keep a deck for it. Absent otherwise.
    */
   radarRain?: RadarRain
+  /**
+   * What the rain map says about rain starting or stopping at the place (`domain/rainVerdict.ts` `radarTiming`), kept
+   * whenever the map has a radar outlook, so the summary's "starts in about…" says the same as the map. Absent without one.
+   */
+  radarTiming?: RadarTiming
+}
+
+/** The rain map's timing at the place, in minutes from `at` (the minute it was read for). */
+export interface RadarTiming {
+  at: LocalTime
+  /** Minutes until rain reaches the place; null when none is heading here. */
+  startsIn: number | null
+  /** Minutes until the rain over the place stops: 0 for a passing tail, 'longer' past the horizon, null when not known. */
+  stopsIn: number | 'longer' | null
+  /** Rain over the place now, at the ground (as the map's headline says it). */
+  raining: boolean
+  /** Strongest band of the coming or current rain (0 dry, 3 heavy). */
+  band: 0 | 1 | 2 | 3
+  /** Minutes from `at` the radar vouches the place stays dry (fresh, covering, nothing near or on its way): 0 when it does not. */
+  dryFor: number
 }
 
 /** Rain observed by the radar over the place at `at`: its band, nominal rate and the weather code given to it. */

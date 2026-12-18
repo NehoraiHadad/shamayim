@@ -8,6 +8,13 @@ import { DRY_KM, FADE_MIN, FRESH_MIN, radarSaysDry, UNTRACKED_KM, vetoWeight, wi
 import type { RadarOutlook } from './outlookNow'
 import type { Forecast, HourPoint } from './types'
 
+/** The forecast as it was, but for the rain map's timing (`radarTiming`), which any outlook carries for the summary. */
+function expectUntouched(seen: Forecast, original: Forecast) {
+  const { radarTiming: _, ...rest } = seen
+  expect(Object.keys(rest).sort()).toEqual(Object.keys(original).sort())
+  for (const k of Object.keys(original) as (keyof Forecast)[]) expect(rest[k as keyof typeof rest]).toBe(original[k])
+}
+
 const now = '2026-11-29T16:30'
 /** 16:30 in Israel (UTC+2). */
 const nowMs = Date.UTC(2026, 10, 29, 14, 30)
@@ -116,8 +123,8 @@ describe('withObservedRain', () => {
 
   it('is the same forecast when the radar says neither dry nor rain over the place', () => {
     // Rain close by but not over the place; rain over it is `observedRain.replay.test.ts`'s.
-    expect(withObservedRain(forecast, { ...dry, nearest: { km: DRY_KM, bearing: 0, band: 2 } }, now, nowMs)).toBe(forecast)
-    expect(withObservedRain(forecast, { ...dry, now: 1, at: minutes(-FRESH_MIN - 1) }, now, nowMs)).toBe(forecast)
+    expectUntouched(withObservedRain(forecast, { ...dry, nearest: { km: DRY_KM, bearing: 0, band: 2 } }, now, nowMs), forecast)
+    expectUntouched(withObservedRain(forecast, { ...dry, now: 1, at: minutes(-FRESH_MIN - 1) }, now, nowMs), forecast)
     expect(withObservedRain(forecast, null, now, nowMs)).toBe(forecast)
   })
 

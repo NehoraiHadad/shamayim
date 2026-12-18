@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RainNow } from './rainNow'
 import type { RainOutlook } from './rainNowcast'
-import { ALOFT, BASIS, ENDING, entryHeadline, mapSentence, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
+import { about, ALOFT, BASIS, ENDING, entryHeadline, mapSentence, mapTiming, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
 
 const clock = (m: number) => `+${m}`
 const ok: RadarState = { kind: 'ok' }
@@ -132,5 +132,23 @@ describe('rain verdict', () => {
       .toBe(`${base} הגשם הקרוב כ־30 ק״מ צפון־מערבית לך.`)
     expect(mapSentence('שדמות מחולה', { ...dry, nearest: { km: 230, bearing: 0, band: 1 } })).toBe(`${base} אין גשם במכ״ם באזור המפה.`)
     expect(mapSentence('שדמות מחולה', { ...dry, now: 2 })).toBe(`${base} הגשם מעל שדמות מחולה.`)
+  })
+})
+
+describe('mapTiming: the map\'s times in numbers, for the summary', () => {
+  const nows: RainNow[] = [{ kind: 'dry' }, { kind: 'unknown' }, { kind: 'rain', band: 2, by: 'radar' },
+    { kind: 'aloft', band: 1, rh: 50 }, { kind: 'ending', band: 1 }]
+  const outlooks: RainOutlook[] = [dry, { ...dry, arrivesIn: 25, lastsFor: 40, band: 3, motion: east },
+    { ...dry, now: 2, band: 2, lastsFor: 35, motion: east }, { ...dry, now: 2, band: 2, lastsFor: 'longer', motion: east },
+    { ...dry, nearest: { km: 30, bearing: 270, band: 1 }, motion: east }]
+  it.each(nows.flatMap((n) => outlooks.map((o) => [n.kind, o, n] as const)))('agrees with the verdict (%s)', (_, o, n) => {
+    const v = rainVerdict(ok, o, clock, null, n)
+    const t = mapTiming(o, n)
+    if (t.startsIn !== null) expect(v.headline).toContain(`בעוד ${about(t.startsIn)}`)
+    else expect(v.headline).not.toContain('בעוד')
+    if (typeof t.stopsIn === 'number' && t.stopsIn > 0) expect(v.detail).toContain(`להיפסק בעוד ${about(t.stopsIn)}`)
+    if (t.stopsIn === 0) expect(v.headline).toBe(ENDING)
+    if (t.stopsIn === null) expect(`${v.headline} ${v.detail}`).not.toMatch(/להיפסק|נגמר/)
+    expect(t.raining).toBe(v.headline.startsWith('יורד עכשיו') || v.headline === ENDING)
   })
 })
