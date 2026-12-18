@@ -21,7 +21,6 @@
  * runtime's native DecompressionStream), the same order as `/v1/sky-now` and `/v1/rainfall` cold misses that the plan's
  * per-isolate allowance already absorbs (100–200 ms seen in the logs), and it is spent once per point per 5 days.
  */
-import { addDecoder, BaseDecoder } from 'geotiff'
 import { createOpenTiff } from '../../src/data/land/cogReader'
 import { encodeNearGrid } from '../../src/data/land/nearWire'
 import { fetchNearLand } from '../../src/data/land/satellite'
@@ -55,17 +54,23 @@ export interface LandNearDeps {
 
 class BudgetSpent extends Error {}
 
-/** Inflate in the runtime (native) rather than pako; geotiff applies the predictor after `decodeBlock`. */
-class StreamDeflate extends BaseDecoder {
-  async decodeBlock(buffer: ArrayBuffer): Promise<ArrayBuffer> {
-    return new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
-  }
-}
-let decoderSet = false
-export function inflateNatively(): void {
-  if (decoderSet || typeof DecompressionStream === 'undefined') return
-  addDecoder([8, 32946], () => StreamDeflate)
-  decoderSet = true
+/**
+ * Inflate in the runtime (native) rather than pako; geotiff applies the predictor after `decodeBlock`. geotiff is
+ * loaded only here, on a grid's first computation in an isolate, so it costs the Worker's other routes no startup.
+ */
+let decoderSet: Promise<void> | null = null
+export function inflateNatively(): Promise<void> {
+  decoderSet ??= (async () => {
+    if (typeof DecompressionStream === 'undefined') return
+    const { addDecoder, BaseDecoder } = await import('geotiff')
+    class StreamDeflate extends BaseDecoder {
+      async decodeBlock(buffer: ArrayBuffer): Promise<ArrayBuffer> {
+        return new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()
+      }
+    }
+    addDecoder([8, 32946], () => StreamDeflate)
+  })()
+  return decoderSet
 }
 
 /** A fetch that refuses past `limit` requests, so a grid never ends short of what the app would have made. */
@@ -78,7 +83,7 @@ export function countedFetch(inner: typeof fetch, limit: number): typeof fetch {
 }
 
 async function defaultMakeGrid(lat: number, lon: number, asOf: Date, fetchImpl: typeof fetch): Promise<NearLandGrid | null> {
-  inflateNatively()
+  await inflateNatively()
   return fetchNearLand({ lat, lon }, AbortSignal.timeout(UPSTREAM_TIMEOUT_MS), asOf, { fetchImpl, openTiff: createOpenTiff(fetchImpl) })
 }
 
