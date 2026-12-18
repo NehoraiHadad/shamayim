@@ -37,12 +37,31 @@ Three reviews ran in parallel, then the fixes:
 | Battery | Scene loop pauses off screen (main thread 94 % → 2 % scrolled away); no polling while hidden; radar timeouts |
 | Load | Scene chunk asked at boot; first-screen fonts preloaded; latin-ext not precached |
 
+## Round 2 (18 Dec 2026, later)
+
+| Area | Change | Evidence |
+|---|---|---|
+| Daily low | Region × season × calm-clear-night table for villages and open country (Arava, coast, Golan, Jordan Valley, Negev); towns untouched | Held-out day ahead 1.92 → 1.41 °C where applied; Dec log, 10 rural stations 1.82 → 1.22 |
+| Dead Sea wind | Shore below 100 m, a + b × blend per lead and hour | 6.54 → 4.87 km/h held out, bias −5.4 → +0.1 |
+| Rain timing | "Starts/stops in about N minutes" from the rain map's radar outlook; never contradicts the map; models' hours otherwise | 25-case consistency test against the map |
+| Hourly strip | Every slot shows the hour it opens (chance, icon); agrees with the wear card | — |
+| Dust | 24-h PM10 mean against Israel's 45 / 130 / 300 µg/m³ with the Ministry's advice | Clean Air regulations 2011 |
+| UV, heat, frost | WHO UV bands; IMS heat load (½T + ½Tw); frost on clear calm nights ≤ 2 °C | WHO 2002; IMS note Aug 2022 |
+| Land imagery | `/v1/land-near` builds the near land grid in the Worker (bit-identical): first open 11.9 MB → 1.9 MB; far-land NDVI now found (GIBS publishes it ~17 days late) | `worker/test/landNear.test.ts` |
+| GPS quota | GPS places ask at a shared 0.01° point with their own height | — |
+| Scene | Lazy world keys, memoised terrain key, contrail and receiver-blend caches; `test:perf` measures per real frame, 3 cold samples, budgets with target and ceiling (`docs/design/qa/canvas/perf.md`) | Layer descriptors hash-identical; pixels unchanged |
+| Normals | Two archive requests at a time, finished under `waitUntil` (production drew 429 "too many concurrent") | Cold 2.9 s, warm 0.3 s after deploy |
+| Cron | First run after deploy: 92 ms CPU (was up to ~2,050 ms, cut 14 times in a week) | Worker logs |
+
+Checked and not shipped (held out, no gain or a loss): a calibrated daily rain chance (Brier change crosses zero; the raw daily chance is already reliable), a wet-regime hourly table, mean-wind tables outside the Dead Sea (Jerusalem stations worse), terrain-scaled wind, humidity tables (−0.02 %), ensemble-spread confidence (no archive to score it on).
+
 ## Open
 
-- Deploy (merge to main): Eilat, ground, live, normals and the cron only change in production after the Worker deploys.
-- Scene model cost grew gradually from 24 ms to 105–115 ms cold since 20 Nov (`cloudSheetOf` ~40 %); no single bad commit, `test:perf` fails its budget; `docs/design/qa/canvas/perf.md` is stale.
-- 11 MB of Sentinel-2 imagery per new place (a small grid made server-side would be ~30 kB).
-- ~~R2 retention~~: measured 89 MB (a few MB a day, not 1 GB a month); kept whole (the frames are needed to score rain-now); revisit past ~7 GB.
-- Score the radar-timed "starts in about N minutes" (POD/FAR within 30 min) on the R2 radar archive against IMS 10-minute gauges (`shamayim-data` `scripts/rain_now/`); needs R2 read access. The app no longer reads Open-Meteo's `minutely_15`; dropping it from the request (and the Worker's allowlist) would trim each answer, at one cache miss per place.
-- Hourly rain chance in a wet month: re-check at the end of winter (`rain_regime_check.py` against the forecast log); a day-regime table did not hold up held out on 18 Dec.
+- Scene: the cold model, scrub model and animated frame are still above the plan's targets (ceilings are set at today's cost); further cuts need coarser cloud sheets (changes pixels: the owner's call) or moving the model into the worker / idle slices; the main-thread painter split (~140 kB gz) is not done.
+- Score the radar-timed "starts in about N minutes" on the R2 radar archive against IMS 10-minute gauges (`shamayim-data` `scripts/rain_now/`). `minutely_15` is no longer read by the text; dropping it from the request would trim each answer.
+- Hourly rain chance in a wet month: re-check at the end of winter (`rain_regime_check.py` on the forecast log).
+- Gusts a day ahead: re-fit from the forecast log after a full season (bias flips sign between months).
+- Confidence from ensemble spread: log the spread for a season first.
+- CAMS PM10 misses dust plume peaks: a correction from the Ministry's stations on dust days.
+- R2 is kept whole (89 MB, a few MB a day; the account's 10 GB is shared by every bucket): revisit past ~7 GB.
 - Re-run `build_live_tables.py` when station 508 has a season of its own data.
