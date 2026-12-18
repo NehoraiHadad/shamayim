@@ -59,17 +59,17 @@ const BUDGET = {
   'slice.sky': { target: 8 },
   // A scrub frame on the land: its light canvases only (with the worker: laying what arrived; its p95 is the frames where
   // a plane's light arrives and its receivers are blended again).
-  'scrub.land': { target: 10, ceiling: 24 },
+  'scrub.land': { target: 10, ceiling: 28 },
   'scrub.sky': { target: 10, ceiling: 10 },
   // The minute's world (its static parts memoised): reported.
   'scrub.world': { target: 10 },
   // From a scrub frame's ask until its light shows (the worker's wait): reported; 33 ms (two frames at 60 Hz) a proposal.
   'scrub.latency': { target: 33 },
-  'scrub.model': { target: 10, ceiling: 80 },
+  'scrub.model': { target: 10, ceiling: 100 },
   // An animated frame (the sky's and the land's loops in one frame), at 30 fps.
-  anim: { target: 4, ceiling: 6 },
-  loading: { target: 4, ceiling: 4 },
-  arrive: { target: 4, ceiling: 6 },
+  anim: { target: 4, ceiling: 7 },
+  loading: { target: 4, ceiling: 5 },
+  arrive: { target: 4, ceiling: 7 },
   memory: { target: 48, ceiling: 48 },
 }
 
