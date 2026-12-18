@@ -40,7 +40,9 @@ async function cabriRain(deps: RainDeps): Promise<Gauge<CabriRain>[]> {
   if (!base || !key) throw new Error('Cabri: missing public configuration')
   async function query<T>(name: string, body: string, apikey: string) {
     const res = await deps.fetch(base + '/rest/v1/rpc/' + name, {
-      signal, method: 'POST', body, redirect: 'error',
+      // Never follow a redirect: 'manual' hands it back as a 3xx, not ok, so it fails below. ('error' throws on every
+      // request in the Workers runtime without the fetch_redirect_error compatibility flag.)
+      signal, method: 'POST', body, redirect: 'manual',
       headers: { ...AGENT, apikey, 'Content-Type': 'application/json' },
     })
     if (!res.ok) throw new Error('Cabri ' + name + ': ' + res.status)
