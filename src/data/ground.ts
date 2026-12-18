@@ -32,21 +32,29 @@ export async function fetchGround(site: Site, signal?: AbortSignal): Promise<Gau
   }
 }
 
-/** The gauges round the place, read now and every five minutes (the radar's own pace); null while unknown. */
+/** The gauges round the place, read now and every five minutes while the page is shown (the radar's own pace); null while unknown. */
 export function useGround(site: Site): Gauge[] | null {
   const { lat, lon } = site
   const [seen, setSeen] = useState<{ key: string; gauges: Gauge[] | null } | null>(null)
   useEffect(() => {
     const ctrl = new AbortController()
     const key = `${lat},${lon}`
+    // One read at a time, and none while the page is hidden: a background tab asks again when it is shown.
+    let busy = false
     const run = async () => {
-      const gauges = await fetchGround({ lat, lon }, ctrl.signal)
-      // A failed read keeps the last answer: the gauges' own times say when it is too old (domain/rainNow.ts).
-      if (!ctrl.signal.aborted && gauges) setSeen({ key, gauges })
+      if (busy || document.hidden) return
+      busy = true
+      try {
+        const gauges = await fetchGround({ lat, lon }, ctrl.signal)
+        // A failed read keeps the last answer: the gauges' own times say when it is too old (domain/rainNow.ts).
+        if (!ctrl.signal.aborted && gauges) setSeen({ key, gauges })
+      } finally { busy = false }
     }
     void run()
     const id = setInterval(run, REFRESH_MS)
-    return () => { ctrl.abort(); clearInterval(id) }
+    const onVisible = () => { if (!document.hidden) void run() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { ctrl.abort(); clearInterval(id); document.removeEventListener('visibilitychange', onVisible) }
   }, [lat, lon])
   return seen?.key === `${lat},${lon}` ? seen.gauges : null
 }
