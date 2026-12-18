@@ -15,7 +15,8 @@ function setup() {
     fetch: fetchMock, now: () => now, timeoutMs: 1000,
     waitUntil: (p) => { pending.push(p) },
   }
-  const route = { ...ROUTES['/v1/normals'], upstreamQuery: (q: string) => `${q}&fixed=1`,
+  // The generic path: one upstream request, no negative cache (normals' own are tested in normals.test.ts).
+  const route = { ...ROUTES['/v1/normals'], upstreamFetch: undefined, failureMs: undefined, upstreamQuery: (q: string) => `${q}&fixed=1`,
     transform: (body: string) => JSON.stringify({ reduced: JSON.parse(body).value }) }
   const query = 'latitude=32&longitude=35'
   const key = cacheKey('https://w.test', '/v1/normals', query)

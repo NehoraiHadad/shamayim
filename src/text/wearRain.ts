@@ -1,8 +1,8 @@
 import { THRESHOLDS as T } from '../config/thresholds'
-import { conditionOf, isWet } from '../domain/conditions'
+import { rainHourStart, rainStartAt } from '../domain/rainHour'
 import { clockOf, hourOf } from '../domain/time'
 import type { HourPoint, LocalTime } from '../domain/types'
-import { chanceReader, type WindowFacts } from './facts'
+import { chanceReader, precipKindOf, type WindowFacts } from './facts'
 import { ltr } from './isolate'
 import { dayPartOf, DURING } from './phrases'
 import type { Garment } from './wear'
@@ -12,9 +12,12 @@ export interface RainGear {
   garment: Garment | null
 }
 
-/** "בצהריים", "בבוקר ובערב", or the whole day when it spans more parts than are worth listing. */
+/**
+ * "בצהריים", "בבוקר ובערב", or the whole day when it spans more parts than are worth listing. A rain row covers the hour
+ * that ends at its stamp, so it is named by the part of the day that hour begins in.
+ */
 function partsOf(hours: HourPoint[]): string {
-  const parts = [...new Set(hours.map((h) => DURING[dayPartOf(hourOf(h.time))]))]
+  const parts = [...new Set(hours.map((h) => DURING[dayPartOf(hourOf(rainHourStart(h.time)))]))]
   return parts.length > 2 ? 'לאורך היום' : parts.join(' ו')
 }
 
@@ -23,17 +26,17 @@ export function rainGear(facts: WindowFacts, hasCoat: boolean, now?: LocalTime):
   if (facts.rainProb < T.rain.possible) return null
   const likely = facts.rainProb >= T.rain.likely
   const floor = likely ? T.rain.startHour : T.rain.possible
-  const chance = chanceReader(facts.hours)
-  const hours = facts.hours.filter((h) => chance(h) >= floor)
+  // Only the rain still to come: a row that ended before the window began has already fallen.
+  const chance = chanceReader(facts.rainHours)
+  const hours = facts.rainHours.filter((h) => chance(h) >= floor)
   const when = partsOf(hours)
-  const kinds = hours.map((h) => conditionOf(h.weatherCode))
-  if (kinds.includes('snow') && !kinds.some(isWet)) {
+  if (precipKindOf(hours) === 'snow') {
     const snow = `${likely ? 'צפוי' : 'ייתכן'} שלג ${when}`
     return hasCoat
       ? { text: `${snow}, כדאי נעליים אטומות.`, garment: null }
       : { text: `${snow}, קחו מעיל ונעליים אטומות.`, garment: 'coat' }
   }
-  const start = hours[0]?.time
+  const start = hours[0] && now ? rainStartAt(hours[0].time, now) : null
   const rainWhen = now && start && start > now ? `בסביבות ${ltr(clockOf(start))}` : when
   return likely
     ? { text: `צפוי גשם ${rainWhen}, קחו מטרייה.`, garment: 'umbrella' }

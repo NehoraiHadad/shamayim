@@ -69,7 +69,7 @@ describe('wearTip', () => {
   it('rain likely adds an umbrella', () => {
     const f = makeForecast([
       { max: 18, min: 10 },
-      { max: 18, min: 10, hour: (h) => (h >= 12 && h <= 15 ? { precipProb: 70, precipitation: 2 } : {}) },
+      { max: 18, min: 10, hour: (h) => (h >= 13 && h <= 16 ? { precipProb: 70, precipitation: 2 } : {}) }, // rain 12:00–16:00
       { max: 18, min: 10 },
     ])
     expect(wearTip(f, at('08:00'))?.text).toContain('צפוי גשם בצהריים ואחר הצהריים, קחו מטרייה.')
@@ -79,7 +79,7 @@ describe('wearTip', () => {
   it('gives the approximate hour of remaining rain and removes the umbrella when it passes', () => {
     const warm = { max: 26, min: 26 }
     const f = makeForecast([warm, {
-      ...warm, hour: (h) => h === 8 || h === 19 ? { precipProb: 80, precipitation: 2, weatherCode: 61 } : {},
+      ...warm, hour: (h) => h === 9 || h === 20 ? { precipProb: 80, precipitation: 2, weatherCode: 61 } : {}, // 8–9 and 19–20
     }])
     expect(wearTip(f, at('17:00'))?.text).toContain(`צפוי גשם בסביבות\u00a0${ltr('19:00')}, קחו מטרייה.`)
     expect(wearTip(f, at('19:59'))?.garments).toEqual(['tee', 'umbrella'])
@@ -102,7 +102,7 @@ describe('restOfDayWearTip', () => {
   const warm = { max: 26, min: 26 }
   const eveningRain = makeForecast([
     warm,
-    { ...warm, hour: (h) => h === 22 ? { precipProb: 80, precipitation: 2, weatherCode: 61 } : {} },
+    { ...warm, hour: (h) => h === 23 ? { precipProb: 80, precipitation: 2, weatherCode: 61 } : {} }, // rain 22–23
     warm,
   ])
 

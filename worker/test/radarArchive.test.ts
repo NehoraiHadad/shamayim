@@ -59,6 +59,32 @@ describe('archiveRadar', () => {
     expect(fetch).toHaveBeenCalledTimes(1 + 6)
   })
 
+  it('lists each day once instead of asking for every object, and falls back to asking when listing fails', async () => {
+    const bucket = memoryBucket()
+    await archiveRadar({ bucket, fetch: fakeFetch(frames(2)), now: () => 1 })
+    const pages: string[] = []
+    const listing = Object.assign(bucket, {
+      list: async ({ prefix, cursor }: { prefix: string; cursor?: string }) => {
+        pages.push(`${prefix}${cursor ?? ''}`)
+        const keys = [...bucket.data.keys()].filter((k) => k.startsWith(prefix)).sort()
+        // Two pages, to follow the cursor.
+        return cursor ? { objects: keys.slice(3).map((key) => ({ key })), truncated: false }
+          : { objects: keys.slice(0, 3).map((key) => ({ key })), truncated: true, cursor: 'c' }
+      },
+    })
+    const head = vi.spyOn(bucket, 'head')
+    const r = await archiveRadar({ bucket: listing, fetch: fakeFetch(frames(3)), now: () => 2 })
+    expect(r).toEqual({ frames: 3, stored: 3, skipped: 6, failed: 0 })
+    expect(head).not.toHaveBeenCalled()
+    expect(pages).toEqual(['radar/2026/12/02/', 'radar/2026/12/02/c'])
+    listing.list = async () => { throw new Error('down') }
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const again = await archiveRadar({ bucket: listing, fetch: fakeFetch(frames(3)), now: () => 3 })
+    expect(again).toEqual({ frames: 3, stored: 0, skipped: 9, failed: 0 })
+    expect(head).toHaveBeenCalledTimes(9)
+    warn.mockRestore()
+  })
+
   it('skips what is already archived, so each frame is stored once', async () => {
     const bucket = memoryBucket()
     await archiveRadar({ bucket, fetch: fakeFetch(frames(2)), now: () => 1 })

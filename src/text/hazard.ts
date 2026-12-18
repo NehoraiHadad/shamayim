@@ -10,8 +10,15 @@ import { dayPartOf, FROM, mm, nowcastPhrase, type DayPart } from './phrases'
 /** When rain starts later in the part of the day it already is, "בלילה" reads as if the night were still ahead. */
 const LATER: Partial<Record<DayPart, string>> = { evening: 'בהמשך הערב', night: 'בהמשך הלילה' }
 
-const amountOf = (w: WindowFacts) => w.rainMm >= T.rain.quoteMm ? `, כ־${mm(w.rainMm)}` : ''
-const floodOf = (w: WindowFacts) => w.thunder || w.rainMm >= T.rain.floodMm ? '. חשש לשיטפונות בנחלים' : ''
+/** Snow's millimetres are its melted water, not a depth anyone reads, so only rain quotes an amount. */
+const amountOf = (w: WindowFacts) => w.precipKind === 'rain' && w.rainMm >= T.rain.quoteMm ? `, כ־${mm(w.rainMm)}` : ''
+/**
+ * Floods come from the rain that falls as rain. Thunder alone does not make a flood day (winter showers on the coast and
+ * in the north carry thunder codes often); with thunder the cell's rain is the more local and intense, so the bar drops
+ * from the flood amount to the heavy-rain amount (a gauge's 10 mm).
+ */
+const floodOf = (w: WindowFacts) =>
+  w.liquidMm >= T.rain.floodMm || (w.thunder && w.liquidMm >= T.rain.heavyMm) ? '. חשש לשיטפונות בנחלים' : ''
 const imminent = (w: WindowFacts, now: LocalTime) => !w.rainStart || w.rainStart <= afterMinutes(now, 60)
 
 /** Rain the radar sees now (`f.radarRain`), said as seen: "יורד עכשיו גשם חזק." */
@@ -29,7 +36,8 @@ export function rainContext(f: Forecast, now: LocalTime) {
   function afterStop(w: WindowFacts): WindowFacts {
     if (change?.kind !== 'stop') return w
     const from = afterMinutes(now, change.minutes + 60)
-    const later = { ...f, hours: w.hours.filter((h) => h.time >= from) }
+    // From the whole forecast: the window's last rain row (the hour that ends just after its last instant) is in no `w.hours`.
+    const later = { ...f, hours: f.hours.filter((h) => h.time >= from) }
     return { ...windowFacts(later, from, afterMinutes(w.hours.at(-1)?.time ?? from, 60)), pm10Max: w.pm10Max }
   }
   function hazard(w: WindowFacts, when: string): string | null {
@@ -38,14 +46,18 @@ export function rainContext(f: Forecast, now: LocalTime) {
     if (w.rainProb < T.rain.possible) return null
     const amount = amountOf(w), flood = floodOf(w)
     if (change?.kind === 'start' && imminent(w, now)) {
-      lead = `${nowcastPhrase(change).slice(0, -1)}${amount}${flood}.`
+      lead = `${nowcastPhrase(change, w.precipKind === 'snow').slice(0, -1)}${amount}${flood}.`
       return null
     }
     const part = dayPartOf(hourOf(w.rainStart!))
     const start = imminent(w, now) ? 'בשעות הקרובות' : part === dayPartOf(hourOf(now)) && LATER[part] ? LATER[part] : FROM[part]
     const again = change?.kind === 'stop' ? ' שוב' : ''
-    if (w.rainProb >= T.rain.heavy && w.rainMm >= T.rain.heavyMm) return `גשם משמעותי${again} ${start}${amount}${flood}.`
-    if (w.rainProb >= T.rain.likely) return `צפוי גשם${again} ${start}${amount}${flood}.`
+    const heavy = w.rainProb >= T.rain.heavy && w.rainMm >= T.rain.heavyMm
+    const likely = w.rainProb >= T.rain.likely
+    if (w.precipKind === 'snow') return `${heavy ? 'שלג כבד' : likely ? 'צפוי שלג' : 'ייתכן שלג'}${again} ${start}.`
+    if (w.precipKind === 'mixed') return `${likely ? 'צפוי' : 'ייתכן'} גשם מעורב בשלג${again} ${start}${flood}.`
+    if (heavy) return `גשם משמעותי${again} ${start}${amount}${flood}.`
+    if (likely) return `צפוי גשם${again} ${start}${amount}${flood}.`
     return `ייתכן גשם מקומי${again} ${start}${flood}.`
   }
   return { hazard, afterStop, change, get lead() { return lead } }

@@ -1,7 +1,7 @@
 import { sunPosition } from '../src/astro/sun.ts'
 import { utcOf } from '../src/astro/utc.ts'
 import { addMinutes } from '../src/domain/minutes.ts'
-import { nowIn } from '../src/domain/now.ts'
+import { nowIn } from '../src/domain/clock.ts'
 
 const models = ['icon_seamless', 'ecmwf_ifs025']
 const weather = {

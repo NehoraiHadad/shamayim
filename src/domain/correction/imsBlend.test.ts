@@ -63,10 +63,11 @@ describe('applyImsBlend', () => {
     const w = IMS_SHARE.temperature.inca
     expect(out.hours[0].temperature).toBeCloseTo((1 - w) * 20 + w * 10, 1)
     expect(out.hours[0].windSpeed).toBeCloseTo((1 - IMS_SHARE.wind.inca) * 10, 1)
-    expect(out.hours[0].humidity).toBe(60)  // INCA humidity has no share
-    expect(out.hours[0].imsShare).toEqual({ temperature: w, humidity: 0, wind: IMS_SHARE.wind.inca })
+    const h = IMS_SHARE.humidity.inca
+    expect(out.hours[0].humidity).toBe(Math.round((1 - h) * 60 + h * 90))
+    expect(out.hours[0].imsShare).toEqual({ temperature: w, humidity: h, wind: IMS_SHARE.wind.inca })
     expect(out.hours[2]).toBe(hours[2])  // three days ahead: untouched
-    expect(out.days[0].tempMax).toBeCloseTo(21 - 3, 1)  // the day's high moves with the hours
+    expect(out.days[0].tempMax).toBeCloseTo(21 - w * 10, 1)  // the day's high moves with the hours
     expect(out.days[1]).toBe(days[1])
     expect(hours[0].temperature).toBe(20)  // input not changed
   })
@@ -74,9 +75,11 @@ describe('applyImsBlend', () => {
   it('takes the mean of a near city point and a near INCA point', () => {
     const city: ImsPoint = { source: 'city', km: 2, height: 40, steps: steady('2026-11-29T08:00', 6, [16, 40, 20]) }
     const out = applyImsBlend(hours, days, [inca, city], opts)
-    const w = IMS_SHARE.temperature.inca
+    // the two values are averaged; the share is the larger of the two sources'
+    const w = Math.max(IMS_SHARE.temperature.inca, IMS_SHARE.temperature.city)
     expect(out.hours[0].temperature).toBeCloseTo((1 - w) * 20 + w * 13, 1)
-    expect(out.hours[0].humidity).toBe(Math.round((1 - IMS_SHARE.humidity.city) * 60 + IMS_SHARE.humidity.city * 40))
+    const h = Math.max(IMS_SHARE.humidity.inca, IMS_SHARE.humidity.city)
+    expect(out.hours[0].humidity).toBe(Math.round((1 - h) * 60 + h * 65))
   })
 
   it('changes nothing without points, or with only far ones', () => {

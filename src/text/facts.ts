@@ -1,14 +1,26 @@
 import { THRESHOLDS as T } from '../config/thresholds'
-import { conditionOf, type ConditionKind } from '../domain/conditions'
+import { conditionOf, isWet, type ConditionKind } from '../domain/conditions'
+import { rainHourIn, rainStartAt } from '../domain/rainHour'
 import { hourOf } from '../domain/time'
 import type { DayPoint, Forecast, HourPoint, LocalTime } from '../domain/types'
 
 /** Weather facts for a time window, extracted from the forecast (pure). */
 export interface WindowFacts {
+  /** The hours whose instant (temperature, wind, cloud) falls in the window, the first floored to its hour. */
   hours: HourPoint[]
+  /**
+   * The rows whose rain hour overlaps the window: a row covers the hour that ends at its stamp (domain/rainHour.ts), so
+   * the row that ended at the window's start has already fallen and the row just after its end still belongs to it.
+   */
+  rainHours: HourPoint[]
   rainProb: number
+  /** When the rain begins: the start of its hour, or the window's start when that hour has begun. */
   rainStart: LocalTime | null
   rainMm: number
+  /** What falls in the window's wet hours: rain, snow, or both. */
+  precipKind: PrecipKind
+  /** Millimetres of the hours that fall as rain, not snow (snow's water equivalent floods no stream that day). */
+  liquidMm: number
   thunder: boolean
   peakWind: { speed: number; gusts: number; time: LocalTime } | null
   pm10Max: number | null
@@ -31,15 +43,31 @@ export function chanceReader(hours: readonly HourPoint[]): (h: HourPoint) => num
   return (h) => (h.weatherCode >= 51 && h.precipitation >= T.nowcast.wetMm ? T.rain.possible : 0)
 }
 
+export type PrecipKind = 'rain' | 'snow' | 'mixed'
+
+/** Snow when every wet hour is snow, mixed when snow comes with rain, otherwise rain. */
+export function precipKindOf(hours: readonly HourPoint[]): PrecipKind {
+  const kinds = hours.map((h) => conditionOf(h.weatherCode))
+  if (!kinds.includes('snow')) return 'rain'
+  return kinds.some(isWet) ? 'mixed' : 'snow'
+}
+
+/** The rows whose rain hour overlaps [from, to). */
+export const rainHoursBetween = (f: Forecast, from: LocalTime, to: LocalTime): HourPoint[] =>
+  f.hours.filter((h) => rainHourIn(h.time, from, to))
+
 export function windowFacts(f: Forecast, from: LocalTime, to: LocalTime, heatHours: number = T.heatHours): WindowFacts {
   const hours = hoursBetween(f, from, to)
-  const chance = chanceReader(hours)
-  const probs = hours.map(chance)
+  const rainHours = rainHoursBetween(f, from, to)
+  const chance = chanceReader(rainHours)
+  const probs = rainHours.map(chance)
   const rainProb = probs.length ? Math.max(...probs) : 0
-  const startRow = hours.find((h) => chance(h) >= T.rain.startHour)
-    ?? hours.find((h) => chance(h) >= T.rain.possible)
-  const rainMm = hours.reduce((s, h) => s + h.precipitation, 0)
-  const thunder = hours.some((h) => h.weatherCode >= 95)
+  const startRow = rainHours.find((h) => chance(h) >= T.rain.startHour)
+    ?? rainHours.find((h) => chance(h) >= T.rain.possible)
+  const rainMm = rainHours.reduce((s, h) => s + h.precipitation, 0)
+  const precipKind = precipKindOf(rainHours.filter((h) => chance(h) >= T.rain.possible))
+  const liquidMm = rainHours.filter((h) => conditionOf(h.weatherCode) !== 'snow').reduce((s, h) => s + h.precipitation, 0)
+  const thunder = rainHours.some((h) => h.weatherCode >= 95)
   const windiest = hours.reduce<HourPoint | null>(
     (best, h) => (!best || h.windGusts > best.windGusts ? h : best), null)
   const air = (f.air ?? []).filter((a) => a.time >= from.slice(0, 13) && a.time < to)
@@ -47,9 +75,12 @@ export function windowFacts(f: Forecast, from: LocalTime, to: LocalTime, heatHou
   const hot = hours.filter((h) => h.temperature >= heatHours)
   return {
     hours,
+    rainHours,
     rainProb,
-    rainStart: startRow?.time ?? null,
+    rainStart: startRow ? rainStartAt(startRow.time, from) : null,
     rainMm,
+    precipKind,
+    liquidMm,
     thunder,
     peakWind: windiest
       ? { speed: Math.max(...hours.map((h) => h.windSpeed)), gusts: windiest.windGusts, time: windiest.time }

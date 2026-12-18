@@ -12,7 +12,8 @@ import { metnoForecast } from './metno'
 import { publicPaths, publicRead } from './publicApi'
 import { plain } from './plain'
 import { cacheKey, proxy, type ProxyDeps } from './proxy'
-import { routeFor } from './routes'
+import { ROUTES, routeFor } from './routes'
+import { atHeight, snapNormalsQuery } from './normals'
 import { SKY_AHEAD_PATH, skyAhead } from './skyAhead'
 import { SKY_NOW_PATH, skyNow } from './skyNow'
 import { r2Backup } from './backup'
@@ -60,12 +61,20 @@ export function clearLiveMemo(): void {
   liveMemo = null
 }
 
-/** `/v1/live?latitude=…&longitude=…`: the network's current forecast anomaly around a place (see live.ts). */
+/**
+ * `/v1/live?latitude=…&longitude=…[&elevation=…]`: the network's current forecast anomaly around a place (see live.ts).
+ * With the place's height (m), stations far above or below it count less.
+ */
 async function live(url: URL, env: Env): Promise<Response> {
   const place = placeOf(url)
   if (!place) return plain(400, 'latitude and longitude are required')
+  const elevationText = url.searchParams.get('elevation')
+  const elevation = elevationText === null || elevationText === '' ? null : Number(elevationText)
+  if (elevation !== null && (!Number.isFinite(elevation) || elevation < -500 || elevation > 9000)) {
+    return plain(400, 'elevation must be metres between -500 and 9000')
+  }
   const now = Date.now()
-  const answer = liveFor(await liveRun(env, now), place.lat, place.lon, now)
+  const answer = liveFor(await liveRun(env, now), place.lat, place.lon, now, elevation)
   return new Response(JSON.stringify(answer), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
   })
@@ -151,6 +160,45 @@ async function ground(url: URL, env: Env, ctx: ExecutionContext, cache: Cache): 
   })
 }
 
+const NORMALS_PATH = '/v1/normals'
+
+/**
+ * `/v1/normals?latitude=…&longitude=…[&elevation=…]`: the climate table of the place's 0.1° cell (normals.ts), its
+ * temperatures moved to the place's height — the `elevation` given, else Open-Meteo's for the exact point (cached).
+ */
+async function normals(url: URL, env: Env, ctx: ExecutionContext, cache: Cache): Promise<Response> {
+  const params = new URLSearchParams(url.searchParams)
+  const elevationText = params.get('elevation')
+  params.delete('elevation')
+  const route = ROUTES[NORMALS_PATH]
+  const checked = canonicalQuery(route, params)
+  if (!checked.ok) return plain(400, checked.reason)
+  let given: number | null = null
+  if (elevationText !== null && elevationText !== '') {
+    given = Number(elevationText)
+    if (!Number.isFinite(given) || given < -500 || given > 9000) return plain(400, 'elevation must be metres between -500 and 9000')
+  }
+  const deps = proxyDeps(ctx, cache, env)
+  const cell = snapNormalsQuery(checked.query)
+  const height = given !== null ? Promise.resolve(given) : pointHeight(checked.query, url.origin, deps)
+  const [res, elevation] = await Promise.all([proxy(route, cell, cacheKey(url.origin, NORMALS_PATH, cell), deps), height])
+  if (res.status !== 200 || elevation === null) return res
+  return new Response(atHeight(await res.text(), elevation), res)
+}
+
+/** Open-Meteo's ground height (m) at a point, through the cached `/v1/elevation` route; null when it has none. */
+async function pointHeight(query: string, origin: string, deps: ProxyDeps): Promise<number | null> {
+  try {
+    const route = ROUTES['/v1/elevation']
+    const res = await proxy(route, query, cacheKey(origin, '/v1/elevation', query), deps)
+    if (res.status !== 200) return null
+    const z = ((await res.json()) as { elevation?: unknown[] })?.elevation?.[0]
+    return typeof z === 'number' && Number.isFinite(z) ? z : null
+  } catch {
+    return null
+  }
+}
+
 const isLocalHost = (host: string) => host === 'localhost' || host === '127.0.0.1' || host === '[::1]'
 
 /** The shared cache, upstream and clock every Open-Meteo route is proxied with; with `url`, also the fallback layers. */
@@ -225,6 +273,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   if (url.pathname === COMETS_PATH) {
     return withHeaders(url.search ? plain(400, 'Comet feed takes no query parameters') : await cometsResponse(env.LIVE, Date.now()), cors)
   }
+  if (url.pathname === NORMALS_PATH) return withHeaders(await normals(url, env, ctx, cache), cors)
   const route = routeFor(url.pathname)
   if (!route) return withHeaders(plain(404, 'Not found'), cors)
   const checked = canonicalQuery(route, url.searchParams)

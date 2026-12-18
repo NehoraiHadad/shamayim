@@ -35,7 +35,7 @@ describe('normals', () => {
   })
   it('uses only the Worker, then reuses local data for 180 days', async () => {
     expect(await fetchNormals(place)).toEqual(table())
-    expect(fetch).toHaveBeenCalledWith(`https://w.test/v1/normals?latitude=${place.lat}&longitude=${place.lon}`, expect.anything())
+    expect(fetch).toHaveBeenCalledWith(`https://w.test/v1/normals?latitude=${place.lat}&longitude=${place.lon}&elevation=${place.elevation}`, expect.anything())
     vi.setSystemTime(NOW + 179 * 86400_000)
     await fetchNormals(place)
     expect(fetch).toHaveBeenCalledTimes(1)
@@ -60,11 +60,21 @@ describe('normals', () => {
     vi.stubGlobal('localStorage', { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('quota') } })
     expect(await fetchNormals(place)).toEqual(table())
   })
-  it('does not cache refusals or invalid responses', async () => {
+  it('does not cache refusals or invalid responses as a table', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 503 }))
     await expect(fetchNormals(place)).rejects.toThrow('503')
+    storage.clear()
     vi.mocked(fetch).mockResolvedValueOnce(new Response('{}'))
     await expect(fetchNormals(place)).rejects.toThrow()
-    expect(storage.size).toBe(0)
+    expect(storage.get(key)).toBeUndefined()
+  })
+  it('after a failure, waits 30 minutes before asking again', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 504 }))
+    await expect(fetchNormals(place)).rejects.toThrow('504')
+    expect(await fetchNormals(place)).toBeNull()
+    expect(fetch).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(NOW + 31 * 60_000)
+    expect(await fetchNormals(place)).toEqual(table())
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 })

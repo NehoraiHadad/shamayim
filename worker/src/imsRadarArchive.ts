@@ -20,7 +20,7 @@
  * first is not needed: the list keeps 2 h, oldest first so nothing falls out). With the rest of the hourly run
  * (radarArchive.ts) that stays under the free plan's 50 external fetches: see the sum there.
  */
-import type { RadarStore } from './radarArchive'
+import { storedChecker, type RadarStore } from './radarArchive'
 
 export const IMS_LIST_URL = 'https://ims.gov.il/he/radar_satellite'
 const IMS_ORIGIN = 'https://ims.gov.il'
@@ -73,9 +73,13 @@ export function israelToUtc(local: string): number {
   return NaN
 }
 
+/** Made once (building one costs far more than using it; up to two calls per listed frame). */
+let jerusalem: Intl.DateTimeFormat | null = null
+
 function localStamp(t: number): string {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit',
-    day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(t)).map((x) => [x.type, x.value]))
+  jerusalem ??= new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit',
+    day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const p = Object.fromEntries(jerusalem.formatToParts(new Date(t)).map((x) => [x.type, x.value]))
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`
 }
 
@@ -130,9 +134,11 @@ export async function archiveImsRadar(deps: ImsRadarDeps): Promise<ImsRadarResul
   const result: ImsRadarResult = { frames: frames.length, stored: 0, skipped: 0, failed: 0, gapMin }
   const left: Record<ImsProduct, number> = { ims: MAX_IMS_PER_RUN, composite: MAX_COMPOSITE_PER_RUN }
   // Newest first: a run takes at most an hour of frames, so after a missed run it keeps up and loses only that hour.
-  for (const f of frames.filter(wanted).reverse()) {
+  const todo = frames.filter(wanted).reverse()
+  const stored = await storedChecker(deps.bucket, todo.map(imsRadarKey))
+  for (const f of todo) {
     const key = imsRadarKey(f)
-    if (await deps.bucket.head(key)) { result.skipped++; continue }
+    if (await stored(key)) { result.skipped++; continue }
     if (left[f.product] <= 0) continue
     left[f.product]--
     try {

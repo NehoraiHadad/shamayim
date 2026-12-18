@@ -1,3 +1,5 @@
+import { clampTodayToNow, NOW_FIELDS, nowFromHours, todayRainFromNow, type NowField } from '../../domain/correction/follow'
+import { zoneOffsets } from '../../domain/time'
 import type { CurrentWeather, DayPoint, HourPoint, NowcastPoint } from '../../domain/types'
 import { num, numOrNull, obj, str } from './guards'
 import { mapCurrent } from './mapCurrent'
@@ -25,17 +27,22 @@ export function mapForecast(input: unknown, { calibrateClouds = true, calibrateR
   const time = str(obj(raw.current, 'current').time, 'current.time')
   const today = time.slice(0, 10)
 
-  if (elevation < -250 || elevation > -100) {
-    console.warn(`[shamayim] unexpected elevation ${elevation} m for a Jordan Valley point`)
-  }
-
   // Israel: +2 h in winter, +3 h in summer. Absent (an older cached copy), assume standard time.
   const utcOffsetSeconds = numOrNull(raw.utc_offset_seconds) ?? 7200
-  const { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent, dayCeilings } =
-    mapHours(raw, today, time, utcOffsetSeconds, calibrateClouds, calibrateRain)
-  const current = mapCurrent(raw, observedDirections, ecmwfCloud, adjustmentAtCurrent)
-  return {
-    elevation, current, hours, days: mapDays(raw, today, dayCeilings), nowcast: mapNowcast(raw),
-    utcOffsetSeconds,
+  // That is the offset of the current moment; each hour takes its own (daylight-saving changes within the week).
+  const offsetOf = zoneOffsets(typeof raw.timezone === 'string' ? raw.timezone : null, utcOffsetSeconds)
+  const { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent, dayCeilings, modelAtCurrent } =
+    mapHours(raw, today, time, offsetOf, calibrateClouds, calibrateRain)
+  const reading = mapCurrent(raw, observedDirections, ecmwfCloud, adjustmentAtCurrent)
+  // "Now" is the corrected, blended hours at the current minute plus the current reading's short-term detail (its
+  // distance from its own model's hourly series), so it does not jump to the hour row at the next hour.
+  const residual: Partial<Record<NowField, number>> = {}
+  for (const field of NOW_FIELDS) {
+    const own = modelAtCurrent[field]
+    const value = reading[field]
+    if (own !== null && value !== null) residual[field] = value - own
   }
+  const current = nowFromHours(reading, hours, residual)
+  const days = clampTodayToNow(todayRainFromNow(mapDays(raw, today, dayCeilings), hours, time), current)
+  return { elevation, current, hours, days, nowcast: mapNowcast(raw), utcOffsetSeconds }
 }

@@ -22,6 +22,30 @@ const compileHint = (): Plugin => ({
   },
 })
 
+/**
+ * The faces the first screen sets (the hero's Karantina digits, Assistant's Hebrew at 400 and 600, Frank Ruhl's Hebrew
+ * at 500 for the place and the sentence), preloaded so they load beside the app's script rather than once it has run
+ * and laid the text out (a late swap). The other subsets load on demand, as their unicode-range asks.
+ */
+const FIRST_FACES = /^assets\/(karantina-latin-700|assistant-hebrew-(400|600)|frank-ruhl-libre-hebrew-500)-normal-[\w-]+\.woff2$/
+const preloadFonts = (): Plugin => {
+  let base = '/'
+  return {
+    name: 'preload-first-fonts',
+    apply: 'build',
+    configResolved(config) { base = config.base },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_, ctx) {
+        return Object.keys(ctx.bundle ?? {}).filter((file) => FIRST_FACES.test(file)).sort().map((file) => ({
+          tag: 'link', injectTo: 'head' as const,
+          attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `${base}${file}`, crossorigin: '' },
+        }))
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   // The build a feedback report came from (src/data/feedbackContext.ts): the commit Workers Builds deploys, else "dev".
@@ -31,6 +55,7 @@ export default defineConfig({
   optimizeDeps: { entries: ['index.html', 'scene.html'] },
   plugins: [
     compileHint(),
+    preloadFonts(),
     react(),
     VitePWA({
       registerType: 'prompt',
@@ -59,7 +84,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         // Keep the map renderer off the network until the overhead page is opened, and the satellite reader (GeoTIFF and
         // its decoders) until a turning view asks for this week's land colours.
-        globIgnores: ['**/maplibre-gl-*.{js,css}', '**/{geotiff,pako.esm,lerc,basedecoder,deflate,jpeg,lzw,packbits,raw,webimage}-*.js'],
+        // Nor the fonts' latin-ext subsets: no text the app sets falls in their unicode-range (the Hebrew, Latin and
+        // digit subsets cover it), so the browser never asks for them; a stray glyph still loads them from the network.
+        globIgnores: ['**/maplibre-gl-*.{js,css}', '**/{geotiff,pako.esm,lerc,basedecoder,deflate,jpeg,lzw,packbits,raw,webimage}-*.js',
+          '**/*-latin-ext-*.woff2'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/v1\//],
         runtimeCaching: [{
