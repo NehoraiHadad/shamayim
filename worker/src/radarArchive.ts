@@ -36,6 +36,39 @@ const TIMEOUT_MS = 15_000
 export interface RadarStore {
   head(key: string): Promise<unknown | null>
   put(key: string, value: ArrayBuffer, options: { httpMetadata: { contentType: string }; customMetadata: Record<string, string> }): Promise<unknown>
+  /** R2's listing; when present, a run lists each day's folder once instead of asking `head` for every object. */
+  list?(options: { prefix: string; cursor?: string; limit?: number }): Promise<{ objects: { key: string }[]; truncated: boolean; cursor?: string }>
+}
+
+/** Pages of a listing read at most (1,000 keys each; a day holds ~430 RainViewer or ~360 IMS objects). */
+const MAX_LIST_PAGES = 3
+
+/**
+ * Whether each object is already stored, asked once per day folder with `list` (1–2 R2 calls a run instead of the
+ * ~40 `head`s of RainViewer's 13 frames × 3 tiles, or the IMS radar's ~28); `head` for each key when the store cannot
+ * list or a listing fails.
+ */
+export async function storedChecker(bucket: RadarStore, keys: string[]): Promise<(key: string) => Promise<boolean>> {
+  const byHead = async (key: string) => Boolean(await bucket.head(key))
+  if (!bucket.list) return byHead
+  const folders = [...new Set(keys.map((k) => k.slice(0, k.lastIndexOf('/') + 1)))]
+  const known = new Set<string>()
+  try {
+    for (const prefix of folders) {
+      let cursor: string | undefined
+      for (let page = 0; page < MAX_LIST_PAGES; page++) {
+        const listed = await bucket.list({ prefix, cursor, limit: 1000 })
+        for (const o of listed.objects) known.add(o.key)
+        if (!listed.truncated) { cursor = undefined; break }
+        cursor = listed.cursor
+      }
+      if (cursor !== undefined) return byHead // longer than expected: do not trust a partial list
+    }
+  } catch (err) {
+    console.warn(`[radar-archive] list failed, asking each object: ${err}`)
+    return byHead
+  }
+  return async (key: string) => known.has(key)
 }
 
 export interface RadarDeps {
@@ -79,12 +112,14 @@ export async function archiveRadar(deps: RadarDeps): Promise<RadarResult> {
   if (!res.ok) throw new Error(`index HTTP ${res.status}`)
   const { host, frames } = pastFrames(await res.json())
   const result: RadarResult = { frames: frames.length, stored: 0, skipped: 0, failed: 0 }
+  const stored = await storedChecker(deps.bucket,
+    frames.flatMap((f) => RADAR_TILES.map((t) => radarKey(f.time, t.z, t.x, t.y, t.raw))))
   let fetchedFrames = 0
   for (const frame of frames) {
     const missing: Array<Tile & { key: string }> = []
     for (const tile of RADAR_TILES) {
       const key = radarKey(frame.time, tile.z, tile.x, tile.y, tile.raw)
-      if (await deps.bucket.head(key)) result.skipped++
+      if (await stored(key)) result.skipped++
       else missing.push({ ...tile, key })
     }
     if (!missing.length) continue

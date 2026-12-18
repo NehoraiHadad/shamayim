@@ -48,13 +48,30 @@ export interface ImsAnswer {
   points: (ImsPoint & { km: number })[]
 }
 
+/**
+ * One formatter, made once: building an Intl.DateTimeFormat costs far more than using one, and the city file has
+ * ~5,000 steps, two offsets each — that was most of the hourly cron's CPU (0.7–0.9 s of it measured in Node, the cron
+ * stopped for its CPU 14 times on 11–16 Dec 2026).
+ */
+let jerusalem: Intl.DateTimeFormat | null = null
+/** Offsets by whole UTC hour (Israel's offset changes only on the hour); kept small. */
+const offsets = new Map<number, number>()
+
 /** Israel civil time's offset from UTC at an instant, ms. */
 function jerusalemOffset(ms: number): number {
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+  const hour = Math.floor(ms / HOUR)
+  const known = offsets.get(hour)
+  if (known !== undefined) return known
+  jerusalem ??= new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Jerusalem', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit',
-  }).formatToParts(ms).map((p) => [p.type, p.value]))
-  return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute) - ms
+  })
+  const at = hour * HOUR
+  const parts = Object.fromEntries(jerusalem.formatToParts(at).map((p) => [p.type, p.value]))
+  const offset = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute) - at
+  if (offsets.size > 2000) offsets.clear()
+  offsets.set(hour, offset)
+  return offset
 }
 
 /** The city file's "YYYY-MM-DD HH:MM:SS", Israel civil time, as UTC epoch ms. */
