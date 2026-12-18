@@ -22,6 +22,9 @@ function setup() {
   const cache = new Map<string, Response>()
   const calls = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
+    // As the Workers runtime at our compatibility date: without the fetch_redirect_error flag, `redirect: 'error'` throws
+    // (it failed every משקעים read in production, 2026-12-18).
+    if (init?.redirect === 'error') throw new TypeError('Invalid redirect value. Use "follow" or "manual".')
     if (url.endsWith('/all_observation_stations_data')) return Response.json(stations)
     if (url.endsWith('/hourly_observations_full')) {
       const json = JSON.stringify({ data: { hourly_observations_map: frames, hourly_observations_charts: {} } })
