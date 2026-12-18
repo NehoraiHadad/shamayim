@@ -4,7 +4,9 @@
  * (research/verification/live_lapse.py, Gaussian 20 km): −10 % error now, −8 % an hour ahead, −3 % at 3 hours,
  * nothing useful beyond 12 hours. The decay slopes below are the ones fitted there.
  */
-import type { CurrentWeather, HourPoint } from '../types'
+import { epochOfLocal, type OffsetOf } from '../time'
+import type { DayPoint, HourPoint } from '../types'
+import { followDays } from './follow'
 import { atLead } from './table'
 
 /** Hours after the stations measured, and how much of their anomaly to apply then. */
@@ -24,29 +26,22 @@ export function liveDecay(hours: number): number {
   return atLead(DECAY, Math.max(0, hours), DECAY_HOURS)
 }
 
-/** Epoch ms of Open-Meteo's local "YYYY-MM-DDTHH:MM" given the response's UTC offset. */
-function epochOf(stamp: string, utcOffsetSeconds: number): number {
-  const [date, time = '00:00'] = stamp.split('T')
-  const [y, m, d] = date.split('-').map(Number)
-  const [hh, mm] = time.split(':').map(Number)
-  return Date.UTC(y, m - 1, d, hh, mm) - utcOffsetSeconds * 1000
-}
-
 const round1 = (v: number) => Math.round(v * 10) / 10
 
-/** Hours and the current reading with the live anomaly removed (the input is not changed). */
+/**
+ * Hours with the live anomaly removed, and the days' highs and lows moved with them (the inputs are not changed).
+ * "Now" follows the hours (follow.ts `followNow`), so it gets the shift once. `utcOffset` is each stamp's offset
+ * (or one for all).
+ */
 export function applyLive(
-  current: CurrentWeather, hours: HourPoint[], live: LiveAnomaly | null, utcOffsetSeconds: number,
-): { current: CurrentWeather; hours: HourPoint[] } {
-  if (!live) return { current, hours }
+  hours: HourPoint[], days: DayPoint[], live: LiveAnomaly | null, utcOffset: number | OffsetOf,
+): { hours: HourPoint[]; days: DayPoint[] } {
+  if (!live) return { hours, days }
   const shift = (stamp: string) =>
-    -liveDecay((epochOf(stamp, utcOffsetSeconds) - live.observedAt) / 3600_000) * live.anomaly
-  const now = shift(current.time)
-  return {
-    current: { ...current, temperature: round1(current.temperature + now), feelsLike: round1(current.feelsLike + now) },
-    hours: hours.map((h) => {
-      const s = shift(h.time)
-      return s === 0 ? h : { ...h, temperature: round1(h.temperature + s) }
-    }),
-  }
+    -liveDecay((epochOfLocal(stamp, utcOffset) - live.observedAt) / 3600_000) * live.anomaly
+  const out = hours.map((h) => {
+    const s = shift(h.time)
+    return s === 0 ? h : { ...h, temperature: round1(h.temperature + s) }
+  })
+  return { hours: out, days: followDays(days, hours, out) }
 }

@@ -50,4 +50,34 @@ describe('rollForward', () => {
     const base = makeForecast([hour('2026-11-17T05:00')])
     expect(rollForward(base, '2026-11-17T05:40')).toBe(base)
   })
+
+  it('keeps a felt temperature for a cold windy hour instead of the air temperature (audit bug 4)', () => {
+    const base = makeForecast([hour('2026-11-17T12:00', { temperature: 8, windSpeed: 35 })])
+    const rolled = rollForward(base, '2026-11-17T12:05')
+    expect(rolled.current.temperature).toBe(8)
+    expect(rolled.current.feelsLike).toBeLessThan(5)
+  })
+
+  it('writes a 15-minute total, not the hour\'s, so a 2 mm hour stays 2 mm/h in the scene (audit bug 4)', () => {
+    const base = makeForecast([hour('2026-11-17T12:00', { precipitation: 2, weatherCode: 63 })])
+    const rolled = rollForward({ ...base, current: { ...base.current, snowfall: 0.4 } }, '2026-11-17T12:05')
+    expect(rolled.current.precipitation).toBe(0.5)
+    expect(rolled.current.snowfall).toBe(0) // no stale snow from the previous reading
+    const snowy = rollForward(makeForecast([hour('2026-11-17T12:00', { precipitation: 2, weatherCode: 73, temperature: -1 })]), '2026-11-17T12:05')
+    expect(snowy.current.snowfall).toBeCloseTo(0.35)
+  })
+
+  it('interpolates to the minute between the hour rows', () => {
+    const base = makeForecast([hour('2026-11-17T12:00', { temperature: 20 }), hour('2026-11-17T13:00', { temperature: 22 })])
+    expect(rollForward(base, '2026-11-17T12:30').current.temperature).toBe(21)
+  })
+
+  it('keeps today\'s high at or above "now" and drops rain chances already past', () => {
+    const base = makeForecast([hour('2026-11-17T09:00', { precipProb: 90 }), hour('2026-11-17T12:00', { temperature: 27 }),
+      hour('2026-11-17T13:00', { temperature: 27, precipProb: 10 })])
+    const wet = { ...base, days: [{ ...base.days[0], precipProbMax: 90 }] }
+    const rolled = rollForward(wet, '2026-11-17T12:10')
+    expect(rolled.days[0].tempMax).toBe(27)
+    expect(rolled.days[0].precipProbMax).toBe(10)
+  })
 })

@@ -2,7 +2,9 @@ import type { Place } from '../../config/place'
 import type { Forecast } from '../../domain/types'
 import { HttpError } from '../fetchFailure'
 import { applyImsBlend } from '../../domain/correction/imsBlend'
+import { clampTodayToNow, followNow } from '../../domain/correction/follow'
 import { applyLive } from '../../domain/correction/live'
+import { zoneOffsets } from '../../domain/time'
 import { fetchIms } from '../imsForecast'
 import { fetchLive } from '../live'
 import { asksSkyAhead, fetchSkyAhead } from '../skyAhead'
@@ -74,14 +76,18 @@ export const openMeteoIcon: WeatherProvider = {
     const fallback = mapFallback(forecastRes.value.body)
     // A fallback's chance is the IMS city forecast's own: shown as given, not through Open-Meteo's calibration.
     const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael, calibrateRain: !fallback })
-    // The IMS stations' current anomaly around the place, on "now" and the next hours (domain/correction/live).
+    // Each hour's own UTC offset (a daylight-saving change may fall within the week).
+    const offsetOf = zoneOffsets(place.timezone, utcOffsetSeconds)
+    // The IMS stations' current anomaly around the place, on the next hours (domain/correction/live).
     const live = liveRes.status === 'fulfilled' ? liveRes.value : null
-    const corrected = { ...base, ...applyLive(base.current, base.hours, live, utcOffsetSeconds) }
+    const corrected = applyLive(base.hours, base.days, live, offsetOf)
     // Then the IMS city forecasts and INCA near the place, today to the day after (domain/correction/imsBlend).
     const ims = applyImsBlend(corrected.hours, corrected.days, imsRes.status === 'fulfilled' ? imsRes.value : null, {
-      now: base.current.time, utcOffsetSeconds, elevation: Number.isFinite(base.elevation) ? base.elevation : null,
+      now: base.current.time, utcOffsetSeconds: offsetOf, elevation: Number.isFinite(base.elevation) ? base.elevation : null,
     })
-    const mapped = { ...corrected, hours: ims.hours, days: ims.days }
+    // "Now" follows the hours by as much as the two corrections moved them at its minute: each reaches it once.
+    const current = followNow(base.current, base.hours, ims.hours)
+    const mapped = { ...base, current, hours: ims.hours, days: clampTodayToNow(ims.days, current) }
     const skyAhead = aheadRes.status === 'fulfilled' ? aheadRes.value : null
     let air = null
     if (airRes.status === 'fulfilled') {
