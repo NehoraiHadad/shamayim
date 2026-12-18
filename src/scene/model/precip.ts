@@ -5,7 +5,7 @@ import { fallingOf } from './falling'
 import { colourKey, layerKey, skyBoxKey } from './keys'
 import { skyAt, skyGeom, type SkyGeom } from './sky'
 import { skyGradeOf } from './skyGrade'
-import { column, farTilt, inView, NEAR_ALT, precipOf, shaftOf, tileMarks, type PrecipState } from './shafts'
+import { column, farTilt, inView, NEAR_ALT, planeMarks, precipOf, RAIN_PLANES, shaftOf, SNOW_PLANE, tileMarks, type PrecipState } from './shafts'
 import { mixRgb } from './tone'
 import type { LayerDesc, SceneBox } from './types'
 import { q, tone, whole, WHITE } from './weatherShared'
@@ -74,37 +74,40 @@ function precipLayersFor(world: WorldState, box: SceneBox, geom: SkyGeom, p: Pre
       key: layerKey('fall.far', p.precip, skyBoxKey(box), tw, th, slantKey, q(p.strength, 0.05), tone(rgb)) })
   }
 
-  // Near rain: under the banks overhead, in front of everything, from the bank's base down past the land.
+  // Near rain: when a bank is overhead it rains all round, so the rain fills the whole screen, from the top of the sky
+  // down past the land (hung from the bank's drawn base, it always began at the same share of the screen's height).
+  // Rain falls in three depths (`RAIN_PLANES`): a fine slow veil far off, the rain between, a few long fast streaks at
+  // the eye. Each depth has its own speed, so they slide past one another as depth does. Snow keeps one plane: its
+  // flakes already carry their depth in their size.
   if (near.length) {
-    const tw = whole(p.precip === 'snow' ? 160 : 64, box.dpr), th = whole(p.precip === 'snow' ? 208 : 96, box.dpr)
     const behind = skyAt(world, box)(20)
-    const rgb = p.precip === 'rain' ? mixRgb(behind, WHITE, 0.45 * (1 - dark)) : mixRgb(behind, WHITE, 0.85 * (1 - 0.7 * dark))
-    const fallV = p.precip === 'rain' ? 420 + 260 * p.strength : 30 + 16 * p.strength
-    const marks = tileMarks(`${world.place.id}:fall.near:${p.precip}`, p, tw, th, true)
-    const alphaOf = (s: number) => (p.precip === 'rain' ? 0.16 + 0.34 * p.strength : 0.4 + 0.45 * p.strength) * s * p.opacity
     const bottom = box.skyHeight + box.landHeight
-    // Rain at the eye falls all round: it fills the whole width, not a curtain under the bank's middle (which left half
-    // the view dry, or two sides wet and the middle dry). Nested bands, each with its own marks (the compositor offsets
-    // the pattern per area), thin it out toward the bank's base, with no line where it stops.
     // The rate is the place's own, so it sets the strength alone: a weak edge cell of a shower that happens to be the one
     // overhead (share 0.09) would leave the rain on the place invisible.
-    const share = 1
-    const base = Math.min(...near.map((f) => f.y - f.h * 0.2))
-    const columns = [[0, 0.5], [10, 0.55], [22, 0.6], [36, 0.6]].map(([dy, a]) => ({ top: base + dy, a: a * share }))
-    const fall = (surface: 'sky' | 'land') => {
-      const dy = surface === 'land' ? box.landTop : 0
-      const width = surface === 'land' ? box.width : geom.width
-      return { vx: fallV * tilt, vy: fallV, areas: columns.map((c) => {
-        const lean = tilt * (bottom - c.top) * 0.35, pad = Math.abs(lean) + 2
-        return column(width / 2 - lean / 2, c.top - dy, bottom - dy, width + 2 * pad, lean)
-      }),
-      alphas: columns.map((c) => alphaOf(c.a)), ...(p.precip === 'snow' ? { sway: 3, swayPeriod: 3.2 } : {}) }
+    const planes = p.precip === 'rain' ? RAIN_PLANES : [SNOW_PLANE]
+    for (const plane of planes) {
+      const tw = whole(plane.tile[0], box.dpr), th = whole(plane.tile[1], box.dpr)
+      const lift = p.precip === 'rain' ? 0.45 * plane.light * (1 - dark) : 0.85 * (1 - 0.7 * dark)
+      const rgb = mixRgb(behind, WHITE, lift)
+      const fallV = plane.speed * (p.precip === 'rain' ? 420 + 260 * p.strength : 30 + 16 * p.strength)
+      const marks = planeMarks(`${world.place.id}:fall.near${plane.suffix}:${p.precip}`, p, tw, th, plane)
+      const alpha = (p.precip === 'rain' ? 0.16 + 0.34 * p.strength : 0.4 + 0.45 * p.strength) * plane.alpha * p.opacity
+      const fall = (surface: 'sky' | 'land') => {
+        const dy = surface === 'land' ? box.landTop : 0
+        const width = surface === 'land' ? box.width : geom.width
+        const lean = tilt * bottom * 0.35, pad = Math.abs(lean) + 2
+        // Each area lays the tile at its own offset: two areas of one depth are twice its drops, never the same twice.
+        const area = column(width / 2 - lean / 2, -dy, bottom - dy, width + 2 * pad, lean)
+        return { vx: fallV * tilt, vy: fallV, areas: Array.from({ length: plane.areas }, () => area),
+          alphas: Array.from({ length: plane.areas }, () => alpha), ...(p.precip === 'snow' ? { sway: 3, swayPeriod: 3.2 } : {}) }
+      }
+      const common = { kind: 'fall' as const, precip: p.precip, slant: tilt, rgb, marks, bounds: { x: 0, y: 0, w: tw, h: th } }
+      const colour = skyGradeOf(world, box) ? colourKey(rgb) : tone(rgb)
+      const key = (id: string) => layerKey(id, p.precip, tw, th, slantKey, q(p.strength, 0.05), colour, box.dpr)
+      const sky = id('fall.near' + plane.suffix), land = id('fall.land' + plane.suffix)
+      out.push({ ...common, id: sky, surface: 'sky', z: 11 + plane.z, animated: { mode: 'fall', fall: fall('sky') }, key: key(sky) })
+      out.push({ ...common, id: land, surface: 'land', z: 60 + plane.z, animated: { mode: 'fall', fall: fall('land') }, key: key(land) })
     }
-    const common = { kind: 'fall' as const, precip: p.precip, slant: tilt, rgb, marks, bounds: { x: 0, y: 0, w: tw, h: th } }
-    const colour = skyGradeOf(world, box) ? colourKey(rgb) : tone(rgb)
-    const key = (id: string) => layerKey(id, p.precip, tw, th, slantKey, q(p.strength, 0.05), colour, box.dpr)
-    out.push({ ...common, id: id('fall.near'), surface: 'sky', z: 11, animated: { mode: 'fall', fall: fall('sky') }, key: key('fall.near') })
-    out.push({ ...common, id: id('fall.land'), surface: 'land', z: 60, animated: { mode: 'fall', fall: fall('land') }, key: key('fall.land') })
   }
   return out
 }

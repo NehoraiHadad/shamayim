@@ -75,7 +75,7 @@ describe.each(SCENE_PLACES)('loading: $id', ({ id }) => {
           const model = sceneModel(world, BOX, { loadingAt: 0 })
           const onLand = land(model)
           expect(onLand.filter((l) => ON_LAND.has(l.kind)).map((l) => l.id), `${hour} ${status}`).toEqual([])
-          expect(onLand.every((l) => l.kind === 'loading' || l.id === 'fall.land' || l.id === 'grains.land')).toBe(true)
+          expect(onLand.every((l) => l.kind === 'loading' || l.id.startsWith('fall.land') || l.id === 'grains.land')).toBe(true)
           expect(onLand.filter((l) => l.kind === 'loading').map((l) => l.id)).toEqual(status === 'loading'
             ? ['loading.mist', 'loading.guess'] : ['loading.mist'])
           // The sky and the weather that needs no land show as they do with it.
@@ -109,7 +109,7 @@ describe.each(SCENE_PLACES)('loading: $id', ({ id }) => {
     const nondecreasing = (v: number[]) => v.every((x, i) => i === 0 || x >= v[i - 1] - 1e-12)
     const nonincreasing = (v: number[]) => v.every((x, i) => i === 0 || x <= v[i - 1] + 1e-12)
     for (const layer of land(model)) {
-      if (layer.kind === 'loading' || layer.id === 'fall.land' || layer.id === 'grains.land') continue
+      if (layer.kind === 'loading' || layer.id.startsWith('fall.land') || layer.id === 'grains.land') continue
       const alpha = series(layer, (p) => fadeAt(layer.animated, p, false) / fadeAt({ ...layer.animated!, fade: undefined }, p, false))
       expect(alpha[0], layer.id).toBe(0)
       expect(nondecreasing(alpha), layer.id).toBe(true)

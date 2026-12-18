@@ -76,6 +76,33 @@ export function tileMarks(seed: string, p: PrecipState, w: number, h: number, ne
   })
 }
 
+/**
+ * One depth of the rain round the eye. `len` scales the streaks (a far drop is short, a near one drawn out), `keep` is the
+ * share of the tile's marks kept (few drops pass close by), `speed` the fall against the middle depth's (the far veil
+ * slides slower across the eye than the near streaks: the depth), `light` how much the streak lifts off the sky behind,
+ * `areas` how many offset copies of the tile fill the screen, `z` its order inside the rain (far behind, near in front).
+ */
+export interface FallPlane {
+  suffix: string; tile: [number, number]; near: boolean; len: number; keep: number
+  speed: number; alpha: number; light: number; areas: number; z: number
+}
+
+export const RAIN_PLANES: readonly FallPlane[] = [
+  { suffix: '.deep', tile: [48, 72], near: false, len: 1, keep: 1, speed: 0.5, alpha: 0.7, light: 0.6, areas: 2, z: 0 },
+  { suffix: '', tile: [64, 96], near: true, len: 1, keep: 1, speed: 1, alpha: 0.75, light: 1, areas: 2, z: 0.001 },
+  { suffix: '.close', tile: [96, 192], near: true, len: 2.2, keep: 0.3, speed: 1.6, alpha: 0.9, light: 1.15, areas: 1, z: 0.002 },
+]
+
+export const SNOW_PLANE: FallPlane =
+  { suffix: '', tile: [160, 208], near: true, len: 1, keep: 1, speed: 1, alpha: 0.58, light: 1, areas: 4, z: 0 }
+
+/** A depth's marks: the tile's own, the share it keeps, its streaks drawn out to its distance. */
+export function planeMarks(seed: string, p: PrecipState, w: number, h: number, plane: FallPlane): FallMark[] {
+  const marks = tileMarks(seed, p, w, h, plane.near)
+  const kept = plane.keep >= 1 ? marks : marks.filter((_, i) => (i * plane.keep) % 1 < plane.keep - 1e-9)
+  return plane.len === 1 ? kept : kept.map((m) => ({ ...m, len: m.len * plane.len }))
+}
+
 /** A column (or curtain) as a polygon: `w` wide at `top`, the same width at `bottom`, its foot `lean` px downwind. */
 export const column = (x: number, top: number, bottom: number, w: number, lean: number): Pt[] =>
   [[x - w / 2, top], [x + w / 2, top], [x + w / 2 + lean, bottom], [x - w / 2 + lean, bottom]]

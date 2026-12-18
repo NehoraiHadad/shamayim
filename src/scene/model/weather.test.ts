@@ -92,12 +92,15 @@ describe.each(SCENE_PLACES)('weather: $id', ({ id }) => {
           // Its strength is the place's rate, not the share of whichever bank is overhead: never a faint trace.
           for (const a of fall.animated!.fall!.alphas!) expect(a).toBeGreaterThan(0.05)
         }
-        // Rain falls under its banks: every fall area lies under one of them (its top at or below the bank's base).
+        // A far curtain's streaks fall under its banks (each area's top at or below a bank's base); the rain at the eye
+        // fills the screen from the top of the sky, at whatever share of the height its bank's base is drawn.
         for (const fall of ofKind(model, 'fall')) {
           const dy = fall.surface === 'land' ? BOX.landTop : 0
+          const round = /^fall\.(near|land)/.test(fall.id)
           for (const area of fall.animated!.fall!.areas) {
             const top = Math.min(...area.map(([, y]) => y)) + dy
-            expect(banks.some((b) => top >= b.y - b.h * 0.25)).toBe(true)
+            if (round) expect(top).toBeLessThanOrEqual(0)
+            else expect(banks.some((b) => top >= b.y - b.h * 0.25)).toBe(true)
           }
         }
       }
