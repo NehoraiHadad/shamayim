@@ -100,10 +100,10 @@ describe('handle', () => {
     expect(refused.status).toBe(429)
     await Promise.all(waits)
     const archiveCalls = () => vi.mocked(fetch).mock.calls.filter((c) => String(c[0]).includes('archive-api')).length
-    expect(archiveCalls()).toBe(10)
+    expect(archiveCalls()).toBe(4)  // the first pair and one retry each; the other years are not asked
     // Within the next minutes the refusal is answered from memory, even for another point of the same cell.
     expect((await get('latitude=31.76&longitude=35.17')).status).toBe(429)
-    expect(archiveCalls()).toBe(10)
+    expect(archiveCalls()).toBe(4)
     clearMemory()
     entries.clear()
     refuse = false

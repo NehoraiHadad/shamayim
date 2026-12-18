@@ -10,8 +10,9 @@ const key = (id: string) => `shamayim:normals:v1:${id}`
 /** The forecast waits for every side fetch, so a slow normals answer must not hold it long (it was 8 s, and the
  * Worker's first answer for a new place could take 10 s and end in 504 or 429). */
 const TIMEOUT_MS = 3000
-/** After a failure, do not ask again for this long: a failing route was asked at every open. */
-const RETRY_AFTER_MS = 30 * 60_000
+/** After a failure, do not ask again for this long: a failing route was asked at every open. A new place's first
+ * table takes the Worker ~3–6 s; it finishes it in the background, so the next open after this pause finds it. */
+const RETRY_AFTER_MS = 10 * 60_000
 const failKey = (id: string) => `shamayim:normals:fail:${id}`
 
 export function validateNormals(input: unknown): NormalsTable {
