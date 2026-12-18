@@ -68,6 +68,17 @@ export function unknownPlace(place: WorldInput['place']) {
   }
 }
 
+/** Remembers its result for each object it is asked about (weakly). */
+export function memoBy<K extends object, R>(fn: (key: K) => R): (key: K) => R {
+  const known = new WeakMap<K, R>()
+  return (key) => {
+    if (known.has(key)) return known.get(key)!
+    const result = fn(key)
+    known.set(key, result)
+    return result
+  }
+}
+
 /** Remembers its last result while every argument is the same object or value. */
 export function memoOne<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
   let last: { args: A; result: R } | null = null
@@ -123,7 +134,8 @@ export function makeWorldMemos() {
       const part = livingLandOf({ lat, lon, elevationM, shownDate, shownUtcDate, camera, terrain, data: { cover, near, far, weather } })
       return { part, key: livingLandKey(part) }
     }),
-    terrainKey: memoOne((terrain: SceneTerrain) =>
+    // Per terrain, not the last one only: a world asks for the drawn terrain's key and the raw one's in turn.
+    terrainKey: memoBy((terrain: SceneTerrain) =>
       partKey([terrain.nearPoints, terrain.farPoints, terrain.horizonY, terrain.water], 2)),
     drawnOf: memoOne(drawnTerrain),
   }

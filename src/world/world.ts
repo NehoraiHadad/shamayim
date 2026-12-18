@@ -10,7 +10,7 @@ import { airOf, coinOf } from './air'
 import { moonBody, sunBody } from './bodies'
 import { cloudMotion, fieldCoverOf } from './cloudField'
 import { cloudLayers } from './clouds'
-import { partKey } from './keys'
+import { lazyKeys, partKey } from './keys'
 import type { LifeInput } from './life'
 import { halfDepthLightOf, rememberLightInput } from './halfDepthLight'
 import { lightOf, visibleDay, type LightInput } from './light'
@@ -134,14 +134,14 @@ export function makeWorldBuilder() {
       cropAreas: input.cropAreas ?? mappedCropAreas(input.landmarks),
       sources: { cloudLayers: cloudSource, rainCloudRaised: raining.raised, windDirection: windSources.windDirection,
         windAloft: windSources.windAloft, visibility: visibilitySource, cruise: life.aircraft.cruise.source, glow: env.sources.glow },
-      keys: {
-        bodies: partKey(bodies, 2), light: partKey(light, 3), air: partKey(air, 3), clouds: partKey(clouds, 2),
-        rain: partKey([rain, snowfall], 2), wind: partKey(wind, 2), terrain: `${status}:${m.terrainKey(drawn)}`,
-        water: partKey({ ...water, ripples: undefined, coastalSea: placePartResult.placeKey }, 3),
-        farCities: `${m.terrainKey(terrain)}:${farCities.key}`, place: placePartResult.placeKey, marks: placePartResult.marksKey,
-        night: partKey(night, 2), ground: partKey(ground, 2), life: partKey(life, 2), nightSky: partKey(nightSky, 2),
-        optics: partKey(optics, 2), land: land.key,
-      },
+      keys: lazyKeys({
+        bodies: () => partKey(bodies, 2), light: () => partKey(light, 3), air: () => partKey(air, 3), clouds: () => partKey(clouds, 2),
+        rain: () => partKey([rain, snowfall], 2), wind: () => partKey(wind, 2), terrain: () => `${status}:${m.terrainKey(drawn)}`,
+        water: () => partKey({ ...water, ripples: undefined, coastalSea: placePartResult.placeKey }, 3),
+        farCities: () => `${m.terrainKey(terrain)}:${farCities.key}`, place: () => placePartResult.placeKey,
+        marks: () => placePartResult.marksKey, night: () => partKey(night, 2), ground: () => partKey(ground, 2),
+        life: () => partKey(life, 2), nightSky: () => partKey(nightSky, 2), optics: () => partKey(optics, 2), land: () => land.key,
+      }),
     }
   }
 }

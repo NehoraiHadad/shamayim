@@ -1,6 +1,6 @@
 import { EARTH_R_KM, FAR_KM, RAY_DISTANCES, RAYS, REFRACTION_K } from '../data/terrain/panorama'
 import type { SceneTerrain } from '../data/terrain/terrain'
-import { fractionOf, SCENE_CAMERA } from '../domain/camera'
+import { leftAzimuth, SCENE_CAMERA, spanDeg } from '../domain/camera'
 import { shadowHorizon } from './shadowHorizon'
 
 /**
@@ -104,8 +104,10 @@ export function flightTerrain(terrain: SceneTerrain | null | undefined, groundM:
   const local = terrain.heightNear
   const own = local?.(0, 0) ?? eyeM - 2
   /** The rays' fractional index of a direction, or −1 out of the view. */
+  // `fractionOf(azimuth, camera)` with the camera's left edge and span taken once (the same operations, the same numbers).
+  const left = leftAzimuth(camera), span = spanDeg(camera), handed = camera.handed
   const rayOf = (azimuth: number) => {
-    const f = fractionOf(azimuth, camera)
+    const f = ((handed * (azimuth - left) + 360) % 360) / span
     return f >= 0 && f <= 1 ? f * (RAYS - 1) : -1
   }
   // At distance d, relative to the panorama's angle interpolation, the
