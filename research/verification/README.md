@@ -109,6 +109,47 @@ in the mean). Gain in mean absolute error, with the app's decay:
 The taper alone helps mountain places most (no station: −9.4 → −12.6 %).
 Results in `results/live_weighting.json`.
 
+## Region corrections – `build_correction_region.py`
+
+Errors whose sign changes with the kind of place, so the national tables
+cannot fix them (src/domain/correction/region.ts, `regionTables.ts`; full
+tables in `results/region_correction.md`). Held-out year, leave-one-station-out,
+95 % bootstrap over days:
+
+| Correction | Where | Before → after | Interval |
+|---|---|---|---|
+| Daily low, region × season × calm clear night | villages and open country in the Arava, coastal plain, Golan, Jordan Valley and Negev | 1.92 → 1.41 °C a day ahead | −0.55 … −0.47 |
+| Same, December 2026 forecast log (after the archive ends; no cloud in the log, so the non-calm cell) | 10 rural stations | 1.82 → 1.22 °C | −0.77 … −0.41 |
+| Mean wind, `a + b × blend` per lead and hour | Dead Sea shore below 100 m | 6.54 → 4.87 km/h a day ahead (bias −5.4 → +0.1) | −1.76 … −1.59 |
+
+The low is fitted on, and applied to, places that are not towns: inside towns
+the blend's low is already right or cold (Beer Sheva, Tiberias, Arad, the city
+ports), and the correction made them 0.3–1.4 °C worse. A place whose kind is
+not known (no settlement type or population) keeps the low as it was. Regions
+were chosen on a validation year (2025-01..10, fitted on 2024); the
+Lowlands, mountains and Dead Sea did not improve.
+
+Mean wind elsewhere is left alone. A region × hour-band table cut the error on
+average (4.34 → 4.13 km/h) but made 16 stations worse by more than 0.3 km/h,
+Jerusalem's among them (Givat Ram 3.7 → 4.7, Maale Adummim 3.6 → 5.6): it lifts
+exposed hilltop and port masts, and towns are sheltered. Terrain position
+(TPI, height above the surroundings) did not tell them apart either (scaling
+the wind by it: +0.06 … +0.10 km/h worse).
+
+Checked in the same round (December 2026) and not changed:
+
+- Humidity: a region × season × hour table gains 0.02 points (5.99 → 5.97
+  today, 7.00 → 6.98 a day ahead); a table by forecast humidity is worse
+  (+0.03). Regional mean errors are small (−1.8 … +2.6) beside the error itself
+  (6–7); the damp lowlands of the 18 Dec live check were one dry spell.
+- Gusts a day ahead: +0.73 km/h in the December log but −1.08 in November, so a
+  weather regime, not a table error. Re-fit lead 1 from the forecast log (which,
+  unlike the archive, keeps ECMWF's day-ahead gusts) after a full season.
+- Confidence: the two models' spread of the daily high already sorts the error
+  (a day ahead, bias removed: high 0.97, medium 1.24, low 1.81 °C). Open-Meteo
+  keeps no past ensemble runs to score its spread against, so an ensemble
+  measure would first have to be logged for a season.
+
 ## Cloud cover verification
 
 On 24 November 2026 at 17:00 and 18:00 Israel time, Meteosat's cloud mask showed
