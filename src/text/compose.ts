@@ -1,7 +1,9 @@
 import { THRESHOLDS as T } from '../config/thresholds'
 import { conditionOf } from '../domain/conditions'
 import { clockOf, hourOf } from '../domain/time'
-import type { DayPoint, Forecast, LocalTime } from '../domain/types'
+import { heatLoadCategory, peakHeatLoad } from '../domain/heatLoad'
+import type { DayPoint, Forecast, HourPoint, LocalTime } from '../domain/types'
+import { dustHazard, dustLevel } from './airQuality'
 import { dominantSky, findDay, nextDate, windowFacts, type WindowFacts } from './facts'
 import { limitSentences, rainContext } from './hazard'
 import { contradictsNormal, normalClause } from './normal'
@@ -18,6 +20,47 @@ function extremeHeat(day: DayPoint, w: WindowFacts, thresholds: PlaceThresholds)
   const span = w.heatSpan
   const shade = span ? ` בין\u00A0${clockOf(span[0])} ל־${clockOf(span[1])} עדיף להישאר בצל.` : ''
   return `שרב, ${upTo(day.tempMax)}.${shade}`
+}
+
+/**
+ * Heat load (IMS עומס חום, `domain/heatLoad.ts`) where the hours know their humidity. "כבד" (28 and over) is said while
+ * the day word is still under "חם מאוד" (36 °C), where humidity makes a warm day heavier than its number reads (a
+ * coastal 32 °C at 70 % is 29.8); "קיצוני" (30 and over, the IMS top category) is always said.
+ */
+function heatLoadClause(w: WindowFacts, tempMax: number): string | null {
+  const peak = peakHeatLoad(w.hours)
+  if (!peak) return null
+  const category = heatLoadCategory(peak.value)
+  const word = category === 'extreme' ? 'קיצוני' : category === 'heavy' && tempMax < T.dayTemp.hot ? 'כבד' : null
+  return word ? `${DURING[dayPartOf(hourOf(peak.time))]} עומס חום ${word}` : null
+}
+
+/**
+ * Dust the hazard line did not name: "אובך" when rain took the line from a 24-hour mean over the environmental value,
+ * "אובך קל" for haze the eye sees (an hourly peak of 100) on a day whose mean stays under it.
+ */
+function hazeClause(w: WindowFacts, risk: string | null): string | null {
+  if (risk?.startsWith('אובך')) return null
+  const level = w.pm10Mean24 === null ? 'clean' : dustLevel(w.pm10Mean24)
+  if (level === 'sensitive' || level === 'alarm') return 'אובך'
+  return w.pm10Max !== null && w.pm10Max >= T.dust.light ? 'אובך קל' : null
+}
+
+/**
+ * Frost on a night: a 2 m low at or under 0 °C is an air frost ("צפויה קרה"); at or under 2 °C on a clear, calm night,
+ * the ground and the plants on it fall below zero while the air above stays over it (radiation frost: the Ministry of
+ * Agriculture's meteorological unit, https://meteo.moag.gov.il/FrostProtection, "מתרחשת בלילות קרים, יבשים, שקטים
+ * (כמעט ללא רוח) ובהירים"; the Met Office: ground frost is common with the air above 0 °C,
+ * https://weather.metoffice.gov.uk/learn-about/weather/types-of-weather/frost-and-ice/forecasting-frost). The IMS issues
+ * frost warnings for farmers on such nights. The sky and wind are read at the night's coldest hours.
+ */
+function frostClause(hours: HourPoint[], low: number): string | null {
+  const t = T.frost
+  if (low <= t.air) return 'וצפויה קרה'
+  if (low > t.ground) return null
+  const coldest = hours.filter((h) => h.temperature <= low + 1)
+  const clearCalm = coldest.length > 0 && coldest.every((h) => h.cloudCover < t.clearCloud && h.windSpeed < t.calmWind)
+  return clearCalm ? 'וייתכן קרה בשטחים פתוחים' : null
 }
 
 function windClause(w: WindowFacts, thresholds: PlaceThresholds): string | null {
@@ -54,15 +97,23 @@ function composeDay(f: Forecast, today: DayPoint, now: LocalTime, rain: RainCont
   const temp = heat ?? `${lead}${body}, ${upTo(today.tempMax)}${anomaly && contrast ? `, אבל ${anomaly}` : ''}.`
 
   // Feels-like lives in the hero, so the sentence does not repeat it.
+  // Heat load first: of the extras it is the one to act on.
   const extras: string[] = []
+  const load = heat ? null : heatLoadClause(w, today.tempMax)
+  if (load) extras.push(load)
   if (anomaly && !contrast) extras.push(anomaly)
   const wind = windClause(w, thresholds)
   if (wind) extras.push(wind)
-  if (w.pm10Max !== null && w.pm10Max >= T.dust.light && w.pm10Max < T.dust.heavy) extras.push('אובך קל')
+  const haze = hazeClause(w, risk)
+  if (haze) extras.push(haze)
   const trend = trendClause(f, today, now)
   if (trend) extras.push(trend)
 
-  if (risk) return [risk, temp]
+  // Rain took the hazard line: dust over the environmental value still gets its own line for the sensitive.
+  if (risk) {
+    const dust = risk.startsWith('אובך') ? null : dustHazard(w.pm10Mean24, 'היום')
+    return dust ? [risk, temp, dust] : [risk, temp]
+  }
   const tail = extras.slice(0, 2)
   return tail.length ? [temp, `${joinClauses(tail)}.`] : [temp]
 }
@@ -77,7 +128,8 @@ function composeNight(f: Forecast, now: LocalTime, context: RainContext): string
   const label = hourOf(now) < 5 ? 'היום' : 'מחר'
   const dayRisk = context.change?.kind === 'stop' ? context.hazard(t, label) : null
   const risk = context.hazard(w, 'הלילה') ?? dayRisk
-  const first = risk ?? `הלילה ${nightTempWord(low)}, ${around(low)}.`
+  const frost = frostClause(w.hours, low)
+  const first = risk ?? `הלילה ${nightTempWord(low)}, ${around(low)}${frost ? `, ${frost}` : ''}.`
   const word = dayTempWord(morning.tempMax)
   // "מחר צפוי גשם ונעים" joined a verb phrase to an adjective, and could follow "צפוי גשם בלילה" with a second "צפוי".
   const likely = !dayRisk && t.rainProb >= T.rain.likely

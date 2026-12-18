@@ -38,8 +38,8 @@ describe('nowcast summaries', () => {
     const f = forecast((h) => h === 10)
     f.nowcast = nowcastPoints(at('10:00'), (i) => i < 2 ? 0.8 : 0)
     expect(composeSummary(f, at('10:00')).join(' ')).not.toContain('צפוי גשם')
-    f.air = [{ time: at('10:00'), pm10: 450, uv: null, dust: null }]
-    expect(composeSummary(f, at('10:00'))[1]).toBe('אובך כבד היום, עדיף למעט בפעילות בחוץ.')
+    f.air = f.hours.map((h) => ({ time: h.time, pm10: 450, uv: null, dust: null }))
+    expect(composeSummary(f, at('10:00'))[1]).toBe('אובך כבד היום, עדיף לכולם לצמצם מאמץ בחוץ ולרגישים להימנע ממנו.')
   })
   it('leads in night mode and uses current time after rollForward', () => {
     const f = forecast((h) => h >= 21 && h < 23)

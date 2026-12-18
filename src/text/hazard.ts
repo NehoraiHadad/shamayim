@@ -3,6 +3,7 @@ import { radarRainWeight } from '../domain/observedRain'
 import { bandWord } from '../domain/rainVerdict'
 import { hourOf } from '../domain/time'
 import type { Forecast, LocalTime } from '../domain/types'
+import { dustHazard, dustLevel } from './airQuality'
 import { windowFacts, type WindowFacts } from './facts'
 import { afterMinutes, nowcastOf } from './nowcast'
 import { dayPartOf, FROM, mm, nowcastPhrase, type DayPart } from './phrases'
@@ -38,12 +39,14 @@ export function rainContext(f: Forecast, now: LocalTime) {
     const from = afterMinutes(now, change.minutes + 60)
     // From the whole forecast: the window's last rain row (the hour that ends just after its last instant) is in no `w.hours`.
     const later = { ...f, hours: f.hours.filter((h) => h.time >= from) }
-    return { ...windowFacts(later, from, afterMinutes(w.hours.at(-1)?.time ?? from, 60)), pm10Max: w.pm10Max }
+    return { ...windowFacts(later, from, afterMinutes(w.hours.at(-1)?.time ?? from, 60)), pm10Max: w.pm10Max, pm10Mean24: w.pm10Mean24 }
   }
   function hazard(w: WindowFacts, when: string): string | null {
-    if (w.pm10Max !== null && w.pm10Max >= T.dust.heavy) return `אובך כבד ${when}, עדיף למעט בפעילות בחוץ.`
+    // Heavy dust (a 24-hour mean at the alarm value) stands over rain; the line for the sensitive gives way to rain.
+    const dust = dustHazard(w.pm10Mean24, when)
+    if (dust && dustLevel(w.pm10Mean24!) === 'alarm') return dust
     w = afterStop(w)
-    if (w.rainProb < T.rain.possible) return null
+    if (w.rainProb < T.rain.possible) return dust
     const amount = amountOf(w), flood = floodOf(w)
     if (change?.kind === 'start' && imminent(w, now)) {
       lead = `${nowcastPhrase(change, w.precipKind === 'snow').slice(0, -1)}${amount}${flood}.`

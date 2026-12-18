@@ -1,5 +1,6 @@
 import { THRESHOLDS as T } from '../config/thresholds'
 import { addMinutes } from '../domain/minutes'
+import { peakHeatLoad } from '../domain/heatLoad'
 import { datePart, hourOf } from '../domain/time'
 import type { Forecast, LocalDate, LocalTime } from '../domain/types'
 import { hoursBetween, windowFacts } from './facts'
@@ -67,6 +68,18 @@ function levelFor(f: Forecast, date: LocalDate, fromHour: number, toHour: number
   return LEVELS.findIndex((l) => felt >= l.from)
 }
 
+/**
+ * The highest UV index of the midday still ahead (10:00–16:00, when WHO says the sun is strongest), 0 when unknown.
+ * WHO Global Solar UV Index (2002, https://www.who.int/publications/i/item/9241590076): 3–5 moderate and 6–7 high ("seek
+ * shade during midday hours, slip on a shirt, slop on sunscreen and slap on a hat"), 8–10 very high and 11+ extreme
+ * ("avoid being outside during midday hours"). Whatever the layer: a 22 °C spring day at UV 9 burns as a summer one.
+ */
+function middayUv(f: Forecast, date: LocalDate, startHour: number): number {
+  const from = atHour(date, Math.max(10, startHour)), to = atHour(date, 16)
+  const uv = (f.air ?? []).filter((a) => a.time >= from && a.time < to).map((a) => a.uv ?? 0)
+  return Math.max(0, ...uv)
+}
+
 /** What to wear for the remaining parts of today, switching to tomorrow at 21:00 local time. */
 export function wearTip(f: Forecast, now: LocalTime): WearTip | null {
   const today = datePart(now)
@@ -75,11 +88,9 @@ export function wearTip(f: Forecast, now: LocalTime): WearTip | null {
   const startHour = useToday ? Math.max(7, hourOf(now)) : 7
 
   const layers = new Map<number, DayPart[]>()
-  let midday: number | null = null
   for (const [part, from, to] of PERIODS) {
     const level = levelFor(f, date, Math.max(from, startHour), to)
     if (level === null) continue
-    if (part === 'noon') midday = level
     layers.set(level, [...(layers.get(level) ?? []), part])
   }
   const clothes = [...layers].map(([level, when]) => ({ ...LEVELS[level], when }))
@@ -101,14 +112,16 @@ export function wearTip(f: Forecast, now: LocalTime): WearTip | null {
     parts.push(gear.text)
     if (gear.garment) garments.push(gear.garment)
   }
-  const noonEnd = atHour(date, AFTERNOON_FROM)
-  const uv = (f.air ?? []).filter((a) => a.time >= from && a.time < noonEnd).map((a) => a.uv ?? 0)
+  // Heat: the felt day by temperature, or the IMS heat load (עומס חום, domain/heatLoad.ts) where humidity makes it heavy.
   const maxTemp = Math.max(...facts.hours.map((h) => h.temperature))
-  if (maxTemp >= T.dayTemp.hot) {
-    parts.push('בגדים בהירים, כובע והרבה מים.')
+  const load = peakHeatLoad(facts.hours)
+  const hot = maxTemp >= T.dayTemp.hot || (load !== null && load.value >= T.heatLoad.heavy)
+  const uv = middayUv(f, date, startHour)
+  if (hot) {
+    parts.push(uv >= T.uv.protect ? 'בגדים בהירים, כובע, קרם הגנה והרבה מים.' : 'בגדים בהירים, כובע והרבה מים.')
     garments.push('sunHat', 'water')
-  } else if (uv.length && Math.max(...uv) >= 8 && midday === 0) {
-    parts.push('כובע וקרם הגנה בצהריים.')
+  } else if (uv >= T.uv.protect) {
+    parts.push(uv >= T.uv.veryHigh ? 'בצהריים עדיף צל, כובע וקרם הגנה.' : 'כובע וקרם הגנה בצהריים.')
     garments.push('sunHat')
   }
 

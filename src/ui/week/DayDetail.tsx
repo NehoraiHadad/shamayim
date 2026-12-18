@@ -2,7 +2,8 @@ import { THRESHOLDS as T } from '../../config/thresholds'
 import { shownConfidence } from '../../domain/confidence'
 import { clockOf } from '../../domain/time'
 import type { DayPoint, Forecast, LocalTime } from '../../domain/types'
-import { airLabel, formatProb, uvLabel } from '../../text/format'
+import { airLabel, dayPm10Mean } from '../../text/airQuality'
+import { formatProb, uvLabel } from '../../text/format'
 import { clockRange } from '../../text/isolate'
 import { mm } from '../../text/phrases'
 import { dailyPrecipitationLabel, type PrecipitationLabel } from '../../text/precipitation'
@@ -42,10 +43,10 @@ export function DayDetail({ day, forecast, now, nextDate, precipitation = dailyP
   ]
   const air = (forecast.air ?? []).filter((a) => a.time.startsWith(day.date))
   const uv = air.map((a) => a.uv).filter((v): v is number => v !== null)
-  const pm = air.filter((a) => a.time >= day.sunrise && a.time <= day.sunset)
-    .map((a) => a.pm10).filter((v): v is number => v !== null)
+  // The day's 24-hour PM10 mean, as Israel's air-quality values are set (text/airQuality.ts), not its worst hour.
+  const pm10 = dayPm10Mean(air, day.date)
   if (uv.length) facts.push({ label: 'קרינת UV', value: uvLabel(Math.max(...uv)) })
-  if (pm.length) facts.push({ label: 'אוויר', value: airLabel(Math.max(...pm), T.dust.light, T.dust.heavy) })
+  if (pm10 !== null) facts.push({ label: 'אוויר', value: airLabel(pm10) })
 
   return (
     <div className={styles.detail}>

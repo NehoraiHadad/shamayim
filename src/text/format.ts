@@ -31,11 +31,3 @@ export function uvLabel(uv: number): string {
   if (n <= 10) return `גבוהה מאוד (${n})`
   return `קיצונית (${n})`
 }
-
-/** PM10 (µg/m³) → air description, using the dust thresholds. */
-export function airLabel(pm10: number, light: number, heavy: number): string {
-  if (pm10 >= heavy) return 'אובך כבד'
-  if (pm10 >= light) return 'אובך'
-  if (pm10 >= light / 2) return 'סביר'
-  return 'נקי'
-}
