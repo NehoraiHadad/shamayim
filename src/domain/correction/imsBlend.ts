@@ -10,7 +10,9 @@
  * Where a city point and an INCA point are both near, their mean is used (better than either alone on the log).
  * Applied after the live correction, which then touches only the Open-Meteo share.
  */
+import { epochOfLocal, type OffsetOf } from '../time'
 import type { DayPoint, HourPoint, LocalTime } from '../types'
+import { followDays } from './follow'
 
 /** One forecast step from the Worker: UTC epoch ms, temperature °C, relative humidity %, wind km/h. */
 export type ImsStep = [time: number, temperature: number | null, humidity: number | null, wind: number | null]
@@ -80,14 +82,6 @@ export function valueAt(steps: readonly ImsStep[], column: 1 | 2 | 3, t: number)
   return null
 }
 
-/** Epoch ms of a local "YYYY-MM-DDTHH:MM" given the forecast's UTC offset. */
-function epochOf(stamp: LocalTime, utcOffsetSeconds: number): number {
-  const [date, time = '00:00'] = stamp.split('T')
-  const [y, m, d] = date.split('-').map(Number)
-  const [hh, mm] = time.split(':').map(Number)
-  return Date.UTC(y, m - 1, d, hh, mm) - utcOffsetSeconds * 1000
-}
-
 function daysBetween(from: string, to: string): number {
   const ms = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))
   return Math.round((ms(to) - ms(from)) / 86_400_000)
@@ -123,19 +117,19 @@ export interface ImsBlended {
 
 /**
  * Hours (and the days' highs and lows) with the IMS share mixed in; the inputs are not changed. `now` is the local
- * "YYYY-MM-DDTHH:MM" the forecast was read at, which sets "today".
+ * "YYYY-MM-DDTHH:MM" the forecast was read at, which sets "today". `utcOffsetSeconds` is one offset for every hour or
+ * each stamp's own (a function: right across a daylight-saving change).
  */
 export function applyImsBlend(
-  hours: HourPoint[], days: DayPoint[], points: readonly ImsPoint[] | null, opts: { now: LocalTime; utcOffsetSeconds: number; elevation: number | null },
+  hours: HourPoint[], days: DayPoint[], points: readonly ImsPoint[] | null, opts: { now: LocalTime; utcOffsetSeconds: number | OffsetOf; elevation: number | null },
 ): ImsBlended {
   if (!points || points.length === 0) return { hours, days, used: false }
   const today = opts.now.slice(0, 10)
   let used = false
-  const shift = new Map<string, { maxBefore: number; maxAfter: number; minBefore: number; minAfter: number }>()
   const out = hours.map((h) => {
     const day = daysBetween(today, h.time.slice(0, 10))
     if (day < 0 || day > LAST_DAY) return h
-    const t = epochOf(h.time, opts.utcOffsetSeconds)
+    const t = epochOfLocal(h.time, opts.utcOffsetSeconds)
     const temp = imsAt(points, 'temperature', t, opts.elevation)
     const rh = h.humidity === null ? null : imsAt(points, 'humidity', t, opts.elevation)
     const wind = imsAt(points, 'wind', t, opts.elevation)
@@ -153,18 +147,7 @@ export function applyImsBlend(
     return next
   })
   if (!used) return { hours, days, used: false }
-  out.forEach((h, i) => {
-    const date = h.time.slice(0, 10)
-    const s = shift.get(date) ?? { maxBefore: -Infinity, maxAfter: -Infinity, minBefore: Infinity, minAfter: Infinity }
-    s.maxBefore = Math.max(s.maxBefore, hours[i].temperature); s.maxAfter = Math.max(s.maxAfter, h.temperature)
-    s.minBefore = Math.min(s.minBefore, hours[i].temperature); s.minAfter = Math.min(s.minAfter, h.temperature)
-    shift.set(date, s)
-  })
   // The day's high and low follow the hours: moved by as much as the blend moved the hourly high and low.
-  const outDays = days.map((d) => {
-    const s = shift.get(d.date)
-    if (!s || !Number.isFinite(s.maxBefore) || (s.maxAfter === s.maxBefore && s.minAfter === s.minBefore)) return d
-    return { ...d, tempMax: round1(d.tempMax + s.maxAfter - s.maxBefore), tempMin: round1(d.tempMin + s.minAfter - s.minBefore) }
-  })
+  const outDays = followDays(days, hours, out)
   return { hours: out, days: outDays, used }
 }

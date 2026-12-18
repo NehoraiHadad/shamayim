@@ -156,4 +156,48 @@ describe('mapForecast', () => {
       spread: { precipProb: 40 },
     })
   })
+
+  it('makes "now" from the corrected hourly blend plus ICON\'s own short-term detail (audit bug 7)', () => {
+    const f = mapForecast(live)
+    const at = (field: 'temperature_2m' | 'wind_speed_10m', model: string, stamp: string) =>
+      (live.hourly as unknown as Record<string, (number | null)[]>)[`${field}_${model}`][live.hourly.time.indexOf(stamp)]!
+    const row = (stamp: string) => f.hours.find((h) => h.time === stamp)!
+    // 04:30: halfway between the 04:00 and 05:00 rows.
+    const blend = (row('2026-11-17T04:00').temperature + row('2026-11-17T05:00').temperature) / 2
+    const icon = (at('temperature_2m', 'icon_seamless', '2026-11-17T04:00') + at('temperature_2m', 'icon_seamless', '2026-11-17T05:00')) / 2
+    expect(f.current.temperature).toBeCloseTo(blend + live.current.temperature_2m - icon, 0)
+    const wind = (row('2026-11-17T04:00').windSpeed + row('2026-11-17T05:00').windSpeed) / 2
+    const iconWind = (at('wind_speed_10m', 'icon_seamless', '2026-11-17T04:00') + at('wind_speed_10m', 'icon_seamless', '2026-11-17T05:00')) / 2
+    expect(f.current.windSpeed).toBeCloseTo(wind + live.current.wind_speed_10m - iconWind, 0)
+    expect(f.current.windGusts).toBeGreaterThanOrEqual(f.current.windSpeed)
+    const today = f.days.find((d) => d.date === '2026-11-17')!
+    expect(today.tempMax).toBeGreaterThanOrEqual(f.current.temperature)
+    expect(today.tempMin).toBeLessThanOrEqual(f.current.temperature)
+  })
+
+  it('reads the national tables at each hour\'s own offset across the autumn change (audit bug 9)', () => {
+    // The same response read on 24 Oct (IDT, +3 h): the 26 Oct hours are IST (+2 h).
+    // 24 days earlier: 16–23 Nov become 23–30 Oct, the change (25 Oct 02:00) on the third day.
+    const shift = (stamp: string) => new Date(Date.parse(`${stamp.slice(0, 10)}T00:00Z`) - 24 * 864e5).toISOString().slice(0, 10)
+      + stamp.slice(10)
+    const moved = { ...live, utc_offset_seconds: 10800,
+      current: { ...live.current, time: shift(live.current.time) },
+      hourly: { ...live.hourly, time: live.hourly.time.map(shift) },
+      daily: { ...live.daily, time: live.daily.time.map(shift),
+        sunrise_icon_seamless: live.daily.sunrise_icon_seamless.map(shift), sunset_icon_seamless: live.daily.sunset_icon_seamless.map(shift) } }
+    const own = mapForecast(moved)
+    const fixed = mapForecast({ ...moved, timezone: undefined })
+    const pick = (f: ReturnType<typeof mapForecast>, stamp: string) => f.hours.find((h) => h.time === stamp)!.temperature
+    // Before the change both agree; after it they read the table an hour apart.
+    expect(pick(own, '2026-10-24T14:00')).toBe(pick(fixed, '2026-10-24T14:00'))
+    const after = own.hours.filter((h) => h.time >= '2026-10-26T00:00')
+    expect(after.some((h) => h.temperature !== pick(fixed, h.time))).toBe(true)
+  })
+
+  it('computes today\'s rain chance from the hours still ahead (audit bug 8)', () => {
+    const f = mapForecast(live)
+    const today = f.days.find((d) => d.date === '2026-11-17')!
+    const ahead = f.hours.filter((h) => h.time > f.current.time && h.time <= '2026-11-18T00:00')
+    expect(today.precipProbMax).toBeLessThanOrEqual(Math.max(...ahead.map((h) => h.precipProb ?? 0)))
+  })
 })

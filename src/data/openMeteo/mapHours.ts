@@ -7,6 +7,8 @@ import { hourlyRainChance } from '../../domain/correction/rain'
 import { hourlyTemperatureAdd, temperatureIconWeight } from '../../domain/correction/temperature'
 import { correctGust, correctHumidity, humidityIconWeight } from '../../domain/correction/windHumidity'
 import { minutesBetweenLocal } from '../../domain/minutes'
+import type { NowField } from '../../domain/correction/follow'
+import { offsetFn, type OffsetOf } from '../../domain/time'
 import type { HourPoint, LocalTime, WindVector } from '../../domain/types'
 import { DataError, obj, str, type Json } from './guards'
 import { pairs, thickCloud, type Pair } from './mapHelpers'
@@ -30,11 +32,14 @@ function fillNeighbours(stamps: readonly LocalTime[], values: readonly (number |
 }
 
 /**
- * `now` (the response's current time) and `utcOffsetSeconds` place each hour's lead and standard-time hour for the
- * national temperature correction (domain/correction/temperature).
+ * `now` (the response's current time) and `utcOffset` place each hour's lead and standard-time hour for the
+ * national temperature correction (domain/correction/temperature). `utcOffset` is each stamp's own offset (a
+ * function), so the hours after a daylight-saving change read the tables at the right hour; a number is one offset
+ * for every hour.
  */
-export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds: number, calibrateClouds: boolean,
+export function mapHours(raw: Json, today: string, now: string, utcOffset: number | OffsetOf, calibrateClouds: boolean,
   calibrateRain = true) {
+  const offsetOf = offsetFn(utcOffset)
   const hourly = obj(raw.hourly, 'hourly')
   const time = hourly.time
   if (!Array.isArray(time)) throw new DataError('hourly.time: missing')
@@ -84,7 +89,7 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
     if (!calibrateClouds || offsets[i] !== 0) return null
     const weight = cloudCalibrationWeight(minutesBetweenLocal(now, stamp))
     return weight === 0 ? null : cloudAdjustment({ cover: cloudCover[i], low: cloudLow[i], mid: cloudMid[i],
-      high: cloudHigh[i], rain: precipitation[i] }, Number(stamp.slice(11, 13)), utcOffsetSeconds, weight)
+      high: cloudHigh[i], rain: precipitation[i] }, Number(stamp.slice(11, 13)), offsetOf(stamp), weight)
   })
   const rawDirection = stamps.map((_, i) => blendDirection(windDirection[i], weights[i]))
   const directions = fillNeighbours(stamps, rawDirection)
@@ -110,7 +115,7 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
 
     return [{
       time: stamp,
-      temperature: roundTemperature(blendedTemp + hourlyTemperatureAdd(stamp, now, utcOffsetSeconds)),
+      temperature: roundTemperature(blendedTemp + hourlyTemperatureAdd(stamp, now, offsetOf(stamp))),
       modelTemperature: roundTemperature(modelTemperatures[index] ?? blendedTemp),
       precipProb: probabilities[index],
       // Calibrated against IMS gauges, so only inside Israel (the same region as the cloud calibration).
@@ -121,8 +126,8 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
       cloudCover: cloud,
       thickCloud: thickCloud(clouds.low, mid[index]),
       windSpeed,
-      windGusts: gust === null ? 0 : correctGust(gust, windSpeed, stamp, now, utcOffsetSeconds),
-      humidity: rh === null ? null : correctHumidity(rh, stamp, now, utcOffsetSeconds),
+      windGusts: gust === null ? 0 : correctGust(gust, windSpeed, stamp, now, offsetOf(stamp)),
+      humidity: rh === null ? null : correctHumidity(rh, stamp, now, offsetOf(stamp)),
       ...(modelRh === null ? {} : { modelHumidity: modelRh }),
       snowDepth: depth[index] ?? 0,
       cloudLow: clouds.low,
@@ -136,8 +141,22 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
       freezingLevel: freezing[index],
     }]
   })
-  if (!calibrateClouds) return { hours, observedDirections, ecmwfCloud: undefined, adjustmentAtCurrent: undefined, dayCeilings }
   const { before, after, fraction } = bracketAt(stamps.map((time, index) => ({ time, index })), now)
+  // The current reading's own model (ICON; the backup's one model) hourly at its minute: "now" adds the current
+  // reading's distance from it to the corrected hours (domain/correction/follow `nowFromHours`).
+  const ownAtCurrent = (column: Pair[]) => {
+    const own = (p: Pair | undefined) => p ? p.icon ?? p.ecmwf : null
+    const a = before ? own(column[before.index]) : null
+    const b = after && fraction > 0 ? own(column[after.index]) : null
+    return a === null ? null : b === null ? a : a + (b - a) * fraction
+  }
+  const modelAtCurrent: Record<NowField, number | null> = {
+    temperature: ownAtCurrent(temp), humidity: ownAtCurrent(humidity),
+    windSpeed: ownAtCurrent(windSpeed10), windGusts: ownAtCurrent(windGusts),
+  }
+  if (!calibrateClouds) {
+    return { hours, observedDirections, ecmwfCloud: undefined, adjustmentAtCurrent: undefined, dayCeilings, modelAtCurrent }
+  }
   // The multi-model response gives one current reading (ICON). Sample the IFS cloud values around that time.
   const ecmwfAtCurrent = (column: Pair[]) => {
     const a = before ? column[before.index].ecmwf : null
@@ -157,7 +176,7 @@ export function mapHours(raw: Json, today: string, now: string, utcOffsetSeconds
     cover: (a?.cover ?? 0) * (1 - fraction) + (b?.cover ?? 0) * fraction,
     low: (a?.low ?? 0) * (1 - fraction) + (b?.low ?? 0) * fraction,
   } : undefined
-  return { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent, dayCeilings }
+  return { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent, dayCeilings, modelAtCurrent }
 }
 
 /** Per date, each model's most severe hourly code once checked by `supportedCode`; null where it has no code that day. */
