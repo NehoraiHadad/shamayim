@@ -136,6 +136,20 @@ exposed hilltop and port masts, and towns are sheltered. Terrain position
 (TPI, height above the surroundings) did not tell them apart either (scaling
 the wind by it: +0.06 … +0.10 km/h worse).
 
+Checked in the same round (December 2026) and not changed:
+
+- Humidity: a region × season × hour table gains 0.02 points (5.99 → 5.97
+  today, 7.00 → 6.98 a day ahead); a table by forecast humidity is worse
+  (+0.03). Regional mean errors are small (−1.8 … +2.6) beside the error itself
+  (6–7); the damp lowlands of the 18 Dec live check were one dry spell.
+- Gusts a day ahead: +0.73 km/h in the December log but −1.08 in November, so a
+  weather regime, not a table error. Re-fit lead 1 from the forecast log (which,
+  unlike the archive, keeps ECMWF's day-ahead gusts) after a full season.
+- Confidence: the two models' spread of the daily high already sorts the error
+  (a day ahead, bias removed: high 0.97, medium 1.24, low 1.81 °C). Open-Meteo
+  keeps no past ensemble runs to score its spread against, so an ensemble
+  measure would first have to be logged for a season.
+
 ## Cloud cover verification
 
 On 24 November 2026 at 17:00 and 18:00 Israel time, Meteosat's cloud mask showed
