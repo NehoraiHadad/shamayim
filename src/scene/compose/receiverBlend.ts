@@ -12,7 +12,12 @@ interface Frame {
   revision: number
   sy: number
   sampling: Sampling
+  /** The blended box of each pose already mixed under this mask (a canopy's sway cycles through a few). */
+  poses: Map<CanvasImageSource, { shade: CanvasImageSource; pixels: ImageData }>
 }
+
+/** Poses whose blended box is kept a layer: a canopy's sway strip has up to 10. */
+const POSE_LIMIT = 12
 
 const context = (canvas: LayerCanvas) => canvas.getContext('2d', { willReadFrequently: true }) as Ctx2D
 const sameRect = (a: DeviceRect, b: DeviceRect) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
@@ -39,20 +44,30 @@ export class ReceiverBlend {
     if (!this.scratch || this.scratch.width < w || this.scratch.height < h) {
       this.scratch = this.factory(Math.max(w, this.scratch?.width ?? 0), Math.max(h, this.scratch?.height ?? 0))
     }
-    const output = context(canvas), scratch = context(this.scratch)
+    const output = context(canvas)
     const sameFrame = sameSource && held.canvas === canvas
     const restore = sameFrame ? union(held.box, box) : rect
     const rx = restore.x - rect.x, ry = restore.y - rect.y
     output.globalCompositeOperation = sameFrame ? 'source-over' : 'copy'
     if (sameFrame) output.clearRect(rx, ry, restore.w, restore.h)
     output.drawImage(beam, rx, sy + ry, restore.w, restore.h, rx, ry, restore.w, restore.h)
-    scratch.globalCompositeOperation = 'copy'
-    scratch.drawImage(shade, x, sy + y, w, h, 0, 0, w, h)
-    const pixels = output.getImageData(x, y, w, h)
+    // Another pose of the same light under the same mask and box (the canopy's sway): its blend is already known.
     const sampling = held && held.sampling.rect === mask.rect && sameRect(held.box, box) ? held.sampling : maskSampling(mask, box)
-    blendPixels(pixels.data, scratch.getImageData(0, 0, w, h).data, mask.alpha, sampling)
-    output.putImageData(pixels, x, y)
-    this.frames.set(id, { canvas, box, beam, shade, lightKey, revision: mask.revision, sy, sampling })
+    const samePoses = held && held.lightKey === lightKey && held.sy === sy && held.revision === mask.revision && held.sampling === sampling
+    const poses = samePoses ? held.poses : new Map<CanvasImageSource, { shade: CanvasImageSource; pixels: ImageData }>()
+    const known = poses.get(beam)
+    if (known?.shade === shade && known.pixels.width === w && known.pixels.height === h) output.putImageData(known.pixels, x, y)
+    else {
+      const scratch = context(this.scratch)
+      scratch.globalCompositeOperation = 'copy'
+      scratch.drawImage(shade, x, sy + y, w, h, 0, 0, w, h)
+      const pixels = output.getImageData(x, y, w, h)
+      blendPixels(pixels.data, scratch.getImageData(0, 0, w, h).data, mask.alpha, sampling)
+      output.putImageData(pixels, x, y)
+      if (poses.size >= POSE_LIMIT) poses.delete(poses.keys().next().value!)
+      poses.set(beam, { shade, pixels })
+    }
+    this.frames.set(id, { canvas, box, beam, shade, lightKey, revision: mask.revision, sy, sampling, poses })
     return canvas
   }
 
@@ -64,8 +79,10 @@ export class ReceiverBlend {
 
   bytes() {
     let bytes = this.scratch ? this.scratch.width * this.scratch.height * 4 : 0
-    for (const { canvas, sampling } of this.frames.values()) bytes += canvas.width * canvas.height * 4
-      + (sampling.columns.indices.length + sampling.rows.indices.length) * 12
+    for (const { canvas, sampling, poses } of this.frames.values()) {
+      bytes += canvas.width * canvas.height * 4 + (sampling.columns.indices.length + sampling.rows.indices.length) * 12
+      for (const { pixels } of poses.values()) bytes += pixels.data.byteLength
+    }
     return bytes
   }
 }
