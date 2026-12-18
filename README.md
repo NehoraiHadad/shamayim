@@ -145,7 +145,7 @@ against the IMS gauges ([rain-now plan](docs/plans/rain-now.md), [next steps](do
   `imsradar/index/`. The IMS terms allow derived use with a credit and a no-liability line, promise no continuity, and
   ask the user to watch for gaps: the archive logs `[ims-radar] radar on but no frame for N min`.
 
-Private, never served; 34 of the run's 50 subrequests; ~1 GB a month together, no retention yet. Logs
+Private, never served; 34 of the run's 50 subrequests; a few MB a day together (89 MB on 18 Dec 2026; R2's free 10 GB is per account, shared by every bucket). A lifecycle rule on the bucket (since 18 Dec 2026) deletes `radar/` and `imsradar/` objects after 396 days; forecast backups and normals are kept. Logs
 `[radar-archive] …` and `[ims-radar] …`.
 
 **Observed sky map (`GET /v1/sky-now`, `worker/src/skyNow.ts`).** Phase 1 of the [sky-now plan](docs/plans/sky-now.md);
