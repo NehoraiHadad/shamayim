@@ -16,6 +16,8 @@ export interface GridWatcherOpts<T> {
   readCached: (placeId: string, now: number) => Promise<CacheHit<T> | null>
   writeCached: (placeId: string, value: T, now: number) => Promise<void>
   fetchGrid: (place: Place, signal: AbortSignal) => Promise<T | null>
+  /** When a fetched value counts as made (its freshness starts there); default: when it arrived. */
+  savedAtOf?: (value: T, now: number) => number
   now?: () => number
 }
 
@@ -86,7 +88,7 @@ export function createGridWatcher<T>(
       }
       const reply = await opts.fetchGrid(place, signal).catch(() => null)
       if (!reply || signal.aborted) return
-      const savedAt = clock()
+      const savedAt = opts.savedAtOf ? opts.savedAtOf(reply, clock()) : clock()
       await opts.writeCached(place.id, reply, savedAt).catch(() => undefined)
       publish(reply, savedAt)
     })().finally(() => {

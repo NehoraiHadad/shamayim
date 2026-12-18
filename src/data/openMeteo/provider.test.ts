@@ -96,4 +96,24 @@ describe('openMeteoIcon provider', () => {
     expect(Object.keys(f.normals!)).toEqual(f.days.map((d) => d.date))
     expect(f.normals![f.days[1].date].tempMax).toBe(22)
   })
+
+  it('asks for a GPS place at its 0.01° point with its height, shows its own height, and asks as before if refused', async () => {
+    vi.stubEnv('VITE_WEATHER_API_BASE', 'https://w.test')
+    const gps = { ...SHADMOT_MEHOLA, id: 'gps:32.35,35.53', lat: 32.3461234, lon: 35.5329876, elevation: -173.6 }
+    const asked: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      asked.push(url)
+      if (!url.includes('/v1/forecast?')) return new Response('{}', { status: 503 })
+      // An older Worker mid-deploy: `elevation` is not on its list.
+      if (url.includes('elevation=')) return new Response('{"error":true,"reason":"Parameter not allowed: elevation"}', { status: 400 })
+      return new Response(JSON.stringify(live))
+    }))
+    const forecast = await openMeteoIcon.getForecast(gps)
+    const forecasts = asked.filter((u) => u.includes('/v1/forecast?')).map((u) => new URL(u).searchParams)
+    expect(forecasts[0].get('latitude')).toBe('32.35')
+    expect(forecasts[0].get('elevation')).toBe('-170')
+    expect(forecasts.at(-1)!.get('latitude')).toBe('32.3461234')
+    expect(forecasts.at(-1)!.has('elevation')).toBe(false)
+    expect(forecast.elevation).toBe(-173.6)
+  })
 })

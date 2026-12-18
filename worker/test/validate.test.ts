@@ -169,3 +169,26 @@ describe('canonicalQuery', () => {
       .toEqual({ ok: false, reason: 'Invalid value for latitude' })
   })
 })
+
+describe('a GPS place\'s ground height on the forecast', () => {
+  it('is optional: an installed app without it keeps its cache key', () => {
+    const before = query()
+    expect(before.ok && before.query.includes('elevation')).toBe(false)
+  })
+
+  it('goes right after the coordinates, in whole metres from -500 to 9000', () => {
+    const params = new URLSearchParams(APP_FORECAST)
+    params.set('latitude', '31.39'); params.set('longitude', '35.11'); params.set('elevation', '-390')
+    const ok = query(forecast, params)
+    expect(ok.ok && ok.query.startsWith('latitude=31.39&longitude=35.11&elevation=-390&timezone=')).toBe(true)
+    for (const bad of ['12.5', '9001', '-501', 'abc', '', '1e3']) {
+      params.set('elevation', bad)
+      expect(query(forecast, params).ok, bad).toBe(false)
+    }
+  })
+
+  it('is refused where Open-Meteo would not downscale with it', () => {
+    expect(query(air, { latitude: '31.39', longitude: '35.11', elevation: '580' }).ok).toBe(false)
+    expect(query(landWeather, { latitude: '31.39', longitude: '35.11', forecast_days: '1', elevation: '580' }).ok).toBe(false)
+  })
+})

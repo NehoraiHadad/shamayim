@@ -8,7 +8,7 @@ import {
   writeCachedFar, writeCachedNear, writeCachedWeather, type LandCacheStore,
 } from './landCache'
 import { loadLandCover, type LandCover } from './landData'
-import { fetchNearLand } from './satellite'
+import { fetchNearLandShared, nearSavedAt } from './nearRemote'
 import type { FarLandGrid, LandData, NearLandGrid } from './types'
 import { createWeatherWatcher } from './weatherWatch'
 
@@ -37,7 +37,9 @@ export function useLand(place: Place, enabled: boolean, store?: LandCacheStore):
       ttlMs: NEAR_TTL_MS, maxStaleMs: MAX_STALE_MS,
       readCached: (id, t) => readCachedNear(id, store, t),
       writeCached: (id, g, t) => writeCachedNear(id, g, store, t),
-      fetchGrid: (p, s) => fetchNearLand(p, s),
+      // The Worker's grid (~100 kB), else Sentinel-2 itself (nearRemote.ts); fresh from the Worker's imagery epoch.
+      fetchGrid: (p, s) => fetchNearLandShared(p, s),
+      savedAtOf: nearSavedAt,
     })
 
     const farWatcher = createGridWatcher<FarLandGrid>(place, signal, (far) => merge({ far }), {

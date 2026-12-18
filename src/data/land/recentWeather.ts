@@ -1,5 +1,6 @@
 import type { Place } from '../../config/place'
 import { FORECAST_MODELS } from '../openMeteo/request'
+import { sharedPoint } from '../requestPoint'
 import { fetchedAtOf, weatherUrl } from '../weatherApi'
 import type { RecentLandWeather } from './types'
 
@@ -23,8 +24,9 @@ const SNOW_CM_PER_MM_SWE = 0.7, MIN_PRECIP_COVERAGE = 0.8, DAY_MS = 86_400_000
 const MODEL_SUFFIXES = ['_icon_seamless', '_ecmwf_ifs025'] as const
 
 export function recentWeatherUrl(place: Place, base?: string): string {
+  const point = sharedPoint(place)
   const p = new URLSearchParams({
-    latitude: String(place.lat), longitude: String(place.lon), timezone: place.timezone,
+    latitude: String(point.lat), longitude: String(point.lon), timezone: place.timezone,
     models: FORECAST_MODELS, forecast_days: '1', past_days: String(LAND_PAST_DAYS),
     current: SOIL_MOISTURE_FIELDS.join(','), daily: DAILY_FIELDS.join(','),
   })

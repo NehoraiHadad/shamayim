@@ -17,6 +17,7 @@ export type ParamSpec =
   | { kind: 'enum'; values: readonly string[] }
   | { kind: 'list'; values: readonly string[] }
   | { kind: 'timezone' }
+  | { kind: 'elevation' }
 
 export interface Route {
   name: 'forecast' | 'land-weather' | 'air-quality' | 'elevation' | 'normals' | 'sky-ahead'
@@ -93,6 +94,7 @@ const AIR_HOURLY = ['pm10', 'dust', 'uv_index']
 /** The app sends 41 points per elevation call; a little headroom, no more. */
 export const MAX_ELEVATION_POINTS = 50
 const LAT: ParamSpec = { kind: 'coord', axis: 'lat' }, LON: ParamSpec = { kind: 'coord', axis: 'lon' }
+const ELEVATION: ParamSpec = { kind: 'elevation' }
 
 export const ROUTES: Record<string, Route> = {
   '/v1/normals': {
@@ -119,6 +121,9 @@ export const ROUTES: Record<string, Route> = {
     params: {
       latitude: LAT,
       longitude: LON,
+      // A GPS place asks at a point snapped to 0.01° with its own ground height, which Open-Meteo downscales the
+      // temperature to (src/data/requestPoint.ts). Optional: installed apps from before it send none.
+      elevation: ELEVATION,
       timezone: { kind: 'timezone' },
       models: { kind: 'list', values: FORECAST_MODELS },
       forecast_days: { kind: 'int', min: 1, max: 7 },

@@ -11,3 +11,9 @@ declare const process: { env: Record<string, string | undefined> }
 interface ImportMeta {
   readonly url: string
 }
+
+/** Synthetic Deflate GeoTIFFs and gunzip in the land-near tests (landNear.test.ts). */
+declare module 'node:zlib' {
+  export function deflateSync(data: Uint8Array): Uint8Array
+  export function gunzipSync(data: Uint8Array): Uint8Array
+}
