@@ -47,7 +47,7 @@ export interface SurfaceSize { width: number; height: number; dpr: number; style
  * there: a cold start asks for them all at once and lays each batch as it arrives, a scrub frame asks for the stale light
  * and lays what it has. Without it a cold start paints the layers sliced across frames (sky first, ≤ 8 ms each), and a
  * change of model (a scrub frame) repaints what is stale in one synchronous frame. Animated layers run the one loop
- * while the page is visible. `onReady` fires once every layer is painted and composited.
+ * while the page is visible and the canvas is on screen. `onReady` fires once every layer is painted and composited.
  *
  * Timings (`SCENE_STATS`): `firstPaint.<name>` is the main thread's time for the cold start (its slices; with the
  * worker, asking and laying the arrivals), `firstShown.<name>` the time until every layer shows, `arrive.<name>` and
@@ -114,19 +114,34 @@ export function useSurface(name: string, layers: readonly LayerDesc[], size: Sur
     }
     laid.current?.(phase, surface.still, canvas)
     if (!animates(layers) || harnessStill()) return cancel
+    // The canvas is on screen (any pixel of it, with a small margin so a motion is running as it scrolls in). Until the
+    // observer's first report it counts as shown, so the first frames never wait on it.
+    let onScreen = true
+    const shown = () => document.visibilityState === 'visible' && onScreen
     const loop = makeLoop((phase, still) => {
       SCENE_STATS.time(`anim.${name}`, () => surface.render(layers, phase, still))
       laid.current?.(phase, still, canvas)
     }, {
       frame: (cb) => requestAnimationFrame(cb), cancelFrame: (id) => cancelAnimationFrame(id),
-      visible: () => document.visibilityState === 'visible', still: reducedMotion }, 30, settleEnd(layers.map((layer) => layer.animated)),
+      visible: shown, still: reducedMotion }, 30, settleEnd(layers.map((layer) => layer.animated)),
     SCENE_EPOCH)
     loop.start()
-    const onVisible = () => (document.visibilityState === 'visible' ? loop.start() : loop.stop())
+    // The loop stops while the page is hidden or the canvas is scrolled off screen (reading the week or the hours: no
+    // frames composited for nobody), and starts again when both hold; its phase runs from the scene epoch, so a motion
+    // picks up where the clock is, not where it paused.
+    const onVisible = () => (shown() ? loop.start() : loop.stop())
     document.addEventListener('visibilitychange', onVisible)
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1]
+      if (!entry) return
+      onScreen = entry.isIntersecting
+      onVisible()
+    }, { rootMargin: '64px 0px' })
+    observer?.observe(canvas)
     return () => {
       cancel()
       loop.stop()
+      observer?.disconnect()
       document.removeEventListener('visibilitychange', onVisible)
     }
   }, [name, layers, width, height, dpr, style])
