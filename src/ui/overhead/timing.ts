@@ -2,6 +2,7 @@ import { conditionOf } from '../../domain/conditions'
 import { addMinutes } from '../../domain/minutes'
 import { nowIn } from '../../domain/now'
 import { RADAR_STALE_MIN } from '../../domain/outlookNow'
+import { rainHourIn, rainStartAt } from '../../domain/rainHour'
 import type { HourPoint, LocalTime } from '../../domain/types'
 
 type RainHour = Pick<HourPoint, 'time' | 'precipitation' | 'precipProb'> & Partial<Pick<HourPoint, 'weatherCode' | 'rainChance'>>
@@ -19,11 +20,20 @@ function rainy({ precipitation, precipProb, rainChance }: RainHour): boolean {
   return precipitation >= 0.1 || (precipProb ?? 0) >= 50
 }
 
-/** The first hour within three hours that the forecast calls rainy. */
+/**
+ * The first rain row the forecast calls rainy whose hour (the hour ending at its stamp, domain/rainHour.ts) is still to
+ * come and begins within three hours.
+ */
 export function firstRainHour(hours: readonly RainHour[], now: LocalTime): RainHour | undefined {
   const end = addMinutes(now, 180)
   return hours.find((h) =>
-    h.time >= now && h.time <= end && (h.weatherCode === undefined || conditionOf(h.weatherCode) !== 'snow') && rainy(h))
+    rainHourIn(h.time, now, end) && (h.weatherCode === undefined || conditionOf(h.weatherCode) !== 'snow') && rainy(h))
+}
+
+/** The clock the rain of `hour` is expected from: its hour's start, or now (to five minutes) once that hour has begun. */
+export function rainClock(hour: Pick<HourPoint, 'time'>, now: LocalTime): string {
+  const start = rainStartAt(hour.time, now)
+  return start > now ? start.slice(11, 16) : clockIn(now, 0)
 }
 
 export const rainWithinThreeHours = (hours: readonly RainHour[], now: LocalTime) => Boolean(firstRainHour(hours, now))

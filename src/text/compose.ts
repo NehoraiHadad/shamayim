@@ -82,12 +82,16 @@ function composeNight(f: Forecast, now: LocalTime, context: RainContext): string
   // "מחר צפוי גשם ונעים" joined a verb phrase to an adjective, and could follow "צפוי גשם בלילה" with a second "צפוי".
   const likely = !dayRisk && t.rainProb >= T.rain.likely
   const possible = !dayRisk && !likely && t.rainProb >= T.rain.possible
-  const body = likely ? `גשום ו${word}` : skyWith(dominantSky(t.hours, morning.weatherCode), word)
+  // Snow is not "גשום": "מחר קר ומושלג". Rain mixed with snow stays "גשום", with the snow named after the high.
+  const body = likely ? (t.precipKind === 'snow' ? `${word} ומושלג` : `גשום ו${word}`)
+    : skyWith(dominantSky(t.hours, morning.weatherCode), word)
+  const maybe = possible ? `, וייתכן ${t.precipKind === 'rain' ? 'גשם' : t.precipKind === 'snow' ? 'שלג' : 'גשם מעורב בשלג'}`
+    : likely && t.precipKind === 'mixed' ? ', וייתכן גם שלג' : ''
   const normal = f.normals?.[morning.date]
   const anomaly = normalClause(morning, normal)
   const contrast = contradictsNormal(word, morning.tempMax, normal)
   const suffix = anomaly && !(word === 'שרב' && contrast) ? `, ${contrast ? 'אבל ' : ''}${anomaly}` : ''
-  return [first, `${label} ${body}, ${upTo(morning.tempMax)}${suffix}${possible ? ', וייתכן גשם' : ''}.`]
+  return [first, `${label} ${body}, ${upTo(morning.tempMax)}${suffix}${maybe}.`]
 }
 
 /** Up to three short Hebrew sentences, with any imminent rain change first. */

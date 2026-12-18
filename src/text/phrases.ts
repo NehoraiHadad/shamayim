@@ -7,6 +7,7 @@ import type { RainChange } from './nowcast'
 
 export function dayTempWord(max: number): string {
   const d = T.dayTemp
+  if (max < d.cold) return 'קר'
   if (max < d.cool) return 'קריר'
   if (max < d.pleasant) return 'נעים'
   if (max < d.warm) return 'חמים'
@@ -68,12 +69,14 @@ export const upTo = (n: number) => `עד\u00A0${deg(n)}`
 export const around = (n: number) => `סביב\u00A0${deg(n)}`
 export const mm = (n: number) => `${Math.max(1, Math.round(n))} מ״מ`
 
-export function nowcastPhrase(change: RainChange): string {
+/** `snow`: the window's wet hours are all snow ("שלג צפוי להתחיל"). */
+export function nowcastPhrase(change: RainChange, snow = false): string {
   const times = [15, 30, 45, 60, 90, 120]
   const words = ['כרבע שעה', 'כחצי שעה', 'כשלושה רבעי שעה', 'כשעה', 'כשעה וחצי', 'כשעתיים']
   const nearest = times.reduce((best, value) => Math.abs(value - change.minutes) < Math.abs(best - change.minutes) ? value : best)
   const when = change.minutes < 10 ? 'בדקות הקרובות' : `בעוד ${words[times.indexOf(nearest)]}`
-  return `${change.kind === 'start' ? 'גשם צפוי להתחיל' : 'הגשם צפוי להיפסק'} ${when}.`
+  const what = snow ? ['שלג', 'השלג'] : ['גשם', 'הגשם']
+  return `${change.kind === 'start' ? `${what[0]} צפוי להתחיל` : `${what[1]} צפוי להיפסק`} ${when}.`
 }
 
 /** Join clauses: "א, ב ו־ג" style, with the conjunction ו attached to the last. */

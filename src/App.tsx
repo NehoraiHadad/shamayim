@@ -38,7 +38,7 @@ import { next24h } from './ui/hourly/timeline'
 import { useIntro } from './ui/motion/useIntro'
 import { OverheadEntry } from './ui/overhead/OverheadEntry'
 import { OverheadPage } from './ui/overhead/OverheadPage'
-import { clockIn, firstRainHour } from './ui/overhead/timing'
+import { clockIn, firstRainHour, rainClock } from './ui/overhead/timing'
 import { useOverheadDialog } from './ui/overhead/useOverheadDialog'
 import { SceneFallback } from './scene/react/SceneFallback'
 import { SceneTimeReadout } from './ui/SceneTimeReadout'
@@ -149,7 +149,7 @@ export default function App() {
   const styleVote = useStyleVote()
   const modelRain = forecast ? firstRainHour(forecast.hours, now) : undefined
   // The radar's verdict on the rain nearby; the model only fills in when the radar sees nothing close.
-  const rain = useMemo(() => ({ outlook, now: raining, forecastRainAt: modelRain?.time.slice(11, 16) ?? null,
+  const rain = useMemo(() => ({ outlook, now: raining, forecastRainAt: modelRain ? rainClock(modelRain, now) : null,
     clockIn: (m: number) => clockIn(now, m) }), [outlook, raining, modelRain, now])
   const rainy = Boolean(modelRain) || rainIsNear(outlook, raining)
   const rainHeadline = rainy ? entryHeadline(outlook, raining, rain.clockIn, rain.forecastRainAt) : null
