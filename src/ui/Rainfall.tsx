@@ -20,10 +20,17 @@ function Totals({ values }: { values: [string, number | null, boolean?][] }) {
     <div key={label}><dt>{label}</dt><dd><Amount amount={amount} trace={trace} /></dd></div>)}</dl>
 }
 
+/**
+ * The two networks measure different windows (IMS: rolling 1/24/72 h; משקעים: a calendar day, up to two days old), so
+ * their numbers differ almost always and comparing them filters nothing. משקעים shows what only it gives: the month and
+ * the season. Its day shows only when it is the better answer for here: no IMS reading, or its gauge is nearer.
+ * It is the second source: when it alone fails, it is left out without an error.
+ */
 function Reports({ report, retry }: { report: RainReport; retry: () => void }) {
   const { ims, cabri, status } = report
   const stamp = ims && nowIn('Asia/Jerusalem', new Date(ims.observedAt))
-  const error = status.ims === 'unavailable' || status.cabri === 'unavailable'
+  const cabriDay = cabri && (!ims || cabri.distanceKm < ims.distanceKm)
+  const imsDown = status.ims === 'unavailable'
   return (
     <div className={styles.body}>
       {ims && stamp && <section>
@@ -36,13 +43,14 @@ function Reports({ report, retry }: { report: RainReport; retry: () => void }) {
         <h3>{cabri.station} <Distance km={cabri.distanceKm} /></h3>
         <p><a href={cabri.url} target="_blank" rel="noreferrer">משקעים</a>
           {' · '}דיווח ל־<time dateTime={cabri.date}><bdi>{shortDate(cabri.date)}</bdi></time></p>
-        <Totals values={[['ביום הדיווח', cabri.dayMm, cabri.trace], ['מתחילת החודש', cabri.monthMm], ['מתחילת העונה', cabri.seasonMm]]} />
+        <Totals values={[...(cabriDay ? [['ביום הדיווח', cabri.dayMm, cabri.trace] as [string, number | null, boolean]] : []),
+          ['מתחילת החודש', cabri.monthMm], ['מתחילת העונה', cabri.seasonMm]]} />
       </section>}
-      {ims && cabri && <p>תקופות המדידה חופפות בחלקן. אין לחבר את הכמויות.</p>}
-      {(!ims || !cabri) && <p role="status">
-        {error ? `נתוני ${status.ims === status.cabri ? 'הגשם' : status.ims === 'unavailable' ? 'השירות המטאורולוגי' : 'אתר משקעים'} אינם זמינים כרגע.`
-          : `אין דיווח עדכני ${ims ? 'מאתר משקעים' : cabri ? 'מהשירות המטאורולוגי' : 'מתחנת מדידה'} בטווח של 15 ק״מ.`}
-        {error && <button type="button" onClick={retry}>ניסיון נוסף</button>}
+      {ims && cabriDay && <p>תקופות המדידה חופפות בחלקן. אין לחבר את הכמויות.</p>}
+      {!ims && <p role="status">
+        {imsDown ? `נתוני ${cabri ? 'השירות המטאורולוגי' : 'הגשם'} אינם זמינים כרגע.`
+          : `אין דיווח עדכני ${cabri ? 'מהשירות המטאורולוגי' : 'מתחנת מדידה'} בטווח של 15 ק״מ.`}
+        {imsDown && <button type="button" onClick={retry}>ניסיון נוסף</button>}
       </p>}
     </div>
   )

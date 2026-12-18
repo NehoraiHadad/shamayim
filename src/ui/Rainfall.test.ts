@@ -15,7 +15,19 @@ it('keeps measured zero, trace and absent readings distinct and reports the Isra
   const report = readRainfall({ rainfall: data }, now)
   expect(report).toEqual(data)
   const markup = renderToStaticMarkup(createElement(Rainfall, { report, retry: () => undefined }))
-  for (const text of ['<bdi>0</bdi> מ״מ', 'טיפות בודדות', 'אין נתון', '10:10', '11.12', 'כברי', 'יחיעם']) expect(markup).toContain(text)
+  for (const text of ['<bdi>0</bdi> מ״מ', 'אין נתון', '10:10', '11.12', 'כברי', 'יחיעם']) expect(markup).toContain(text)
+  // The farther gauge's day adds nothing to the nearer IMS one: only its month and season show.
+  expect(markup).not.toContain('ביום הדיווח')
+  const nearer = renderToStaticMarkup(createElement(Rainfall, { report: { ...data, cabri: { ...cabri, distanceKm: 0.1 } } as never, retry: () => undefined }))
+  for (const text of ['ביום הדיווח', 'טיפות בודדות', 'אין לחבר']) expect(nearer).toContain(text)
+})
+
+it('leaves out the second source without an error when it alone fails', () => {
+  const show = (r: object) => renderToStaticMarkup(createElement(Rainfall, { report: r as never, retry: () => undefined }))
+  const cabriDown = show({ ims, cabri: null, status: { ims: 'ok', cabri: 'unavailable' } })
+  expect(cabriDown).not.toContain('אינם זמינים')
+  expect(cabriDown).not.toContain('ניסיון נוסף')
+  expect(show({ ims: null, cabri: null, status: { ims: 'unavailable', cabri: 'unavailable' } })).toContain('ניסיון נוסף')
 })
 
 it('drops invalid and expired station reports independently', () => {
