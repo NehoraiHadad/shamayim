@@ -18,6 +18,8 @@ const HERE_ZOOM = 7
 const HERE_PX = 30
 const APART_MIN = 30
 const REFRESH_MS = 5 * 60_000
+/** A whole read (the index, then its images at once) gives up after this: a hung host never stacks reads. */
+const READ_TIMEOUT_MS = 15_000
 
 const metresPerPx = (lat: number, zoom: number) => (156_543.03 * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom
 
@@ -63,26 +65,38 @@ export function hereOf(dbz: Int8Array, lat: number): HereEcho {
   return { size, kmPerPx: metresPerPx(lat, HERE_ZOOM) / 1000, dbz: out }
 }
 
-async function echoGrid(index: RadarIndex, path: string, site: Site, signal: AbortSignal): Promise<EchoGrid | null> {
+/** Wide grids already read for one place, by frame path (a frame's image never changes once published). */
+export type GridCache = Map<string, EchoGrid>
+
+async function echoGrid(index: RadarIndex, path: string, site: Site, signal: AbortSignal, cache?: GridCache): Promise<EchoGrid | null> {
+  const known = cache?.get(`${index.host}${path}`)
+  if (known) return known
   const dbz = await dbzImage(index, path, site, ZOOM, signal)
-  return dbz && gridOf(dbz, site.lat)
+  const grid = dbz && gridOf(dbz, site.lat)
+  if (grid && cache) cache.set(`${index.host}${path}`, grid)
+  return grid
 }
 
-/** Reads the two radar frames and returns the outlook at the newest frame's time; null when there are no frames. */
-export async function readOutlook(site: Site, signal: AbortSignal): Promise<RadarOutlook | null> {
+/**
+ * Reads the two radar frames and returns the outlook at the newest frame's time; null when there are no frames. With a
+ * `cache` (one place's), a wide grid read before is not fetched again: the older frame is usually last read's newest.
+ */
+export async function readOutlook(site: Site, signal: AbortSignal, cache?: GridCache): Promise<RadarOutlook | null> {
   const index = parseRadarIndex(await (await fetch(RAINVIEWER_INDEX, { signal })).json())
   const newest = index.frames.at(-1)
   if (!newest) return null
   const older = [...index.frames].reverse().find((f) => newest.time - f.time >= APART_MIN * 60_000) ?? null
   const [a, b, fine, covered] = await Promise.all([
-    older ? echoGrid(index, older.path, site, signal) : null,
-    echoGrid(index, newest.path, site, signal),
+    older ? echoGrid(index, older.path, site, signal, cache) : null,
+    echoGrid(index, newest.path, site, signal, cache),
     // The fine picture only decides "raining here now" (domain/rainNow.ts); without it the grid stands in.
     dbzImage(index, newest.path, site, HERE_ZOOM, signal).catch(() => null),
     // Unknown coverage only withholds the dry verdict on "now" (domain/observedRain.ts); the outlook stands.
     readCoverage(index.host, site, signal).catch(() => null),
   ])
   if (!b) return null
+  // Only the frames still in use are kept.
+  if (cache) for (const path of cache.keys()) if (path !== `${index.host}${newest.path}` && path !== `${index.host}${older?.path}`) cache.delete(path)
   const apart = older ? (newest.time - older.time) / 60_000 : APART_MIN
   return { ...rainOutlook(a, b, apart), at: newest.time, grid: b, ...(covered === null ? {} : { covered }),
     ...(fine ? { here: hereOf(fine, site.lat) } : {}) }
@@ -90,7 +104,8 @@ export async function readOutlook(site: Site, signal: AbortSignal): Promise<Rada
 
 /**
  * The radar's view of rain around the place: the newest RainViewer frame (wide and fine) and the one half an hour
- * before, three small images every five minutes. Aged every minute, so times count from now; null while unknown, and again once
+ * before, three small images every five minutes while the page is shown (the older frame's grid is usually kept from
+ * the last read). Aged every minute, so times count from now; null while unknown, and again once
  * the newest frame is over 45 minutes old (offline, or the radar stopped): the page then says nothing rather than guess.
  */
 export function useRainOutlook(site: Site): RadarOutlook | null {
@@ -102,20 +117,27 @@ export function useRainOutlook(site: Site): RadarOutlook | null {
     const rain = import.meta.env.DEV ? forcedRain() : null
     if (!rain && (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined')) return
     const ctrl = new AbortController()
+    const grids: GridCache = new Map()
     const read = import.meta.env.DEV && rain
       ? async () => import('./syntheticRain').then((m) => m.syntheticOutlook(m.parseRain(rain), lat, Date.now()))
-      : () => readOutlook({ lat, lon }, ctrl.signal)
+      : () => readOutlook({ lat, lon }, AbortSignal.any([ctrl.signal, AbortSignal.timeout(READ_TIMEOUT_MS)]), grids)
+    // One read at a time, and none while the page is hidden: a background tab reads again when it is shown.
+    let busy = false
     const run = async () => {
+      if (busy || document.hidden) return
+      busy = true
       try {
         const outlook = await read()
-        if (outlook) setSeen({ key: `${lat},${lon}`, outlook })
-      } catch { /* offline or blocked: keep the last outlook until it is too old */ }
+        if (outlook && !ctrl.signal.aborted) setSeen({ key: `${lat},${lon}`, outlook })
+      } catch { /* offline, blocked or timed out: keep the last outlook until it is too old */ } finally { busy = false }
       if (!ctrl.signal.aborted) setClock(Date.now())
     }
     void run()
     const id = setInterval(run, REFRESH_MS)
-    const tick = setInterval(() => setClock(Date.now()), 60_000)
-    return () => { ctrl.abort(); clearInterval(id); clearInterval(tick) }
+    const tick = setInterval(() => { if (!document.hidden) setClock(Date.now()) }, 60_000)
+    const onVisible = () => { if (!document.hidden) { setClock(Date.now()); void run() } }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => { ctrl.abort(); clearInterval(id); clearInterval(tick); document.removeEventListener('visibilitychange', onVisible) }
   }, [lat, lon])
   return useMemo(() => (seen?.key === key ? outlookNow(seen.outlook, clock) : null), [seen, key, clock])
 }
