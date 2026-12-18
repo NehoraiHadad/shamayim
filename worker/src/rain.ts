@@ -19,6 +19,9 @@ export type { RainReport, RainStatus, ImsRain, CabriRain, Measurement } from '..
 export type Gauge<T> = { lat: number; lon: number; data: Omit<T, 'distanceKm'> }
 
 const CABRI = 'https://rain.cabri.org.il'
+// A Worker sends no User-Agent of its own; a site's bot shield can refuse such a request (the משקעים read worked from
+// elsewhere and failed only from the Worker, 2026-12-18).
+const AGENT = { 'User-Agent': 'shamayim-weather/1 (+https://shamayim.nehoraihadad.com)', Accept: 'application/json, text/javascript, */*' }
 type Location = { id: number; lat: number; lng: number; active: boolean; name: string; slug: string }
 type Row = { id: number; day: unknown; monthCum: unknown; seasonCum: unknown; trace: boolean }
 
@@ -29,8 +32,8 @@ type Row = { id: number; day: unknown; monthCum: unknown; seasonCum: unknown; tr
  */
 async function cabriRain(deps: RainDeps): Promise<Gauge<CabriRain>[]> {
   const signal = AbortSignal.timeout(7500)
-  const config = await deps.fetch(CABRI + '/config.js', { signal })
-  if (!config.ok) throw new Error('Cabri: ' + config.status)
+  const config = await deps.fetch(CABRI + '/config.js', { signal, headers: AGENT })
+  if (!config.ok) throw new Error('Cabri config.js: ' + config.status)
   const source = await config.text()
   const base = /\bsupabaseUrl\s*:\s*['"](https:\/\/[a-z0-9]+\.supabase\.co)['"]/.exec(source)?.[1]
   const key = /\bsupabaseKey\s*:\s*['"](sb_publishable_[\w-]+)['"]/.exec(source)?.[1]
@@ -38,9 +41,9 @@ async function cabriRain(deps: RainDeps): Promise<Gauge<CabriRain>[]> {
   async function query<T>(name: string, body: string, apikey: string) {
     const res = await deps.fetch(base + '/rest/v1/rpc/' + name, {
       signal, method: 'POST', body, redirect: 'error',
-      headers: { apikey, 'Content-Type': 'application/json' },
+      headers: { ...AGENT, apikey, 'Content-Type': 'application/json' },
     })
-    if (!res.ok) throw new Error('Cabri: ' + res.status)
+    if (!res.ok) throw new Error('Cabri ' + name + ': ' + res.status)
     return res.json<T>()
   }
   const [locations, summary] = await Promise.all([
@@ -107,13 +110,19 @@ function nearest<T extends Measurement>(
   return [{ ...best.data, distanceKm: Math.round(distance * 10) / 10 } as T, 'ok']
 }
 
+/** A network that failed reports no gauges, and says why in the Worker's log (it used to fail without a word). */
+const failed = (source: string) => (error: unknown) => {
+  console.warn(`rain: ${source} failed: ${error instanceof Error ? error.message : String(error)}`)
+  return []
+}
+
 export async function rainAt(lat: number, lon: number, deps: RainDeps): Promise<RainReport> {
   if (!inIsraelBox(lat, lon)) {
     return { ims: null, cabri: null, status: { ims: 'no-coverage', cabri: 'no-coverage' } }
   }
   const [rolling, daily] = await Promise.all([
-    network(deps, 'ims', 600, imsRain).catch(() => []),
-    network(deps, 'cabri', 1800, cabriRain).catch(() => []),
+    network(deps, 'ims', 600, imsRain).catch(failed('ims')),
+    network(deps, 'cabri', 1800, cabriRain).catch(failed('cabri')),
   ])
   const now = deps.now(), today = localStamp(now, 'Asia/Jerusalem').slice(0, 10)
   const oldest = nextDate(today, -2)

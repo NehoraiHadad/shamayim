@@ -53,10 +53,10 @@ export const ARRIVAL_END = 1.9
 const HELD = Infinity
 
 /** The land layers that do not stand on the land and so show while it loads: near precipitation and dust. */
-const UNANCHORED = new Set(['fall.land', 'fall.land.snow', 'grains.land'])
+const UNANCHORED = new Set(['grains.land'])
 
 /** Whether a land layer shows while the land is unknown (C8): the mist, the line and the weather that needs no land. */
-export const showsUnknown = (layer: LayerDesc) => layer.surface === 'sky' || layer.kind === 'loading' || UNANCHORED.has(layer.id)
+export const showsUnknown = (layer: LayerDesc) => layer.surface === 'sky' || layer.kind === 'loading' || UNANCHORED.has(layer.id) || layer.id.startsWith('fall.land')
 
 /** Seeded puffs along a band's top, wrapping round the tile (as C7's mist). */
 function puffsOf(seed: string, w: number, top: number, depth: number, n: number, size: number): MistPuff[] {
@@ -207,7 +207,7 @@ export function arrivingLayers(world: WorldState, box: SceneBox, layers: readonl
       if (Math.abs(dy) < 0.5) return layer
       return { ...layer, animated: { ...(layer.animated ?? { mode: 'settle' }), glide: { dy, at: at(ARRIVAL.glide), dur: ARRIVAL.glide.dur } } }
     }
-    if (UNANCHORED.has(layer.id)) return layer
+    if (UNANCHORED.has(layer.id) || layer.id.startsWith('fall.land')) return layer
     return { ...layer, animated: { ...(layer.animated ?? { mode: 'settle' }), fade: ramp(ARRIVAL.land, 0, 1) } }
   })
   const unknown = loadingLayers({ ...world, terrain: { ...world.terrain, status: 'loading' } }, box, clock)
