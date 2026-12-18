@@ -77,6 +77,15 @@ export function skyAheadUrl(query: URLSearchParams, base = import.meta.env.VITE_
   return root === null ? null : `${root}/v1/sky-ahead?${query}`
 }
 
+/**
+ * The near land grid made by the Worker from Sentinel-2 (`worker/src/landNear.ts`): ~100 kB instead of the 3–14 MB of
+ * imagery the app reads itself (`data/land/satellite.ts`), which stays the path without a Worker or when it fails.
+ */
+export function landNearUrl(query: URLSearchParams, base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
+  const root = rootOf(base)
+  return root === null ? null : `${root}/v1/land-near?${query}`
+}
+
 /** Where a style vote goes; only the Worker keeps them. */
 export function styleVoteUrl(base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
   const root = rootOf(base)
