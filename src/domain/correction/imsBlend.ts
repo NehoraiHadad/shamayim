@@ -28,13 +28,18 @@ type Variable = 'temperature' | 'humidity' | 'wind'
 const COLUMN: Record<Variable, 1 | 2 | 3> = { temperature: 1, humidity: 2, wind: 3 }
 
 /** The IMS share at a point within FULL_KM; 0 for a source the log found no use in. */
+// Retuned 18 Dec 2026 on the forecast log 23 Nov–18 Dec (100 issues, 32 stations; ims_blend_weight.py chose each share on
+// the first half of the issue days and scored it on the second, then all-data; shamayim-data/scorecard_log/ims_weights.txt):
+// INCA temperature 0.3 → 0.5 (best 0.5–0.6), city temperature 0.3 → 0.4 (0.4–0.5), city humidity 0.2 → 0.3 (0.3–0.5),
+// INCA humidity 0 → 0.2 (0.2–0.4), city wind 0.4 → 0.5 (0.5–0.6); each a step short of its best. On December's log the
+// shipped blend's error fell in all nine lead × variable cells (e.g. today humidity 6.70 → 6.64 %, wind 4.32 → 4.29 km/h).
 export const IMS_SHARE: Record<Variable, Record<ImsPoint['source'], number>> = {
-  temperature: { city: 0.3, inca: 0.3 },
-  humidity: { city: 0.2, inca: 0 },
+  temperature: { city: 0.4, inca: 0.5 },
+  humidity: { city: 0.3, inca: 0.2 },
   // INCA wind 0.4 → 0.7 on 8 Dec 2026: on the issues after 1 Dec (not used to choose it, the 2–7 Dec storm included) it
   // cut the wind error 5.93 → 5.25 km/h, consistent across days (research/verification/results/source_ranking.md).
   // The city share stays: it helped in dry weather and not in the storm.
-  wind: { city: 0.4, inca: 0.7 },
+  wind: { city: 0.5, inca: 0.7 },
 }
 /** Full share up to this distance, then linearly to none at END_KM. */
 const FULL_KM = 3

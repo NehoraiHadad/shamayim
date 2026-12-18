@@ -51,6 +51,10 @@ let the monthly scorecard move them.
 | wind (mean) | 0.4 | 0.4 |
 | humidity | 0.2 | 0 |
 
+**Shipped now** (`IMS_SHARE`): INCA wind 0.7 since 8 Dec 2026; on 18 Dec 2026, on the log 23 Nov–18 Dec (split-half,
+`shamayim-data/scorecard_log/ims_weights.txt`): temperature city 0.4 / INCA 0.5, humidity city 0.3 / INCA 0.2, wind
+city 0.5 / INCA 0.7.
+
 - **Where** (measured, `results/ims_blend_choices.md`): the full weight up to 3 km from the IMS point, then linearly
   to 0 at a distance per variable. The gain falls off fast, and far points make things worse:
   - temperature: 0 at 7 km (the city forecast gains +0.09 °C under 3 km, nothing at 3–7, −0.06 to −0.13 beyond; INCA
