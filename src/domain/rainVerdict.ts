@@ -1,5 +1,6 @@
 import type { RainNow } from './rainNow'
 import type { Band, RainOutlook } from './rainNowcast'
+import type { RadarTiming } from './types'
 
 /**
  * What the rain map says in words, for people who do not read radar: a headline that answers "will it rain on me
@@ -105,6 +106,22 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
   if (o.nearest) return { headline: 'לא נראה גשם בדרך אליך',
     detail: `הגשם הקרוב ${distance(o.nearest.km)} ${side(o.nearest.bearing)}.`, basis: null }
   return { headline: 'לא נראה גשם בדרך אליך', detail: 'אין גשם במכ״ם בכל הסביבה.', basis: null }
+}
+
+/**
+ * The map's timing in numbers: the branch `rainVerdict` takes for an outlook that can be read (`state.kind === 'ok'`),
+ * reduced to when rain starts or stops at the place. The summary reads these numbers (text/hazard.ts), so the two
+ * never disagree. `dryFor` is the caller's (observedRain.ts `radarTiming`).
+ */
+export function mapTiming(o: RainOutlook, now: RainNow): Omit<RadarTiming, 'at' | 'dryFor'> {
+  if (now.kind === 'rain') {
+    // As the headline: the end time is the radar's only while the frame itself had the rain over the place.
+    return { startsIn: null, stopsIn: o.now ? o.lastsFor : null, raining: true, band: now.band }
+  }
+  if (now.kind === 'ending') return { startsIn: null, stopsIn: 0, raining: true, band: now.band }
+  if (now.kind === 'aloft') return { startsIn: null, stopsIn: null, raining: false, band: now.band }
+  if (o.arrivesIn !== null) return { startsIn: o.arrivesIn, stopsIn: null, raining: false, band: o.band }
+  return { startsIn: null, stopsIn: null, raining: false, band: 0 }
 }
 
 /** Whether the main sheet should lead with the rain row: rain over the place (at the ground, aloft or passing), coming, or near. */

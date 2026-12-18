@@ -1,3 +1,5 @@
+import type { Place } from '../../config/place'
+import { applyRegionDailyMin, regionContext } from '../../domain/correction/region'
 import { clampTodayToNow, NOW_FIELDS, nowFromHours, todayRainFromNow, type NowField } from '../../domain/correction/follow'
 import { zoneOffsets } from '../../domain/time'
 import type { CurrentWeather, DayPoint, HourPoint, NowcastPoint } from '../../domain/types'
@@ -17,11 +19,16 @@ export interface MappedForecast {
   utcOffsetSeconds: number
 }
 
+/** What the region corrections need to know about the place (domain/correction/region). */
+export type RegionPlace = Pick<Place, 'lat' | 'lon' | 'settlementType' | 'population' | 'featureCode'>
+
 /**
  * `calibrateRain: false` shows the hourly chance as given: for the MET Norway fallback, whose chance is the IMS city
  * forecast's own, not Open-Meteo's overconfident blend that the calibration table was fitted on (domain/correction/rain).
+ * `place` turns on the region corrections (the daily low outside towns, the Dead Sea's wind); they were fitted in
+ * Israel, so the caller gives it only there.
  */
-export function mapForecast(input: unknown, { calibrateClouds = true, calibrateRain = true } = {}): MappedForecast {
+export function mapForecast(input: unknown, { calibrateClouds = true, calibrateRain = true, place = null as RegionPlace | null } = {}): MappedForecast {
   const raw = obj(input, 'forecast')
   const elevation = num(raw.elevation, 'elevation')
   const time = str(obj(raw.current, 'current').time, 'current.time')
@@ -31,8 +38,9 @@ export function mapForecast(input: unknown, { calibrateClouds = true, calibrateR
   const utcOffsetSeconds = numOrNull(raw.utc_offset_seconds) ?? 7200
   // That is the offset of the current moment; each hour takes its own (daylight-saving changes within the week).
   const offsetOf = zoneOffsets(typeof raw.timezone === 'string' ? raw.timezone : null, utcOffsetSeconds)
+  const region = place ? regionContext(place, elevation) : null
   const { hours, observedDirections, ecmwfCloud, adjustmentAtCurrent, dayCeilings, modelAtCurrent } =
-    mapHours(raw, today, time, offsetOf, calibrateClouds, calibrateRain)
+    mapHours(raw, today, time, offsetOf, calibrateClouds, calibrateRain, region)
   const reading = mapCurrent(raw, observedDirections, ecmwfCloud, adjustmentAtCurrent)
   // "Now" is the corrected, blended hours at the current minute plus the current reading's short-term detail (its
   // distance from its own model's hourly series), so it does not jump to the hour row at the next hour.
@@ -43,6 +51,7 @@ export function mapForecast(input: unknown, { calibrateClouds = true, calibrateR
     if (own !== null && value !== null) residual[field] = value - own
   }
   const current = nowFromHours(reading, hours, residual)
-  const days = clampTodayToNow(todayRainFromNow(mapDays(raw, today, dayCeilings), hours, time), current)
+  const days = clampTodayToNow(todayRainFromNow(
+    applyRegionDailyMin(mapDays(raw, today, dayCeilings), hours, today, offsetOf, region), hours, time), current)
   return { elevation, current, hours, days, nowcast: mapNowcast(raw), utcOffsetSeconds }
 }

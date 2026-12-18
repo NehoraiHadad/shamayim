@@ -57,6 +57,10 @@ export interface Grid {
   expected: number[]
   fade: number[]
   facing: number[]
+  /** The view's bearings the squeezed rows were turned for (`azimuthAt` at both edges, the centre, the columns), and each
+   *  row's squeeze its `eastAt`/`northAt` hold: a row whose squeeze and bearings are unchanged keeps them. */
+  bearingKey: string
+  rowSqueeze: number[]
 }
 
 const scratch = new Map<string, Grid>()
@@ -68,6 +72,7 @@ export function gridFor(place: string, layer: FieldLayer, geom: SkyGeom, height:
     grid = {
       xs: [], ys: [], altitudes: [], ranges: [], east: [], north: [], squeeze: [], centre: 0, eastAt: [], northAt: [], alpha: [], tone: [],
       tau: [], texture: [], weights: [], path: [], slant: [], detail: [], expected: [], fade: [], facing: [],
+      bearingKey: '', rowSqueeze: [],
     }
     if (scratch.size >= 32) scratch.delete(scratch.keys().next().value!)
     scratch.set(key, grid)
@@ -118,12 +123,20 @@ export function gridFor(place: string, layer: FieldLayer, geom: SkyGeom, height:
     }
     ys[0] = 0
   }
-  const { squeeze, eastAt, northAt } = grid
+  const { squeeze, eastAt, northAt, rowSqueeze } = grid
   const centre = grid.centre = geom.azimuthRange.min + geom.azimuthRange.period / 2
+  // A row's bearings follow from its squeeze and the view's (a linear map of x): kept while both are, as from minute to minute.
+  const bearingKey = `${cols}:${geom.width}:${centre}:${geom.azimuthAt(0)}:${geom.azimuthAt(geom.width)}`
+  if (grid.bearingKey !== bearingKey) {
+    grid.bearingKey = bearingKey
+    rowSqueeze.length = 0
+  }
   for (let i = 0; i < count; i++) {
     if (i >= known) altitudes[i] = geom.domeAltitudeAt(ys[i])
     ranges[i] = groundRangeAt(height, altitudes[i])
     const s = squeeze[i] = squeezeAt(altitudes[i])
+    if (rowSqueeze[i] === s) continue
+    rowSqueeze[i] = s
     for (let col = 0; col < cols; col++) {
       const n = i * cols + col
       if (s === 1) {

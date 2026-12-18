@@ -10,7 +10,7 @@ const days = [{ max: 25, min: 15 }, { max: 30, min: 15 }, { max: 26, min: 15 }]
 describe('climate-aware summaries', () => {
   it('puts warmer-than-normal first, before wind and dust, with at most two extras', () => {
     const f = makeForecast([days[0], { ...days[1], hour: () => ({ windSpeed: 25, windGusts: 35 }) }, days[2]],
-      () => 150, { normals: { [TODAY]: normal } })
+      () => 110, { normals: { [TODAY]: normal } })
     expect(composeSummary(f, at('12:00'))).toEqual(['היום בהיר וחמים, עד\u00A0\u206630°\u2069.',
       'חם מהרגיל ליולי ב־\u20664°\u2069, ובצהריים רוח ערה.'])
   })
@@ -20,7 +20,8 @@ describe('climate-aware summaries', () => {
     [33, 40, 'בהיר וחם, עד\u00A0\u206633°\u2069, אבל קר בהרבה מהרגיל ליולי, ב־\u20667°\u2069.'],
     [39, 43, 'בהיר וחם מאוד, עד\u00A0\u206639°\u2069, אבל קריר מהרגיל ליולי ב־\u20664°\u2069.'],
   ])('joins a contradictory anomaly to a %i° forecast with a %i° normal in both modes', (max, tempMax, sentence) => {
-    const day = { max, min: 10 }
+    // Humidity unknown: the heat-load clause (a 39° day is "קיצוני" at any humidity) has its own tests.
+    const day = { max, min: 10, hour: () => ({ humidity: null }) }
     const f = makeForecast([day, day, day])
     const comparison = { ...normal, tempMax }
     f.normals = { [TODAY]: comparison, [f.days[2].date]: comparison }
@@ -30,13 +31,14 @@ describe('climate-aware summaries', () => {
   })
   it('keeps a colder anomaly for a cool day as the first extra', () => {
     const day = { max: 16, min: 10 }
-    const f = makeForecast([day, day, day], () => 150, { normals: { [TODAY]: { ...normal, tempMax: 20 } } })
+    // Hazy hours (110 µg/m³) under the environmental value's 24-hour mean (130): "אובך קל", no health advice.
+    const f = makeForecast([day, day, day], () => 110, { normals: { [TODAY]: { ...normal, tempMax: 20 } } })
     expect(composeSummary(f, at('12:00'))).toEqual(['היום בהיר וקריר, עד\u00A0\u206616°\u2069.', 'קריר מהרגיל ליולי ב־\u20664°\u2069, ואובך קל.'])
   })
   it('keeps a contradictory anomaly when a hazard leads', () => {
     const f = makeForecast(days, () => 450, { normals: { [TODAY]: { ...normal, tempMax: 34 } } })
     expect(composeSummary(f, at('12:00'))).toEqual([
-      'אובך כבד היום, עדיף למעט בפעילות בחוץ.', 'בהיר וחמים, עד\u00A0\u206630°\u2069, אבל קריר מהרגיל ליולי ב־\u20664°\u2069.',
+      'אובך כבד היום, עדיף לכולם לצמצם מאמץ בחוץ ולרגישים להימנע ממנו.', 'בהיר וחמים, עד\u00A0\u206630°\u2069, אבל קריר מהרגיל ליולי ב־\u20664°\u2069.',
     ])
   })
   it('omits the anomaly at normal and keeps the trend', () => {

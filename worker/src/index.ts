@@ -7,6 +7,7 @@ import { COMETS_PATH, cometsResponse, isCometRun, refreshComets } from './comets
 import { FORECAST_LOG_CRON, writeForecastLog } from './forecastLog'
 import { GROUND_PATH, groundFor } from './ground'
 import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
+import { LAND_NEAR_PATH, landNear } from './landNear'
 import { liveFor, refreshLive, type LiveRun } from './live'
 import { metnoForecast } from './metno'
 import { publicPaths, publicRead } from './publicApi'
@@ -274,6 +275,13 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
     return withHeaders(url.search ? plain(400, 'Comet feed takes no query parameters') : await cometsResponse(env.LIVE, Date.now()), cors)
   }
   if (url.pathname === NORMALS_PATH) return withHeaders(await normals(url, env, ctx, cache), cors)
+  if (url.pathname === LAND_NEAR_PATH) {
+    return withHeaders(await landNear(url, {
+      cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
+      bucket: env.BACKUP, fetch: (input, init) => fetch(input, init), now: Date.now,
+      waitUntil: (promise) => ctx.waitUntil(promise), origin: url.origin,
+    }), cors)
+  }
   const route = routeFor(url.pathname)
   if (!route) return withHeaders(plain(404, 'Not found'), cors)
   const checked = canonicalQuery(route, url.searchParams)

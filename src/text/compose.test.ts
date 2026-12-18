@@ -26,7 +26,7 @@ describe('composeSummary — daytime', () => {
 
   it('very hot afternoon mentions tomorrow trend', () => {
     const f = makeForecast([{ max: 38, min: 26 }, { max: 39, min: 27 }, { max: 42, min: 29 }])
-    expect(text(composeSummary(f, at('12:00')))).toBe('היום בהיר וחם מאוד, עד\u00A0\u206639°\u2069. מחר התחממות.')
+    expect(text(composeSummary(f, at('12:00')))).toBe('היום בהיר וחם מאוד, עד\u00A0\u206639°\u2069. בצהריים עומס חום קיצוני, ומחר התחממות.')
   })
 
   it('extreme heat gets a shade window', () => {
@@ -43,12 +43,12 @@ describe('composeSummary — daytime', () => {
 
   it('heavy dust is a hazard', () => {
     const f = makeForecast([{ max: 33, min: 22 }, { max: 34, min: 22 }, { max: 34, min: 22 }], () => 450)
-    expect(composeSummary(f, at('10:00'))[0]).toBe('אובך כבד היום, עדיף למעט בפעילות בחוץ.')
+    expect(composeSummary(f, at('10:00'))[0]).toBe('אובך כבד היום, עדיף לכולם לצמצם מאמץ בחוץ ולרגישים להימנע ממנו.')
   })
 
   it('brisk afternoon wind and light dust become extras', () => {
     const windy = (h: number) => (h === 16 ? { windSpeed: 25, windGusts: 38 } : {})
-    const f = makeForecast([{ max: 33, min: 22 }, { max: 33, min: 22, hour: windy }, { max: 33, min: 22 }], () => 150)
+    const f = makeForecast([{ max: 33, min: 22 }, { max: 33, min: 22, hour: windy }, { max: 33, min: 22 }], () => 110)
     expect(text(composeSummary(f, at('12:00')))).toBe('היום בהיר וחם, עד\u00A0\u206633°\u2069. אחר הצהריים רוח ערה, ואובך קל.')
   })
 })

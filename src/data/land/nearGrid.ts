@@ -1,5 +1,5 @@
 import type { GridBuffers } from './s2Aggregate'
-import type { AcquisitionMeta, NearCell, NearLandGrid } from './types'
+import type { AcquisitionMeta, NearCell, NearLandGrid } from './nearTypes'
 import { fromUtm, toUtm } from './utm'
 
 /** UTM-aligned sampling, inverse cell-center projection, multi-date fill and buffer helpers for `NearLandGrid`. */

@@ -1,0 +1,330 @@
+"""Region corrections (src/domain/correction/regionTables.ts): the daily low outside towns, and the Dead Sea's wind.
+
+    python3 research/verification/build_correction_region.py
+
+Both are things the national tables cannot do, because the error changes sign with the kind of place:
+
+  Daily minimum. The blend's daily low (min of the hourly values) is warm by ~0.6 °C nationally, but by 1–2 °C in open
+    country in some regions (cold air pools on calm clear nights and the models smooth it away; the hours also miss
+    the coldest minutes) while inside towns it is right or cold (the town keeps its warmth). So the correction is
+    fitted on, and applied to, places that are not towns: region x season x calm night (blended wind over 00–06
+    standard time < CALM_WIND km/h and cloud < CALM_CLOUD %), pulled towards the national rural mean by SHRINK days.
+    A region gets it only if its rural stations improved on the validation year (fitted on 2024, scored on
+    2025-01..10, leave-one-station-out) by at least MIN_GAIN, with the bootstrap interval below zero.
+  Dead Sea wind. The models put ~6 km/h too little wind on the Dead Sea shore (the evening and night winds down the
+    escarpment). Shown = a + b x blend, per lead and hour (pooled with the neighbouring hours), fitted on the region's
+    stations below 100 m. Elsewhere the mean wind is left alone: a region table helps exposed hilltop and port stations
+    and hurts the towns (Jerusalem's stations by 1–2 km/h), and the terrain features available for a place do not tell
+    them apart (results/region_correction.md).
+
+Scored on the held-out year (time >= --split) with tables fitted on the years before, without the scored station
+(leave-one-station-out). Intervals: 95 % bootstrap over days. Writes results/region_correction.json and .md, and the
+tables, refitted on all years.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+
+import numpy as np
+import pandas as pd
+
+import scorecard as sc
+
+OUT_TS = sc.SRC / "regionTables.ts"
+REGIONS = ["Arava and Eilat", "Coastal plain", "Dead Sea and Judean Desert", "Golan and Hermon", "Jordan Valley",
+           "Lowlands, valleys and inland", "Mountains (Jerusalem, Samaria, Galilee)", "Negev"]
+DEAD_SEA = "Dead Sea and Judean Desert"
+DEAD_SEA_MAX_ELEV = 100
+# Stations inside a town or city (by where the mast stands, named before any scoring): Beer Sheva (59, 60, 293, 411),
+# Tiberias, Arad, Mizpe Ramon (265, 379), Eilat, Haifa (41, 42, 43), the city ports (46, 124, 178, 208), Zikhron Yaaqov,
+# Nazareth, Ariel, Jerusalem (22, 23), Zefat, Maale Adummim.
+TOWN = {59, 60, 293, 411, 502, 29, 265, 379, 64, 41, 42, 43, 46, 124, 178, 208, 45, 500, 21, 22, 23, 62, 218}
+MIN_LEADS = ["l0", "l1", "l2", "l4", "l6"]
+MIN_LEAD_DAYS = [0, 1, 2, 4, 6]
+WIND_LEADS = ["l0", "l1", "l2"]
+CALM_WIND, CALM_CLOUD = 8.0, 30.0
+NIGHT_HOURS = 6  # standard-time hours 0..6 of the day
+SHRINK = 300
+MIN_GAIN = 0.05
+
+
+def boot(day, a, b, n=1000, seed=0):
+    """MAE of a and b, and the 95 % interval of MAE(b) - MAE(a), resampling whole days."""
+    d = pd.DataFrame({"day": day, "a": a, "b": b}).dropna()
+    g = d.groupby("day")[["a", "b"]].agg(["sum", "count"])
+    sa, sb, c = g[("a", "sum")].to_numpy(), g[("b", "sum")].to_numpy(), g[("a", "count")].to_numpy()
+    idx = np.random.default_rng(seed).integers(0, len(c), (n, len(c)))
+    delta = sb[idx].sum(1) / c[idx].sum(1) - sa[idx].sum(1) / c[idx].sum(1)
+    return {"n": int(c.sum()), "before": round(float(sa.sum() / c.sum()), 3), "after": round(float(sb.sum() / c.sum()), 3),
+            "ci": [round(float(np.percentile(delta, 2.5)), 3), round(float(np.percentile(delta, 97.5)), 3)]}
+
+
+def loso_mean(tr, keys, err, te, prior, k):
+    """Per test row: shrunk mean of err over training rows with the same keys, without the row's own station."""
+    d = tr[keys].copy()
+    d["s"], d["e"] = tr.station_id.to_numpy(), err.to_numpy()
+    d = d.dropna(subset=["e"])
+    own = d.groupby(["s"] + keys).e.agg(["sum", "count"])
+    tot = own.groupby(level=list(range(1, len(keys) + 1))).sum()
+    t = te[keys].copy()
+    t["s"] = te.station_id.to_numpy()
+    t = t.join(tot.rename(columns={"sum": "S", "count": "N"}), on=keys).join(own, on=["s"] + keys)
+    S = (t.S.fillna(0) - t["sum"].fillna(0)).to_numpy()
+    N = (t.N.fillna(0) - t["count"].fillna(0)).to_numpy()
+    return (S + k * prior) / (N + k)
+
+
+def pass4():
+    """Cloud cover (latest run) and the 4-day-ahead wind, which only pass 4 holds."""
+    frames = []
+    for f in sorted((sc.ARCH / "pass4").glob("*.json.gz")):
+        h = json.loads(gzip.open(f).read())["hourly"]
+        col = lambda k: pd.array(h.get(k, [None] * len(h["time"])), dtype="Float64").astype("float32")  # noqa: E731
+        frames.append(pd.DataFrame({"time": pd.to_datetime(h["time"]), "station_id": int(f.name.split("_")[0]),
+                                    "cc_icon": col("cloud_cover_icon_seamless"), "cc_ecmwf": col("cloud_cover_ecmwf_ifs025"),
+                                    "wind_icon_l4": col("wind_speed_10m_previous_day4_icon_seamless"),
+                                    "wind_ecmwf_l4": col("wind_speed_10m_previous_day4_ecmwf_ifs025")}))
+    return pd.concat(frames, ignore_index=True)
+
+
+def daily_min_frame(df):
+    """One row per station, standard-time day and lead: the blend's daily low, the observed low and the night."""
+    df["cc"] = sc.blend_number(df.cc_icon.astype(float), df.cc_ecmwf.astype(float), 0.4)  # CLOUD_ICON_WEIGHT
+    rows = []
+    night = df.hour <= NIGHT_HOURS
+    for lead, day in zip(MIN_LEADS, MIN_LEAD_DAYS):
+        wl = lead if lead in ("l0", "l1", "l2", "l4") else "l4"  # no 6-day wind kept: the 4-day one stands in
+        w = sc.temperature_icon_weight(day)
+        ft = sc.blend_number(df[f"t_icon_{lead}"].astype(float), df[f"t_ecmwf_{lead}"].astype(float), w)
+        fw = sc.blend_number(df[f"wind_icon_{wl}"].astype(float), df[f"wind_ecmwf_{wl}"].astype(float), sc.icon_weight(day))
+        d = pd.DataFrame({"station_id": df.station_id, "day": df.day, "ft": ft, "o": df.td_min, "test": df.test,
+                          "region": df.region, "season": df.season})
+        a = d.groupby(["station_id", "day"]).agg(fmin=("ft", "min"), nf=("ft", "count"), omin=("o", "min"), no=("o", "count"),
+                                                 test=("test", "first"), region=("region", "first"), season=("season", "first"))
+        n = pd.DataFrame({"station_id": df.station_id[night], "day": df.day[night], "w": fw[night], "c": df.cc[night]})
+        a = a.join(n.groupby(["station_id", "day"]).agg(wind=("w", "mean"), cloud=("c", "mean")))
+        a = a[(a.nf == 24) & (a.no >= 20)].dropna(subset=["wind", "cloud"]).reset_index()
+        a["lead"] = lead
+        rows.append(a)
+    D = pd.concat(rows, ignore_index=True)
+    D["e"] = D.fmin - D.omin
+    D["calm"] = ((D.wind < CALM_WIND) & (D.cloud < CALM_CLOUD)).astype(int)
+    D["town"] = D.station_id.isin(TOWN)
+    D["one"] = 0
+    return D
+
+
+def score_min(D, fit_mask, test_mask):
+    """Rural-fitted LOSO correction, scored per region on rural and town stations."""
+    keys = ["region", "season", "calm"]
+    tr, te = D[fit_mask & ~D.town], D[test_mask].copy()
+    nat = loso_mean(tr, ["one"], tr.e, te, 0.0, 0)
+    corr = loso_mean(tr, keys, tr.e, te, nat, SHRINK)
+    te["a"], te["b"] = te.e.abs(), (te.e - corr).abs()
+    out = {}
+    for (r, town), g in te.groupby(["region", "town"]):
+        out.setdefault(r, {})["town" if town else "rural"] = {**boot(g.day.to_numpy(), g.a.to_numpy(), g.b.to_numpy()),
+                                                             "stations": int(g.station_id.nunique())}
+    return te, out
+
+
+def daily_min(df):
+    D = daily_min_frame(df)
+    res, chosen = {}, None
+    valid_fit, valid = D.day < "2025-01-01", (D.day >= "2025-01-01") & ~D.test
+    for lead in MIN_LEADS:
+        L = D.lead == lead
+        _, v = score_min(D, L & valid_fit, L & valid)
+        te, t = score_min(D, L & ~D.test, L & D.test)
+        if lead == "l1":  # regions chosen on the validation year only
+            chosen = [r for r in REGIONS if "rural" in v.get(r, {}) and v[r]["rural"]["ci"][1] < 0
+                      and v[r]["rural"]["after"] <= (1 - MIN_GAIN) * v[r]["rural"]["before"]]
+        res[lead] = {"validation": v, "test": t, "test_frame": te}
+    for lead in MIN_LEADS:
+        te = res[lead].pop("test_frame")
+        on = (te.region.isin(chosen) & ~te.town).to_numpy()
+        a, b = te.a.to_numpy(), np.where(on, te.b.to_numpy(), te.a.to_numpy())
+        res[lead]["shipped, all stations"] = boot(te.day.to_numpy(), a, b)
+        res[lead]["shipped, where applied"] = boot(te.day.to_numpy()[on], a[on], b[on])
+        print("daily min", lead, res[lead]["shipped, all stations"], res[lead]["shipped, where applied"])
+    # Shipped: all years, rural stations, chosen regions; [lead][region][season][calm], degrees to ADD.
+    tables = []
+    R = D[~D.town]
+    for lead in MIN_LEADS:
+        L = R[R.lead == lead]
+        nat = L.e.mean()
+        g = L.groupby(["region", "season", "calm"]).e.agg(["sum", "count"])
+        t = (g["sum"] + SHRINK * nat) / (g["count"] + SHRINK)
+        tables.append([[[round(-float(t.get((r, s, c), nat)), 2) if r in chosen else 0.0 for c in (0, 1)] for s in range(4)]
+                       for r in REGIONS])
+    return res, chosen, tables
+
+
+def dead_sea_wind(df):
+    d0 = df[(df.region == DEAD_SEA) & (df.grid_elev < DEAD_SEA_MAX_ELEV)].copy()
+    obs = d0.ws_at_hour.astype(float) * sc.KMH
+    res, tables = {}, []
+
+    def fit(sub, hour):
+        near = sub[((sub.hour - hour) % 24).isin([0, 1, 23])]
+        b, a = np.polyfit(near.f, near.o, 1)
+        return a, b
+
+    for lead in WIND_LEADS:
+        f = sc.blend_number(d0[f"wind_icon_{lead}"].astype(float), d0[f"wind_ecmwf_{lead}"].astype(float),
+                            sc.icon_weight(sc.LEAD_DAYS[lead]))
+        d = d0.assign(f=f, o=obs).dropna(subset=["f", "o"])
+        res[lead] = {}
+        for name, fit_m, test_m in [("validation", d.time < "2025-01-01", (d.time >= "2025-01-01") & ~d.test),
+                                    ("test", ~d.test, d.test)]:
+            tr, te = d[fit_m], d[test_m]
+            v = np.full(len(te), np.nan)
+            for s in te.station_id.unique():
+                sub = tr[tr.station_id != s]
+                for h in range(24):
+                    a, b = fit(sub, h)
+                    m = ((te.station_id == s) & (te.hour == h)).to_numpy()
+                    v[m] = np.maximum(0, a + b * te.f.to_numpy()[m])
+            o = te.o.to_numpy()
+            ae, be = np.abs(te.f.to_numpy() - o), np.abs(v - o)
+            strong = o >= 30
+            res[lead][name] = {"all": boot(te.day.to_numpy(), ae, be), "measured >= 30 km/h": boot(te.day.to_numpy()[strong], ae[strong], be[strong]),
+                               "bias": [round(float(np.mean(te.f.to_numpy() - o)), 2), round(float(np.mean(v - o)), 2)],
+                               "stations": {str(s): boot(g.day.to_numpy(), ae[i], be[i]) for s, g in te.groupby("station_id")
+                                            for i in [(te.station_id == s).to_numpy()]}}
+        print("dead sea wind", lead, res[lead]["test"]["all"], res[lead]["test"]["bias"])
+        tables.append([[round(x, 3) for x in fit(d, h)] for h in range(24)])
+    return res, tables
+
+
+def other_wind(df):
+    """Why the rest of the country keeps its mean wind: a region x hour-band a + b x blend table, LOSO, a day ahead."""
+    obs = df.ws_at_hour.astype(float) * sc.KMH
+    f = sc.blend_number(df.wind_icon_l1.astype(float), df.wind_ecmwf_l1.astype(float), sc.icon_weight(1))
+    band = pd.cut(df.hour, [-1, 5, 10, 15, 19, 24], labels=[0, 1, 2, 3, 0], ordered=False).astype(int)
+    d = df.assign(f=f, o=obs, band=band).dropna(subset=["f", "o"])
+    tr, te = d[~d.test], d[d.test]
+    v = np.full(len(te), np.nan)
+    for (r, bd), g in te.groupby(["region", "band"]):
+        base = tr[(tr.region == r) & (tr.band == bd)]
+        for s in g.station_id.unique():
+            sub = base[base.station_id != s]
+            b, a = np.polyfit(sub.f, sub.o, 1)
+            m = ((te.region == r) & (te.band == bd) & (te.station_id == s)).to_numpy()
+            v[m] = np.maximum(0, a + b * te.f.to_numpy()[m])
+    o = te.o.to_numpy()
+    te = te.assign(a=np.abs(te.f.to_numpy() - o), b=np.abs(v - o))
+    out = {"region": {r: boot(g.day.to_numpy(), g.a.to_numpy(), g.b.to_numpy()) for r, g in te.groupby("region")}}
+    st = te.groupby("station_id")[["a", "b"]].mean()
+    out["stations worse by > 0.3 km/h"] = int(((st.b - st.a) > 0.3).sum())
+    out["stations better by > 0.3 km/h"] = int(((st.b - st.a) < -0.3).sum())
+    out["Jerusalem stations (22, 23, 188, 218)"] = {str(s): [round(float(st.a[s]), 2), round(float(st.b[s]), 2)]
+                                                     for s in (22, 23, 188, 218) if s in st.index}
+    return out
+
+
+def ts(chosen, min_tables, wind_tables, n_rural):
+    def arr(x, ind=""):
+        if isinstance(x[0], list):
+            return "[\n" + "".join(f"{ind}  {arr(y, ind + '  ')},\n" for y in x) + f"{ind}]"
+        return "[" + ", ".join(f"{v:g}" for v in x) + "]"
+    regions = ",\n".join(f"  '{r}'" for r in REGIONS)
+    return f"""// Generated by research/verification/build_correction_region.py — do not edit by hand.
+// From IMS stations against Open-Meteo's past forecasts, 2024 to 2026 (results/region_correction.md).
+
+/** Region names, in the order the tables below index them (domain/correction/region.ts `forecastRegion`). */
+export const REGIONS = [
+{regions},
+] as const
+
+/** Days ahead the daily-low table was measured at; later days use the last. */
+export const DAILY_MIN_LEAD_DAYS = [{", ".join(map(str, MIN_LEAD_DAYS))}] as const
+
+/** A night is calm and clear when, over 00–{NIGHT_HOURS:02d} standard time, the blended wind is under this (km/h) and the cloud... */
+export const CALM_WIND_KMH = {CALM_WIND:g}
+/** ...under this (%). */
+export const CALM_CLOUD = {CALM_CLOUD:g}
+/** Last standard-time hour of the night read for the calm test. */
+export const CALM_LAST_HOUR = {NIGHT_HOURS}
+
+/**
+ * Degrees to ADD to the blended daily low outside towns: [lead][region][season][calm night 0/1]. Fitted on {n_rural} rural
+ * stations; zero in the regions where it did not help ({", ".join(r for r in REGIONS if r not in chosen)}).
+ */
+export const DAILY_MIN_ADD: readonly (readonly (readonly (readonly number[])[])[])[] = {arr(min_tables)}
+
+/** Dead Sea shore (below {DEAD_SEA_MAX_ELEV} m): shown wind = a + b × blended wind, km/h; [lead 0, 1, 2][hour of standard time] = [a, b]. */
+export const DEAD_SEA_WIND: readonly (readonly (readonly number[])[])[] = {arr(wind_tables)}
+
+/** Highest ground (m) the Dead Sea wind correction applies to. */
+export const DEAD_SEA_MAX_ELEVATION = {DEAD_SEA_MAX_ELEV}
+"""
+
+
+def md(res):
+    L = ["# Region corrections", "",
+         "Held-out year (from 2025-11-01), tables fitted on the years before without the scored station. MAE before → after,",
+         "and the 95 % bootstrap interval (over days) of the change. Generated by `build_correction_region.py`.", "",
+         "## Daily low outside towns", "",
+         f"Regions chosen on the validation year (2025-01..10, fitted on 2024): {', '.join(res['chosen'])}.", "",
+         "| lead | where applied: n | before | after | interval | all stations: before | after | interval |",
+         "|---|---:|---:|---:|---|---:|---:|---|"]
+    for lead in MIN_LEADS:
+        a, w = res["daily_min"][lead]["shipped, all stations"], res["daily_min"][lead]["shipped, where applied"]
+        L.append(f"| {lead} | {w['n']:,} | {w['before']:.2f} | {w['after']:.2f} | {w['ci'][0]:+.2f} … {w['ci'][1]:+.2f} | "
+                 f"{a['before']:.3f} | {a['after']:.3f} | {a['ci'][0]:+.3f} … {a['ci'][1]:+.3f} |")
+    L += ["", "A day ahead, by region (the correction fitted on every region, to show why some are left out):", "",
+          "| region | kind | stations | validation | test |", "|---|---|---:|---|---|"]
+    for r in REGIONS:
+        for kind in ("rural", "town"):
+            v = res["daily_min"]["l1"]["validation"].get(r, {}).get(kind)
+            t = res["daily_min"]["l1"]["test"].get(r, {}).get(kind)
+            if not t:
+                continue
+            f = lambda x: f"{x['before']:.2f} → {x['after']:.2f} ({x['ci'][0]:+.2f} … {x['ci'][1]:+.2f})" if x else "–"  # noqa: E731
+            L.append(f"| {r} | {kind} | {t['stations']} | {f(v)} | {f(t)} |")
+    L += ["", "## Dead Sea wind (km/h)", "", "| lead | period | n | before | after | interval | bias before → after | measured ≥ 30: before → after |",
+          "|---|---|---:|---:|---:|---|---|---|"]
+    for lead in WIND_LEADS:
+        for p in ("validation", "test"):
+            x = res["dead_sea_wind"][lead][p]
+            a, s = x["all"], x["measured >= 30 km/h"]
+            L.append(f"| {lead} | {p} | {a['n']:,} | {a['before']:.2f} | {a['after']:.2f} | {a['ci'][0]:+.2f} … {a['ci'][1]:+.2f} | "
+                     f"{x['bias'][0]:+.2f} → {x['bias'][1]:+.2f} | {s['before']:.1f} → {s['after']:.1f} |")
+    o = res["other_wind"]
+    L += ["", "## Mean wind elsewhere: left alone", "",
+          "A region × hour-band `a + b × blend` table, a day ahead, held-out year:", "", "| region | before | after | interval |", "|---|---:|---:|---|"]
+    for r, x in o["region"].items():
+        L.append(f"| {r} | {x['before']:.2f} | {x['after']:.2f} | {x['ci'][0]:+.2f} … {x['ci'][1]:+.2f} |")
+    L += ["", f"It helps on average, but {o['stations worse by > 0.3 km/h']} stations get worse by more than 0.3 km/h "
+          f"({o['stations better by > 0.3 km/h']} better), among them Jerusalem's (before → after): "
+          + ", ".join(f"{k}: {v[0]} → {v[1]}" for k, v in o["Jerusalem stations (22, 23, 188, 218)"].items())
+          + ". The gain is at exposed hilltop and port masts; towns are sheltered, and nothing the app knows about a place "
+          "(region, height; terrain position was tried too) tells the two apart."]
+    return "\n".join(L) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--split", default="2025-11-01")
+    args = ap.parse_args()
+    df, meta = sc.load(pd.Timestamp(args.split))
+    df = df.merge(pass4(), on=["time", "station_id"], how="left")
+    df = df.merge(meta[["station_id", "grid_elev"]], on="station_id", how="left")
+    res = {}
+    res["daily_min"], chosen, min_tables = daily_min(df)
+    res["chosen"] = chosen
+    res["dead_sea_wind"], wind_tables = dead_sea_wind(df)
+    res["other_wind"] = other_wind(df)
+    json.dump(res, open(sc.OUT / "region_correction.json", "w"), indent=1, ensure_ascii=False)
+    (sc.OUT / "region_correction.md").write_text(md(res))
+    n_rural = len(set(df.station_id) - TOWN)
+    OUT_TS.write_text(ts(chosen, min_tables, wind_tables, n_rural))
+    print(md(res))
+    print("wrote", OUT_TS)
+
+
+if __name__ == "__main__":
+    main()

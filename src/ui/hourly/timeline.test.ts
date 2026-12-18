@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { makeForecast, TODAY } from '../../test/makeForecast'
-import { buildTimeline, next24h } from './timeline'
+import { wearTip } from '../../text/wear'
+import { buildTimeline, next24h, type HourSlot } from './timeline'
 import { fillGaps, smoothPath } from './curve'
 import { describeHour, layoutStrip } from './stripLayout'
 
@@ -59,7 +60,7 @@ describe('next24h', () => {
   it('uses the displayed cover for dry icons even in a saved forecast with conflicting weather codes', () => {
     const saved = makeForecast([{ max: 30, min: 20 }, { max: 30, min: 20, hour: (h) => ({
       cloudCover: h === 11 ? 86 : 28,
-      weatherCode: h === 12 ? 45 : h === 13 ? 61 : 2,
+      weatherCode: h === 12 ? 45 : h === 14 ? 61 : 2,
     }) }])
     saved.current.weatherCode = 2
     const hours = next24h(saved, `${TODAY}T09:20`).filter((slot) => slot.type === 'hour')
@@ -78,7 +79,46 @@ describe('next24h', () => {
   })
 })
 
+describe('each slot reads the rain of the hour it opens (an hourly rain row covers the hour ending at its stamp)', () => {
+  // Rain 15:00–16:00 only: Open-Meteo stamps it 16:00 (70 %, a rain code); the hours around are dry.
+  const wet = makeForecast([{ max: 15, min: 10 }, { max: 15, min: 10, hour: (h) => h === 16
+    ? { precipProb: 70, rainChance: 52, precipitation: 1.5, weatherCode: 63, cloudCover: 90 } : { cloudCover: 40, weatherCode: 2 } }])
+  const hours = next24h(wet, `${TODAY}T09:20`).filter((s): s is HourSlot => s.type === 'hour')
+  const at = (t: string) => hours.find((s) => s.time === `${TODAY}T${t}`)!
+
+  it('shows the chance and the rain icon at 15:00, not at 16:00', () => {
+    expect(at('15:00')).toMatchObject({ prob: 52, kind: 'rain' })
+    expect(at('14:00')).toMatchObject({ prob: null, kind: 'partly' })
+    // The row stamped 16:00 is the rain that has fallen by then; at 16:00 the sky is its own cover's (90 %).
+    expect(at('16:00')).toMatchObject({ prob: null, kind: 'cloudy' })
+  })
+
+  it('agrees with the wear card on when the rain starts', () => {
+    // Rain 17:00–18:00 (stamped 18:00), read at 15:20, when the wear card names a clock.
+    const later = makeForecast([{ max: 15, min: 10 }, { max: 15, min: 10, hour: (h) => h === 18
+      ? { precipProb: 70, rainChance: 52, precipitation: 1.5, weatherCode: 63 } : {} }])
+    expect(wearTip(later, `${TODAY}T15:20`)?.text).toMatch(/צפוי גשם בסביבות\s\u206617:00/)
+    const first = next24h(later, `${TODAY}T15:20`).find((s): s is HourSlot => s.type === 'hour' && s.prob !== null)
+    expect(first).toMatchObject({ time: `${TODAY}T17:00`, kind: 'rain' })
+  })
+
+  it('the "now" slot reads the hour under way and keeps the reading\'s icon', () => {
+    const slots = next24h(wet, `${TODAY}T15:10`).filter((s): s is HourSlot => s.type === 'hour')
+    expect(slots[0]).toMatchObject({ isNow: true, prob: 52, kind: 'clear' })
+  })
+})
+
 describe('buildTimeline', () => {
+  it('a two-hour slot shows the wetter of the two hours it opens', () => {
+    const wet = makeForecast([{ max: 15, min: 10 }, { max: 15, min: 10, hour: (h) => h === 16
+      ? { precipProb: 60, rainChance: 45, precipitation: 1, weatherCode: 61 } : {} }])
+    const slots = buildTimeline(wet, `${TODAY}T00:00`, '2026-07-16T00:00', `${TODAY}T09:00`, 2)
+      .filter((s): s is HourSlot => s.type === 'hour')
+    // 15:00–16:00 is the second hour of the slot labelled 14:00.
+    expect(slots.find((s) => s.time === `${TODAY}T14:00`)).toMatchObject({ prob: 45, kind: 'rain' })
+    expect(slots.find((s) => s.time === `${TODAY}T16:00`)).toMatchObject({ prob: null, kind: 'clear' })
+  })
+
   it('steps by two hours for a whole day', () => {
     const slots = buildTimeline(f, '2026-07-16T00:00', '2026-07-17T00:00', `${TODAY}T09:00`, 2)
     expect(slots.filter((s) => s.type === 'hour')).toHaveLength(12)

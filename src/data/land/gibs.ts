@@ -15,8 +15,48 @@ export const GIBS_ZOOM = 8
 export const FAR_REACH_KM = 60
 export const FAR_STEP_KM = 2
 const TILE = 256
+/** Candidate days back for the rolling 8-day NDVI, newest first. */
+export const NDVI_DAYS_BACK = [2, 4, 7, 11, 15, 19, 23]
 
-export interface FarFetchDeps { fetchImpl?: typeof fetch; decodeJpeg?: (b: Uint8Array, exp?: { width: number; height: number }) => Promise<DecodedRgbTile | null> }
+export interface FarFetchDeps {
+  fetchImpl?: typeof fetch
+  decodeJpeg?: (b: Uint8Array, exp?: { width: number; height: number }) => Promise<DecodedRgbTile | null>
+  /** Dates known to be missing (default: the page's own, kept in localStorage; a fresh one with a custom fetch). */
+  missing?: MissingDates
+}
+
+/**
+ * Dates a layer does not have yet (every tile 404: the composite is not published), so later places and refreshes skip
+ * them instead of asking for each tile again (~24 404s per first open, measured 18 Dec 2026). Remembered for 6 hours:
+ * GIBS publishes a composite days after its period, and a date missing now may be there later.
+ */
+export interface MissingDates { has(layer: string, date: string): boolean; add(layer: string, date: string): void }
+const MISSING_MS = 6 * 3_600_000
+const MISSING_KEY = 'shamayim-gibs-missing-v1'
+
+export function createMissingDates(store: Pick<Storage, 'getItem' | 'setItem'> | null = null, now = Date.now): MissingDates {
+  let seen: Record<string, number> = {}
+  try { seen = JSON.parse(store?.getItem(MISSING_KEY) ?? '{}') as Record<string, number> } catch { seen = {} }
+  const fresh = (at: number | undefined) => typeof at === 'number' && now() - at >= 0 && now() - at < MISSING_MS
+  return {
+    has: (layer, date) => fresh(seen[`${layer}/${date}`]),
+    add: (layer, date) => {
+      for (const [k, at] of Object.entries(seen)) if (!fresh(at)) delete seen[k]
+      seen[`${layer}/${date}`] = now()
+      try { store?.setItem(MISSING_KEY, JSON.stringify(seen)) } catch { /* storage full or off: memory only */ }
+    },
+  }
+}
+
+let pageMissing: MissingDates | null = null
+function pageMissingDates(): MissingDates {
+  if (!pageMissing) {
+    let store: Storage | null = null
+    try { store = typeof localStorage === 'undefined' ? null : localStorage } catch { store = null }
+    pageMissing = createMissingDates(store)
+  }
+  return pageMissing
+}
 export interface FarSample {
   ndvi: number | null; ndviSource: `gibs:${string}` | null; ndviDate: string | null
   rgb: [number, number, number] | null; rgbSource: `gibs:${string}` | null; rgbDate: string | null
@@ -61,22 +101,26 @@ function buildFootprintIndex(place: Coordinate, size: number): FootprintIndex[] 
 }
 
 async function fetchLayer<T, G>(
-  keys: string[], dates: string[], urlOf: (date: string, row: number, col: number) => string,
+  layer: string, keys: string[], dates: string[], urlOf: (date: string, row: number, col: number) => string,
   decode: (bytes: Uint8Array) => Promise<T | null>,
   sample: (tiles: Map<string, T>) => { grid: G; validCount: number },
-  fetchImpl: typeof fetch, signal?: AbortSignal,
+  fetchImpl: typeof fetch, missing: MissingDates, signal?: AbortSignal,
 ): Promise<{ date: string; grid: G } | null> {
   for (const date of dates) {
+    if (missing.has(layer, date)) continue
     const tiles = new Map<string, T>()
+    let notFound = 0
     await Promise.all(keys.map(async (key) => {
       const [col, row] = key.split('/').map(Number)
       try {
         const res = await fetchImpl(urlOf(date, row, col), { signal })
+        if (res.status === 404) notFound++
         if (!res.ok) return
         const decoded = await decode(new Uint8Array(await res.arrayBuffer()))
         if (decoded) tiles.set(key, decoded)
       } catch (err) { if (signal?.aborted) throw err }
     }))
+    if (keys.length > 0 && notFound === keys.length) missing.add(layer, date)
     if (tiles.size === 0) continue
     const sampled = sample(tiles)
     if (sampled.validCount > 0) return { date, grid: sampled.grid }
@@ -89,10 +133,13 @@ export async function fetchFarLand(
   place: Coordinate, signal?: AbortSignal, now = new Date(), deps: FarFetchDeps = {},
 ): Promise<FarLandGrid | null> {
   const fetchImpl = deps.fetchImpl ?? fetch, decodeJpeg = deps.decodeJpeg ?? defaultDecodeJpeg
+  const missing = deps.missing ?? (deps.fetchImpl ? createMissingDates() : pageMissingDates())
   const keys = tilesAround(place.lat, place.lon, FAR_REACH_KM, GIBS_ZOOM)
   const size = Math.round((2 * FAR_REACH_KM) / FAR_STEP_KM)
   const index = buildFootprintIndex(place, size)
-  const ndviDates = [2, 4, 7].map((d) => isoDate(now.getTime() - d * 86_400_000))
+  // The rolling 8-day NDVI is published 1–3 weeks late (18 Dec 2026: newest day 1 Dec, 17 days back), so 2–7 days
+  // back alone never found one. Dates not there yet are asked once per 6 hours (`MissingDates`).
+  const ndviDates = NDVI_DAYS_BACK.map((d) => isoDate(now.getTime() - d * 86_400_000))
   const sampleNdvi = (tiles: Map<string, Float32Array>) => {
     const grid = new Float32Array(size * size).fill(Number.NaN)
     let validCount = 0
@@ -117,8 +164,8 @@ export async function fetchFarLand(
   const decodeRgb256 = async (b: Uint8Array) => { const t = await decodeJpeg(b, { width: TILE, height: TILE }); return t && t.width === TILE && t.height === TILE && t.data.length === TILE * TILE * 3 ? t.data : null }
   const safe = <R>(p: Promise<R | null>) => p.catch((err) => { if (signal?.aborted) throw err; return null })
   const [ndviLayer, srLayer] = await Promise.all([
-    safe(fetchLayer(keys, ndviDates, (d, r, c) => gibsNdviUrl(d, GIBS_ZOOM, r, c), decodeNdvi256, sampleNdvi, fetchImpl, signal)),
-    safe(fetchLayer(keys, srCompositeDates(now), (d, r, c) => gibsSrUrl(d, GIBS_ZOOM, r, c), decodeRgb256, sampleRgb, fetchImpl, signal)),
+    safe(fetchLayer(MODIS_NDVI_LAYER, keys, ndviDates, (d, r, c) => gibsNdviUrl(d, GIBS_ZOOM, r, c), decodeNdvi256, sampleNdvi, fetchImpl, missing, signal)),
+    safe(fetchLayer(MODIS_SR_LAYER, keys, srCompositeDates(now), (d, r, c) => gibsSrUrl(d, GIBS_ZOOM, r, c), decodeRgb256, sampleRgb, fetchImpl, missing, signal)),
   ])
   if (!ndviLayer && !srLayer) return null
   return {

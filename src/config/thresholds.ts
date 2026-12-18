@@ -16,7 +16,30 @@ export const THRESHOLDS = {
    * caught a measured 35 nearly three times as often as 35 did, at an equitable threat score 2.4 times higher.
    */
   wind: { brisk: 20, strong: 30, gusts: 45 },
+  /** Hourly PM10 (µg/m³) the eye sees as haze: the sky's dust tint, and the words "אובך קל" when the day stays clean. */
   dust: { light: 100, heavy: 300 },
+  /**
+   * The 24-hour PM10 mean (µg/m³) the health words go by (`text/airQuality.ts`). Israel's Clean Air (Air Quality Values)
+   * regulations, 2011: target value 45 (also WHO 2021), environmental value 130, alarm value 300, all 24-hour means; the
+   * Ministry of Environmental Protection's air-quality index leaves "good / moderate" at 130 the same way.
+   */
+  pm10Day: { clean: 45, sensitive: 130, alarm: 300 },
+  /**
+   * UV index from which the clothesline adds sun advice for midday (WHO Global Solar UV Index: 6–7 high, 8–10 very
+   * high, 11+ extreme). WHO asks for protection from 3, but Israel's winter midday is 3–4, so the line starts at "high".
+   */
+  uv: { protect: 6, veryHigh: 8 },
+  /**
+   * IMS heat load (עומס חום, the discomfort index ½T + ½Tw) from which the text speaks of heat: 28 "כבד", 30 "קיצוני"
+   * (`domain/heatLoad.ts`).
+   */
+  heatLoad: { heavy: 28, extreme: 30 },
+  /**
+   * Frost: a night low (2 m air) at or under `air` is an air frost; at or under `ground` on a clear, calm night the
+   * ground and plants freeze while the air stays above zero (radiation frost). `clearCloud` (%) and `calmWind` (km/h)
+   * are that night's sky and 10 m wind near the coldest hour.
+   */
+  frost: { air: 0, ground: 2, clearCloud: 30, calmWind: 10 },
   /** Mention feels-like only when it differs by at least this many degrees. */
   feelsLikeDelta: 3,
   /** Trend between consecutive days, degrees. */

@@ -1,10 +1,9 @@
-import type { Coordinate } from '../landmarks/project'
 import { alignBandToScl } from './alignBand'
 import { defaultOpenTiff, readCogWindow, type OpenTiffFn, type UtmBox, type UtmCrs } from './cogReader'
 import { gridCoverage, makeNearBuffers, mergeOlderGrid } from './nearGrid'
 import { aggregatePatch, type GridBuffers, type GridTransform } from './s2Aggregate'
 import { bandScalingOf, type StacBandMeta, type StacItemProps } from './s2Math'
-import type { AcquisitionMeta, NearLandGrid } from './types'
+import type { AcquisitionMeta, NearLandGrid } from './nearTypes'
 import { toUtm, utmBoxToWgs84Bbox, utmZoneOf } from './utm'
 
 /**
@@ -78,7 +77,7 @@ async function readItemWindow(
 }
 
 export async function fetchNearLand(
-  place: Coordinate, signal?: AbortSignal, now = new Date(), deps: NearFetchDeps = {},
+  place: { lat: number; lon: number }, signal?: AbortSignal, now = new Date(), deps: NearFetchDeps = {},
 ): Promise<NearLandGrid | null> {
   const fetchImpl = deps.fetchImpl ?? fetch, openTiff = deps.openTiff ?? defaultOpenTiff
   const utmZone = utmZoneOf(place.lon), utmSouth = place.lat < 0

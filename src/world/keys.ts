@@ -16,3 +16,21 @@ export function partKey(value: unknown, digits = 3): string {
   for (let i = 0; i < (json?.length ?? 0); i++) hash = Math.imul(hash ^ json.charCodeAt(i), 16777619)
   return (hash >>> 0).toString(36)
 }
+
+/**
+ * An object of keys each worked out on first read and kept: a minute's world carries every part's key, but a scrub frame
+ * reads only some (the life's key alone hashed ~110 kB of JSON a minute, read by nothing). The keys are enumerable, so
+ * spreading or comparing the object reads them all as before.
+ */
+export function lazyKeys<K extends string>(make: Record<K, () => string>): Record<K, string> {
+  const out = {} as Record<K, string>
+  for (const name of Object.keys(make) as K[]) {
+    let value: string | undefined
+    Object.defineProperty(out, name, {
+      enumerable: true, configurable: true,
+      get: () => value ??= make[name](),
+      set: (next: string) => { value = next },
+    })
+  }
+  return out
+}

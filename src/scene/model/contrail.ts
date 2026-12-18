@@ -21,23 +21,20 @@ export function contrailLayer(world: WorldState, box: SceneBox, geom: SkyGeom, p
   // hand at the paced one.) Unwrapped round the crossing's centre, so a trail never jumps the panorama's seam.
   const { centre } = plane.crossing
   const cx = geom.x(skyDirection(centre.e, centre.n, centre.up).azimuth), period = geom.azimuthRange.period
-  const onDome = (p: FlightPoint): Pt => {
-    const d = skyDirection(p.e, p.n, p.up)
-    return [cx + periodDelta(geom.x(d.azimuth) - cx, period), geom.dome(d.altitude)]
-  }
-  const optics = (p: FlightPoint) => {
-    const d = skyDirection(p.e, p.n, p.up)
-    return {
-      // Small-angle width in sky px per metre, increased by 40% for legibility (see the 0.6–10 px clamp at lay time).
-      widthPerM: tangentScale(world, geom, d.altitude) * 1.4 / (d.km * 1000 * RAD),
-      // Light and haze follow the shown minute. Their opacity step for matching fixture puffs was at most 0.00063.
-      visibility: shown * (1 - 0.6 * world.air.fade(d.km * 0.35)) * smoothstep(0.5, 4, d.altitude) * cruiseFar(Math.hypot(p.e, p.n)),
-    }
-  }
+  type Direction = ReturnType<typeof skyDirection>
+  const onDome = (p: FlightPoint, d: Direction = skyDirection(p.e, p.n, p.up)): Pt =>
+    [cx + periodDelta(geom.x(d.azimuth) - cx, period), geom.dome(d.altitude)]
+  const optics = (p: FlightPoint, d: Direction = skyDirection(p.e, p.n, p.up)) => ({
+    // Small-angle width in sky px per metre, increased by 40% for legibility (see the 0.6–10 px clamp at lay time).
+    widthPerM: tangentScale(world, geom, d.altitude) * 1.4 / (d.km * 1000 * RAD),
+    // Light and haze follow the shown minute. Their opacity step for matching fixture puffs was at most 0.00063.
+    visibility: shown * (1 - 0.6 * world.air.fade(d.km * 0.35)) * smoothstep(0.5, 4, d.altitude) * cruiseFar(Math.hypot(p.e, p.n)),
+  })
   const puffAt = (puff: TrailPuff, t: number): TrailProjection | null => {
-    // Advected in km before projection, so differential perspective is kept.
+    // Advected in km before projection, so differential perspective is kept; one direction serves its place and its look.
     const p = { e: puff.e + plane.driftE * t, n: puff.n + plane.driftN * t, up: puff.up }
-    return { point: onDome(p), ...optics(p) }
+    const d = skyDirection(p.e, p.n, p.up)
+    return { point: onDome(p, d), ...optics(p, d) }
   }
   const puffs = [...plane.trail, ...(plane.futureTrail ?? [])].flatMap((puff) => {
     if (puff.liveTip) return []
@@ -51,10 +48,11 @@ export function contrailLayer(world: WorldState, box: SceneBox, geom: SkyGeom, p
   // The layer is laid as painted (its puffs are in surface px); its head is the plane's own dome path.
   const still = { x: 0, y: 0, scale: 1, turn: 0, alpha: 1 }
   const flight = poseTrack(heads.map(() => still), life, undefined, HIGH_STEP_S)
-  const head = plane.plane ? openTrack(heads.map(onDome), life, HIGH_STEP_S) : null
+  const directions = plane.plane ? heads.map((p) => skyDirection(p.e, p.n, p.up)) : []
+  const head = plane.plane ? openTrack(heads.map((p, i) => onDome(p, directions[i])), life, HIGH_STEP_S) : null
   flight.coarse = true
   if (head) {
-    const looks = heads.map(optics)
+    const looks = heads.map((p, i) => optics(p, directions[i]))
     head.scale = looks.map((look) => look.widthPerM)
     head.alpha = looks.map((look) => look.visibility)
   }

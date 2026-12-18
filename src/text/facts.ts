@@ -3,6 +3,7 @@ import { conditionOf, isWet, type ConditionKind } from '../domain/conditions'
 import { rainHourIn, rainStartAt } from '../domain/rainHour'
 import { hourOf } from '../domain/time'
 import type { DayPoint, Forecast, HourPoint, LocalTime } from '../domain/types'
+import { worstPm10Mean24 } from './airQuality'
 
 /** Weather facts for a time window, extracted from the forecast (pure). */
 export interface WindowFacts {
@@ -23,7 +24,10 @@ export interface WindowFacts {
   liquidMm: number
   thunder: boolean
   peakWind: { speed: number; gusts: number; time: LocalTime } | null
+  /** The window's highest hourly PM10: what the eye sees as haze. */
   pm10Max: number | null
+  /** The window's worst trailing 24-hour PM10 mean, the health words' measure (`airQuality.ts`). */
+  pm10Mean24: number | null
   heatSpan: [LocalTime, LocalTime] | null
 }
 
@@ -86,6 +90,7 @@ export function windowFacts(f: Forecast, from: LocalTime, to: LocalTime, heatHou
       ? { speed: Math.max(...hours.map((h) => h.windSpeed)), gusts: windiest.windGusts, time: windiest.time }
       : null,
     pm10Max: pm.length ? Math.max(...pm) : null,
+    pm10Mean24: f.air ? worstPm10Mean24(f.air, from, to) : null,
     heatSpan: hot.length ? [hot[0].time, hot[hot.length - 1].time] : null,
   }
 }

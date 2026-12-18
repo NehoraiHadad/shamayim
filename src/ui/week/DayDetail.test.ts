@@ -46,3 +46,11 @@ it('claims no agreement and no gusts it does not have with the backup source’s
   expect(renderToStaticMarkup(createElement(DayDetail, { day: { ...day, lowConfidence: true, confidence: 'low' }, forecast: single,
     now: `${day.date}T09:00`, nextDate: undefined }))).toContain('תחזית לא יציבה')
 })
+
+it('words the air by the day\'s 24-hour PM10 mean, not its worst hour', () => {
+  // Three plume hours of 400 on a 40 µg/m³ day: a mean of 85, "סביר" (it read "אובך כבד" from the peak).
+  const forecast = makeForecast([{ max: 25, min: 15 }], (_, h) => (h >= 12 && h < 15 ? 400 : 40))
+  const day = forecast.days[0]
+  const markup = renderToStaticMarkup(createElement(DayDetail, { day, forecast, now: `${day.date}T09:00`, nextDate: undefined }))
+  expect(markup).toContain('<dt>אוויר</dt><dd>סביר</dd>')
+})

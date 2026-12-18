@@ -4,6 +4,7 @@ import { bracketAt } from '../../domain/bracket'
 import { skyCodeForCover } from '../../domain/conditions'
 import { applyCloudAdjustment, cloudAdjustment, cloudCalibrationWeight } from '../../domain/correction/cloud'
 import { hourlyRainChance } from '../../domain/correction/rain'
+import { regionWind, type RegionContext } from '../../domain/correction/region'
 import { hourlyTemperatureAdd, temperatureIconWeight } from '../../domain/correction/temperature'
 import { correctGust, correctHumidity, humidityIconWeight } from '../../domain/correction/windHumidity'
 import { minutesBetweenLocal } from '../../domain/minutes'
@@ -35,10 +36,10 @@ function fillNeighbours(stamps: readonly LocalTime[], values: readonly (number |
  * `now` (the response's current time) and `utcOffset` place each hour's lead and standard-time hour for the
  * national temperature correction (domain/correction/temperature). `utcOffset` is each stamp's own offset (a
  * function), so the hours after a daylight-saving change read the tables at the right hour; a number is one offset
- * for every hour.
+ * for every hour. `region` (domain/correction/region) corrects the Dead Sea shore's mean wind.
  */
 export function mapHours(raw: Json, today: string, now: string, utcOffset: number | OffsetOf, calibrateClouds: boolean,
-  calibrateRain = true) {
+  calibrateRain = true, region: RegionContext | null = null) {
   const offsetOf = offsetFn(utcOffset)
   const hourly = obj(raw.hourly, 'hourly')
   const time = hourly.time
@@ -104,7 +105,7 @@ export function mapHours(raw: Json, today: string, now: string, utcOffset: numbe
   const hours: HourPoint[] = stamps.flatMap((stamp, index) => {
     const blendedTemp = temperatures[index]
     if (blendedTemp === null) return []
-    const windSpeed = speeds[index] ?? 0
+    const windSpeed = regionWind(speeds[index] ?? 0, stamp, now, offsetOf(stamp), region)
     const gust = gusts[index]
     const rh = humidities[index]
     const modelRh = modelHumidities[index]

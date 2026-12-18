@@ -81,3 +81,8 @@ bucket_name = "shamayim-backup"
 [[kv_namespaces]]
 binding = "LIVE"
 id = "8e500d4c6ae147dca41d514f6649b293"
+
+# The app's land code (../src/data/land, used by /v1/land-near) imports geotiff: take it from the Worker's own
+# dependencies, so a build with only the Worker's node_modules works.
+[alias]
+"geotiff" = "./node_modules/geotiff"

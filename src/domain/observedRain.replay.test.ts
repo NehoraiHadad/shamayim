@@ -10,8 +10,16 @@ import { conditionOf } from './conditions'
 import { withObservedCloud, type CloudObservation } from './observedCloud'
 import { withObservedRain } from './observedRain'
 import { rainNow } from './rainNow'
+import { rainVerdict } from './rainVerdict'
 import type { RadarOutlook } from './outlookNow'
 import type { CurrentWeather, Forecast, HourPoint } from './types'
+
+/** The forecast as it was, but for the rain map's timing (`radarTiming`), which any outlook carries for the summary. */
+function expectUntouched(seen: Forecast, original: Forecast) {
+  const { radarTiming: _, ...rest } = seen
+  expect(Object.keys(rest).sort()).toEqual(Object.keys(original).sort())
+  for (const k of Object.keys(original) as (keyof Forecast)[]) expect(rest[k as keyof typeof rest]).toBe(original[k])
+}
 
 /*
  * Jerusalem, 2 Dec 2026 (docs/plans/rain-now.md): the gauges had ≈21 mm between 08 and 09, 8.3 mm in the ten minutes
@@ -73,11 +81,15 @@ describe('replay: Jerusalem, 2 Dec 2026 08:20, heavy rain on the radar', () => {
   })
 
   it('the sentence says it is raining hard now, and that the radar says so', () => {
-    expect(composeSummary(card, now)[0]).toBe('יורד עכשיו גשם חזק.')
-    // Any amount it quotes is the models' own: the radar gives no millimetres.
+    // With the rain map's end time, in the map's words.
+    expect(composeSummary(card, now)[0]).toBe('יורד עכשיו גשם חזק, צפוי להיפסק בעוד כשעה.')
+    expect(rainVerdict({ kind: 'ok' }, radar, () => '09:20', null, rainNow(radar, null, 92, nowMs)).detail)
+      .toBe('צפוי להיפסק בעוד כשעה, בסביבות 09:20.')
+    // Any amount it quotes is the models' own (the radar gives no millimetres): with the radar's stop, the rows after it.
     const amounts = (f: Forecast) => composeSummary(f, now).join(' ').match(/[\d.]+⁩? מ״מ/g)
-    expect(amounts(card)).toEqual(amounts(raw))
     expect(amounts(raw)).toEqual(['5 מ״מ'])
+    expect(amounts(card)).toEqual(['4 מ״מ'])
+    expect(composeSummary(card, now)[1]).toBe('צפוי גשם שוב בהמשך הבוקר, כ־4 מ״מ.')
   })
 
   it('the scene rains at the heavy rate now, from a deck the thin satellite cover does not take away', () => {
@@ -138,13 +150,13 @@ describe('what the radar does not add', () => {
   const dryAir = (f: Forecast): Forecast => ({ ...f, current: { ...f.current, humidity: 55 } })
 
   it('stale radar leaves the forecast untouched', () => {
-    expect(withObservedRain(raw, { ...heavy, at: nowMs - 30 * 60_000 }, now, nowMs)).toBe(raw)
+    expectUntouched(withObservedRain(raw, { ...heavy, at: nowMs - 30 * 60_000 }, now, nowMs), raw)
   })
 
   it('radar of unknown coverage leaves the forecast untouched', () => {
     const { covered: _, ...unknown } = heavy
-    expect(withObservedRain(raw, unknown, now, nowMs)).toBe(raw)
-    expect(withObservedRain(raw, { ...heavy, covered: false }, now, nowMs)).toBe(raw)
+    expectUntouched(withObservedRain(raw, unknown, now, nowMs), raw)
+    expectUntouched(withObservedRain(raw, { ...heavy, covered: false }, now, nowMs), raw)
   })
 
   it('a light echo in dry air adds no rain, and dries the reading: it evaporates on the way down', () => {
@@ -160,7 +172,7 @@ describe('what the radar does not add', () => {
     expect(withObservedRain(raw, light, now, nowMs).current).toMatchObject({ weatherCode: 61, precipitation: 0.13 })
     const humid = withObservedRain(dryModel, light, now, nowMs)
     expect(humid.current.weatherCode).toBe(61)
-    expect(composeSummary(humid, now)[0]).toBe('יורד עכשיו גשם קל.')
+    expect(composeSummary(humid, now)[0]).toBe('יורד עכשיו גשם קל, צפוי להיפסק בעוד כשעה.')
     const caught = rainNow(light, [{ km: 4, observedAt: nowMs - 25 * 60_000, rain: [0.1, 0, 0], rh: 55 }], 55, nowMs)
     expect(withObservedRain(dryAir(dryModel), light, now, nowMs, caught).current.weatherCode).toBe(61)
   })
@@ -174,7 +186,7 @@ describe('what the radar does not add', () => {
     const cold = withObservedRain(model(`${DATE}T08:15`, { temperature: 1 }), { ...heavy, grid: undefined, now: 2 }, now, nowMs)
     expect(cold.current.weatherCode).toBe(73)
     expect(cold.current.snowfall).toBeGreaterThan(0)
-    expect(composeSummary(cold, now)[0]).toBe('יורד עכשיו שלג.')
+    expect(composeSummary(cold, now)[0]).toBe('יורד עכשיו שלג, צפוי להיפסק בעוד כשעה.')
     const shown = airInput(cold, now, JERUSALEM, null, null, { arrivalMs: nowMs })
     expect(rainOf(shown)).toBe(0)
     expect(shown.fallingSnow).toBeGreaterThan(0)
