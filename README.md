@@ -52,16 +52,18 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 |---|---|---|---|
 | `GET /v1/forecast` | `api.open-meteo.com/v1/forecast` | 15 min | up to 12 h, then a durable copy (R2) up to 24 h, then MET Norway, then the R2 copy up to 48 h |
 | `GET /v1/air-quality` | `air-quality-api.open-meteo.com/v1/air-quality` | 60 min | up to 12 h |
-| `GET /v1/elevation` | `api.open-meteo.com/v1/elevation` (no longer called by the app since the horizon panorama; kept for older clients) | 30 days | any age |
+| `GET /v1/elevation` | `api.open-meteo.com/v1/elevation` (the app asks it once per GPS fix, for the place's height; the horizon panorama no longer uses it) | 30 days | any age |
 | `GET /v1/live` | IMS stations (hourly cron, KV), see below | 5 min | 3 h |
 | `GET /v1/normals` | `archive-api.open-meteo.com/v1/archive`: 1991–2020 every third year (10 one-year requests), reduced to a 366-day table for the place's 0.1° cell, its temperatures moved to the place's height (`elevation`, else Open-Meteo's height of the point); `worker/src/normals.ts` | 1 year, and a durable copy (R2) | any age; a refusal is remembered 10 min |
 | `GET /v1/rainfall` | IMS and Cabri observations, independently selected within 15 km | 10 min / 30 min per network | — |
 | `GET /v1/weather` | Rainfall plus IMS forecast steps and local temperature anomaly | same rain snapshots and hourly KV runs | — |
 | `GET /v1/ground` | IMS rain gauges within 15 km of the place: last three 10-minute rain records, humidity, temperature (on request) | 10 min per gauge | — |
 | `GET /v1/comets` | COBS visual observations, NASA/JPL Horizons (daily cron, KV) | 5 min | up to 30 h from collection and subject to observation expiry |
+| `GET /v1/land-near` | Sentinel-2 L2A COGs (Earth Search STAC, AWS open data): the scene's ±5 km land grid at 100 m, made by the app's own `fetchNearLand` and sent losslessly gzipped (~100 kB instead of 3–14 MB read by the browser); `worker/src/landNear.ts` | per point and 5-day imagery epoch, and R2 per point | the last epoch's grid up to 30 days; 204 no imagery (1 day), 503 failure (10 min, the app then reads the imagery itself) |
 | `GET /v1/sky-now` | EUMETView WMS, Meteosat cloud mask and cloud-top height (on demand, one image per product and 15-min slot), see below | 5 min (slot images: 6 h) | the newest slot that can be read |
 | `POST /v1/feedback` | the footer's "הצעה או תקלה?" button, kept in KV (`feedback:<day>:…`, two years) | — | — |
 
+- A GPS place asks at a point snapped to 0.01° (`src/data/requestPoint.ts`): the forecast with the place's own ground height (`elevation=`, to 10 m, from `/v1/elevation` at the fix), which Open-Meteo downscales temperature to; air quality and the land grid without. 0.01° is under a tenth of ICON-EU's 7 km, and GPS users nearby then share one cache entry, one Open-Meteo call and one R2 copy instead of one each. A GPS place without a known height (saved before this) asks at its exact point.
 - Only the query parameters the app sends are forwarded (per-route allowlist, coordinates checked and rounded to 4 decimals, at most 50 elevation points); anything else is a 400, unknown paths 404, non-GET 405.
 - `X-Fetched-At` (epoch ms) says when the data left Open-Meteo; the app uses it as `fetchedAt`, so a shared copy is not shown as "updated now". `X-Cache` is `HIT`, `MISS`, `STALE` or `FALLBACK` (MET Norway, below; then `X-Fetched-At` is MET's update time).
 - Upstream refusals with no cached copy are passed through unchanged (status + `{"error":true,"reason":…}`), so the app can still tell a daily/hourly limit from a busy minute.

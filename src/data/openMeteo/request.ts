@@ -1,4 +1,5 @@
 import type { Place } from '../../config/place'
+import { forecastPoint, sharedPoint } from '../requestPoint'
 import { weatherUrl } from '../weatherApi'
 
 export const FORECAST_MODELS = 'icon_seamless,ecmwf_ifs025'
@@ -58,17 +59,20 @@ export const DAILY = [
   'sunrise', 'sunset',
 ]
 
-function base(place: Place): URLSearchParams {
-  return new URLSearchParams({
-    latitude: String(place.lat),
-    longitude: String(place.lon),
-    timezone: place.timezone,
-  })
+function base(point: { lat: number; lon: number; elevation?: number }, timezone: string): URLSearchParams {
+  const p = new URLSearchParams({ latitude: String(point.lat), longitude: String(point.lon) })
+  if (point.elevation !== undefined) p.set('elevation', String(point.elevation))
+  p.set('timezone', timezone)
+  return p
 }
 
-export function forecastUrl(place: Place, { sceneHourly = ASK_SCENE_HOURLY, stormHourly = ASK_STORM_HOURLY }:
-  { sceneHourly?: boolean; stormHourly?: boolean } = {}): string {
-  const p = base(place)
+/**
+ * The forecast's URL. A GPS place with a known height asks at its 0.01° point with that height (`requestPoint.ts`);
+ * `exact` asks at the place's own coordinates, as before (the retry if a Worker refuses the height).
+ */
+export function forecastUrl(place: Place, { sceneHourly = ASK_SCENE_HOURLY, stormHourly = ASK_STORM_HOURLY, exact = false }:
+  { sceneHourly?: boolean; stormHourly?: boolean; exact?: boolean } = {}): string {
+  const p = base(exact ? { lat: place.lat, lon: place.lon } : forecastPoint(place), place.timezone)
   p.set('models', FORECAST_MODELS)
   p.set('forecast_days', '7')
   p.set('past_days', '1')
@@ -81,8 +85,11 @@ export function forecastUrl(place: Place, { sceneHourly = ASK_SCENE_HOURLY, stor
   return weatherUrl('forecast', p)
 }
 
+/** Whether the forecast of `place` is asked at a snapped point (so the answer's height is the one sent, to 10 m). */
+export const forecastSnapped = (place: Place) => forecastPoint(place).elevation !== undefined
+
 export function airUrl(place: Place): string {
-  const p = base(place)
+  const p = base(sharedPoint(place), place.timezone)
   p.set('forecast_days', '2')
   p.set('hourly', 'pm10,dust,uv_index')
   return weatherUrl('air-quality', p)

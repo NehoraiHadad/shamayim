@@ -15,7 +15,7 @@ import { fetchedAtOf } from '../weatherApi'
 import { mapAir } from './mapAir'
 import { mapFallback } from './mapFallback'
 import { mapForecast } from './mapForecast'
-import { airUrl, forecastUrl } from './request'
+import { airUrl, forecastSnapped, forecastUrl } from './request'
 
 const TIMEOUT_MS = 8000
 
@@ -62,8 +62,12 @@ export const openMeteoIcon: WeatherProvider = {
   id: 'open-meteo-icon',
   async getForecast(place: Place, signal?: AbortSignal): Promise<Forecast> {
     const inIsrael = isInIsrael(place.lat, place.lon)
+    const snapped = forecastSnapped(place)
     const [forecastRes, airRes, normalsRes, liveRes, imsRes, aheadRes] = await Promise.allSettled([
-      getJsonRetry(forecastUrl(place), signal),
+      getJsonRetry(forecastUrl(place), signal).catch((err: unknown) =>
+        // A Worker that does not know `elevation` yet (an older version mid-deploy) refuses it: ask as before.
+        snapped && err instanceof HttpError && err.status === 400 && !signal?.aborted
+          ? getJsonRetry(forecastUrl(place, { exact: true }), signal) : Promise.reject(err)),
       getJson(airUrl(place), signal),
       fetchNormals(place, signal),
       fetchLive(place, signal),
@@ -75,7 +79,9 @@ export const openMeteoIcon: WeatherProvider = {
     // The Worker's backup source when Open-Meteo is down: MET Norway, ECMWF alone, in the same shape.
     const fallback = mapFallback(forecastRes.value.body)
     // A fallback's chance is the IMS city forecast's own: shown as given, not through Open-Meteo's calibration.
-    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael, calibrateRain: !fallback })
+    const { utcOffsetSeconds, ...mappedBase } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael, calibrateRain: !fallback })
+    // Asked at a snapped point, the answer's height is the one sent (to 10 m): the place's own is the one to show.
+    const base = snapped && typeof place.elevation === 'number' ? { ...mappedBase, elevation: place.elevation } : mappedBase
     // Each hour's own UTC offset (a daylight-saving change may fall within the week).
     const offsetOf = zoneOffsets(place.timezone, utcOffsetSeconds)
     // The IMS stations' current anomaly around the place, on the next hours (domain/correction/live).

@@ -43,6 +43,12 @@ function checkValue(raw: string, spec: ParamSpec): string | null {
     }
     case 'timezone':
       return raw.length <= 64 && TIMEZONE.test(raw) ? raw : null
+    case 'elevation': {
+      // Whole metres between the Dead Sea shore and any summit; Open-Meteo takes any number.
+      if (!/^-?\d{1,4}$/.test(raw)) return null
+      const value = Number(raw)
+      return value >= -500 && value <= 9000 ? String(value) : null
+    }
   }
 }
 

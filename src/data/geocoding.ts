@@ -1,5 +1,6 @@
 import type { Place } from '../config/place'
 import { israelRegionHe, withLocalRegion } from './region/israelRegion'
+import { weatherUrl } from './weatherApi'
 export interface GeocodingResult {
   id: number
   name: string
@@ -116,7 +117,35 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
   )
 }
 
+/**
+ * Open-Meteo's ground height (m) at a point (its 90 m terrain, through the Worker's cached `/v1/elevation`), or
+ * undefined. A GPS place keeps it: its forecast is then asked at a shared 0.01° point with this height
+ * (`requestPoint.ts`), and `/v1/live` and `/v1/normals` weigh stations by it. Never throws, never waits over 3 s.
+ */
+export async function pointElevation(lat: number, lon: number, signal?: AbortSignal): Promise<number | undefined> {
+  try {
+    const url = weatherUrl('elevation', new URLSearchParams({ latitude: lat.toFixed(4), longitude: lon.toFixed(4) }))
+    const timeout = AbortSignal.timeout(3000)
+    const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+    if (!res.ok) return undefined
+    const z = ((await res.json()) as { elevation?: unknown })?.elevation
+    const value = Array.isArray(z) ? z[0] : undefined
+    return typeof value === 'number' && Number.isFinite(value) && value > -500 && value < 9000 ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
 export async function reversePlace(lat: number, lon: number, signal?: AbortSignal): Promise<Place> {
+  const height = pointElevation(lat, lon, signal)
+  const withHeight = async (place: Place): Promise<Place> => {
+    const elevation = await height
+    return elevation === undefined ? place : { ...place, elevation }
+  }
+  return withHeight(await namedPlace(lat, lon, signal))
+}
+
+async function namedPlace(lat: number, lon: number, signal?: AbortSignal): Promise<Place> {
   try {
     const url = new URL('https://nominatim.openstreetmap.org/reverse')
     url.search = new URLSearchParams({
