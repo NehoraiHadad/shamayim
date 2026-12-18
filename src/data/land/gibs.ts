@@ -15,6 +15,8 @@ export const GIBS_ZOOM = 8
 export const FAR_REACH_KM = 60
 export const FAR_STEP_KM = 2
 const TILE = 256
+/** Candidate days back for the rolling 8-day NDVI, newest first. */
+export const NDVI_DAYS_BACK = [2, 4, 7, 11, 15, 19, 23]
 
 export interface FarFetchDeps {
   fetchImpl?: typeof fetch
@@ -135,7 +137,9 @@ export async function fetchFarLand(
   const keys = tilesAround(place.lat, place.lon, FAR_REACH_KM, GIBS_ZOOM)
   const size = Math.round((2 * FAR_REACH_KM) / FAR_STEP_KM)
   const index = buildFootprintIndex(place, size)
-  const ndviDates = [2, 4, 7].map((d) => isoDate(now.getTime() - d * 86_400_000))
+  // The rolling 8-day NDVI is published 1–3 weeks late (18 Dec 2026: newest day 1 Dec, 17 days back), so 2–7 days
+  // back alone never found one. Dates not there yet are asked once per 6 hours (`MissingDates`).
+  const ndviDates = NDVI_DAYS_BACK.map((d) => isoDate(now.getTime() - d * 86_400_000))
   const sampleNdvi = (tiles: Map<string, Float32Array>) => {
     const grid = new Float32Array(size * size).fill(Number.NaN)
     let validCount = 0
