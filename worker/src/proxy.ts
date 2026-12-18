@@ -41,10 +41,12 @@ export function isErrorBody(body: string): boolean {
 }
 
 async function fetchUpstream(route: Route, query: string, deps: ProxyDeps): Promise<Stored> {
-  const res = await deps.fetch(`${route.upstream}?${route.upstreamQuery?.(query) ?? query}`, {
+  const url = `${route.upstream}?${route.upstreamQuery?.(query) ?? query}`
+  const init = {
     headers: { Accept: 'application/json', 'User-Agent': 'shamayim-weather-worker' },
     signal: AbortSignal.timeout(route.timeoutMs ?? deps.timeoutMs),
-  })
+  }
+  const res = route.upstreamFetch ? await route.upstreamFetch(url, (u) => deps.fetch(u, init)) : await deps.fetch(url, init)
   let body = await res.text()
   // Open-Meteo has been seen to answer an overload with 200 and its error body (research 2026-12-01): read that as
   // the 503 it is, so it is neither cached nor written over the durable backup.
@@ -141,7 +143,8 @@ export async function proxy(route: Route, query: string, key: string, deps: Prox
    * while it is younger than the route's `preferCopyMs`; else the last resort (MET Norway); else that older copy;
    * `refusal` when none has anything.
    */
-  const onFailure = async (reason: string, refusal: () => Response): Promise<Response> => {
+  const failKey = `${key}&failed=1`
+  const onFailure = async (reason: string, refusal: () => Response, remember = true): Promise<Response> => {
     const copy = usable ?? await fromBackup(route, query, deps)
     const layer = copy === usable ? 'stale' : 'backup'
     if (copy && (route.preferCopyMs === undefined || age(copy) <= route.preferCopyMs)) {
@@ -154,7 +157,21 @@ export async function proxy(route: Route, query: string, key: string, deps: Prox
       return other
     }
     logFallback(copy ? layer : 'none', route)
-    return copy ? respond(copy, 'STALE', 0, reason) : refusal()
+    if (copy) return respond(copy, 'STALE', 0, reason)
+    const res = refusal()
+    if (route.failureMs && remember) {
+      const failed: Stored = { status: res.status, body: await res.clone().text(),
+        contentType: res.headers.get('Content-Type') ?? 'application/json', fetchedAt: deps.now() }
+      deps.waitUntil(writeStored(deps.cache, failKey, failed, route.failureMs).catch(() => undefined))
+    }
+    return res
+  }
+  // A recent refusal with nothing to serve in its place: answered again without asking upstream (see `failureMs`).
+  if (route.failureMs && !usable) {
+    const failed = await readStored(deps.cache, failKey, (s) => age(s) < route.failureMs!)
+    if (failed && age(failed) < route.failureMs) {
+      return onFailure('recent upstream failure', () => respond(failed, 'MISS', 0), false)
+    }
   }
 
   let result: { stored: Stored; leader: boolean }
