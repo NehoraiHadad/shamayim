@@ -39,7 +39,7 @@ Three reviews ran in parallel, then the fixes:
 - Deploy (merge to main): Eilat, ground, live, normals and the cron only change in production after the Worker deploys.
 - Scene model cost grew gradually from 24 ms to 105–115 ms cold since 20 Nov (`cloudSheetOf` ~40 %); no single bad commit, `test:perf` fails its budget; `docs/design/qa/canvas/perf.md` is stale.
 - 11 MB of Sentinel-2 imagery per new place (a small grid made server-side would be ~30 kB).
-- ~~R2 retention~~: measured 89 MB (a few MB a day, not 1 GB a month); a lifecycle rule deletes radar frames after 396 days (18 Dec 2026).
+- ~~R2 retention~~: measured 89 MB (a few MB a day, not 1 GB a month); kept whole (the frames are needed to score rain-now); revisit past ~7 GB.
 - Strip slots other than "now" still show the row stamped at their hour (the chance for the hour before).
 - Daily rain chance is uncalibrated (a daily table from `rain_calibration.py` with a held-out check).
 - Dust wording uses CAMS hourly peaks, not Israel's 24-h PM10 values (45 / 130 / 300 µg/m³).
