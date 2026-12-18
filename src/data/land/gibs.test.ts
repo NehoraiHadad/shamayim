@@ -1,7 +1,7 @@
 import zlib from 'node:zlib'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import gibsFixture from '../../test/fixtures/land-gibs-ndvi.json'
-import { farAt, fetchFarLand, srCompositeDates } from './gibs'
+import { createMissingDates, farAt, fetchFarLand, srCompositeDates } from './gibs'
 import { decodeGibsNdviPng, defaultDecodeJpeg, modisNdviRefToValue, parseIndexedPng } from './gibsDecode'
 import { MODIS_NDVI_RGB } from './gibsPalette'
 
@@ -134,5 +134,34 @@ describe('NASA GIBS far land source', () => {
     })
     expect(rgbOnly?.date).toBeNull(); expect(rgbOnly?.rgbSource).toBe('gibs:2026-11-09')
     expect(farAt(rgbOnly!, place.lat, place.lon)?.rgb).toEqual([140, 152, 102])
+  })
+
+  it('remembers a date every tile of which is missing, and skips it on the next place for 6 hours', async () => {
+    const asked: string[] = []
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      const url = String(input)
+      asked.push(url)
+      // Partly missing (one tile 404) is not a missing date; all tiles 404 is.
+      if (url.includes('/2026-11-18/')) return new Response(null, { status: 404 })
+      if (url.includes('/2026-11-16/') && url.includes('/8/102/')) return new Response(null, { status: 404 })
+      return new Response(null, { status: 500 })
+    }) as typeof fetch
+    const saved = new Map<string, string>()
+    const store = { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => { saved.set(k, v) } }
+    let t = Date.UTC(2026, 10, 20, 12)
+    const missing = createMissingDates(store, () => t)
+    const now = new Date('2026-11-20T12:00:00Z')
+    await fetchFarLand({ lat: 32.3465, lon: 35.5325 }, undefined, now, { fetchImpl, missing, decodeJpeg: async () => null })
+    const first = asked.filter((u) => u.includes('/2026-11-18/')).length
+    expect(first).toBeGreaterThan(0)
+    asked.length = 0
+    // Another page load (the same storage), another place nearby.
+    await fetchFarLand({ lat: 32.1, lon: 35.2 }, undefined, now, { fetchImpl, missing: createMissingDates(store, () => t), decodeJpeg: async () => null })
+    expect(asked.filter((u) => u.includes('/2026-11-18/'))).toHaveLength(0)
+    expect(asked.filter((u) => u.includes('/2026-11-16/')).length).toBeGreaterThan(0)
+    t += 6 * 3_600_000
+    asked.length = 0
+    await fetchFarLand({ lat: 32.1, lon: 35.2 }, undefined, now, { fetchImpl, missing: createMissingDates(store, () => t), decodeJpeg: async () => null })
+    expect(asked.filter((u) => u.includes('/2026-11-18/')).length).toBeGreaterThan(0)
   })
 })
