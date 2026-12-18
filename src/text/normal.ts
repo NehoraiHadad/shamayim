@@ -7,7 +7,7 @@ const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 
 export function contradictsNormal(tempWord: string, max: number, normal?: DayNormal): boolean {
   if (!normal) return false
   if (max < normal.tempMax) return ['חמים', 'חם', 'חם מאוד', 'שרב'].includes(tempWord)
-  return max > normal.tempMax && tempWord === 'קריר'
+  return max > normal.tempMax && ['קר', 'קריר'].includes(tempWord)
 }
 
 export function normalClause(day: DayPoint, normal?: DayNormal): string | null {

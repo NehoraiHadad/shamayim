@@ -1,7 +1,7 @@
 /** All tunable weather thresholds in one place, tuned for the Jordan Valley. */
 export const THRESHOLDS = {
-  /** Daytime max → word. Upper bounds are exclusive. */
-  dayTemp: { cool: 18, pleasant: 25, warm: 31, hot: 36, veryHot: 41 },
+  /** Daytime max → word. Upper bounds are exclusive. Under `cold` (a winter day in Jerusalem, Safed or the Golan) "קר". */
+  dayTemp: { cold: 10, cool: 18, pleasant: 25, warm: 31, hot: 36, veryHot: 41 },
   /** Night low → word. */
   nightTemp: { cold: 8, cool: 14, warmNight: 24 },
   /**

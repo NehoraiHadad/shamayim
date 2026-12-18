@@ -9,9 +9,10 @@ import { wearTip } from './wear'
 const at = (hhmm: string) => `${TODAY}T${hhmm}`
 const RAIN = { precipProb: 80, precipitation: 2, weatherCode: 61 }
 const SNOW = { precipProb: 80, precipitation: 1, weatherCode: 73 }
+/** `hours`: the hours the rain falls in (h:00–h+1:00), each stamped at its end as Open-Meteo does. */
 const day = (hours: number[], wet: Partial<HourPoint>, max = 18, min = 10) => makeForecast([
   { max, min },
-  { max, min, hour: (h) => (hours.includes(h) ? wet : {}) },
+  { max, min, hour: (h) => (hours.includes(h - 1) ? wet : {}) },
   { max, min },
 ])
 const tip = (f: Forecast, hhmm: string) => wearTip(f, at(hhmm))!

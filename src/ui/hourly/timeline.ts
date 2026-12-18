@@ -1,6 +1,7 @@
 import { THRESHOLDS as T } from '../../config/thresholds'
 import { conditionOf, type ConditionKind } from '../../domain/conditions'
 import { addMinutes } from '../../domain/minutes'
+import { rainRowFor } from '../../domain/rainHour'
 import { datePart, hourOf } from '../../domain/time'
 import type { DayPoint, Forecast, LocalTime } from '../../domain/types'
 
@@ -54,12 +55,15 @@ export function buildTimeline(
     (h) => h.time >= startKey && h.time < to && hourOf(h.time) % stepHours === 0,
   )
   const slots: TimelineSlot[] = hours.map((h) => {
-    // The hour's own (calibrated) chance; older cached answers have only the blended value.
-    const known = h.rainChance ?? h.precipProb
-    const prob = known ?? 0
     const isNow = h.time === nowKey
+    // A rain row covers the hour that ends at its stamp (domain/rainHour.ts): the row stamped with the current hour has
+    // already fallen, so the "now" slot reads the hour now under way, the next row (the last row stays its own).
+    const rain = isNow ? f.hours.find((r) => r.time === rainRowFor(h.time)) ?? h : h
+    // The hour's own (calibrated) chance; older cached answers have only the blended value.
+    const known = rain.rainChance ?? rain.precipProb
+    const prob = known ?? 0
     const weather = isNow ? f.current : h
-    const unknown = known == null && h.weatherCode >= 51 && h.precipitation >= T.nowcast.wetMm
+    const unknown = known == null && rain.weatherCode >= 51 && rain.precipitation >= T.nowcast.wetMm
     return {
       type: 'hour',
       time: h.time,

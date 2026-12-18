@@ -6,8 +6,9 @@ import { composeSummary } from './compose'
 
 const at = (time: string) => `${TODAY}T${time}`
 const base = { max: 23, min: 15 }
+/** `rain(h)`: rain falls in the hour h:00–h+1:00, which Open-Meteo stamps at its end (h+1:00). */
 function forecast(rain: (h: number) => boolean, mm = 1) {
-  return makeForecast([base, { ...base, hour: (h) => rain(h) ? { precipProb: 70, precipitation: mm } : {} }, base])
+  return makeForecast([base, { ...base, hour: (h) => rain(h - 1) ? { precipProb: 70, precipitation: mm } : {} }, base])
 }
 
 describe('nowcast summaries', () => {
