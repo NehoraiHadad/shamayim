@@ -3,8 +3,15 @@
  *
  * Once an hour (cron) the Worker takes every station's latest temperature, compares it with the app's day-0 blend at
  * that station and subtracts the station's usual error (`stations.ts`): the remainder is what the forecast is getting
- * wrong today. `/v1/live` returns the Gaussian-weighted (σ 20 km) mean of those anomalies around a place; the app
- * applies it to "now" and the next hours with a decay (held-out test: −10 % error now, −8 % an hour ahead).
+ * wrong today. `/v1/live` returns the weighted mean of those anomalies around a place — Gaussian in distance (σ 20 km),
+ * a station at the place (within NEAR_KM) counted NEAR_BOOST times, and, when the app sends the place's height, less
+ * weight for stations far above or below it (DZ_*) — and the app applies it to "now" and the next hours with a decay.
+ *
+ * research/verification/live_weighting.py (test year from Nov 2025, the app's decay, error after the national table):
+ *   place without a station   Gaussian alone −10.3 % now / −8.0 % in an hour; + height −12.5 % / −9.8 %
+ *   place on a station        Gaussian alone −16.6 % / −12.1 %; + near boost −27.7 % / −18.1 %; + both −30.0 % / −19.1 %
+ * The Gaussian alone let lowland neighbours outvote the mountain station on the spot: on 18 Dec 2026 Jerusalem Givat
+ * Ram's own anomaly was +0.32 and Zefat's +0.28, but their Gaussian means −0.63 and −0.89 (app 1 °C too warm).
  */
 import { SEASON_CENTRE_DOY, STATIONS, type Station } from './stations'
 
@@ -21,6 +28,19 @@ const OBS_MAX_AGE_MS = 90 * 60_000
 export const LIVE_MAX_AGE_MS = 3 * HOUR
 const SIGMA_KM = 20
 const MIN_WEIGHT = 0.05
+/** A station this close is at the place: its weight is multiplied by NEAR_BOOST (live_weighting.py "near3 x10"). */
+export const NEAR_KM = 3
+export const NEAR_BOOST = 10
+/**
+ * Height taper (with the place's height only): full weight up to DZ_FULL m of height difference, falling linearly to
+ * DZ_FLOOR of it at DZ_END m and beyond (imsBlend.placeFactor's 100–300 m ramp, with a floor so a lone mountain place
+ * still hears its valley neighbours a little). When the tapered weights sum below MIN_WEIGHT the plain ones are used.
+ */
+const DZ_FULL = 100
+const DZ_END = 300
+const DZ_FLOOR = 0.1
+/** Ground height of each station by id; a station missing here (an older run's id) gets no height taper. */
+const HEIGHT = new Map(STATIONS.map((s) => [s.id, s.z]))
 
 export interface KV {
   get(key: string): Promise<string | null>
@@ -196,27 +216,47 @@ export async function refreshLive(deps: LiveDeps): Promise<LiveRun> {
 export interface LiveAnswer {
   /** Weighted anomaly (forecast − observed beyond the usual error, °C); null when no station is near enough. */
   anomaly: number | null
-  /** Sum of the Gaussian weights (1 = one station on the spot). */
+  /** Sum of the weights (1 = one station 0–3 km away before NEAR_BOOST, so NEAR_BOOST with the boost). */
   weight: number
   stations: number
   /** When the stations measured (UTC ms, weighted mean); null with no anomaly. */
   observedAt: number | null
 }
 
-/** The anomaly around a place: Gaussian-weighted (σ 20 km) mean of the stations' anomalies. */
-export function liveFor(run: LiveRun | null, lat: number, lon: number, now: number): LiveAnswer {
+/** How much of a station's weight is kept at height difference `dz` (m). */
+export function heightFactor(dz: number): number {
+  const d = Math.abs(dz)
+  if (d <= DZ_FULL) return 1
+  if (d >= DZ_END) return DZ_FLOOR
+  return DZ_FLOOR + (1 - DZ_FLOOR) * (DZ_END - d) / (DZ_END - DZ_FULL)
+}
+
+/**
+ * The anomaly around a place: the weighted mean of the stations' anomalies (Gaussian σ 20 km, NEAR_BOOST for a station
+ * at the place, and the height taper when `elevation` (m) is given).
+ */
+export function liveFor(run: LiveRun | null, lat: number, lon: number, now: number, elevation: number | null = null): LiveAnswer {
   const none: LiveAnswer = { anomaly: null, weight: 0, stations: 0, observedAt: null }
   if (!run || now - run.at > LIVE_MAX_AGE_MS) return none
-  let w = 0, sum = 0, t = 0, n = 0
-  for (const [, sLat, sLon, a, at] of run.stations) {
-    const km = Math.hypot((sLat - lat) * 111, (sLon - lon) * 94)
-    const g = Math.exp(-0.5 * (km / SIGMA_KM) ** 2)
-    if (g < 1e-3) continue
-    w += g
-    sum += g * a
-    t += g * at
-    n++
+  const sum = (tapered: boolean) => {
+    let w = 0, a = 0, t = 0, n = 0
+    for (const [id, sLat, sLon, an, at] of run.stations) {
+      const km = Math.hypot((sLat - lat) * 111, (sLon - lon) * 94)
+      let g = Math.exp(-0.5 * (km / SIGMA_KM) ** 2)
+      if (g < 1e-3) continue
+      if (km <= NEAR_KM) g *= NEAR_BOOST
+      const z = HEIGHT.get(id)
+      if (tapered && z !== undefined) g *= heightFactor(z - elevation!)
+      w += g
+      a += g * an
+      t += g * at
+      n++
+    }
+    return { w, a, t, n }
   }
+  let s = sum(elevation !== null && Number.isFinite(elevation))
+  if (s.w < MIN_WEIGHT && elevation !== null) s = sum(false)
+  const { w, a, t, n } = s
   if (w < MIN_WEIGHT) return { ...none, weight: Math.round(w * 1000) / 1000, stations: n }
-  return { anomaly: Math.round((sum / w) * 100) / 100, weight: Math.round(w * 1000) / 1000, stations: n, observedAt: Math.round(t / w) }
+  return { anomaly: Math.round((a / w) * 100) / 100, weight: Math.round(w * 1000) / 1000, stations: n, observedAt: Math.round(t / w) }
 }

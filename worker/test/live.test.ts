@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { handle, clearLiveMemo } from '../src/index'
-import { forecastAt, imsTime, liveFor, parseRegionLatest, refreshLive, usualError, type KV, type LiveRun } from '../src/live'
+import { forecastAt, heightFactor, imsTime, liveFor, parseRegionLatest, refreshLive, usualError, type KV, type LiveRun } from '../src/live'
 import { STATIONS } from '../src/stations'
 import { clearMemory } from '../src/store'
 
@@ -108,6 +108,31 @@ describe('liveFor', () => {
     const near = liveFor(run, 32.0, 35.0, 1000)
     expect(near.anomaly).toBeCloseTo(1, 1)
     expect(near.observedAt).toBe(900)
+  })
+
+  it('lets the station at the place and stations at its height outweigh the lowlands (Jerusalem, 18 Dec 2026)', () => {
+    // The 10:25 UTC run's anomalies within 75 km of Jerusalem Givat Ram (id 22, 763 m; its own +0.32).
+    const near: [number, number, number, number][] = [[20, 32.1752, 35.0959, -0.65], [21, 32.1056, 35.2114, 0.48], [22, 31.7704, 35.1973, 0.32], [23, 31.7806, 35.2217, 0.19], [24, 31.9449, 35.1499, 0.59], [25, 31.6898, 34.9744, -1.46], [28, 31.3568, 35.0662, -0.72], [29, 31.25, 35.1855, -0.68], [30, 31.9973, 35.4509, -2.27], [54, 32.0073, 34.8138, -1.11], [74, 31.8166, 34.7244, -1.67], [75, 31.7248, 34.9762, -1.87], [77, 31.6644, 35.1233, -0.36], [79, 31.5036, 34.648, -1.78], [82, 31.6585, 34.6798, -0.49], [90, 32.1598, 35.3513, -0.81], [107, 32.3877, 34.9376, -0.5], [121, 31.791, 34.805, -0.53], [124, 31.8342, 34.6377, -1.86], [178, 32.058, 34.7588, -0.75], [188, 31.7878, 35.1258, -0.32], [210, 31.5881, 35.3916, -1.36], [218, 31.774, 35.2961, -1.12], [228, 31.8052, 35.501, -2.16], [236, 31.6303, 34.7913, -0.41], [259, 31.8341, 34.9616, -1.15], [274, 31.7319, 34.6348, 0.07], [275, 32.13, 34.8324, -1.13], [349, 31.205, 34.9227, -0.37], [350, 31.3812, 34.8729, -1.08], [411, 31.2642, 34.8045, -1.05]]
+    const jerusalem: LiveRun = { at: 1000, stations: near.map(([id, lat, lon, a]) => [id, lat, lon, a, 900]) }
+    // Before: the plain Gaussian mean was −0.63 (the app warmed a place the forecast already had too warm).
+    const onSpot = liveFor(jerusalem, 31.7704, 35.1973, 1000)
+    expect(onSpot.anomaly!).toBeGreaterThan(-0.15)
+    const withHeight = liveFor(jerusalem, 31.7704, 35.1973, 1000, 763)
+    expect(withHeight.anomaly!).toBeGreaterThan(0)
+    expect(withHeight.anomaly!).toBeLessThan(0.32)
+    // A place between stations at the same height leans on the mountain ones too, not on the coastal plain.
+    const between = liveFor(jerusalem, 31.86, 35.17, 1000)
+    expect(liveFor(jerusalem, 31.86, 35.17, 1000, 800).anomaly!).toBeGreaterThan(between.anomaly!)
+  })
+
+  it('tapers weight with height difference, never below a tenth, and ignores an unusable height', () => {
+    expect(heightFactor(80)).toBe(1)
+    expect(heightFactor(-200)).toBeCloseTo(0.55, 5)
+    expect(heightFactor(900)).toBe(0.1)
+    // Only one station, far below: its anomaly is still used, with its weight cut.
+    const one: LiveRun = { at: 1000, stations: [[22, 32.0, 35.0, 1.0, 900]] }
+    expect(liveFor(one, 32.0, 35.05, 1000, 3000).anomaly).toBe(1)
+    expect(liveFor(one, 32.0, 35.05, 1000, Number.NaN).anomaly).toBe(1)
   })
 
   it('answers nothing far from every station or from an old run', () => {

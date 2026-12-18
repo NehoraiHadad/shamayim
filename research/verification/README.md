@@ -84,6 +84,30 @@ below 95 %, wind above 0.2 m/s). Hourly aggregates need ≥ 4 of 6 values, else 
 * `to=` is exclusive (`from=2023/01/01&to=2024/01/01` is exactly the year 2023).
 * Channel ids differ per station; map by monitor name. No gzip transfer encoding.
 * HTTP 204 = no data in the range.
+* `/stations` keeps retired stations listed `active`: check each one's
+  `data/latest`. On 8 Dec 2026 IMS renumbered Eilat 64 → 508 (same site,
+  0.3 km; 64 renamed `ELAT_20261208`, last record 13 Dec) and listed 508's
+  monitors inactive although it reports. `build_live_tables.py` gives 508 the
+  usual-error table of 64 (`SUCCESSOR`). Other retired ids still listed active
+  (18 Dec 2026): 35, 59, 265, 348 (renamed with a date) and 504 (silent since
+  Feb 2026).
+
+## Live correction weighting – `live_weighting.py`
+
+How `/v1/live` weighs the stations' current anomalies (worker/src/live.ts).
+Same set-up as `live_lapse.py` (day-ahead blend, own season × hour table from
+the training years, error after the national table, test from Nov 2025), scored
+at a place without a station (`loso`) and at a place on one (`own`, the station
+in the mean). Gain in mean absolute error, with the app's decay:
+
+| Weights | no station, now / +1 h | on a station, now / +1 h |
+|---|---|---|
+| Gaussian σ 20 km (until Dec 2026) | −10.3 / −8.0 % | −16.6 / −12.1 % |
+| + a station within 3 km ×10 | −10.6 / −8.3 % | −27.7 / −18.1 % |
+| + height taper 100–300 m, floor 0.1 | −12.5 / −9.8 % | −30.0 / −19.1 % |
+
+The taper alone helps mountain places most (no station: −9.4 → −12.6 %).
+Results in `results/live_weighting.json`.
 
 ## Cloud cover verification
 
