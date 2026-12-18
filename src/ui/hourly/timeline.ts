@@ -3,7 +3,7 @@ import { conditionOf, type ConditionKind } from '../../domain/conditions'
 import { addMinutes } from '../../domain/minutes'
 import { rainRowFor } from '../../domain/rainHour'
 import { datePart, hourOf } from '../../domain/time'
-import type { DayPoint, Forecast, LocalTime } from '../../domain/types'
+import type { DayPoint, Forecast, HourPoint, LocalTime } from '../../domain/types'
 
 export interface HourSlot {
   type: 'hour'
@@ -38,6 +38,28 @@ function isDaylight(time: LocalTime, days: DayPoint[]): boolean {
   return hourEnd >= day.sunrise && time < day.sunset
 }
 
+/** The rain row of the slot opening at `h`: of the rows covering its `step` hours, the one with the highest chance. */
+function rainOfSlot(hours: readonly HourPoint[], h: HourPoint, step: number): HourPoint {
+  let best: HourPoint | null = null
+  for (let k = 0; k < step; k++) {
+    const stamp = rainRowFor(addMinutes(h.time, k * 60))
+    const row = hours.find((r) => r.time === stamp)
+    if (!row) continue
+    const score = (r: HourPoint) => (r.rainChance ?? r.precipProb ?? -1) + (r.weatherCode >= 51 ? 0.5 : 0)
+    if (!best || score(row) > score(best)) best = row
+  }
+  return best ?? h
+}
+
+/**
+ * The icon of an hour slot: the precipitation of the hour it opens (the rain row, `rainRowFor`), else the dry sky of its
+ * own instant (a wet code on the slot's own row is the hour before's rain, so its sky is read from the cover).
+ */
+function slotKind(h: HourPoint, rain: HourPoint): ConditionKind {
+  if (rain !== h && rain.weatherCode >= 51) return conditionOf(rain.weatherCode, h.cloudCover)
+  return conditionOf(rain !== h && h.weatherCode >= 51 ? 3 : h.weatherCode, h.cloudCover)
+}
+
 /**
  * Hourly slots in [from, to) (from is floored to its hour), every `stepHours`,
  * with sunrise/sunset markers inserted where they fall.
@@ -56,9 +78,11 @@ export function buildTimeline(
   )
   const slots: TimelineSlot[] = hours.map((h) => {
     const isNow = h.time === nowKey
-    // A rain row covers the hour that ends at its stamp (domain/rainHour.ts): the row stamped with the current hour has
-    // already fallen, so the "now" slot reads the hour now under way, the next row (the last row stays its own).
-    const rain = isNow ? f.hours.find((r) => r.time === rainRowFor(h.time)) ?? h : h
+    // A rain row covers the hour that ends at its stamp (domain/rainHour.ts), so the slot labelled 15:00 reads the rain
+    // of 15:00–16:00 from the row stamped 16:00 (a two-hour slot, the wetter of 16:00 and 17:00): its chance, its "?"
+    // and its wet icon. Temperature, wind and cloud are instantaneous and stay the slot's own (the "now" slot's are the
+    // reading's). Past the last row the slot keeps its own.
+    const rain = rainOfSlot(f.hours, h, stepHours)
     // The hour's own (calibrated) chance; older cached answers have only the blended value.
     const known = rain.rainChance ?? rain.precipProb
     const prob = known ?? 0
@@ -68,7 +92,7 @@ export function buildTimeline(
       type: 'hour',
       time: h.time,
       temp: weather.temperature,
-      kind: conditionOf(weather.weatherCode, weather.cloudCover),
+      kind: isNow ? conditionOf(weather.weatherCode, weather.cloudCover) : slotKind(h, rain),
       isDay: isDaylight(h.time, f.days),
       prob: prob >= T.showRainProb ? prob : null,
       ...(unknown ? { probUnknown: true as const } : {}),

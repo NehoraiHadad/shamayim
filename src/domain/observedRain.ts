@@ -15,7 +15,8 @@ import { minutesBetweenLocal } from './minutes'
 import type { RadarOutlook } from './outlookNow'
 import { FRESH_MIN, rainNow, speaksForNow, type RainNow } from './rainNow'
 import type { Band } from './rainNowcast'
-import type { CurrentWeather, Forecast, HourPoint, LocalTime, NowcastPoint, RadarRain } from './types'
+import { mapTiming } from './rainVerdict'
+import type { CurrentWeather, Forecast, HourPoint, LocalTime, NowcastPoint, RadarRain, RadarTiming } from './types'
 
 export { FRESH_MIN }
 /** No echo this close: rain within ~4 radar cells of the place could reach it in minutes, or be falling unseen at the edge. */
@@ -200,6 +201,22 @@ function addObservedRain(forecast: Forecast, band: Exclude<Band, 0>, now: LocalT
  */
 export function withObservedRain(forecast: Forecast, o: RadarOutlook | null, now: LocalTime, nowMs: number,
   rain: RainNow = rainNow(o, null, forecast.current.humidity, nowMs)): Forecast {
+  const f = observedOnly(forecast, o, now, nowMs, rain)
+  return o ? { ...f, radarTiming: radarTiming(o, rain, now, nowMs) } : f
+}
+
+/**
+ * The rain map's timing for the summary (`mapTiming`), as of `now`, with how long the radar vouches the place stays dry:
+ * until the coming rain arrives, or FADE_MIN when `radarSaysDry` (the veto's own reach). Only a fresh, covering picture
+ * that sees no rain over the place vouches for anything.
+ */
+export function radarTiming(o: RadarOutlook, rain: RainNow, now: LocalTime, nowMs: number): RadarTiming {
+  const dry = rain.kind === 'dry' && speaksForNow(o, nowMs)
+  const dryFor = !dry ? 0 : o.arrivesIn ?? (radarSaysDry(o, nowMs) ? FADE_MIN : 0)
+  return { at: now, ...mapTiming(o, rain), dryFor }
+}
+
+function observedOnly(forecast: Forecast, o: RadarOutlook | null, now: LocalTime, nowMs: number, rain: RainNow): Forecast {
   if (rain.kind === 'rain') return addObservedRain(forecast, rain.band, now)
   const hours = rain.kind === 'dry' && radarSaysDry(o, nowMs)
   if (!hours && rain.kind !== 'aloft') return forecast

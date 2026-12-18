@@ -18,19 +18,19 @@ const hermon = (wet: (h: number) => Partial<HourPoint> | null, day = 1) => {
 describe('a snow day on the Hermon', () => {
   it('says snow, with no millimetres and no flood, and a cold day is "קר"', () => {
     const s = composeSummary(hermon(() => SNOW), at('07:00'))
-    expect(s).toEqual(['שלג כבד מהבוקר.', `קר, ${upTo(0)}.`])
+    expect(s).toEqual(['שלג כבד בהמשך הבוקר.', `קר, ${upTo(0)}.`])
     expect(s.join(' ')).not.toMatch(/גשם|מ״מ|שיטפונות/)
     expect(wearTip(hermon(() => SNOW), at('07:00'))!.text).toContain('צפוי שלג לאורך היום')
   })
 
   it('likely snow without the amount of a heavy day', () => {
     const light = composeSummary(hermon(() => ({ ...SNOW, precipitation: 0.3, precipProb: 60 })), at('07:00'))
-    expect(light[0]).toBe('צפוי שלג מהבוקר.')
+    expect(light[0]).toBe('צפוי שלג בהמשך הבוקר.')
   })
 
   it('rain mixed with snow says so, and floods only from the rain that falls as rain', () => {
     const mixed = hermon((h) => (h % 2 ? SNOW : RAIN))
-    expect(composeSummary(mixed, at('07:00'))[0]).toBe('צפוי גשם מעורב בשלג מהבוקר.')
+    expect(composeSummary(mixed, at('07:00'))[0]).toBe('צפוי גשם מעורב בשלג בהמשך הבוקר.')
     const deepSnow = composeSummary(hermon(() => ({ ...SNOW, precipitation: 4 })), at('07:00')).join(' ')
     expect(deepSnow).not.toContain('שיטפונות')
     const wetMix = composeSummary(hermon((h) => (h % 2 ? SNOW : { ...RAIN, precipitation: 4 })), at('07:00')).join(' ')

@@ -24,6 +24,9 @@ Three reviews ran in parallel, then the fixes:
 | DST | Each hour's own UTC offset in every correction |
 | Today's rain chance | From the hours still ahead |
 | Rain hours | An hourly row stamped HH:00 is the hour HH−1→HH (`domain/rainHour.ts`): start times, parts of the day, umbrella, the strip's "now" slot, the rain map's forecast time |
+| Rain timing | "Starts/stops in about N minutes" from the rain map's radar outlook, in its words; no rain named inside the time the radar vouches dry; without radar, the hourly rows by the hour ("בשעה הקרובה"), never Open-Meteo's interpolated 15-minute data |
+| Strip | Every slot shows the rain of the hour it opens (slot 15:00 → row stamped 16:00): chance, "?" and wet icon; two-hour slots the wetter hour; the wear card's start clock and the strip agree |
+| Daily rain chance | Checked, unchanged: held out (31,648 station-days) the raw daily maximum was already reliable (Brier skill 0.645); no table beat it with a 95 % interval clear of zero (`results/rain_daily_calibration.md`) |
 | Snow | Worded as snow (no mm, no flood line); "קר" under 10 °C |
 | Flood line | Not from thunder alone: ≥ 14 mm, or ≥ 7 mm with thunder |
 | Eilat | IMS station 64 → 508 (64 retired 13 Dec): live correction and gauges back |
@@ -40,8 +43,6 @@ Three reviews ran in parallel, then the fixes:
 - Scene model cost grew gradually from 24 ms to 105–115 ms cold since 20 Nov (`cloudSheetOf` ~40 %); no single bad commit, `test:perf` fails its budget; `docs/design/qa/canvas/perf.md` is stale.
 - 11 MB of Sentinel-2 imagery per new place (a small grid made server-side would be ~30 kB).
 - ~~R2 retention~~: measured 89 MB (a few MB a day, not 1 GB a month); kept whole (the frames are needed to score rain-now); revisit past ~7 GB.
-- Strip slots other than "now" still show the row stamped at their hour (the chance for the hour before).
-- Daily rain chance is uncalibrated (a daily table from `rain_calibration.py` with a held-out check).
-- Dust wording uses CAMS hourly peaks, not Israel's 24-h PM10 values (45 / 130 / 300 µg/m³).
-- "Rain in about 15 minutes" rests on Open-Meteo's 15-minute data, interpolated from hourly in Israel; take start/stop from the radar outlook when fresh.
+- Score the radar-timed "starts in about N minutes" (POD/FAR within 30 min) on the R2 radar archive against IMS 10-minute gauges (`shamayim-data` `scripts/rain_now/`); needs R2 read access. The app no longer reads Open-Meteo's `minutely_15`; dropping it from the request (and the Worker's allowlist) would trim each answer, at one cache miss per place.
+- Hourly rain chance in a wet month: re-check at the end of winter (`rain_regime_check.py` against the forecast log); a day-regime table did not hold up held out on 18 Dec.
 - Re-run `build_live_tables.py` when station 508 has a season of its own data.
