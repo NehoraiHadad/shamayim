@@ -175,8 +175,22 @@ export async function proxy(route: Route, query: string, key: string, deps: Prox
   }
 
   let result: { stored: Stored; leader: boolean }
+  // The fetch and its writes run as one piece under waitUntil, so a slow upstream (normals) is kept even when the
+  // client has given up and gone.
+  const work = coalesced(key, () => fetchUpstream(route, query, deps)).then((r) => {
+    if (r.stored.status === 200 && r.leader) {
+      deps.waitUntil(writeStored(deps.cache, key, r.stored, route.staleMs).catch(() => undefined))
+      const backup = deps.backup
+      if (backup && route.backupMs) {
+        deps.waitUntil(backupName(route.name, query).then((name) => keepBackup(backup, name, r.stored))
+          .catch((err) => console.warn('[backup] write failed', err)))
+      }
+    }
+    return r
+  })
+  deps.waitUntil(work.catch(() => undefined))
   try {
-    result = await coalesced(key, () => fetchUpstream(route, query, deps))
+    result = await work
   } catch (err) {
     if (err instanceof InvalidUpstream) return onFailure('upstream data invalid', () => errorJson(502, 'Upstream data invalid'))
     const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')
@@ -185,16 +199,8 @@ export async function proxy(route: Route, query: string, key: string, deps: Prox
       : onFailure('upstream unreachable', () => errorJson(502, 'Upstream unreachable'))
   }
 
-  const { stored, leader } = result
+  const { stored } = result
   if (stored.status === 200) {
-    if (leader) {
-      deps.waitUntil(writeStored(deps.cache, key, stored, route.staleMs).catch(() => undefined))
-      const backup = deps.backup
-      if (backup && route.backupMs) {
-        deps.waitUntil(backupName(route.name, query).then((name) => keepBackup(backup, name, stored))
-          .catch((err) => console.warn('[backup] write failed', err)))
-      }
-    }
     return respond(stored, 'MISS', Math.floor(route.freshMs / 1000))
   }
   // No copy to fall back on: the app needs Open-Meteo's own status and `reason` to explain the failure.

@@ -8,12 +8,15 @@ const COLUMNS = ['temperature_2m_max', 'temperature_2m_min', 'wind_gusts_10m_max
  * place's exact coordinates: ~783 "calls" by Open-Meteo's counting (each 14 days is one), over its 600-a-minute limit,
  * 38 s to answer — the Worker gave up at 10 s (504) and every GPS position was a new miss. Now:
  *  - the place snaps to a 0.1° cell (SNAP_DEG, ERA5-Land's grid) and the table is kept for good (Cache API and R2);
- *  - the table comes from every third year of the period (YEARS: 10 one-year requests in parallel, ~261 calls),
+ *  - the table comes from every third year of the period (YEARS: 10 one-year requests, two at a time, ~261 calls),
  *    centred on the same 1991–2020 mean year, so the trend does not shift it. IMS stations 2016–2025: the 15-day mean
  *    of the daily max varies ~1 °C from year to year, so 10 years instead of 30 move a normal by ~0.2 °C;
  *  - the place's own height corrects the cell's temperatures (LAPSE_*, `atHeight`), so the snap costs nothing in hills.
  */
 export const SNAP_DEG = 0.1
+/** Year requests in flight at once, and the wait before the one retry of a 429. */
+const PARALLEL = 2
+const RETRY_MS = 1500
 export const YEARS = Array.from({ length: 10 }, (_, i) => 1992 + 3 * i)
 /**
  * Change of the normal daily max / min with height, °C per m: IMS station pairs within 25 km and over 150 m apart,
@@ -39,11 +42,26 @@ export function normalsQuery(canonical: string): string {
 }
 
 /**
- * The archive answers for YEARS, one request each in parallel, merged into the shape of one answer. The first refusal
+ * The archive answers for YEARS, one request each, two at a time, merged into the shape of one answer. The first refusal
  * (or Open-Meteo's error body) is returned as is, so the proxy treats it as it treats any upstream failure.
  */
 export async function fetchNormalsYears(url: string, get: (url: string) => Promise<Response>): Promise<Response> {
-  const answers = await Promise.all(YEARS.map((y) => get(`${url}&start_date=${y}-01-01&end_date=${y}-12-31`)))
+  // Two at a time: ten at once drew Open-Meteo's "Too many concurrent requests" (429) in production, 18 Dec 2026.
+  const one = async (y: number): Promise<Response> => {
+    const yearUrl = `${url}&start_date=${y}-01-01&end_date=${y}-12-31`
+    const res = await get(yearUrl)
+    if (res.status !== 429) return res
+    await res.body?.cancel()
+    await new Promise((r) => setTimeout(r, RETRY_MS))
+    return get(yearUrl)
+  }
+  const answers: Response[] = []
+  for (let i = 0; i < YEARS.length; i += PARALLEL) {
+    const batch = await Promise.all(YEARS.slice(i, i + PARALLEL).map(one))
+    answers.push(...batch)
+    const refused = batch.find((r) => !r.ok)
+    if (refused) { answers.length = 0; answers.push(refused); break }
+  }
   const bodies: string[] = []
   for (const res of answers) {
     const body = await res.text()

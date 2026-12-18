@@ -68,12 +68,12 @@ describe('normals', () => {
     await expect(fetchNormals(place)).rejects.toThrow()
     expect(storage.get(key)).toBeUndefined()
   })
-  it('after a failure, waits 30 minutes before asking again', async () => {
+  it('after a failure, waits 10 minutes before asking again', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response('{}', { status: 504 }))
     await expect(fetchNormals(place)).rejects.toThrow('504')
     expect(await fetchNormals(place)).toBeNull()
     expect(fetch).toHaveBeenCalledTimes(1)
-    vi.setSystemTime(NOW + 31 * 60_000)
+    vi.setSystemTime(NOW + 11 * 60_000)
     expect(await fetchNormals(place)).toEqual(table())
     expect(fetch).toHaveBeenCalledTimes(2)
   })

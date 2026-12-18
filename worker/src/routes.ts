@@ -104,6 +104,9 @@ export const ROUTES: Record<string, Route> = {
     staleMs: Number.POSITIVE_INFINITY,
     upstreamQuery: normalsQuery,
     upstreamFetch: fetchNormalsYears,
+    // Ten one-year requests two at a time (~0.6 s each): longer than the app waits (3 s), so the proxy finishes the
+    // fetch and its writes under waitUntil and the next open finds the table.
+    timeoutMs: 20_000,
     transform: reduceNormals,
     // A climate table never expires: the durable copy (R2) answers whenever the Cache API has lost it.
     backupMs: Number.POSITIVE_INFINITY,
