@@ -24,6 +24,23 @@ function lowCloudDisagreement(time: string) {
 }
 
 describe('mapForecast', () => {
+  it('applies the region corrections only for a place it is given', () => {
+    const plain = mapForecast(live)
+    const village = mapForecast(live, { place: SHADMOT_MEHOLA })
+    // Jordan Valley village: the lows of days whose night is in the answer come down; the hours stay.
+    expect(village.hours.map((h) => h.windSpeed)).toEqual(plain.hours.map((h) => h.windSpeed))
+    const lowered = village.days.filter((d, i) => d.tempMin < plain.days[i].tempMin)
+    expect(lowered.length).toBeGreaterThan(3)
+    village.days.forEach((d, i) => expect(d.tempMin).toBeLessThanOrEqual(plain.days[i].tempMin))
+    // A town at the same spot keeps its lows.
+    const town = mapForecast(live, { place: { ...SHADMOT_MEHOLA, settlementType: 'town', population: 20000 } })
+    expect(town.days.map((d) => d.tempMin)).toEqual(plain.days.map((d) => d.tempMin))
+    // The Dead Sea shore (the answer's height, -175 m, is below the shore limit) gets more wind.
+    const shore = mapForecast(live, { place: { lat: 31.2, lon: 35.36 } })
+    const more = shore.hours.filter((h, i) => h.windSpeed > plain.hours[i].windSpeed)
+    expect(more.length).toBeGreaterThan(plain.hours.length / 2)
+  })
+
   it('maps and blends a recorded multi-model response', () => {
     const f = mapForecast(live)
     expect(f.elevation).toBe(-175)

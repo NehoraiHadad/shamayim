@@ -75,7 +75,8 @@ export const openMeteoIcon: WeatherProvider = {
     // The Worker's backup source when Open-Meteo is down: MET Norway, ECMWF alone, in the same shape.
     const fallback = mapFallback(forecastRes.value.body)
     // A fallback's chance is the IMS city forecast's own: shown as given, not through Open-Meteo's calibration.
-    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body, { calibrateClouds: inIsrael, calibrateRain: !fallback })
+    const { utcOffsetSeconds, ...base } = mapForecast(forecastRes.value.body,
+      { calibrateClouds: inIsrael, calibrateRain: !fallback, place: inIsrael && !fallback ? place : null })
     // Each hour's own UTC offset (a daylight-saving change may fall within the week).
     const offsetOf = zoneOffsets(place.timezone, utcOffsetSeconds)
     // The IMS stations' current anomaly around the place, on the next hours (domain/correction/live).
