@@ -77,4 +77,50 @@ describe('handle', () => {
     expect((await call(URL_OK, { method: 'POST', body: 'x' })).status).toBe(405)
     expect(fetch).not.toHaveBeenCalled()
   })
+
+  it('serves normals for the 0.1° cell at the place\'s height, and remembers a refusal for a while', async () => {
+    const entries = new Map<string, Response>()
+    const memoCache = { match: async (k: string) => entries.get(k)?.clone(), put: async (k: string, r: Response) => { entries.set(k, r) } } as unknown as Cache
+    const waits: Promise<unknown>[] = []
+    const memoCtx = { waitUntil: (p: Promise<unknown>) => { waits.push(p) }, passThroughOnException: () => undefined } as unknown as ExecutionContext
+    const days = (y: number) => Array.from({ length: 366 }, (_, i) => new Date(Date.UTC(2000, 0, i + 1)).toISOString().slice(0, 10).replace('2000', String(y)))
+      .filter((d) => !d.endsWith('02-29') || y % 4 === 0)
+    let refuse = true
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const u = String(input)
+      if (u.includes('/v1/elevation')) return new Response('{"elevation":[800]}')
+      if (refuse) return new Response('{"error":true,"reason":"Minutely API request limit exceeded"}', { status: 429 })
+      const y = Number(/start_date=(\d{4})/.exec(u)![1])
+      const time = days(y)
+      return new Response(JSON.stringify({ elevation: 700, daily: { time, temperature_2m_max: time.map(() => 10),
+        temperature_2m_min: time.map(() => 4), wind_gusts_10m_max: time.map(() => 30) } }))
+    })
+    const get = (q: string) => handle(new Request(`https://w.test/v1/normals?${q}`), env, memoCtx, memoCache)
+    const refused = await get('latitude=31.7804&longitude=35.2112')
+    expect(refused.status).toBe(429)
+    await Promise.all(waits)
+    const archiveCalls = () => vi.mocked(fetch).mock.calls.filter((c) => String(c[0]).includes('archive-api')).length
+    expect(archiveCalls()).toBe(10)
+    // Within the next minutes the refusal is answered from memory, even for another point of the same cell.
+    expect((await get('latitude=31.76&longitude=35.17')).status).toBe(429)
+    expect(archiveCalls()).toBe(10)
+    clearMemory()
+    entries.clear()
+    refuse = false
+    const res = await get('latitude=31.7804&longitude=35.2112')
+    expect(res.status).toBe(200)
+    expect(String(vi.mocked(fetch).mock.calls.find((c) => String(c[0]).includes('archive-api'))?.[0])).toContain('latitude=31.8&longitude=35.2')
+    const table = await res.json() as { tempMax: number[]; tempMin: number[]; elevation: number; cellElevation: number }
+    // The cell is at 700 m, the point at 800 m: 0.7 °C off the max, 0.35 off the min.
+    expect(table.tempMax[0]).toBe(9.3)
+    expect(table.tempMin[0]).toBe(3.7)
+    expect(table).toMatchObject({ elevation: 800, cellElevation: 700 })
+    // The app's own height wins over the looked-up one, and the cell's table is not fetched again.
+    await Promise.all(waits)
+    const before = vi.mocked(fetch).mock.calls.length
+    const given = await (await get('latitude=31.75&longitude=35.24&elevation=700')).json() as { tempMax: number[] }
+    expect(given.tempMax[0]).toBe(10)
+    expect(vi.mocked(fetch).mock.calls.length).toBe(before)
+    expect((await get('latitude=31.75&longitude=35.24&elevation=high')).status).toBe(400)
+  })
 })

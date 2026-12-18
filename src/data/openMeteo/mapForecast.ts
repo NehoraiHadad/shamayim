@@ -27,10 +27,6 @@ export function mapForecast(input: unknown, { calibrateClouds = true, calibrateR
   const time = str(obj(raw.current, 'current').time, 'current.time')
   const today = time.slice(0, 10)
 
-  if (elevation < -250 || elevation > -100) {
-    console.warn(`[shamayim] unexpected elevation ${elevation} m for a Jordan Valley point`)
-  }
-
   // Israel: +2 h in winter, +3 h in summer. Absent (an older cached copy), assume standard time.
   const utcOffsetSeconds = numOrNull(raw.utc_offset_seconds) ?? 7200
   // That is the offset of the current moment; each hour takes its own (daylight-saving changes within the week).

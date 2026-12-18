@@ -17,15 +17,23 @@ export const GROUND_PATH = '/v1/ground'
 export const GROUND_KM = 15
 /** At most this many gauges are answered, nearest first. */
 const MAX_STATIONS = 2
+/** Rounds of asking: a gauge without a recent record gives its slot to the next nearest, at most this many times over. */
+const MAX_ROUNDS = 3
 const STATION_TTL_S = 600
+/** A gauge whose newest record is older than this is taken as silent: its (empty) answer is kept SILENT_TTL_S. */
+const SILENT_AFTER_MS = 2 * 3600_000
+const SILENT_TTL_S = 3600
 /** A reading older than this is not "now" any more. */
 export const GROUND_MAX_AGE_MS = 75 * 60_000
 const IMS = 'https://api.ims.gov.il/v1/envista'
 const TEN_MIN = 10 * 60_000
 
 /**
- * Every active IMS station with a rain gauge (from IMS `/stations`, 7 Dec 2026): id, latitude, longitude, and whether it
- * also measures humidity.
+ * Every IMS station with a rain gauge that reports (from IMS `/stations` and each station's `data/latest`, 18 Dec 2026):
+ * id, latitude, longitude, and whether it also measures humidity. Left out though `/stations` lists them active, because
+ * their newest record is old: 35 PARAN 20060124 (2011), 59 BEER SHEVA_20250506 (Jun 2025), 265 MIZPE RAMON 20120927
+ * (2012), 348 DAFNA 20191106 (2019) — each replaced by a station listed here — and 504 MIZPE MIDRAG (Feb 2026). A gauge
+ * that falls silent later is skipped at request time (`groundFor`).
  */
 export const RAIN_STATIONS: ReadonlyArray<readonly [id: number, lat: number, lon: number, rh: boolean]> = [
   [2, 32.8174, 35.7622, true], // AVNE ETAN
@@ -45,7 +53,6 @@ export const RAIN_STATIONS: ReadonlyArray<readonly [id: number, lat: number, lon
   [29, 31.2500, 35.1855, true], // ARAD
   [30, 31.9973, 35.4509, true], // GILGAL
   [33, 30.7787, 35.2389, true], // HAZEVA
-  [35, 30.3696, 35.1500, true], // PARAN 20060124
   [36, 29.8851, 35.0771, true], // YOTVATA
   [41, 32.8034, 35.0548, true], // HAIFA REFINERIES
   [42, 32.7611, 35.0208, true], // HAIFA UNIVERSITY
@@ -55,9 +62,7 @@ export const RAIN_STATIONS: ReadonlyArray<readonly [id: number, lat: number, lon
   [46, 32.4732, 34.8815, true], // HADERA PORT
   [54, 32.0073, 34.8138, true], // BET DAGAN
   [58, 31.2716, 34.3894, true], // BESOR FARM
-  [59, 31.2515, 34.7995, true], // BEER SHEVA_20250506
   [62, 32.9800, 35.5070, true], // ZEFAT HAR KENAAN
-  [64, 29.5526, 34.9520, true], // ELAT
   [65, 31.0306, 35.3919, true], // SEDOM
   [67, 32.6028, 35.0964, true], // EN HASHOFET
   [73, 33.0653, 35.2173, true], // ELON
@@ -96,14 +101,12 @@ export const RAIN_STATIONS: ReadonlyArray<readonly [id: number, lat: number, lon
   [241, 33.2404, 35.5696, true], // KEFAR GILADI
   [259, 31.8341, 34.9616, true], // NAHSHON
   [263, 32.5564, 35.0725, true], // GALED
-  [265, 30.6140, 34.7970, true], // MIZPE RAMON 20120927
   [269, 32.9560, 35.3287, true], // HARASHIM
   [271, 30.7877, 34.7712, true], // AVDAT
   [274, 31.7319, 34.6348, true], // NIZZAN
   [275, 32.1300, 34.8324, true], // HAKFAR HAYAROK
   [338, 30.7911, 34.4715, true], // EZUZ
   [343, 32.9836, 35.0923, true], // SHAVE ZIYYON
-  [348, 33.2300, 35.6000, true], // DAFNA 20191106
   [349, 31.2050, 34.9227, true], // NEVATIM
   [350, 31.3812, 34.8729, true], // LAHAV
   [353, 33.0255, 35.5770, true], // AYYELET HASHAHAR
@@ -116,7 +119,7 @@ export const RAIN_STATIONS: ReadonlyArray<readonly [id: number, lat: number, lon
   [499, 33.2254, 35.6337, true], // DAFNA
   [500, 32.7104, 35.3034, true], // NAZARETH
   [502, 32.7724, 35.5458, true], // TIBERIAS
-  [504, 31.4429, 35.2481, false], // MIZPE MIDRAG
+  [508, 29.5541, 34.9491, true], // ELAT (64 until 8 Dec 2026; its monitors are listed inactive, its data is live)
   [506, 31.7621, 35.4109, false], // NABI MUSA
 ]
 
@@ -153,12 +156,12 @@ export function kmBetween(lat1: number, lon1: number, lat2: number, lon2: number
   return 12_742 * Math.asin(Math.sqrt(a))
 }
 
-/** The gauges within GROUND_KM of a place, nearest first, at most MAX_STATIONS. */
-export function nearestGauges(lat: number, lon: number): { id: number; km: number }[] {
+/** The gauges within GROUND_KM of a place, nearest first, at most `max` (MAX_STATIONS by default). */
+export function nearestGauges(lat: number, lon: number, max = MAX_STATIONS): { id: number; km: number }[] {
   return RAIN_STATIONS.map(([id, la, lo]) => ({ id, km: kmBetween(lat, lon, la, lo) }))
     .filter((s) => s.km <= GROUND_KM)
     .sort((a, b) => a.km - b.km)
-    .slice(0, MAX_STATIONS)
+    .slice(0, max)
 }
 
 type Channel = { name?: string; value?: unknown; valid?: boolean }
@@ -209,23 +212,41 @@ async function station(id: number, km: number, deps: GroundDeps): Promise<Ground
   if (!res.ok) throw new Error(`IMS station ${id}: ${res.status}`)
   const body = await res.json()
   const parsed = parseStationData(id, km, body)
-  // Keep only the newest hour's records: the cache holds what the answer needs, not the day.
+  // Keep only the newest two hours' records: the cache holds what the answer needs, not the day.
   const rows = Array.isArray((body as { data?: unknown[] })?.data) ? (body as { data: { datetime?: string }[] }).data : []
-  const recent = rows.filter((r) => { const t = typeof r?.datetime === 'string' ? imsTime(r.datetime) : null; return t !== null && t >= now - 2 * 3600_000 })
+  const recent = rows.filter((r) => { const t = typeof r?.datetime === 'string' ? imsTime(r.datetime) : null; return t !== null && t >= now - SILENT_AFTER_MS })
+  // A silent gauge (nothing in two hours: retired, or down for days) is asked again only after an hour.
+  const ttl = recent.length ? STATION_TTL_S : SILENT_TTL_S
   deps.waitUntil(deps.cache.put(key, new Response(JSON.stringify({ data: recent }), {
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${STATION_TTL_S}` },
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` },
   })))
   return parsed
 }
 
-/** The answer for a place: its nearest gauges that answered with a recent record. A failed gauge is left out. */
+/**
+ * The answer for a place: its nearest gauges (at most MAX_STATIONS) that answered with a recent record. A gauge that
+ * failed or has nothing recent gives its slot to the next nearest within GROUND_KM, for at most MAX_ROUNDS rounds, so
+ * a dead gauge (504 near Shani, 64 at Eilat after it was renumbered) no longer leaves a place with one gauge or none.
+ * Each gauge's answer is cached (a silent one for an hour), so the extra rounds cost cache reads, not IMS requests.
+ */
 export async function groundFor(lat: number, lon: number, deps: GroundDeps): Promise<GroundAnswer> {
   const now = deps.now()
-  const found = await Promise.allSettled(nearestGauges(lat, lon).map((s) => station(s.id, s.km, deps)))
+  const candidates = nearestGauges(lat, lon, MAX_STATIONS * MAX_ROUNDS)
   const stations: GroundStation[] = []
-  for (const f of found) {
-    if (f.status === 'rejected') { console.warn('[ground]', f.reason); continue }
-    if (f.value && now - f.value.observedAt <= GROUND_MAX_AGE_MS) stations.push(f.value)
+  let next = 0
+  for (let round = 0; round < MAX_ROUNDS && stations.length < MAX_STATIONS && next < candidates.length; round++) {
+    const ask = candidates.slice(next, next + MAX_STATIONS - stations.length)
+    next += ask.length
+    const found = await Promise.allSettled(ask.map((s) => station(s.id, s.km, deps)))
+    found.forEach((f, i) => {
+      if (f.status === 'rejected') {
+        const reason = f.reason instanceof Error ? f.reason.message : String(f.reason)
+        console.warn(`[ground] station ${ask[i].id} failed: ${reason}`)
+        return
+      }
+      if (f.value && now - f.value.observedAt <= GROUND_MAX_AGE_MS) stations.push(f.value)
+    })
   }
+  stations.sort((a, b) => a.km - b.km)
   return { stations }
 }

@@ -3,7 +3,7 @@
  * Anything outside this table is refused, so the Worker is not an open proxy.
  */
 
-import { normalsQuery, reduceNormals } from './normals'
+import { fetchNormalsYears, normalsQuery, reduceNormals } from './normals'
 
 const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
@@ -31,6 +31,13 @@ export interface Route {
   staleMs: number
   /** Upstream timeout for this route, ms (default: the Worker's). */
   timeoutMs?: number
+  /** Asks upstream itself (several requests merged into one answer) instead of one fetch of `upstream?query`. */
+  upstreamFetch?: (url: string, get: (url: string) => Promise<Response>) => Promise<Response>
+  /**
+   * After an upstream failure with no copy to serve, the refusal is remembered this long and answered without asking
+   * upstream again (a negative cache), so a place's every open does not spend the quota on a request bound to fail.
+   */
+  failureMs?: number
   /**
    * Also keep a durable copy (backup.ts, R2) and serve it up to this age when the Cache API has nothing usable left.
    * Only where the app cannot work without the answer.
@@ -96,7 +103,12 @@ export const ROUTES: Record<string, Route> = {
     freshMs: 365 * DAY,
     staleMs: Number.POSITIVE_INFINITY,
     upstreamQuery: normalsQuery,
+    upstreamFetch: fetchNormalsYears,
     transform: reduceNormals,
+    // A climate table never expires: the durable copy (R2) answers whenever the Cache API has lost it.
+    backupMs: Number.POSITIVE_INFINITY,
+    // Open-Meteo's archive refuses past 600 calls a minute (one table is ~261): ask again after 10 minutes, not at once.
+    failureMs: 10 * MINUTE,
   },
   '/v1/forecast': {
     name: 'forecast',
