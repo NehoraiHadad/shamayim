@@ -206,13 +206,22 @@ export function withObservedRain(forecast: Forecast, o: RadarOutlook | null, now
 }
 
 /**
+ * How much earlier than the radar's arrival time the rain may come. Replayed on the R2 archive against IMS gauges
+ * (7–19 Dec 2026): "dry until the rain arrives" held 70 % of the time, as rain often came early; ending the dry window
+ * 20 minutes before the arrival raised it to 86 % and 81 % on each held-out half of the days. The no-rain-near window
+ * (FADE_MIN) held 98 % and is unchanged. shamayim-data rain_timing/RESULTS.md.
+ */
+export const ARRIVAL_MARGIN_MIN = 20
+
+/**
  * The rain map's timing for the summary (`mapTiming`), as of `now`, with how long the radar vouches the place stays dry:
- * until the coming rain arrives, or FADE_MIN when `radarSaysDry` (the veto's own reach). Only a fresh, covering picture
+ * until ARRIVAL_MARGIN_MIN before the coming rain arrives, or FADE_MIN when `radarSaysDry` (the veto's own reach). Only a fresh, covering picture
  * that sees no rain over the place vouches for anything.
  */
 export function radarTiming(o: RadarOutlook, rain: RainNow, now: LocalTime, nowMs: number): RadarTiming {
   const dry = rain.kind === 'dry' && speaksForNow(o, nowMs)
-  const dryFor = !dry ? 0 : o.arrivesIn ?? (radarSaysDry(o, nowMs) ? FADE_MIN : 0)
+  const dryFor = !dry ? 0
+    : o.arrivesIn !== null ? Math.max(0, o.arrivesIn - ARRIVAL_MARGIN_MIN) : radarSaysDry(o, nowMs) ? FADE_MIN : 0
   return { at: now, ...mapTiming(o, rain), dryFor }
 }
 

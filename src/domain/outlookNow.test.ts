@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outlookNow, RADAR_STALE_MIN, type RadarOutlook } from './outlookNow'
+import { outlookNow, RADAR_STALE_MIN, STOP_SCALE, type RadarOutlook } from './outlookNow'
 
 const at = Date.UTC(2026, 10, 18, 12, 0)
 const minutes = (m: number) => at + m * 60_000
@@ -21,9 +21,11 @@ describe('outlook as of now', () => {
     expect(outlookNow(base, minutes(38))?.arrivesIn).toBe(5)
   })
 
-  it('shortens how long rain that is already falling lasts, but not rain still on its way', () => {
+  it('shortens how long rain that is already falling lasts, scaled to what gauges bore out, but not rain still on its way', () => {
+    expect(STOP_SCALE).toBe(0.5)
     expect(outlookNow(base, minutes(10))?.lastsFor).toBe(30)
-    expect(outlookNow({ ...base, now: 1, arrivesIn: null }, minutes(10))?.lastsFor).toBe(20)
+    expect(outlookNow({ ...base, now: 1, arrivesIn: null }, minutes(10))?.lastsFor).toBe(10)
+    expect(outlookNow({ ...base, now: 1, arrivesIn: null, lastsFor: 12 }, minutes(4))?.lastsFor).toBe(5)
     expect(outlookNow({ ...base, now: 1, arrivesIn: null, lastsFor: 'longer' }, minutes(10))?.lastsFor).toBe('longer')
   })
 

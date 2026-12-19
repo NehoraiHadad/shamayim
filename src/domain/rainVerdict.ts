@@ -74,7 +74,7 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
     const headline = `יורד עכשיו ${kind(now.band)}`
     // The end time is the radar's only while the frame itself had the rain over the place.
     if (!o.now) return { headline, detail: now.by === 'gauge' ? 'מד הגשם הקרוב מדד גשם בחצי השעה האחרונה.' : '', basis: null }
-    if (o.lastsFor === 'longer') return { headline, detail: 'נראה שיימשך עוד יותר משעה וחצי.', basis: BASIS }
+    if (o.lastsFor === 'longer') return { headline, detail: 'נראה שיימשך עוד זמן מה.', basis: BASIS }
     if (o.lastsFor === null) return { headline, detail: 'לא ברור עדיין מתי ייפסק.', basis: null }
     return { headline, detail: `צפוי להיפסק בעוד ${about(o.lastsFor)}, בסביבות ${clockIn(o.lastsFor)}.`, basis: BASIS }
   }
