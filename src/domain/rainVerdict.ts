@@ -60,6 +60,12 @@ export const ALOFT = 'גשם בגובה, כנראה לא מגיע לקרקע'
 /** The rain row's words for the tail of a band passing over the place (rainNow's `ending`). */
 export const ENDING = 'הגשם עובר, נגמר בדקות הקרובות'
 
+/**
+ * The headline for rain on its way, by band. Light rain reached the gauge about a third of the time when the radar
+ * timed it (moderate 60 %, heavy 69 %; shamayim-data rain_timing/RESULTS.md), so it is offered as possible.
+ */
+const ARRIVING: Record<0 | 1 | 2 | 3, string> = { 0: 'גשם', 1: 'ייתכן גשם קל', 2: 'גשם', 3: 'גשם חזק' }
+
 export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (minutes: number) => string,
   forecastRainAt: string | null, now: RainNow): Verdict {
   const model = forecastRainAt ? ` לפי התחזית: גשם בסביבות ${forecastRainAt}.` : ''
@@ -88,7 +94,7 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
     const lasting = o.lastsFor === 'longer' ? ', ונראה שיימשך זמן רב'
       : typeof o.lastsFor === 'number' ? `, ויימשך ${about(o.lastsFor)}` : ''
     return {
-      headline: `${o.band === 3 ? 'גשם חזק' : 'גשם'} בעוד ${about(o.arrivesIn)}`,
+      headline: `${ARRIVING[o.band]} בעוד ${about(o.arrivesIn)}`,
       detail: `${from}בסביבות ${clockIn(o.arrivesIn)}${lasting}.`,
       basis: BASIS,
     }

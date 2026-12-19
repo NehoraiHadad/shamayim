@@ -51,7 +51,8 @@ describe('the rain map\'s timing', () => {
 describe('nowcastPhrase', () => {
   it.each([[0, 'כמה דקות'], [10, 'כמה דקות'], [24, 'כ־25 דקות'], [44, 'כ־45 דקות'], [61, 'כשעה'], [88, 'כשעה וחצי']])
   ('the radar\'s %i minutes in the rain map\'s words (%s)', (minutes, when) => {
-    expect(nowcastPhrase({ kind: 'start', minutes, source: 'radar', band: 1 })).toBe(`גשם צפוי להתחיל בעוד ${when}.`)
+    expect(nowcastPhrase({ kind: 'start', minutes, source: 'radar', band: 2 })).toBe(`גשם צפוי להתחיל בעוד ${when}.`)
+    expect(nowcastPhrase({ kind: 'start', minutes, source: 'radar', band: 1 })).toBe(`ייתכן גשם קל בעוד ${when}.`)
   })
   it('a radar stop within ten minutes is "בדקות הקרובות"; heavy rain and snow are named', () => {
     expect(nowcastPhrase({ kind: 'stop', minutes: 5, source: 'radar', band: 2 })).toBe('הגשם צפוי להיפסק בדקות הקרובות.')

@@ -47,7 +47,7 @@ describe('the summary times rain from the rain map when it has a radar outlook',
   })
 
   it('names the radar\'s arrival even when the models keep the hours dry', () => {
-    const o = outlook('10:00', { arrivesIn: 45, band: 1, nearest: { km: 20, bearing: 270, band: 1 } })
+    const o = outlook('10:00', { arrivesIn: 45, band: 2, nearest: { km: 20, bearing: 270, band: 2 } })
     expect(composeSummary(seen(forecast(() => false), '10:00', o), at('10:00'))[0]).toBe('גשם צפוי להתחיל בעוד כ־45 דקות.')
   })
   it('drops the rain hazard after a stop if no rain returns but keeps dust', () => {
@@ -89,7 +89,7 @@ describe('the summary times rain from the rain map when it has a radar outlook',
   it('leads in night mode and uses current time after rollForward', () => {
     const f = forecast((h) => h >= 21 && h < 23)
     f.normals = { [TODAY]: { tempMax: 22, tempMaxSd: 2, tempMin: 15, gustMax: 40, gustMaxSd: 8 } }
-    const o = outlook('21:00', { arrivesIn: 30, band: 1, nearest: { km: 12, bearing: 270, band: 1 } })
+    const o = outlook('21:00', { arrivesIn: 30, band: 2, nearest: { km: 12, bearing: 270, band: 2 } })
     const rolled = rollForward(seen(f, '21:00', o), at('21:00'))
     expect(rolled.normals).toBe(f.normals)
     expect(composeSummary(rolled, at('21:00'))[0]).toBe('גשם צפוי להתחיל בעוד כ־30 דקות, כ־2 מ״מ.')
@@ -100,7 +100,7 @@ describe('the summary times rain from the rain map when it has a radar outlook',
 
   it('does not fold a later unrelated rain hazard into the radar\'s start', () => {
     const f = forecast((h) => h >= 18 && h < 21)
-    const o = outlook('10:00', { arrivesIn: 30, band: 1, nearest: { km: 12, bearing: 270, band: 1 } })
+    const o = outlook('10:00', { arrivesIn: 30, band: 2, nearest: { km: 12, bearing: 270, band: 2 } })
     expect(composeSummary(seen(f, '10:00', o), at('10:00')).slice(0, 2)).toEqual([
       'גשם צפוי להתחיל בעוד כ־30 דקות.', 'צפוי גשם בערב, כ־3 מ״מ.',
     ])

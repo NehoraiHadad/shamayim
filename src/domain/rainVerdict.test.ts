@@ -54,6 +54,7 @@ describe('rain verdict', () => {
     expect(say(coming)).toEqual({ headline: 'גשם בעוד כ־25 דקות', detail: 'מגיע ממערב, בסביבות +25, ויימשך כ־40 דקות.', basis: BASIS })
     expect(say({ ...coming, lastsFor: 'longer' }).detail).toBe('מגיע ממערב, בסביבות +25, ונראה שיימשך זמן רב.')
     expect(say({ ...coming, band: 3 }).headline).toBe('גשם חזק בעוד כ־25 דקות')
+    expect(say({ ...coming, band: 1 }).headline).toBe('ייתכן גשם קל בעוד כ־25 דקות')
     expect(say({ ...coming, arrivesIn: 5 }).headline).toBe('גשם בעוד כמה דקות')
   })
 

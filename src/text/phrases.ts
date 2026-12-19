@@ -71,7 +71,7 @@ export const around = (n: number) => `סביב\u00A0${deg(n)}`
 export const mm = (n: number) => `${Math.max(1, Math.round(n))} מ״מ`
 
 /**
- * "גשם צפוי להתחיל בעוד כ־25 דקות." The radar's minutes in the rain map's own words (`about`), so the summary and the
+ * "גשם צפוי להתחיל בעוד כ־25 דקות." ("ייתכן גשם קל בעוד…" for light rain on the radar.) The radar's minutes in the rain map's own words (`about`), so the summary and the
  * map say the same; the models' stop by the hour only ("בשעה הקרובה"). `snow`: the window's wet hours are all snow.
  */
 export function nowcastPhrase(change: RainChange, snow = false): string {
@@ -79,6 +79,9 @@ export function nowcastPhrase(change: RainChange, snow = false): string {
   const when = change.source === 'model'
     ? change.minutes <= 60 ? 'בשעה הקרובה' : 'בשעתיים הקרובות'
     : change.kind === 'stop' && change.minutes <= 10 ? 'בדקות הקרובות' : `בעוד ${about(change.minutes)}`
+  // Light rain on the radar reached the gauge about a third of the time (shamayim-data rain_timing/RESULTS.md), so
+  // its start is offered as possible, in the map's own words (`rainVerdict`).
+  if (change.kind === 'start' && !snow && change.source === 'radar' && change.band === 1) return `ייתכן גשם קל ${when}.`
   return `${change.kind === 'start' ? `${what[0]} צפוי להתחיל` : `${what[1]} צפוי להיפסק`} ${when}.`
 }
 
