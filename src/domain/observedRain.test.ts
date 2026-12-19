@@ -4,8 +4,9 @@ import { SHADMOT_MEHOLA } from '../config/place'
 import { makeForecast } from '../test/makeForecast'
 import { next24h } from '../ui/hourly/timeline'
 import { conditionOf } from './conditions'
-import { DRY_KM, FADE_MIN, FRESH_MIN, radarSaysDry, UNTRACKED_KM, vetoWeight, withObservedRain } from './observedRain'
+import { ARRIVAL_MARGIN_MIN, DRY_KM, FADE_MIN, FRESH_MIN, radarSaysDry, radarTiming, UNTRACKED_KM, vetoWeight, withObservedRain } from './observedRain'
 import type { RadarOutlook } from './outlookNow'
+import type { RainNow } from './rainNow'
 import type { Forecast, HourPoint } from './types'
 
 /** The forecast as it was, but for the rain map's timing (`radarTiming`), which any outlook carries for the summary. */
@@ -134,5 +135,17 @@ describe('withObservedRain', () => {
     expect(before.rainMmH).toBeGreaterThan(0)
     expect(shown.rainMmH).toBe(0)
     expect(conditionOf(shown.weatherCode, shown.cloudCover)).not.toMatch(/drizzle|rain/)
+  })
+})
+
+describe('radarTiming dry window', () => {
+  const dryNow: RainNow = { kind: 'dry' }
+  it('ends ARRIVAL_MARGIN_MIN before the coming rain, as rain often comes early', () => {
+    const coming: RadarOutlook = { ...dry, arrivesIn: 50 }
+    expect(radarTiming(coming, dryNow, now, nowMs).dryFor).toBe(50 - ARRIVAL_MARGIN_MIN)
+    expect(radarTiming({ ...dry, arrivesIn: 15 }, dryNow, now, nowMs).dryFor).toBe(0)
+  })
+  it('keeps the full FADE_MIN when no rain is near', () => {
+    expect(radarTiming(dry, dryNow, now, nowMs).dryFor).toBe(FADE_MIN)
   })
 })

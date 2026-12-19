@@ -23,7 +23,7 @@ describe('rain verdict', () => {
 
   it('raining now, for long', () => {
     expect(say({ ...dry, now: 2, band: 2, lastsFor: 'longer', motion: east }))
-      .toEqual({ headline: 'יורד עכשיו גשם', detail: 'נראה שיימשך עוד יותר משעה וחצי.', basis: BASIS })
+      .toEqual({ headline: 'יורד עכשיו גשם', detail: 'נראה שיימשך עוד זמן מה.', basis: BASIS })
   })
 
   it('never says "raining now" from the echo alone: only what rainNow decided', () => {
