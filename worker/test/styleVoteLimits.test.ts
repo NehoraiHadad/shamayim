@@ -1,15 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { clearVoteMemory, DAILY_PER_VOTER } from '../src/styleVote'
 import { network } from '../src/voteLimit'
 import { DAILY_WRITES } from '../src/voteTally'
 import { DRAWN, ORIGIN, today, TOTALS, voteKey, voteWorker } from './voteKv'
 
 const EARLIER = '2026-01-01'
+const START = Date.UTC(2026, 11, 19, 12, 0)
 
 beforeEach(clearVoteMemory)
 
 describe('daily caps', () => {
+  afterEach(() => { vi.useRealTimers() })
   it('stop the day at its cap, counted over the writes of every voter', async () => {
+    // Pinned to midday (UTC, the vote day's clock): the step 10 minutes on below must stay within the same day.
+    vi.useFakeTimers({ now: START, toFake: ['Date'] })
     const { seed, vote, kv, totals } = voteWorker()
     seed(1, { style: 'real', day: today(), n: DAILY_WRITES - 1 })
     seed(2, { style: 'real', day: EARLIER, n: 500 })
