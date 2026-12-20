@@ -33,6 +33,8 @@ const paintMain = arg('paint', 'worker') === 'main'
 const style = arg('style', '')
 const DPR = 2.75
 const SLACK = 1.5
+/** The idle time between the frames of the idle scrub (ms): a slow drag's or the keyboard's pace. */
+const IDLE_GAP_MS = Number(arg('idle-gap', 150))
 /** Cold loads per place (each in a fresh page): a cold step is one sample a load, so it is gated on their median. */
 const coldRuns = Math.max(1, Number(arg('cold', 3)))
 /** The app's living-land mount on the production build (`vite build` + preview); `--app-dev`: on the dev server, as before
@@ -225,6 +227,31 @@ try {
       })
       return { frames, latency: (steps['latency.land'] ?? []).slice(latency0), workerMs }
     })
+    // The scrub with the page idle between frames (a slow drag, the keyboard's steps): the same frames with the idle
+    // prefetch off and on (`WorldPrefetch`: the next positions' worlds built and their clouds run while idle), in
+    // alternating rounds of 20 at distinct minutes, 6 min a step and `IDLE_GAP_MS` between frames.
+    const idleScrub = await page.evaluate(async (gap) => {
+      const scrubAt = (offset, i) => {
+        const minutes = 6 * 60 + offset + i * 6
+        return `2026-11-17T${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+      }
+      const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r()))
+      const rows = { off: { world: [], model: [] }, on: { world: [], model: [] } }
+      let stats = null
+      for (const [round, on] of [[1, false], [2, true], [3, false], [4, true]]) {
+        window.__scene.prefetch(on)
+        for (let i = 0; i < 20; i++) {
+          const frame = window.__scene.scrub(scrubAt(round, (round - 1) * 20 + i))
+          await nextFrame()
+          await new Promise((r) => setTimeout(r, gap))
+          rows[on ? 'on' : 'off'].world.push(frame.world)
+          rows[on ? 'on' : 'off'].model.push(frame.model)
+        }
+        await window.__scene.settled()
+        stats = window.__scene.prefetch(false)
+      }
+      return { rows, stats }
+    }, IDLE_GAP_MS)
     if (offThread) {
       const peak = Math.max(...scrub.map(f => f.landArrivals))
       const shown = scrub.filter(f => f.landArrivals > 0).length
@@ -258,6 +285,14 @@ try {
       // The cold slices are the main thread's painting: none with the worker.
       if (list.length) report(step, list)
     }
+    for (const on of ['off', 'on']) {
+      const { world, model } = idleScrub.rows[on]
+      console.log(`  idle.${on.padEnd(3)} world p50 ${q(world, 0.5).toFixed(2).padStart(6)} p95 ${q(world, 0.95).toFixed(2).padStart(6)}`
+        + `, model p50 ${q(model, 0.5).toFixed(2).padStart(6)} p95 ${q(model, 0.95).toFixed(2).padStart(6)} ms`
+        + ` (n ${model.length}, ${IDLE_GAP_MS} ms idle a frame, prefetch ${on})`)
+    }
+    const ps = idleScrub.stats
+    console.log(`  idle.prefetch hits ${ps.hits}/${ps.hits + ps.misses}, built ${ps.built}, clouds run ${ps.warmed}, evicted ${ps.evicted}`)
     const mb = Object.values(memoryAfter).reduce((a, b) => a + b, 0) / 2 ** 20
     // Memory does not depend on the machine's load: its ceiling is not scaled.
     if (mb > BUDGET.memory.ceiling * SLACK) failures.push(`${place} memory ${mb.toFixed(1)} MB > ${(BUDGET.memory.ceiling * SLACK).toFixed(1)}`)
