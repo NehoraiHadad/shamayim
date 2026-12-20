@@ -757,3 +757,53 @@ mostly the method's.
   chunk's import after the forecast, the worker's cold paint): the audit's §5 items.
 - The cold model (300–580 ms at ×4) could be built in the paint worker or in idle slices before the first scrub.
 
+
+## Idle prefetch of the cloud sheets (2026-12-20)
+
+The owner chose this over coarser cloud sheets: no pixel changes, the work moves out of the frame instead.
+
+**What.** `scene/react/worldPrefetch.ts` (`WorldPrefetch`, used by `useWorld`): while time is moved, the worlds of the
+next scrub positions (`scrubNeighbours`: the last step repeated three times in its direction; after a pick, the hour
+either side; within the strip's bounds, never `now`) are built while the page is idle, and the scene runs their clouds
+there (`SceneCanvas` sets `prefetch.warm` to `cloudLayersForSky(gradedWorld(world, grade), box)`, the call its model
+makes). A frame whose input equals a prefetched one takes that world whole, and the model's sheet caches
+(`cloudLayersForSky`'s, `cloudSheetOf`'s, both keyed on the world object) hold its sheets already.
+
+**Why nothing drawn changes.** A prefetched world is used only for an input equal to the one it was built from: every
+field the same object, except `seenClouds`, `forced` and `forcedLayers`, which App makes anew each minute shown and are
+compared by value. The world and the model are pure (`purity.test.ts`: no clock, no random, no DOM), and the builder's
+memos are keyed on their inputs (a scrub already visits minutes in any order). `worldPrefetch.scene.test.ts` checks a
+frame that takes a world built and run ahead against a fresh builder's for the same minute (every layer, both hands) and
+that its sheets' grids are the very arrays computed while idle; `scene.pixels.mjs` 71/71 unchanged.
+
+**Bounds.** At most 6 worlds kept, the shown one included (least recently used goes first; ~1 MB a world with its
+clouds, measured in node). The live minute's world is kept through a scrub too (the rewind's last frame lands on it
+while `now` has not ticked), and recently visited positions while there is room. A new forecast, place or data object (`sameBase`; the live minute's tick makes a new forecast) drops every kept
+world and the queue. Idle work runs a unit at a time (a world, or one world's clouds) through `requestIdleCallback`, and
+a unit starts only with its expected cost (a running mean of the measured ones) left in the idle period, or a whole idle
+period (≥ 40 ms); where there is no `requestIdleCallback` (Safari) a 60 ms timer with a 40 ms budget stands in. None while
+the page is hidden or the scene is off screen (an `IntersectionObserver` on the figure, as the surfaces' loop has).
+
+**Not helped.** A drag that asks for a frame every animation frame leaves no idle time between them (`scrub.model` in the
+runs below is that path, unchanged). The rewind to now after the 6 s hold steps through minutes set by its frames'
+timing, not predictable ahead (only its last frame, the live minute, is kept). The live minute's tick rebuilds the
+forecast (`withObservedRain`, `arrivalMs`), so the next minute's input cannot be built ahead.
+
+**Measured.** `scene.perf.mjs` now also runs the scrub with the page idle between frames (`idle.off` / `idle.on`: 6 min a
+step, 150 ms idle after each frame, `--idle-gap`, alternating rounds of 20 frames with the prefetch off and on, 40 frames
+each). `npm run test:perf`, two runs (both "within budget"; load up to 0.9–1.0 a core, calibration 229–243 ms):
+
+```
+                  idle off: world / model p50 (p95)        idle on: world / model p50 (p95)          hits
+  haifa           16.6–17.5 / 35.0–37.9 (53.5–55.3) ms     0.0 / 22.0–22.4 (36.9–38.5) ms                36/40
+  tel-aviv        20.2–21.8 / 31.6–32.2 (42.4–47.0)        0.1 / 18.6 (39.2–41.0)                    36/40
+  shadmot-mehola  7.9–8.8 / 24.3–25.5 (38.3–44.4)          0.0–0.1 / 12.5–13.3 (23.3–24.9)           36/40
+```
+
+The four misses a round are its first frames (no step yet). The frame's model falls by its cloud sheets (~35–50 %) and its
+world goes. The back-to-back scrub (`scrub.model`, no idle) before and after, two runs each: Haifa p50 43.7–43.9 /
+42.0–44.0 ms, Tel Aviv 40.0–40.5 / 39.2–39.9, Shadmot 29.7–36.1 / 30.2: the same within the machine's noise. No
+ceiling changes.
+
+Open: the outside view (`outsideOf`, cached per world) and the planes' light could be run ahead the same way; the model
+in the worker.

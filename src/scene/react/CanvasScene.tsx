@@ -83,7 +83,7 @@ export default function CanvasScene({ input, sceneStyle = DEFAULT_STYLE, onWater
   const full = useMemo(() => (ready ? { ...input, far: far ?? null, bounds: bounds ?? null, waterMask: waterMask ?? null,
     cover: placeCover, village, lifeOffsetMinutes: offsetMinutes } : null),
   [ready, input, far, bounds, waterMask, placeCover, village, offsetMinutes])
-  const built = useWorld(full)
+  const { world: built, prefetch } = useWorld(full, { now: scene.now, first: scene.first, last: scene.last })
   // While a new place's data loads, the last place stays drawn rather than the scene going blank.
   const last = useRef<typeof built>(null)
   if (built) last.current = built
@@ -95,5 +95,5 @@ export default function CanvasScene({ input, sceneStyle = DEFAULT_STYLE, onWater
   useEffect(() => {
     if (waters) onWaters?.(placeId, waters)
   }, [waters, placeId, onWaters])
-  return world ? <SceneCanvas world={world} life={life} style={forcedStyle() ?? sceneStyle} {...scene} /> : null
+  return world ? <SceneCanvas world={world} life={life} prefetch={prefetch} style={forcedStyle() ?? sceneStyle} {...scene} /> : null
 }

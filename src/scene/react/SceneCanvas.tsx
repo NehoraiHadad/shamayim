@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import type { Forecast, LocalTime } from '../../domain/types'
 import { perfHud } from '../../ui/devParams'
@@ -10,6 +10,8 @@ import type { WorldState } from '../../world/types'
 import { DEFAULT_STYLE, type SceneStyle } from '../paint/painters'
 import { STYLES } from '../paint/styles'
 import { layersOn, sceneModel, type LifeClock } from '../model'
+import { cloudLayersForSky } from '../model/cloudLayers'
+import { gradedWorld } from '../model/skyTone'
 import { PerfHud } from './PerfHud'
 import { sceneLabel } from './sceneLabel'
 import { SkyCanvas } from './SkyCanvas'
@@ -18,10 +20,13 @@ import { useSkyHost } from './useSkyHost'
 import { reducedMotion, useSurface } from './useSurface'
 import { WearCanvas, type WearLine } from './WearCanvas'
 import { useWearHost } from './useWearHost'
+import type { WorldPrefetch } from './worldPrefetch'
 
 interface Props {
   world: WorldState
   life: LifeClock
+  /** The worlds built ahead while idle (`useWorld`): this scene runs their clouds for its box and hand. */
+  prefetch?: WorldPrefetch
   /** The hand the valley is painted with. */
   style?: SceneStyle
   forecast: Forecast
@@ -45,7 +50,7 @@ interface Props {
  * From C8, while the place's land is not known the land's place holds a mist; the land's arrival is
  * timed by `useLandClock`. The wear card's clothesline is drawn from the same world, into the card (`WearCanvas`).
  */
-export function SceneCanvas({ world, life, forecast, now, selected, temperature, readout = null, first, last, onScrub, onRelease, onNow, wear = null,
+export function SceneCanvas({ world, life, prefetch, forecast, now, selected, temperature, readout = null, first, last, onScrub, onRelease, onNow, wear = null,
   style = DEFAULT_STYLE }: Props) {
   const [sceneRef, width] = useWidth<HTMLElement>(375)
   const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
@@ -56,6 +61,7 @@ export function SceneCanvas({ world, life, forecast, now, selected, temperature,
   const still = typeof window !== 'undefined' && reducedMotion()
   const model = useMemo(() => sceneModel(world, box, clock, { ...life, still }, STYLES[style].light), [world, box, clock, life, still, style])
   const land = useMemo(() => layersOn(model, 'land'), [model])
+  usePrefetchClouds(prefetch, sceneRef, box, style)
   const sky = useMemo(() => layersOn(model, 'sky'), [model])
   const label = sceneLabel(world, forecast, now, selected, { temperature, hasLightning: sky.some((layer) => layer.kind === 'flash') })
   const onLand = useCallback(() => ready('land'), [ready])
@@ -80,4 +86,37 @@ export function SceneCanvas({ world, life, forecast, now, selected, temperature,
         wearHost.element)}
     </>
   )
+}
+
+/**
+ * The worlds built ahead get their clouds run while idle, as this scene's model will ask for them (the hand's grade of
+ * the sky, this box): the sheets then wait in their caches (`cloudLayersForSky`). No idle work while the page is hidden or
+ * the scene is scrolled off screen.
+ */
+function usePrefetchClouds(prefetch: WorldPrefetch | undefined, scene: { current: HTMLElement | null },
+  box: Parameters<typeof cloudLayersForSky>[1], style: SceneStyle) {
+  useEffect(() => {
+    if (!prefetch) return
+    const grade = STYLES[style].light.sky?.grade
+    prefetch.warm = box.skyHeight > 0 ? (world) => { cloudLayersForSky(gradedWorld(world, grade), box) } : null
+  }, [prefetch, box, style])
+  useEffect(() => {
+    const element = scene.current
+    if (!prefetch) return
+    let onScreen = true
+    const update = () => { prefetch.paused = document.visibilityState !== 'visible' || !onScreen }
+    const observer = typeof IntersectionObserver === 'undefined' || !element ? null : new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1]
+      if (!entry) return
+      onScreen = entry.isIntersecting
+      update()
+    }, { rootMargin: '64px 0px' })
+    if (element) observer?.observe(element)
+    document.addEventListener('visibilitychange', update)
+    update()
+    return () => {
+      observer?.disconnect()
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [prefetch, scene])
 }

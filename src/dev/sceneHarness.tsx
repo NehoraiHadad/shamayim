@@ -37,6 +37,9 @@ import { harnessPlace, fixturePanorama } from './sceneFixture'
 import { aheadFixture } from './aheadFixture'
 import { skyFixture } from './skyFixture'
 import { WearCanvas } from '../scene/react/WearCanvas'
+import { scrubNeighbours, WorldPrefetch } from '../scene/react/worldPrefetch'
+import { cloudLayersForSky } from '../scene/model/cloudLayers'
+import { gradedWorld } from '../scene/model/skyTone'
 import { isDarkPaper, sheetLight } from '../theme/sheetLight'
 import type { ThemeId } from '../theme/skyThemes'
 
@@ -118,6 +121,12 @@ interface Harness {
   offThread: boolean
   /** Lays both surfaces at a phase, with motion (a frame of a clip, `e2e/scene.clip.mjs`): nothing is repainted. */
   lay(phase: number): void
+  /**
+   * Scrub frames take their world from the idle prefetch (`WorldPrefetch`, as the app's `useWorld`), which builds the next
+   * positions and runs their clouds while the page is idle; off (the default) a frame builds its world itself. Returns
+   * the prefetch's counts so far.
+   */
+  prefetch?(on: boolean): WorldPrefetch['stats']
 }
 type HarnessWindow = Window & { __sceneReady?: boolean; __sceneError?: string; __scene?: Harness; __world?: WorldState
   __sceneStill?: boolean }
@@ -218,13 +227,22 @@ function Scene({ input: given }: { input: WorldInput }) {
   const { ref, surface: landSurface } = useSurface('land', land, size, onLand)
   useEffect(() => { landHold.current = landSurface.current })
   const skySurface = useRef<Surface | null>(null)
+  const prefetch = useMemo(() => new WorldPrefetch(build), [build])
+  const prefetching = useRef<{ on: boolean; last: LocalTime | null }>({ on: false, last: null })
+  useEffect(() => {
+    const grade = STYLES[style].light.sky?.grade
+    prefetch.warm = (next) => { cloudLayersForSky(gradedWorld(next, grade), box) }
+    return () => prefetch.dispose()
+  }, [prefetch, box, style])
 
   useEffect(() => {
     win.__world = world
     win.__scene = {
       scrub(at) {
         const t0 = performance.now()
-        const next = build({ ...input, selected: at })
+        const asked = { ...input, selected: at }
+        const ahead = prefetching.current
+        const next = ahead.on ? prefetch.world(asked) : build(asked)
         const t1 = performance.now()
         const nextModel = sceneModel(next, box, moment.clock, undefined, STYLES[style].light)
         win.__world = next
@@ -236,6 +254,12 @@ function Scene({ input: given }: { input: WorldInput }) {
         const tSky = performance.now()
         const landPainted = landSurface.current!.render(landLayers)
         const t3 = performance.now()
+        if (ahead.on) {
+          // The harness's scrub has no bounds of its own: the day either side.
+          const times = scrubNeighbours(ahead.last, at, input.now, '0000-01-01T00:00', '9999-12-31T23:59')
+          ahead.last = at
+          prefetch.predict(times.map((selected) => ({ ...input, selected })))
+        }
         SCENE_STATS.record('scrub.world', t1 - t0)
         SCENE_STATS.record('scrub.model', t2 - t1)
         SCENE_STATS.record('scrub.paint.sky', tSky - t2)
@@ -248,8 +272,13 @@ function Scene({ input: given }: { input: WorldInput }) {
       settled: () => Promise.all([skySurface.current!.settled(), landSurface.current!.settled()]).then(() => {}),
       get offThread() { return Boolean(skySurface.current?.remote && landSurface.current?.remote) },
       lay,
+      prefetch(on) {
+        prefetching.current = { on, last: null }
+        if (!on) prefetch.dispose()
+        return { ...prefetch.stats }
+      },
     }
-  }, [world, build, input, box, landSurface, moment, lay, style])
+  }, [world, build, input, box, landSurface, moment, lay, style, prefetch])
 
   const palette = world.light.palette
   const vars = { '--ink': palette.ink, '--ridge-near': palette.ridgeNear, '--accent': palette.accent } as CSSProperties
