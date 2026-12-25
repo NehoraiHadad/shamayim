@@ -5,10 +5,11 @@
 import { checkOrigin, corsHeaders, parseOrigins, preflight } from './cors'
 import { COMETS_PATH, cometsResponse, isCometRun, refreshComets } from './comets'
 import { FORECAST_LOG_CRON, writeForecastLog } from './forecastLog'
-import { GROUND_PATH, groundFor } from './ground'
+import { GROUND_PATH, groundFor, type GroundDeps } from './ground'
 import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
 import { LAND_NEAR_PATH, landNear } from './landNear'
 import { liveFor, refreshLive, type LiveRun } from './live'
+import { lowFor } from './lowSoFar'
 import { metnoForecast } from './metno'
 import { publicPaths, publicRead } from './publicApi'
 import { plain } from './plain'
@@ -64,9 +65,10 @@ export function clearLiveMemo(): void {
 
 /**
  * `/v1/live?latitude=…&longitude=…[&elevation=…]`: the network's current forecast anomaly around a place (see live.ts).
- * With the place's height (m), stations far above or below it count less.
+ * With the place's height (m), stations far above or below it count less. At a place on a station also `low`: the
+ * lowest temperature the station has measured since midnight (lowSoFar.ts).
  */
-async function live(url: URL, env: Env): Promise<Response> {
+async function live(url: URL, env: Env, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const place = placeOf(url)
   if (!place) return plain(400, 'latitude and longitude are required')
   const elevationText = url.searchParams.get('elevation')
@@ -75,11 +77,18 @@ async function live(url: URL, env: Env): Promise<Response> {
     return plain(400, 'elevation must be metres between -500 and 9000')
   }
   const now = Date.now()
-  const answer = liveFor(await liveRun(env, now), place.lat, place.lon, now, elevation)
+  const measured = env.IMS_TOKEN ? lowFor(place.lat, place.lon, groundDeps(url, env.IMS_TOKEN, ctx, cache)).catch(() => null) : null
+  // The app waits 5 s for this answer: a slow station must not cost it the anomaly. Its request goes on, for the next.
+  if (measured) ctx.waitUntil(measured)
+  const [run, low] = await Promise.all([liveRun(env, now), measured && Promise.race([measured, after(LOW_WAIT_MS)])])
+  const answer = { ...liveFor(run, place.lat, place.lon, now, elevation), low: low ?? null }
   return new Response(JSON.stringify(answer), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
   })
 }
+
+const LOW_WAIT_MS = 2_500
+const after = (ms: number) => new Promise<null>((done) => setTimeout(() => done(null), ms))
 
 /** The latest IMS forecast run, kept per isolate like the live run. */
 let imsMemo: { run: ImsRun | null; readAt: number } | null = null
@@ -142,20 +151,22 @@ async function sky(url: URL, ctx: ExecutionContext, cache: Cache): Promise<Respo
 /** IMS answers a station's day in about 1–3 s; the app waits for the radar anyway. */
 const GROUND_TIMEOUT_MS = 6_000
 
+const groundDeps = (url: URL, token: string, ctx: ExecutionContext, cache: Cache): GroundDeps => ({
+  cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
+  fetch: (input, init) => fetch(input, init),
+  now: Date.now,
+  waitUntil: (promise) => ctx.waitUntil(promise),
+  token,
+  origin: url.origin,
+  timeoutMs: GROUND_TIMEOUT_MS,
+})
+
 /** `/v1/ground?latitude=…&longitude=…`: the nearest IMS rain gauges' last half hour and humidity (see ground.ts). */
 async function ground(url: URL, env: Env, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const place = placeOf(url)
   if (!place) return plain(400, 'latitude and longitude are required')
   if (!env.IMS_TOKEN) return plain(503, 'IMS token not configured')
-  const answer = await groundFor(place.lat, place.lon, {
-    cache: { match: (key) => cache.match(key), put: (key, res) => cache.put(key, res) },
-    fetch: (input, init) => fetch(input, init),
-    now: Date.now,
-    waitUntil: (promise) => ctx.waitUntil(promise),
-    token: env.IMS_TOKEN,
-    origin: url.origin,
-    timeoutMs: GROUND_TIMEOUT_MS,
-  })
+  const answer = await groundFor(place.lat, place.lon, groundDeps(url, env.IMS_TOKEN, ctx, cache))
   return new Response(JSON.stringify(answer), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
   })
@@ -266,7 +277,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
     return withHeaders(await takeFeedback(request, env.LIVE, Date.now(), country), cors)
   }
   if (url.pathname === TOTALS_PATH) return withHeaders(await voteTotals(env.LIVE, Date.now()), cors)
-  if (url.pathname === '/v1/live') return withHeaders(await live(url, env), cors)
+  if (url.pathname === '/v1/live') return withHeaders(await live(url, env, ctx, cache), cors)
   if (url.pathname === '/v1/ims') return withHeaders(await ims(url, env), cors)
   if (url.pathname === GROUND_PATH) return withHeaders(await ground(url, env, ctx, cache), cors)
   if (url.pathname === SKY_NOW_PATH) return withHeaders(await sky(url, ctx, cache), cors)

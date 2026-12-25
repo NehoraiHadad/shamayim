@@ -119,6 +119,7 @@ tables in `results/region_correction.md`). Held-out year, leave-one-station-out,
 | Correction | Where | Before → after | Interval |
 |---|---|---|---|
 | Daily low, region × season × calm clear night | villages and open country in the Arava, coastal plain, Golan, Jordan Valley and Negev | 1.92 → 1.41 °C a day ahead | −0.55 … −0.47 |
+| Same, calm nights: slope on the night's humidity | the same but the Jordan Valley; shown for nights under 50 % | 1.50 → 1.27 °C a day ahead | −0.28 … −0.17 |
 | Same, December 2026 forecast log (after the archive ends; no cloud in the log, so the non-calm cell) | 10 rural stations | 1.82 → 1.22 °C | −0.77 … −0.41 |
 | Hourly temperature, season × hour | towns above 450 m (Jerusalem, Zefat, Ariel, Maale Adummim, the Carmel; 6 stations) | 1.12 → 0.96 °C a day ahead | −0.17 … −0.15 |
 | Daily low, lead × calm clear night | the same towns | 1.19 → 0.90 °C a day ahead | −0.32 … −0.25 |

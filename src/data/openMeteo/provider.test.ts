@@ -116,4 +116,24 @@ describe('openMeteoIcon provider', () => {
     expect(forecasts.at(-1)!.has('elevation')).toBe(false)
     expect(forecast.elevation).toBe(-173.6)
   })
+
+  it('shows the low the station at the place measured, on the day row and the footer\'s credit, and only for that place', async () => {
+    vi.stubEnv('VITE_WEATHER_API_BASE', 'https://w.test')
+    const today = live.current.time.slice(0, 10)
+    const low = { date: today, temperature: 11.2, until: Date.parse(`${live.current.time}:00+02:00`), height: -190, town: false, station: 1, km: 0.4 }
+    const answer = async (over: object) => {
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes('/v1/forecast?') ? new Response(JSON.stringify(live))
+        : url.includes('/v1/live?') ? new Response(JSON.stringify({ anomaly: null, observedAt: null, low: { ...low, ...over } }))
+          : new Response('{}', { status: 503 })))
+      const f = await openMeteoIcon.getForecast(SHADMOT_MEHOLA)
+      return { min: f.days.find((d) => d.date === today)!.tempMin, credited: f.imsLive }
+    }
+    const without = await answer({ height: 200 })
+    expect(without.credited).toBeUndefined()
+    expect(without.min).not.toBe(11.2)
+    expect(await answer({})).toEqual({ min: 11.2, credited: true })
+    expect(await answer({ town: true })).toEqual(without)
+    expect(await answer({ date: '2026-11-01' })).toEqual(without)
+    expect(await answer({ temperature: 'cold' })).toEqual(without)
+  })
 })

@@ -1681,6 +1681,458 @@
    }
   }
  },
+ "dry_nights": {
+  "calm nights": {
+   "all": {
+    "l0": {
+     "validation": {
+      "n": 3444,
+      "before": 1.379,
+      "after": 1.283,
+      "ci": [
+       -0.11,
+       -0.082
+      ],
+      "bias": [
+       0.34,
+       0.3
+      ],
+      "stations": 22
+     },
+     "test": {
+      "n": 3453,
+      "before": 1.302,
+      "after": 1.219,
+      "ci": [
+       -0.096,
+       -0.067
+      ],
+      "bias": [
+       0.25,
+       0.28
+      ],
+      "stations": 22
+     }
+    },
+    "l1": {
+     "validation": {
+      "n": 3529,
+      "before": 1.431,
+      "after": 1.367,
+      "ci": [
+       -0.077,
+       -0.05
+      ],
+      "bias": [
+       0.34,
+       0.31
+      ],
+      "stations": 22
+     },
+     "test": {
+      "n": 3541,
+      "before": 1.348,
+      "after": 1.278,
+      "ci": [
+       -0.085,
+       -0.056
+      ],
+      "bias": [
+       0.19,
+       0.22
+      ],
+      "stations": 22
+     }
+    },
+    "l2": {
+     "validation": {
+      "n": 3573,
+      "before": 1.455,
+      "after": 1.389,
+      "ci": [
+       -0.079,
+       -0.054
+      ],
+      "bias": [
+       0.31,
+       0.27
+      ],
+      "stations": 22
+     },
+     "test": {
+      "n": 3564,
+      "before": 1.38,
+      "after": 1.319,
+      "ci": [
+       -0.077,
+       -0.046
+      ],
+      "bias": [
+       0.2,
+       0.23
+      ],
+      "stations": 22
+     }
+    }
+   },
+   "Arava and Eilat": {
+    "l1": {
+     "validation": {
+      "n": 646,
+      "before": 1.123,
+      "after": 1.089,
+      "ci": [
+       -0.049,
+       -0.018
+      ],
+      "bias": [
+       -0.08,
+       -0.12
+      ],
+      "stations": 3
+     },
+     "test": {
+      "n": 705,
+      "before": 1.041,
+      "after": 0.987,
+      "ci": [
+       -0.072,
+       -0.035
+      ],
+      "bias": [
+       -0.12,
+       -0.11
+      ],
+      "stations": 3
+     }
+    }
+   },
+   "Coastal plain": {
+    "l1": {
+     "validation": {
+      "n": 1195,
+      "before": 1.697,
+      "after": 1.65,
+      "ci": [
+       -0.063,
+       -0.031
+      ],
+      "bias": [
+       0.6,
+       0.56
+      ],
+      "stations": 8
+     },
+     "test": {
+      "n": 976,
+      "before": 1.696,
+      "after": 1.651,
+      "ci": [
+       -0.063,
+       -0.024
+      ],
+      "bias": [
+       0.37,
+       0.36
+      ],
+      "stations": 8
+     }
+    }
+   },
+   "Golan and Hermon": {
+    "l1": {
+     "validation": {
+      "n": 461,
+      "before": 1.869,
+      "after": 1.831,
+      "ci": [
+       -0.074,
+       -0.007
+      ],
+      "bias": [
+       0.76,
+       0.75
+      ],
+      "stations": 3
+     },
+     "test": {
+      "n": 471,
+      "before": 1.723,
+      "after": 1.655,
+      "ci": [
+       -0.096,
+       -0.039
+      ],
+      "bias": [
+       0.51,
+       0.63
+      ],
+      "stations": 3
+     }
+    }
+   },
+   "Negev": {
+    "l1": {
+     "validation": {
+      "n": 1227,
+      "before": 1.17,
+      "after": 1.065,
+      "ci": [
+       -0.133,
+       -0.079
+      ],
+      "bias": [
+       0.14,
+       0.13
+      ],
+      "stations": 8
+     },
+     "test": {
+      "n": 1389,
+      "before": 1.133,
+      "after": 1.036,
+      "ci": [
+       -0.125,
+       -0.07
+      ],
+      "bias": [
+       0.11,
+       0.16
+      ],
+      "stations": 8
+     }
+    }
+   }
+  },
+  "calm nights under 50 %": {
+   "all": {
+    "l0": {
+     "validation": {
+      "n": 543,
+      "before": 1.81,
+      "after": 1.545,
+      "ci": [
+       -0.305,
+       -0.222
+      ],
+      "bias": [
+       1.39,
+       0.83
+      ],
+      "stations": 21
+     },
+     "test": {
+      "n": 454,
+      "before": 1.482,
+      "after": 1.227,
+      "ci": [
+       -0.319,
+       -0.191
+      ],
+      "bias": [
+       1.11,
+       0.54
+      ],
+      "stations": 19
+     }
+    },
+    "l1": {
+     "validation": {
+      "n": 590,
+      "before": 1.678,
+      "after": 1.514,
+      "ci": [
+       -0.208,
+       -0.123
+      ],
+      "bias": [
+       1.06,
+       0.55
+      ],
+      "stations": 21
+     },
+     "test": {
+      "n": 504,
+      "before": 1.495,
+      "after": 1.271,
+      "ci": [
+       -0.279,
+       -0.172
+      ],
+      "bias": [
+       1.01,
+       0.5
+      ],
+      "stations": 22
+     }
+    },
+    "l2": {
+     "validation": {
+      "n": 595,
+      "before": 1.685,
+      "after": 1.514,
+      "ci": [
+       -0.211,
+       -0.132
+      ],
+      "bias": [
+       1.08,
+       0.61
+      ],
+      "stations": 21
+     },
+     "test": {
+      "n": 510,
+      "before": 1.503,
+      "after": 1.274,
+      "ci": [
+       -0.287,
+       -0.177
+      ],
+      "bias": [
+       1.02,
+       0.53
+      ],
+      "stations": 20
+     }
+    }
+   },
+   "Arava and Eilat": {
+    "l1": {
+     "validation": {
+      "n": 285,
+      "before": 1.123,
+      "after": 1.099,
+      "ci": [
+       -0.05,
+       0.001
+      ],
+      "bias": [
+       0.34,
+       0.13
+      ],
+      "stations": 3
+     },
+     "test": {
+      "n": 268,
+      "before": 1.028,
+      "after": 0.974,
+      "ci": [
+       -0.086,
+       -0.019
+      ],
+      "bias": [
+       0.36,
+       0.14
+      ],
+      "stations": 3
+     }
+    }
+   },
+   "Coastal plain": {
+    "l1": {
+     "validation": {
+      "n": 47,
+      "before": 3.186,
+      "after": 2.671,
+      "ci": [
+       -0.735,
+       -0.314
+      ],
+      "bias": [
+       2.74,
+       1.8
+      ],
+      "stations": 7
+     },
+     "test": {
+      "n": 22,
+      "before": 3.274,
+      "after": 2.653,
+      "ci": [
+       -1.095,
+       -0.16
+      ],
+      "bias": [
+       2.68,
+       1.48
+      ],
+      "stations": 8
+     }
+    }
+   },
+   "Golan and Hermon": {
+    "l1": {
+     "validation": {
+      "n": 60,
+      "before": 3.461,
+      "after": 3.413,
+      "ci": [
+       -0.219,
+       0.109
+      ],
+      "bias": [
+       2.59,
+       1.92
+      ],
+      "stations": 3
+     },
+     "test": {
+      "n": 40,
+      "before": 3.386,
+      "after": 3.176,
+      "ci": [
+       -0.366,
+       -0.066
+      ],
+      "bias": [
+       3.14,
+       2.59
+      ],
+      "stations": 3
+     }
+    }
+   },
+   "Negev": {
+    "l1": {
+     "validation": {
+      "n": 198,
+      "before": 1.581,
+      "after": 1.262,
+      "ci": [
+       -0.417,
+       -0.22
+      ],
+      "bias": [
+       1.25,
+       0.43
+      ],
+      "stations": 8
+     },
+     "test": {
+      "n": 174,
+      "before": 1.555,
+      "after": 1.115,
+      "ci": [
+       -0.537,
+       -0.345
+      ],
+      "bias": [
+       1.3,
+       0.45
+      ],
+      "stations": 8
+     }
+    }
+   }
+  }
+ },
+ "dry_regions": [
+  "Arava and Eilat",
+  "Coastal plain",
+  "Golan and Hermon",
+  "Negev"
+ ],
  "mountain_towns": {
   "hourly": {
    "l0": {

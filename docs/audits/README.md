@@ -4,6 +4,7 @@ Three reviews ran in parallel, then the fixes:
 - [live-check-2026-12-18.md](live-check-2026-12-18.md): the production app's own pipeline, against IMS observations and the IMS city forecast at 18 places (a dry day, ~13:00).
 - [code-audit-2026-12-18.md](code-audit-2026-12-18.md): the forecast, correction and wording code, each bug reproduced.
 - [forecast-2026-12-25.md](forecast-2026-12-25.md): a week later, the changes below scored on days they had not seen, and the next round (mountain towns, the city forecast's daytime curve, gusts).
+- [lows-2026-12-25.md](lows-2026-12-25.md): the daily low, measured once the night is over, and on dry calm nights.
 - [optimization-2026-12-18.md](optimization-2026-12-18.md): load, network, quota, battery and the Worker's budgets, measured.
 - The monthly scorecard on the whole forecast log (23 Nov–18 Dec, 100 issues, 169k forecast hours, 32 stations): `shamayim-data/scorecard_log/2026-12.md`.
 
@@ -72,15 +73,15 @@ when a gain is not significant.
 | 2 | "Raining now" wrong or missed | POD 0.61, FAR 0.40, CSI 0.43 on 8–19 Dec, 122k station-clocks | Most false calls were rain just ended (7 Dec study): timing of the radar frame, not the threshold |
 | 3 | Hourly rain chance too low when it matters | Shown 20–30 %, rained 42 % (log from 23 Nov) | Re-fit on the log at the end of winter; one wet month was not enough to beat the table |
 | 4 | "Starts in about N minutes" | True at the gauge 39 % (7–19 Dec, ~7 events); no rain since to test the 19 Dec changes | Re-run `scripts/rain_timing` after each wet week |
-| 5 | Night lows on dry clear nights | MAE 3.2 °C on the coastal plain, 2.5 °C in the Negev | A humidity-aware calm-night table; the harbour masts must not stand for towns |
-| 6 | Today's low after the night is over | Forecast shown, up to 5.7 °C from the measured one | Worker serves the measured low so far |
+| 5 | Night lows on dry clear nights | MAE 3.2 °C on the coastal plain, 2.5 °C in the Negev. 25 Dec: calm nights in open country follow the humidity ([lows-2026-12-25.md](lows-2026-12-25.md)): under 50 %, 1.50 → 1.27 held out; 18–25 Dec, calm 2.75 → 2.39, but all nights on the coast 2.96 → 2.94 | Partly open: nights the models call windy while hollows lie calm need a sheltering measure of the place; coastal towns need a thermometer away from the shore |
+| 6 | Today's low after the night is over | Forecast shown, up to 5.7 °C from the measured one. 25 Dec: at a place on a station, the measured low and the hours ahead ([lows-2026-12-25.md](lows-2026-12-25.md)): 1.16 → 0.19 at 10:00 | Needs a Worker deploy, then a live check. Places over 2 km from a station keep the forecast: a neighbour's low was mostly worse |
 | 7 | Never checked live | Afternoons, cloudy and wet days, feels-like, today's high | Repeat the live check on such a day |
 
 Raw evidence is in `shamayim-data`: `forecast_log/` (every issue from 23 Nov), `scorecard_log/`, `rain_timing/`.
 
 ## Open
 
-- From 25 Dec ([forecast-2026-12-25.md](forecast-2026-12-25.md)): the IMS temperature and humidity shares did not help in the dry week of 18–25 Dec; re-check them after the winter. Lows on dry clear nights in the Negev and on the coastal plain are the largest error left.
+- From 25 Dec ([forecast-2026-12-25.md](forecast-2026-12-25.md)): the IMS temperature and humidity shares did not help in the dry week of 18–25 Dec; re-check them after the winter. Lows on dry clear nights in the Negev and on the coastal plain are the largest error left (row 5 above).
 - Scene: the cold model, scrub model and animated frame are still above the plan's targets (ceilings are set at today's cost). Done 20 Dec (owner chose this over coarser clouds): the next scrub positions' worlds are built and their cloud sheets run while the page is idle (`scene/react/worldPrefetch.ts`), pixel-identical; with 150 ms idle between frames a frame's world 8–20 → ~0 ms and its model p50 −35 to −50 % (`docs/design/qa/canvas/perf.md`, "Idle prefetch"). A back-to-back drag (no idle), the rewind to now and the live minute tick are not helped. Open: the outside view and the planes' light could be run ahead the same way; moving the model into the worker; the main-thread painter split (~140 kB gz).
 - Radar timing scored (19 Dec, `shamayim-data` `rain_timing/RESULTS.md`, 7–19 Dec, 90 gauges, ~7 rain events): "starts in about N" came true at the gauge 39 % of the time (light rain 34 %, moderate 60 %, heavy 69 %; 3 % without it), timing MAE ~23 min; "stops in N" ran about twice too long, so it is now halved (`STOP_SCALE`, held-out MAE 34 → 26 and 32 → 21 min) and "longer than an hour and a half" (true 33 %) reads "עוד זמן מה"; the dry window now ends 20 min before the radar's arrival (`ARRIVAL_MARGIN_MIN`, held 70 % → 81–86 %); the 60-minute no-rain-near window held 98 %. Light rain on its way now reads "ייתכן גשם קל בעוד…" (owner, 19 Dec). Open: re-score after more wet weeks (`scripts/rain_timing/run.sh`). `minutely_15` is no longer read by the text; dropping it from the request would trim each answer.
 - Hourly rain chance in a wet month: re-check at the end of winter (`rain_regime_check.py` on the forecast log).

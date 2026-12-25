@@ -11,6 +11,7 @@
  * Cache API, so the load follows the number of gauges asked about, not users.
  */
 import { imsTime } from './live'
+import { dayStart, lowOfDay, type DayLow } from './lowSoFar'
 
 export const GROUND_PATH = '/v1/ground'
 /** Gauges farther than this say little about the place (showers are a few km across). */
@@ -165,8 +166,8 @@ export function nearestGauges(lat: number, lon: number, max = MAX_STATIONS): { i
     .slice(0, max)
 }
 
-type Channel = { name?: string; value?: unknown; valid?: boolean }
-const valueOf = (channels: Channel[], name: string): number | null => {
+export type Channel = { name?: string; value?: unknown; valid?: boolean }
+export const valueOf = (channels: Channel[], name: string): number | null => {
   const c = channels.find((x) => x?.name === name)
   return c && c.valid === true && typeof c.value === 'number' && Number.isFinite(c.value) && c.value > -100 ? c.value : null
 }
@@ -202,28 +203,37 @@ export function parseStationData(id: number, km: number, body: unknown): GroundS
 /** IMS date (Israel standard time, as the API's labels) of a UTC instant: `2026/12/07`. */
 const imsDate = (ms: number) => new Date(ms + 2 * 3600_000).toISOString().slice(0, 10).replaceAll('-', '/')
 
-async function station(id: number, km: number, deps: GroundDeps): Promise<GroundStation | null> {
+/** What the cache keeps of a station's day: the newest two hours' records, and the day's low so far (lowSoFar.ts). */
+export interface StationDay { data: unknown[]; low?: DayLow | null }
+
+/** One station's day from the cache, else from IMS. */
+export async function stationDay(id: number, deps: GroundDeps): Promise<StationDay> {
   const key = `${deps.origin}/v1/ground/station/${id}`
   const hit = await deps.cache.match(key)
-  if (hit) return parseStationData(id, km, await hit.json())
+  if (hit) return hit.json()
   const now = deps.now()
-  // From the day of the hour before (a request just after midnight still sees the last half hour) to the day after.
-  const url = `${IMS}/stations/${id}/data?from=${imsDate(now - 3600_000)}&to=${imsDate(now + 86_400_000)}`
+  const midnight = dayStart(now)
+  // From the day of the hour before (a request just after midnight still sees the last half hour), or of the civil
+  // midnight (in summer time 23:00 on IMS's clock, the day before), to the day after.
+  const url = `${IMS}/stations/${id}/data?from=${imsDate(Math.min(now - 3600_000, midnight))}&to=${imsDate(now + 86_400_000)}`
   const res = await deps.fetch(url, { headers: { Authorization: `ApiToken ${deps.token}` }, signal: AbortSignal.timeout(deps.timeoutMs) })
   if (!res.ok) throw new Error(`IMS station ${id}: ${res.status}`)
   // 204: IMS has no record for these days (a retired gauge, or one not reporting yet): silent, not failed.
   const body = res.status === 204 ? { data: [] } : await res.json()
-  const parsed = parseStationData(id, km, body)
   // Keep only the newest two hours' records: the cache holds what the answer needs, not the day.
   const rows = Array.isArray((body as { data?: unknown[] })?.data) ? (body as { data: { datetime?: string }[] }).data : []
   const recent = rows.filter((r) => { const t = typeof r?.datetime === 'string' ? imsTime(r.datetime) : null; return t !== null && t >= now - SILENT_AFTER_MS })
   // A silent gauge (nothing in two hours: retired, or down for days) is asked again only after an hour.
   const ttl = recent.length ? STATION_TTL_S : SILENT_TTL_S
-  deps.waitUntil(deps.cache.put(key, new Response(JSON.stringify({ data: recent }), {
+  const day: StationDay = { data: recent, low: lowOfDay(rows, midnight, now) }
+  deps.waitUntil(deps.cache.put(key, new Response(JSON.stringify(day), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` },
   })))
-  return parsed
+  return day
 }
+
+const station = async (id: number, km: number, deps: GroundDeps): Promise<GroundStation | null> =>
+  parseStationData(id, km, await stationDay(id, deps))
 
 /**
  * The answer for a place: its nearest gauges (at most MAX_STATIONS) that answered with a recent record. A gauge that
