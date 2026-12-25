@@ -29,6 +29,8 @@ const FROM = ['מצפון', 'מצפון־מזרח', 'ממזרח', 'מדרום־�
 const TOWARD = ['צפונה', 'לצפון־מזרח', 'מזרחה', 'לדרום־מזרח', 'דרומה', 'לדרום־מערב', 'מערבה', 'לצפון־מערב']
 /** Rain this close counts as "near" even when it is not heading here. */
 export const NEAR_KM = 80
+/** Within this, rain that is not on its way here is still called near; farther, the answer is that none is coming. */
+export const CLOSE_KM = 25
 /** Slower than this the rain is "almost not moving". */
 const STILL_KMH = 4
 
@@ -61,6 +63,8 @@ export const bandWord = kind
 export const ALOFT = 'גשם בגובה, כנראה לא מגיע לקרקע'
 /** The rain row's words for light rain on its way into air too dry for it (rainNow's `dryAir`). */
 export const DRY_AIR = 'גשם קל מתקרב, כנראה לא יגיע לקרקע'
+/** Rain may stand somewhere, but none is on its way to the place. */
+export const NONE_COMING = 'לא נראה גשם בדרך אליך'
 /** The rain row's words for the tail of a band passing over the place (rainNow's `ending`). */
 export const ENDING = 'הגשם עובר, נגמר בדקות הקרובות'
 
@@ -109,16 +113,20 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
   const near = o.nearest && o.nearest.km <= NEAR_KM ? o.nearest : null
   if (near) {
     const where = `${distance(near.km)} ${side(near.bearing)}`
+    if (now.kind === 'dry' && now.dryNear !== undefined) return { headline: NONE_COMING,
+      detail: `המכ״ם קולט הד ${where}, אבל האוויר כאן יבש (לחות ${now.dryNear}%) וייתכן שזה לא גשם שמגיע לקרקע.${model}`, basis: null }
     if (!o.motion) return { headline: `גשם ${distance(near.km)} ממך`,
       detail: `${side(near.bearing)}. לא ברור עדיין לאן הוא נע.`, basis: null }
+    if (near.km > CLOSE_KM) return { headline: NONE_COMING, detail: (o.motion.kmh < STILL_KMH ? `הגשם הקרוב ${where}, כמעט לא זז.`
+      : `הגשם הקרוב ${where}, נע ${goingTo(o.motion.heading)}.`) + model, basis: BASIS }
     if (o.motion.kmh < STILL_KMH) return { headline: 'גשם קרוב, כמעט לא זז', detail: `${where}.`, basis: BASIS }
     return { headline: 'גשם קרוב, אבל לא בדרך אליך',
       detail: `${where}, נע ${goingTo(o.motion.heading)}. לא צפוי להגיע בשעה וחצי הקרובה.`, basis: BASIS }
   }
   if (forecastRainAt) return { headline: 'אין גשם כרגע', detail: `התחזית צופה גשם בסביבות ${forecastRainAt}.`, basis: null }
-  if (o.nearest) return { headline: 'לא נראה גשם בדרך אליך',
+  if (o.nearest) return { headline: NONE_COMING,
     detail: `הגשם הקרוב ${distance(o.nearest.km)} ${side(o.nearest.bearing)}.`, basis: null }
-  return { headline: 'לא נראה גשם בדרך אליך', detail: 'אין גשם במכ״ם בכל הסביבה.', basis: null }
+  return { headline: NONE_COMING, detail: 'אין גשם במכ״ם בכל הסביבה.', basis: null }
 }
 
 /**
@@ -139,8 +147,13 @@ export function mapTiming(o: RainOutlook, now: RainNow): Omit<RadarTiming, 'at' 
 }
 
 /** Whether the main sheet should lead with the rain row: rain over the place (at the ground, aloft or passing), coming, or near. */
-export const rainIsNear = (o: RainOutlook | null, now: RainNow) =>
-  now.kind === 'rain' || now.kind === 'aloft' || now.kind === 'ending' || Boolean(o && (o.arrivesIn !== null || (o.nearest?.km ?? Infinity) <= NEAR_KM))
+export function rainIsNear(o: RainOutlook | null, now: RainNow): boolean {
+  if (now.kind === 'rain' || now.kind === 'aloft' || now.kind === 'ending') return true
+  if (!o) return false
+  if (o.arrivesIn !== null) return true
+  if (now.kind === 'dry' && now.dryNear !== undefined) return false
+  return (o.nearest?.km ?? Infinity) <= (o.motion ? CLOSE_KM : NEAR_KM)
+}
 
 /** The main sheet's rain row: the page's headline, or the model's time while the radar outlook is unknown. */
 export function entryHeadline(o: RainOutlook | null, now: RainNow, clockIn: (minutes: number) => string,

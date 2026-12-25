@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RainNow } from './rainNow'
 import type { RainOutlook } from './rainNowcast'
-import { about, ALOFT, BASIS, DRY_AIR, ENDING, entryHeadline, mapSentence, mapTiming, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
+import { about, ALOFT, BASIS, DRY_AIR, ENDING, entryHeadline, mapSentence, mapTiming, NONE_COMING, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
 
 const clock = (m: number) => `+${m}`
 const ok: RadarState = { kind: 'ok' }
@@ -68,14 +68,31 @@ describe('rain verdict', () => {
   })
 
   it('near and moving away', () => {
-    expect(say({ ...dry, nearest: { km: 31, bearing: 0, band: 1 }, motion: east })).toEqual({
+    expect(say({ ...dry, nearest: { km: 19, bearing: 0, band: 1 }, motion: east })).toEqual({
       headline: 'גשם קרוב, אבל לא בדרך אליך',
-      detail: 'כ־30 ק״מ צפונית לך, נע מזרחה. לא צפוי להגיע בשעה וחצי הקרובה.', basis: BASIS })
+      detail: 'כ־20 ק״מ צפונית לך, נע מזרחה. לא צפוי להגיע בשעה וחצי הקרובה.', basis: BASIS })
   })
 
   it('near and standing', () => {
-    expect(say({ ...dry, nearest: { km: 31, bearing: 0, band: 1 }, motion: { kmh: 2, heading: 90 } }))
-      .toEqual({ headline: 'גשם קרוב, כמעט לא זז', detail: 'כ־30 ק״מ צפונית לך.', basis: BASIS })
+    expect(say({ ...dry, nearest: { km: 19, bearing: 0, band: 1 }, motion: { kmh: 2, heading: 90 } }))
+      .toEqual({ headline: 'גשם קרוב, כמעט לא זז', detail: 'כ־20 ק״מ צפונית לך.', basis: BASIS })
+  })
+
+  it('rain farther off that is not coming: the answer first, then where it is; the main row does not lead with it', () => {
+    const far = { ...dry, nearest: { km: 61, bearing: 0, band: 1 as const }, motion: east }
+    expect(say(far)).toEqual({ headline: NONE_COMING, detail: 'הגשם הקרוב כ־60 ק״מ צפונית לך, נע מזרחה.', basis: BASIS })
+    expect(say(far, ok, '18:00').detail).toContain('לפי התחזית: גשם בסביבות 18:00.')
+    expect(rainIsNear(far, { kind: 'dry' })).toBe(false)
+    expect(rainIsNear({ ...far, motion: null }, { kind: 'dry' })).toBe(true)
+  })
+
+  it('an echo near in dry air is not called rain nearby', () => {
+    const speck = { ...dry, nearest: { km: 12, bearing: 0, band: 1 as const }, motion: east }
+    const now: RainNow = { kind: 'dry', dryNear: 31 }
+    expect(say(speck, ok, null, now)).toEqual({ headline: NONE_COMING,
+      detail: 'המכ״ם קולט הד כ־10 ק״מ צפונית לך, אבל האוויר כאן יבש (לחות 31%) וייתכן שזה לא גשם שמגיע לקרקע.', basis: null })
+    expect(rainIsNear(speck, now)).toBe(false)
+    expect(rainIsNear(speck, { kind: 'dry' })).toBe(true)
   })
 
   it('near, motion unknown', () => {

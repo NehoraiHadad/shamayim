@@ -91,6 +91,13 @@ describe('rainNow', () => {
     expect(rainNow(base, [gauge({ rh: 42 })], 90, min(0))).toEqual({ kind: 'dry' })
   })
 
+  it('an echo standing near in dry air is marked so (19–25 Dec 2026: none of them was rain at a gauge)', () => {
+    const near = { ...base, nearest: { km: 12, bearing: 0, band: 1 as const } }
+    expect(rainNow(near, [gauge({ rh: 31 })], 90, min(0))).toEqual({ kind: 'dry', dryNear: 31 })
+    expect(rainNow(near, [gauge({ rh: 50 })], 20, min(0))).toEqual({ kind: 'dry' })
+    expect(rainNow(near, null, null, min(0))).toEqual({ kind: 'dry' })
+  })
+
   it('takes the humidity of the next gauge when the nearest measures only rain (Nabi Musa, Haifa Port)', () => {
     const rainOnly = gauge({ km: 2, rh: null })
     expect(rainNow(over(25), [rainOnly, gauge({ km: 9, rh: 50 })], 90, min(0))).toMatchObject({ kind: 'aloft', rh: 50 })

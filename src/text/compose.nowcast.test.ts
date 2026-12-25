@@ -63,7 +63,7 @@ describe('the summary times rain from the rain map when it has a radar outlook',
     const f = forecast((h) => h === 10 || (h >= 13 && h < 15))
     f.nowcast = nowcastPoints(at('10:00'), (i) => i >= 1 && i < 4 ? 0.8 : 0)
     const o = outlook('10:00', { nearest: { km: 40, bearing: 90, band: 1 } })
-    expect(entryHeadline(o, DRY, clockIn, null)).toBe('גשם קרוב, אבל לא בדרך אליך')
+    expect(entryHeadline(o, DRY, clockIn, null)).toBe('לא נראה גשם בדרך אליך')
     const s = composeSummary(seen(f, '10:00', o), at('10:00')).join(' ')
     expect(s).not.toMatch(/להתחיל|בשעות הקרובות/)
     expect(s).toContain('צפוי גשם מהצהריים')

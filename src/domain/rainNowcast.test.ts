@@ -63,7 +63,7 @@ describe('radar nowcast', () => {
   it('says nearby rain is passing by when it moves away', () => {
     const o = rainOutlook(grid([{ cx: -8, cy: 0, r: 2 }]), grid([{ cx: -8, cy: -4, r: 2 }]), 30)
     expect(o.arrivesIn).toBeNull()
-    expect(say(o)).toBe('גשם קרוב, אבל לא בדרך אליך | כ־30 ק״מ מערבית לך, נע צפונה. לא צפוי להגיע בשעה וחצי הקרובה.')
+    expect(say(o)).toBe('לא נראה גשם בדרך אליך | הגשם הקרוב כ־30 ק״מ מערבית לך, נע צפונה.')
   })
 
   it('without motion only says where the rain is', () => {

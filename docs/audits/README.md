@@ -60,6 +60,24 @@ Checked and not shipped (held out, no gain or a loss): a calibrated daily rain c
 
 [live-check-2026-12-25.md](live-check-2026-12-25.md): "now" held; the "raining now" thresholds held out of sample; light rain coming into dry air (under 60 %) no longer gets a time; an IMS outage no longer clears the live correction; Givat Ram 22 → 512. No rain fell, so `STOP_SCALE` and `ARRIVAL_MARGIN_MIN` are still unconfirmed on new rain.
 
+## Reliability plan (25 Dec 2026)
+
+The owner's goal: accurate enough that people trust the app and choose it. In order of how much a user notices the error;
+each item names its evidence and what would settle it. Score before and after on days not used for the choice, and say
+when a gain is not significant.
+
+| # | Error a user sees | Measured | Next step |
+|---|---|---|---|
+| 1 | "גשם קרוב" under a clear sky | 12–13 of 25 places on 25 Dec. Fixed that day: only within 25 km and in air of 50 % and more (`RH_NEAR`, `CLOSE_KM`); in the dry week 11,678 → 286 such claims, and 98–100 % of the true ones within 25 km kept | The 50 % was read with both weeks in view: re-run `score_near.py` on the next wet and dry weeks |
+| 2 | "Raining now" wrong or missed | POD 0.61, FAR 0.40, CSI 0.43 on 8–19 Dec, 122k station-clocks | Most false calls were rain just ended (7 Dec study): timing of the radar frame, not the threshold |
+| 3 | Hourly rain chance too low when it matters | Shown 20–30 %, rained 42 % (log from 23 Nov) | Re-fit on the log at the end of winter; one wet month was not enough to beat the table |
+| 4 | "Starts in about N minutes" | True at the gauge 39 % (7–19 Dec, ~7 events); no rain since to test the 19 Dec changes | Re-run `scripts/rain_timing` after each wet week |
+| 5 | Night lows on dry clear nights | MAE 3.2 °C on the coastal plain, 2.5 °C in the Negev | A humidity-aware calm-night table; the harbour masts must not stand for towns |
+| 6 | Today's low after the night is over | Forecast shown, up to 5.7 °C from the measured one | Worker serves the measured low so far |
+| 7 | Never checked live | Afternoons, cloudy and wet days, feels-like, today's high | Repeat the live check on such a day |
+
+Raw evidence is in `shamayim-data`: `forecast_log/` (every issue from 23 Nov), `scorecard_log/`, `rain_timing/`.
+
 ## Open
 
 - From 25 Dec ([forecast-2026-12-25.md](forecast-2026-12-25.md)): the IMS temperature and humidity shares did not help in the dry week of 18–25 Dec; re-check them after the winter. Lows on dry clear nights in the Negev and on the coastal plain are the largest error left.
