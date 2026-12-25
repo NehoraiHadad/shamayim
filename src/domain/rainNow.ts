@@ -38,8 +38,9 @@ export interface Gauge {
 export type RainNow =
   /** No radar picture that can speak for now (old, or not covered all round). */
   | { kind: 'unknown' }
-  /** No rain echo over the place now. */
-  | { kind: 'dry' }
+  /** No rain echo over the place now. `dryAir`: light rain is on its way, but the air here (this humidity, %) will most
+   * likely evaporate it, so no time is given for it (RH_ARRIVE). */
+  | { kind: 'dry'; dryAir?: number }
   /** Rain at the ground: `by` says what settled it. */
   | { kind: 'rain'; band: Exclude<Band, 0>; by: 'gauge' | 'radar' }
   /** Rain over the place that most likely evaporates before the ground: the air near the ground is dry (`rh` %). */
@@ -56,6 +57,14 @@ export const HERE_KM = 5
 /** Radar rain is believed only in air at least this humid near the ground (or with a gauge that caught it). Below it,
  * even heavy echoes reached the gauges in at most about a third of cases (2–7 Dec 2026). */
 export const RH_WET = 75
+/**
+ * Light rain on its way is timed only when the air near the ground is at least this humid. Replayed on 7–19 Dec 2026
+ * (90 gauges): light arrivals into drier air reached the gauge in 11 % of cases (12 % and 11 % on each half of the days,
+ * against 46 % at 85 % and more); leaving them out cut all false arrivals by 10 % for 2 % of the true
+ * ones. In the dry week after (19–25 Dec, no rain at any gauge) it removes 176 of 329 false arrivals. Moderate
+ * and heavy arrivals came true in dry air too (60 %), so they keep their time. shamayim-data rain_timing/RESULTS.md.
+ */
+export const RH_ARRIVE = 60
 /**
  * Rain that the picture, moved on this many minutes more, no longer has over the place is "passing", not "raining now".
  * Replayed on 2–7 Dec 2026 with the app's own timing (frame read 10–20 min late, moved on by the motion): those readings
@@ -146,11 +155,12 @@ export function rainNow(o: RadarOutlook | null, gauges: Gauge[] | null, modelRh:
 function atGround(o: RadarOutlook | null, gauges: Gauge[] | null, modelRh: number | null, nowMs: number): RainNow {
   if (!speaksForNow(o, nowMs)) return { kind: 'unknown' }
   const band = bandOfDbz(echoNow(o, nowMs))
-  if (band === 0) return { kind: 'dry' }
-  const gauge = nearGauge(gauges, nowMs)
-  if (gaugeCaught(gauge)) return { kind: 'rain', band, by: 'gauge' }
   // A rain-only gauge (Nabi Musa, Haifa Port) leaves the humidity to the next one near that measures it.
   const rh = nearGauge((gauges ?? []).filter((g) => g.rh !== null), nowMs)?.rh ?? modelRh
+  if (band === 0)
+    return o.arrivesIn !== null && o.band === 1 && rh !== null && rh < RH_ARRIVE ? { kind: 'dry', dryAir: Math.round(rh) } : { kind: 'dry' }
+  const gauge = nearGauge(gauges, nowMs)
+  if (gaugeCaught(gauge)) return { kind: 'rain', band, by: 'gauge' }
   // No humidity anywhere: the old two-frame rule (light rain also seen half an hour before) stands in for it, and
   // otherwise nothing is said either way.
   if (rh === null) return band >= 2 || (o.before ?? 0) > 0 ? { kind: 'rain', band, by: 'radar' } : { kind: 'unknown' }

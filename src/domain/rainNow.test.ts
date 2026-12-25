@@ -80,6 +80,17 @@ describe('rainNow', () => {
     expect(rainNow(over(20), [gauge({ observedAt: min(-80), rh: 40 })], 80, T).kind).toBe('rain')
   })
 
+  it('light rain on its way into dry air is not timed (22–24 Dec 2026: 176 such arrivals, none reached a gauge)', () => {
+    const coming = (band: 1 | 2 | 3) => ({ ...base, arrivesIn: 25, band })
+    expect(rainNow(coming(1), [gauge({ rh: 42 })], 90, min(0))).toEqual({ kind: 'dry', dryAir: 42 })
+    expect(rainNow(coming(1), null, 59, min(0))).toEqual({ kind: 'dry', dryAir: 59 })
+    expect(rainNow(coming(1), [gauge({ rh: 60 })], 40, min(0))).toEqual({ kind: 'dry' })
+    expect(rainNow(coming(1), null, null, min(0))).toEqual({ kind: 'dry' })
+    // Moderate and heavy rain reached the gauges in dry air as well; and nothing on its way needs no word.
+    expect(rainNow(coming(2), [gauge({ rh: 42 })], 90, min(0))).toEqual({ kind: 'dry' })
+    expect(rainNow(base, [gauge({ rh: 42 })], 90, min(0))).toEqual({ kind: 'dry' })
+  })
+
   it('takes the humidity of the next gauge when the nearest measures only rain (Nabi Musa, Haifa Port)', () => {
     const rainOnly = gauge({ km: 2, rh: null })
     expect(rainNow(over(25), [rainOnly, gauge({ km: 9, rh: 50 })], 90, min(0))).toMatchObject({ kind: 'aloft', rh: 50 })

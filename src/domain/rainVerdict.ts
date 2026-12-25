@@ -57,6 +57,8 @@ export const bandWord = kind
 
 /** The rain row's words for rain aloft that the dry air below evaporates. */
 export const ALOFT = 'גשם בגובה, כנראה לא מגיע לקרקע'
+/** The rain row's words for light rain on its way into air too dry for it (rainNow's `dryAir`). */
+export const DRY_AIR = 'גשם קל מתקרב, כנראה לא יגיע לקרקע'
 /** The rain row's words for the tail of a band passing over the place (rainNow's `ending`). */
 export const ENDING = 'הגשם עובר, נגמר בדקות הקרובות'
 
@@ -89,6 +91,9 @@ export function rainVerdict(state: RadarState, o: RainOutlook | null, clockIn: (
       : 'שולי הגשם מעליך. ייתכן עוד טפטוף קל.', basis: BASIS }
   if (now.kind === 'aloft') return { headline: ALOFT,
     detail: `המכ״ם רואה ${kind(now.band)} מעליך, אבל האוויר ליד הקרקע יבש (לחות ${now.rh}%) והטיפות מתאדות בדרך.`, basis: null }
+  if (now.kind === 'dry' && now.dryAir !== undefined) return { headline: DRY_AIR,
+    detail: `${o.motion ? `מגיע ${comingFrom(o.motion.heading)}, אבל האוויר` : 'האוויר'} ליד הקרקע יבש (לחות ${now.dryAir}%) והטיפות מתאדות בדרך.`,
+    basis: null }
   if (o.arrivesIn !== null) {
     const from = o.motion ? `מגיע ${comingFrom(o.motion.heading)}, ` : 'מגיע '
     const lasting = o.lastsFor === 'longer' ? ', ונראה שיימשך זמן רב'
@@ -126,6 +131,7 @@ export function mapTiming(o: RainOutlook, now: RainNow): Omit<RadarTiming, 'at' 
   }
   if (now.kind === 'ending') return { startsIn: null, stopsIn: 0, raining: true, band: now.band }
   if (now.kind === 'aloft') return { startsIn: null, stopsIn: null, raining: false, band: now.band }
+  if (now.kind === 'dry' && now.dryAir !== undefined) return { startsIn: null, stopsIn: null, raining: false, band: 0 }
   if (o.arrivesIn !== null) return { startsIn: o.arrivesIn, stopsIn: null, raining: false, band: o.band }
   return { startsIn: null, stopsIn: null, raining: false, band: 0 }
 }
