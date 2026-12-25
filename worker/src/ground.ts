@@ -29,7 +29,8 @@ const IMS = 'https://api.ims.gov.il/v1/envista'
 const TEN_MIN = 10 * 60_000
 
 /**
- * Every IMS station with a rain gauge that reports (from IMS `/stations` and each station's `data/latest`, 18 Dec 2026):
+ * Every IMS station with a rain gauge that reports (from IMS `/stations` and each station's `data/latest`, 18 Dec 2026,
+ * checked again 25 Dec: 22 became 512, 186 NEWE YAAR is gone from the API, 510 is new):
  * id, latitude, longitude, and whether it also measures humidity. Left out though `/stations` lists them active, because
  * their newest record is old: 35 PARAN 20060124 (2011), 59 BEER SHEVA_20250506 (Jun 2025), 265 MIZPE RAMON 20120927
  * (2012), 348 DAFNA 20191106 (2019) — each replaced by a station listed here — and 504 MIZPE MIDRAG (Feb 2026). A gauge
@@ -45,7 +46,6 @@ export const RAIN_STATIONS: ReadonlyArray<readonly [id: number, lat: number, lon
   [16, 32.5960, 35.2769, true], // AFULA NIR HAEMEQ
   [20, 32.1752, 35.0959, true], // QARNE SHOMERON
   [21, 32.1056, 35.2114, true], // ARIEL
-  [22, 31.7704, 35.1973, true], // JERUSALEM GIVAT RAM
   [23, 31.7806, 35.2217, true], // JERUSALEM CENTRE
   [24, 31.9449, 35.1499, true], // HAR HARASHA
   [25, 31.6898, 34.9744, true], // NETIV HALAMED HE
@@ -83,7 +83,6 @@ export const RAIN_STATIONS: ReadonlyArray<readonly [id: number, lat: number, lon
   [123, 32.9150, 35.5135, true], // AMMIAD
   [124, 31.8342, 34.6377, true], // ASHDOD PORT
   [178, 32.0580, 34.7588, true], // TEL AVIV COAST
-  [186, 32.7078, 35.1784, true], // NEWE YAAR
   [188, 31.7878, 35.1258, true], // ZOVA
   [202, 33.1716, 35.6133, true], // KEFAR BLUM
   [205, 32.8847, 35.3012, true], // ESHHAR
@@ -120,6 +119,8 @@ export const RAIN_STATIONS: ReadonlyArray<readonly [id: number, lat: number, lon
   [500, 32.7104, 35.3034, true], // NAZARETH
   [502, 32.7724, 35.5458, true], // TIBERIAS
   [508, 29.5541, 34.9491, true], // ELAT (64 until 8 Dec 2026; its monitors are listed inactive, its data is live)
+  [510, 32.8223, 34.9980, false], // HAIFA PORT
+  [512, 31.7729, 35.1978, true], // JERUSALEM GIVAT RAM (22 until 21 Dec 2026)
   [506, 31.7621, 35.4109, false], // NABI MUSA
 ]
 
@@ -210,7 +211,8 @@ async function station(id: number, km: number, deps: GroundDeps): Promise<Ground
   const url = `${IMS}/stations/${id}/data?from=${imsDate(now - 3600_000)}&to=${imsDate(now + 86_400_000)}`
   const res = await deps.fetch(url, { headers: { Authorization: `ApiToken ${deps.token}` }, signal: AbortSignal.timeout(deps.timeoutMs) })
   if (!res.ok) throw new Error(`IMS station ${id}: ${res.status}`)
-  const body = await res.json()
+  // 204: IMS has no record for these days (a retired gauge, or one not reporting yet): silent, not failed.
+  const body = res.status === 204 ? { data: [] } : await res.json()
   const parsed = parseStationData(id, km, body)
   // Keep only the newest two hours' records: the cache holds what the answer needs, not the day.
   const rows = Array.isArray((body as { data?: unknown[] })?.data) ? (body as { data: { datetime?: string }[] }).data : []

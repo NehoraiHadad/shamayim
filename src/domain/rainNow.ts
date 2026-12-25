@@ -133,7 +133,8 @@ export function nearGauge(gauges: Gauge[] | null, nowMs: number): Gauge | null {
 export const gaugeCaught = (g: Gauge | null) => Boolean(g && (g.rain[0] ?? 0) + (g.rain[1] ?? 0) >= GAUGE_TIP_MM - 1e-9)
 
 /**
- * The answer. `modelRh` is the forecast's humidity now, used when no gauge near the place measures humidity.
+ * The answer. The humidity is the nearest gauge's that measures it; `modelRh`, the forecast's humidity now, stands in
+ * when none near the place does.
  * `nowMs` is the clock (UTC epoch ms).
  */
 export function rainNow(o: RadarOutlook | null, gauges: Gauge[] | null, modelRh: number | null, nowMs: number): RainNow {
@@ -148,7 +149,8 @@ function atGround(o: RadarOutlook | null, gauges: Gauge[] | null, modelRh: numbe
   if (band === 0) return { kind: 'dry' }
   const gauge = nearGauge(gauges, nowMs)
   if (gaugeCaught(gauge)) return { kind: 'rain', band, by: 'gauge' }
-  const rh = gauge?.rh ?? modelRh
+  // A rain-only gauge (Nabi Musa, Haifa Port) leaves the humidity to the next one near that measures it.
+  const rh = nearGauge((gauges ?? []).filter((g) => g.rh !== null), nowMs)?.rh ?? modelRh
   // No humidity anywhere: the old two-frame rule (light rain also seen half an hour before) stands in for it, and
   // otherwise nothing is said either way.
   if (rh === null) return band >= 2 || (o.before ?? 0) > 0 ? { kind: 'rain', band, by: 'radar' } : { kind: 'unknown' }

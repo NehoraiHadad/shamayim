@@ -80,6 +80,12 @@ describe('rainNow', () => {
     expect(rainNow(over(20), [gauge({ observedAt: min(-80), rh: 40 })], 80, T).kind).toBe('rain')
   })
 
+  it('takes the humidity of the next gauge when the nearest measures only rain (Nabi Musa, Haifa Port)', () => {
+    const rainOnly = gauge({ km: 2, rh: null })
+    expect(rainNow(over(25), [rainOnly, gauge({ km: 9, rh: 50 })], 90, min(0))).toMatchObject({ kind: 'aloft', rh: 50 })
+    expect(rainNow(over(25), [rainOnly], 90, min(0))).toMatchObject({ kind: 'rain', by: 'radar' })
+  })
+
   it('moderate and heavy rain need the same humid air (dry air took most of them, 2–7 Dec 2026)', () => {
     expect(rainNow(over(32), null, RH_WET, T)).toEqual({ kind: 'rain', band: 2, by: 'radar' })
     expect(rainNow(over(32), null, 60, T)).toEqual({ kind: 'aloft', band: 2, rh: 60 })

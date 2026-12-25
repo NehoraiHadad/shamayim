@@ -24,6 +24,8 @@ const ICON_WEIGHT = 0.8
 export const FORECAST_REFRESH_MS = 3 * HOUR
 /** An observation older than this is not used. */
 const OBS_MAX_AGE_MS = 90 * 60_000
+/** A station whose newest reading is older than this is named in the log. */
+const SILENT_AFTER_MS = 24 * HOUR
 /** `/v1/live` answers nothing from a run older than this. */
 export const LIVE_MAX_AGE_MS = 3 * HOUR
 const SIGMA_KM = 20
@@ -165,6 +167,21 @@ export async function fetchStationForecasts(deps: Pick<LiveDeps, 'fetch' | 'now'
   return { fetchedAt: deps.now(), start, temps }
 }
 
+/**
+ * The last run's anomalies of the regions IMS did not answer for, while their readings are still usable. On 24 Dec 2026
+ * at 02:25 UTC all nine regions failed at once and the empty run replaced the good one: no place had a live correction
+ * for an hour. The app fades an anomaly by its reading's own time, so an hour-old one already counts for less.
+ */
+async function lastAnomalies(kv: KV, regions: ReadonlySet<number>, now: number): Promise<Anomaly[]> {
+  try {
+    const last = JSON.parse(await kv.get('live') ?? 'null') as LiveRun | null
+    const ids = new Set(STATIONS.filter((s) => regions.has(s.region)).map((s) => s.id))
+    return (last?.stations ?? []).filter(([id, , , , observedAt]) => ids.has(id) && now - observedAt <= LIVE_MAX_AGE_MS)
+  } catch {
+    return []
+  }
+}
+
 /** The hourly job: refresh station forecasts when stale, read the latest observations, store the anomalies. */
 export async function refreshLive(deps: LiveDeps): Promise<LiveRun> {
   const now = deps.now()
@@ -193,10 +210,16 @@ export async function refreshLive(deps: LiveDeps): Promise<LiveRun> {
     return parseRegionLatest(await res.json())
   }))
   const obs = new Map<number, { t: number; td: number }>()
-  for (const a of answers) {
-    if (a.status === 'fulfilled') for (const [id, o] of a.value) obs.set(id, o)
-    else console.warn('[live]', a.reason)
-  }
+  const failed = new Set<number>()
+  answers.forEach((a, i) => {
+    if (a.status === 'fulfilled') {
+      for (const [id, o] of a.value) obs.set(id, o)
+      return
+    }
+    failed.add(regions[i])
+    // The message in words: Workers Logs keep only an Error's stack.
+    console.warn(`[live] region ${regions[i]} failed: ${a.reason instanceof Error ? a.reason.message : String(a.reason)}`)
+  })
   const stations: Anomaly[] = []
   STATIONS.forEach((s, i) => {
     const o = obs.get(s.id)
@@ -208,6 +231,10 @@ export async function refreshLive(deps: LiveDeps): Promise<LiveRun> {
     if (Math.abs(a) > 8) return
     stations.push([s.id, s.lat, s.lon, Math.round(a * 100) / 100, o.t])
   })
+  if (failed.size) stations.push(...await lastAnomalies(deps.kv, failed, now))
+  const silent = STATIONS.filter((s) => !failed.has(s.region) && now - (obs.get(s.id)?.t ?? 0) > SILENT_AFTER_MS)
+  // A station IMS retires or renumbers is seen here first (64 → 508 and 22 → 512, December 2026).
+  if (silent.length) console.log(`[live] silent: ${silent.map((s) => `${s.id} ${s.name}`).join(', ')}`)
   const run = { at: now, stations }
   await deps.kv.put('live', JSON.stringify(run))
   return run
