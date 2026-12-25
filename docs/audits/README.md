@@ -5,6 +5,7 @@ Three reviews ran in parallel, then the fixes:
 - [code-audit-2026-12-18.md](code-audit-2026-12-18.md): the forecast, correction and wording code, each bug reproduced.
 - [forecast-2026-12-25.md](forecast-2026-12-25.md): a week later, the changes below scored on days they had not seen, and the next round (mountain towns, the city forecast's daytime curve, gusts).
 - [lows-2026-12-25.md](lows-2026-12-25.md): the daily low, measured once the night is over, and on dry calm nights.
+- [rain-now-2026-12-25.md](rain-now-2026-12-25.md): why "raining now" was wrong, and the radar frame's real time.
 - [optimization-2026-12-18.md](optimization-2026-12-18.md): load, network, quota, battery and the Worker's budgets, measured.
 - [optimization-2026-12-25.md](optimization-2026-12-25.md): a later pass on load and interaction, before and after.
 - The monthly scorecard on the whole forecast log (23 Nov–18 Dec, 100 issues, 169k forecast hours, 32 stations): `shamayim-data/scorecard_log/2026-12.md`.
@@ -71,7 +72,7 @@ when a gain is not significant.
 | # | Error a user sees | Measured | Next step |
 |---|---|---|---|
 | 1 | "גשם קרוב" under a clear sky | 12–13 of 25 places on 25 Dec. Fixed that day: only within 25 km and in air of 50 % and more (`RH_NEAR`, `CLOSE_KM`); in the dry week 11,678 → 286 such claims, and 98–100 % of the true ones within 25 km kept | The 50 % was read with both weeks in view: re-run `score_near.py` on the next wet and dry weeks |
-| 2 | "Raining now" wrong or missed | POD 0.61, FAR 0.40, CSI 0.43 on 8–19 Dec, 122k station-clocks | Most false calls were rain just ended (7 Dec study): timing of the radar frame, not the threshold |
+| 2 | "Raining now" wrong or missed | 8–19 Dec, 122k station-clocks, the app's own rule: POD 0.59, FAR 0.37, CSI 0.44. **Improved 25 Dec** ([rain-now-2026-12-25.md](rain-now-2026-12-25.md)): the radar frame shows rain ~10 min older than its label (`FRAME_LAG_MIN`); now 0.63 / 0.32 / 0.49, moderate and heavier rain caught 78 → 83 %; the same gain on 2–7 Dec | Owner's decision: read the IMS radar in the app (R10), CSI 0.49 → 0.54 on the same days. Re-run `score_lag.py` after the next wet weeks |
 | 3 | Hourly rain chance too low when it matters | Shown 20–30 %, rained 42 % (log from 23 Nov) | Re-fit on the log at the end of winter; one wet month was not enough to beat the table |
 | 4 | "Starts in about N minutes" | True at the gauge 39 % (7–19 Dec, ~7 events); no rain since to test the 19 Dec changes | Re-run `scripts/rain_timing` after each wet week |
 | 5 | Night lows on dry clear nights | MAE 3.2 °C on the coastal plain, 2.5 °C in the Negev. 25 Dec: calm nights in open country follow the humidity ([lows-2026-12-25.md](lows-2026-12-25.md)): under 50 %, 1.50 → 1.27 held out; 18–25 Dec, calm 2.75 → 2.39, but all nights on the coast 2.96 → 2.94 | Partly open: nights the models call windy while hollows lie calm need a sheltering measure of the place; coastal towns need a thermometer away from the shore |
