@@ -97,6 +97,12 @@ export function feedbackUrl(base = import.meta.env.VITE_WEATHER_API_BASE): strin
   return root === null ? null : `${root}/v1/feedback`
 }
 
+/** The morning summary's sign-up (`morning/`); only the Worker can send pushes. */
+export function morningUrl(base = import.meta.env.VITE_WEATHER_API_BASE): string | null {
+  const root = rootOf(base)
+  return root === null ? null : `${root}/v1/morning`
+}
+
 /**
  * When the data left Open-Meteo: the Worker's `X-Fetched-At` (a shared copy may be minutes old), else now.
  * Never later than now, so a clock ahead of the device's cannot make old data look newer.

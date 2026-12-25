@@ -38,3 +38,9 @@ export const overVotesOfAll = ({ VOTE_LIMIT_ALL }: VoteLimits) => over(VOTE_LIMI
 /** One address sends too many feedback reports. */
 export const overFeedbackLimit = (request: Request, { FEEDBACK_LIMIT }: VoteLimits) =>
   over(FEEDBACK_LIMIT, network(request.headers.get('CF-Connecting-IP')))
+
+/** One address signs up for the morning summary (morning.ts) too often; counted apart from its reports, on the same limiter. */
+export const overMorningLimit = (request: Request, { FEEDBACK_LIMIT }: VoteLimits) => {
+  const from = network(request.headers.get('CF-Connecting-IP'))
+  return over(FEEDBACK_LIMIT, from && `morning:${request.method}:${from}`)
+}

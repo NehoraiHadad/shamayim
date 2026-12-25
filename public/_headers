@@ -1,6 +1,8 @@
 # The service worker, manifest and page must never be cached, or updates get stuck.
 /sw.js
   Cache-Control: no-cache
+/push-worker.js
+  Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
 /

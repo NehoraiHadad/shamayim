@@ -19,12 +19,13 @@ import { atHeight, snapNormalsQuery } from './normals'
 import { SKY_AHEAD_PATH, skyAhead } from './skyAhead'
 import { SKY_NOW_PATH, skyNow } from './skyNow'
 import { r2Backup } from './backup'
+import { MORNING_PATH, morning } from './morning'
 import { radarCron } from './radarArchive'
 import { imsRadarCron } from './imsRadarArchive'
 import { FEEDBACK_PATH, takeFeedback } from './feedback'
 import { castVote, TOTALS_PATH, VOTE_PATH, voteTotals } from './styleVote'
 import { canonicalQuery } from './validate'
-import { overFeedbackLimit, overVoteLimit, overVotesOfAll, type VoteLimits } from './voteLimit'
+import { overFeedbackLimit, overMorningLimit, overVoteLimit, overVotesOfAll, type VoteLimits } from './voteLimit'
 
 /** VoteLimits is temporary (`wrangler.toml` [[ratelimits]]). */
 export interface Env extends VoteLimits {
@@ -39,6 +40,8 @@ export interface Env extends VoteLimits {
   LIVE?: KVNamespace
   /** The durable copy of each place's last good forecast (`wrangler.toml` [[r2_buckets]], backup.ts). */
   BACKUP?: R2Bucket
+  /** The morning summary's devices and sender (morning.ts). */
+  MORNING?: DurableObjectNamespace
   /**
    * Local development only: any value makes `/v1/forecast` skip Open-Meteo and its copies and answer from the MET Norway
    * fallback (metno.ts), to see it in the app. Set it in `worker/.dev.vars` (`FORCE_FALLBACK=1`), never in
@@ -248,7 +251,8 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   const origins = parseOrigins(env.ALLOWED_ORIGINS)
   if (isPublic) for (const entry of parseOrigins(env.PUBLIC_API_ORIGINS)) origins.add(entry)
   const check = checkOrigin(origin, origins)
-  const method = url.pathname === VOTE_PATH || url.pathname === FEEDBACK_PATH ? 'POST' : 'GET'
+  const method = url.pathname === VOTE_PATH || url.pathname === FEEDBACK_PATH
+    || (url.pathname === MORNING_PATH && request.method !== 'GET') ? 'POST' : 'GET'
   if (request.method === 'OPTIONS') return preflight(origin, check, method)
   const cors = corsHeaders(origin, check)
   // A disallowed site's browser would still send a simple GET; refuse it before it spends upstream quota.
@@ -279,6 +283,12 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
     const country = (request as Request & { cf?: { country?: string } }).cf?.country ?? null
     return withHeaders(await takeFeedback(request, env.LIVE, Date.now(), country), cors)
   }
+  if (url.pathname === MORNING_PATH) {
+    // Only the app's own pages sign up; reading the public key is open.
+    if (request.method === 'POST' && check !== 'allowed') return withHeaders(plain(403, 'Origin not allowed'), cors)
+    if (await overMorningLimit(request, env)) return withHeaders(plain(429, 'Too many requests'), cors)
+    return withHeaders(await morning(request, env.MORNING), cors)
+  }
   if (url.pathname === TOTALS_PATH) return withHeaders(await voteTotals(env.LIVE, Date.now()), cors)
   if (url.pathname === '/v1/live') return withHeaders(await live(url, env, ctx, cache), cors)
   if (url.pathname === '/v1/ims') return withHeaders(await ims(url, env), cors)
@@ -304,6 +314,9 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext, 
   const response = await proxy(route, checked.query, cacheKey(url.origin, url.pathname, checked.query), proxyDeps(ctx, cache, env, url))
   return withHeaders(response, cors)
 }
+
+/** The Durable Object's class, by the name in wrangler.toml. */
+export { MorningPush } from './morning'
 
 export default {
   fetch(request, env, ctx) {

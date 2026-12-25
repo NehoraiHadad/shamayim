@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { build, defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 /**
@@ -72,6 +72,29 @@ const preloadScene = (): Plugin => {
   }
 }
 
+/**
+ * The service worker's own part of the morning summary (`src/morning/pushWorker.ts`), as one classic script beside the
+ * generated `sw.js`, which imports it. Its name is fixed, so `public/_headers` keeps it from being cached.
+ */
+const PUSH_WORKER = 'push-worker.js'
+const morningWorker = (): Plugin => {
+  let mode = 'production', base = '/'
+  return {
+    name: 'morning-worker',
+    apply: 'build',
+    configResolved(config) { mode = config.mode; base = config.base },
+    async generateBundle() {
+      const built = await build({
+        configFile: false, mode, base, publicDir: false, logLevel: 'warn',
+        build: { write: false, lib: { entry: 'src/morning/pushWorker.ts', formats: ['iife'], name: 'morning', fileName: () => PUSH_WORKER } },
+      })
+      const outputs = (Array.isArray(built) ? built : [built]).flatMap((b) => 'output' in b ? b.output : [])
+      if (outputs.length !== 1 || outputs[0].type !== 'chunk') this.error(`${PUSH_WORKER} must be one script`)
+      else this.emitFile({ type: 'asset', fileName: PUSH_WORKER, source: outputs[0].code })
+    },
+  }
+}
+
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   // The build a feedback report came from (src/data/feedbackContext.ts): the commit Workers Builds deploys, else "dev".
@@ -84,6 +107,7 @@ export default defineConfig({
     preloadFonts(),
     preloadScene(),
     react(),
+    morningWorker(),
     VitePWA({
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icon.svg', 'apple-touch-icon.png'],
@@ -108,6 +132,7 @@ export default defineConfig({
       },
       workbox: {
         cleanupOutdatedCaches: true,
+        importScripts: [PUSH_WORKER],
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
         // Keep the map renderer off the network until the overhead page is opened, and the satellite reader (GeoTIFF and
         // its decoders) until a turning view asks for this week's land colours.
@@ -116,7 +141,7 @@ export default defineConfig({
         globIgnores: ['**/maplibre-gl-*.{js,css}', '**/{geotiff,pako.esm,lerc,basedecoder,deflate,jpeg,lzw,packbits,raw,webimage}-*.js',
           '**/*-latin-ext-*.woff2',
           // Nor the page's own painters: the paint worker carries its own, and only a page without one loads these (kept below).
-          '**/painters-*.js'],
+          '**/painters-*.js', PUSH_WORKER],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/v1\//],
         runtimeCaching: [{

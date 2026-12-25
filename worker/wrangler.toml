@@ -82,6 +82,16 @@ bucket_name = "shamayim-backup"
 binding = "LIVE"
 id = "8e500d4c6ae147dca41d514f6649b293"
 
+# The morning summary (src/morning.ts): one object with the devices signed up, woken by its own alarm. A deploy that adds or
+# removes a class cannot be rolled back from the dashboard: revert the commit and deploy instead (keep the migration).
+[[durable_objects.bindings]]
+name = "MORNING"
+class_name = "MorningPush"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["MorningPush"]
+
 # The app's land code (../src/data/land, used by /v1/land-near) imports geotiff: take it from the Worker's own
 # dependencies, so a build with only the Worker's node_modules works.
 [alias]

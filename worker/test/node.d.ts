@@ -17,3 +17,11 @@ declare module 'node:zlib' {
   export function deflateSync(data: Uint8Array): Uint8Array
   export function gunzipSync(data: Uint8Array): Uint8Array
 }
+
+/** A real SQLite behind the morning summary's Durable Object (morning.test.ts). */
+declare module 'node:sqlite' {
+  export class DatabaseSync {
+    constructor(path: string)
+    prepare(sql: string): { all(...values: unknown[]): Record<string, unknown>[] }
+  }
+}

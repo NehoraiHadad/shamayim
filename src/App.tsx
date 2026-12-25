@@ -39,6 +39,7 @@ import { WearCard } from './ui/WearCard'
 import { WeekList } from './ui/WeekList'
 import type { AppState } from './data/feedbackContext'
 import { FeedbackButton } from './ui/feedback/FeedbackButton'
+import { MorningButton } from './ui/morning/MorningButton'
 import { useRainfall } from './data/rainfall'
 import { DisplayLink } from './display/DisplayLink'
 import { useSkyNow } from './useSkyNow'
@@ -158,7 +159,7 @@ export default function App() {
                 <SpecialLine text={special} />
                 <WeekList forecast={forecast} now={now} />
               </Sheet>
-              <Attribution feedback={<><FeedbackButton appState={appState} /> <DisplayLink place={place} /></>} facts={facts} withIms={Boolean(forecast.imsBlend)} fallback={forecast.fallback} use={{
+              <Attribution feedback={<><FeedbackButton appState={appState} /> <DisplayLink place={place} /> <MorningButton place={place} forecast={forecast} /></>} facts={facts} withIms={Boolean(forecast.imsBlend)} fallback={forecast.fallback} use={{
                 year: new Date(arrivalMs).getFullYear(),
                 forecast: forecast.fallback ? 'met-norway' : 'open-meteo',
                 ims: [

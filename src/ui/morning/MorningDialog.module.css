@@ -1,0 +1,38 @@
+.intro {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.intro p { margin: 0; }
+.intro ol { margin: var(--space-1) 0 0; padding-inline-start: 1.4em; }
+
+.sample {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.sample figcaption {
+  color: var(--sheet-muted);
+  font-size: var(--text-caption);
+}
+
+/* As a phone shows it: the app's icon, a bold line and the text. */
+.note {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-well);
+  background: var(--wash);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.note img { border-radius: 9px; }
+.note p { margin: 2px 0 0; white-space: pre-line; }
+
+.when { display: grid; gap: var(--space-1); }
+.times { grid-template-columns: repeat(5, 1fr); }
