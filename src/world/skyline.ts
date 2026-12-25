@@ -26,11 +26,25 @@ const RAD = Math.PI / 180
 
 /** The ridge line a body rises from: the upper of the far and near ridges at each x (viewBox coordinates). */
 export function skylineOf(...ridges: readonly (readonly [number, number])[][]): Skyline {
+  // A ridge drawn from west to east (every panorama's) is searched for its first segment that reaches x, not walked: a
+  // week's visible sunrises and sunsets read the line some ten thousand times.
+  const ordered = ridges.map((points) => points.every((p, i) => i === 0 || p[0] >= points[i - 1][0]))
   const at = (fraction: number) => {
     const x = fraction * SCENE_W
     let top = Number.POSITIVE_INFINITY
-    for (const points of ridges) {
-      for (let i = 0; i < points.length - 1; i++) {
+    for (let r = 0; r < ridges.length; r++) {
+      const points = ridges[r]
+      let first = 0
+      if (ordered[r]) {
+        let end = points.length - 1
+        while (first < end) {
+          const mid = (first + end) >> 1
+          if (points[mid + 1][0] < x) first = mid + 1
+          else end = mid
+        }
+      }
+      for (let i = first; i < points.length - 1; i++) {
+        if (ordered[r] && points[i][0] > x) break
         const [x0, y0] = points[i]
         const [x1, y1] = points[i + 1]
         if (x < Math.min(x0, x1) || x > Math.max(x0, x1)) continue

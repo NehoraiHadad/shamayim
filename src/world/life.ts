@@ -63,7 +63,13 @@ export function dayOfYear(at: LocalTime): number {
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 1)) / 86_400_000) + 1
 }
 
-const doyOf = (mmdd: string) => dayOfYear(`2025-${mmdd}`)
+// The seasons' own dates, a few dozen, each asked at every moment of a day's schedule.
+const seasonDays = new Map<string, number>()
+const doyOf = (mmdd: string) => {
+  let day = seasonDays.get(mmdd)
+  if (day === undefined) seasonDays.set(mmdd, day = dayOfYear(`2025-${mmdd}`))
+  return day
+}
 
 /**
  * A season window over the year: 0 before `from`, rising to 1 by `full`, 1 to `fade`, 0 by `to` (MM-DD; wraps the year's

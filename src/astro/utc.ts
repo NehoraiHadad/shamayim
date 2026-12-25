@@ -33,16 +33,33 @@ const partsAt = (at: Date, timeZone: string) => {
   }
 }
 
+/**
+ * A zone's offset (ms) at an instant, read once per quarter of an hour: every change of offset since 1970 falls on one,
+ * and the day's schedules ask the same hours again for every world built (`formatToParts` was ~10 % of a build).
+ */
+const QUARTER_MS = 900_000
+const offsets = new Map<string, Map<number, number>>()
+const offsetAt = (ms: number, timeZone: string) => {
+  let known = offsets.get(timeZone)
+  if (!known) offsets.set(timeZone, known = new Map())
+  const quarter = Math.floor(ms / QUARTER_MS)
+  let offset = known.get(quarter)
+  if (offset === undefined) {
+    const p = partsAt(new Date(quarter * QUARTER_MS), timeZone)
+    offset = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - quarter * QUARTER_MS
+    if (known.size > 5000) known.clear()
+    known.set(quarter, offset)
+  }
+  return offset
+}
+
 /** Convert a wall clock in an IANA time zone to its instant. */
 export function utcOf(local: LocalTime, timeZone: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local)
   if (!match) throw new RangeError(`Invalid local time: ${local}`)
   const [, y, m, d, h, minute] = match.map(Number)
   const wallUtc = Date.UTC(y, m - 1, d, h, minute)
-  const wallAt = (ms: number) => {
-    const p = partsAt(new Date(ms), timeZone)
-    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second)
-  }
+  const wallAt = (ms: number) => ms + offsetAt(ms, timeZone)
   // A day on either side sees both offsets of a DST change, including offsets far from UTC.
   const day = 86_400_000
   const earlyProbe = wallUtc - day, lateProbe = wallUtc + day

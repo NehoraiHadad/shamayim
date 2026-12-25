@@ -6,7 +6,7 @@ import type { LocalTime } from '../domain/types'
 import answer from '../test/fixtures/sky-now-shadmot-mehola-2026-11-29.json'
 import { loadPlaces, stubPublicFetch, worldInput, type LoadedPlace } from '../test/sceneWorld'
 import { SCENE_PLACES } from '../test/scenePlaces'
-import { buildWorld } from './world'
+import { buildWorld, makeWorldBuilder } from './world'
 
 /*
  * The world with the observed map (plan `docs/plans/sky-now.md`, B): the scalar consumers read the cover as seen from
@@ -51,5 +51,17 @@ describe('the world with the observed map', () => {
     const north = [...low, ...mid].filter((c) => c.y > 5)
     expect(north.length).toBeGreaterThan(10)
     expect(south.length).toBe(0)
+  })
+
+  it('keeps the day of life through the minutes once the observation has settled, and it is the same as one built anew', () => {
+    const build = makeWorldBuilder(), ms = Date.parse('2026-11-17T14:40:00Z')
+    const input = { ...worldInput(loaded, AT), observedCloud: { ...observation(), receivedAt: ms }, arrivalMs: ms + 11 * 60_000 }
+    const first = build(input), next = { ...input, arrivalMs: ms + 12 * 60_000 }
+    const flocks = (world: ReturnType<typeof build>) => JSON.stringify(world.life)
+    expect(flocks(build(next))).toBe(flocks(buildWorld(next)))
+    // Still easing in: the day follows the clock.
+    const easing = { ...input, arrivalMs: ms + 3 * 60_000 }
+    expect(flocks(build(easing))).toBe(flocks(buildWorld(easing)))
+    expect(first.life).toBeDefined()
   })
 })

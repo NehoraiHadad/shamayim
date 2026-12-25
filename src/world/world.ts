@@ -1,6 +1,7 @@
 import { utcOf } from '../astro/utc'
 import { mappedCropAreas } from '../data/landmarks/cropAreas'
 import { blendForecast, forecastArrivalProgress, forecastObservation } from '../domain/forecastRefresh'
+import { observationSettled } from '../domain/observedCloud'
 import { hashId } from '../data/landmarks/hash'
 import { RELIEF } from '../data/terrain/angleScale'
 import { SCENE_CAMERA } from '../domain/camera'
@@ -108,7 +109,7 @@ export function makeWorldBuilder() {
     const life = m.lifeDays(input, at, lifeInput, { camera, env },
       grid ? m.flightOf(grid, sunSkyline, planes.near, camera, horizonY) : undefined,
       [place, forecast.hours, forecastObservation(forecast), forecast.air, forecast.previous,
-        forecastArrivalProgress(forecast, nowMs), input.observedCloud, input.observedCloud ? nowMs : undefined,
+        forecastArrivalProgress(forecast, nowMs), input.observedCloud, observationSettled(input.observedCloud, nowMs) ? undefined : nowMs,
         forecast.elevation, input.forced, input.forcedLayers, camera, env, sunSkyline])
     const nightSky = nightSkyOf({ at, timezone: place.timezone, lat: place.lat, lon: place.lon, placeId: place.id, sun, moon,
       starsThrough: night.starsThrough, visibilityKm: air.visibilityKm, glow: env.glow })

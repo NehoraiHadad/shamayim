@@ -203,14 +203,23 @@ export function domeCover(values: Float32Array, n: number, step: number, h: numb
   return (sum + (2 * Math.PI - omega) * beyond) / (2 * Math.PI)
 }
 
-/** Bilinear read of a blurred field at fractional cell (u, v), the nearest cell beyond the edge. */
-function bilinear(v: Float32Array, n: number, u: number, w: number): number {
-  const i0 = Math.max(0, Math.min(n - 1, Math.floor(u))), j0 = Math.max(0, Math.min(n - 1, Math.floor(w)))
-  const i1 = Math.min(n - 1, i0 + 1), j1 = Math.min(n - 1, j0 + 1)
-  const fu = clamp01(u - i0), fw = clamp01(w - j0)
-  const top = v[j0 * n + i0] + (v[j0 * n + i1] - v[j0 * n + i0]) * fu
-  const bottom = v[j1 * n + i0] + (v[j1 * n + i1] - v[j1 * n + i0]) * fu
+/** Bilinear read of a blurred field: the four cells round the point (`a` `b` above, `c` `d` below) and its shares. */
+function bilinear(v: Float32Array, a: number, b: number, c: number, d: number, fu: number, fw: number): number {
+  const top = v[a] + (v[b] - v[a]) * fu
+  const bottom = v[c] + (v[d] - v[c]) * fu
   return top + (bottom - top) * fw
+}
+
+/** Where fractional cells `at(i)` read a field along one axis: the cell before, the one after (held at the edge), the share. */
+function reads(n: number, at: (i: number) => number) {
+  const pos = new Float64Array(n), before = new Int32Array(n), after = new Int32Array(n), share = new Float64Array(n)
+  for (let i = 0; i < n; i++) {
+    pos[i] = at(i)
+    before[i] = Math.max(0, Math.min(n - 1, Math.floor(pos[i])))
+    after[i] = Math.min(n - 1, before[i] + 1)
+    share[i] = clamp01(pos[i] - before[i])
+  }
+  return { pos, before, after, share }
 }
 
 /**
@@ -224,6 +233,21 @@ function bilinear(v: Float32Array, n: number, u: number, w: number): number {
  *   model cover, and it stands alone once the map has faded out.
  */
 export function skyAt(map: SkyMap, atMs: number, model: SkyCoversTotal, base?: ModelsBase | null): SkyAt | null {
+  return observedAt(map, atMs, model, base, true)
+}
+
+/** The covers of `skyAt` as seen from the place alone, for the many minutes whose grids are never drawn. */
+export function skyDomeAt(map: SkyMap, atMs: number, model: SkyCoversTotal, base?: ModelsBase | null): SkyCoversTotal | null {
+  return observedAt(map, atMs, model, base, false)?.dome ?? null
+}
+
+/** The four grids `skyDomeAt` reads its covers from, kept between its calls. */
+let scratch: { low: Float32Array; mid: Float32Array; high: Float32Array; total: Float32Array } | null = null
+const grids = (cells: number) => ({ low: new Float32Array(cells), mid: new Float32Array(cells), high: new Float32Array(cells),
+  total: new Float32Array(cells) })
+
+/** `drawn`: with the grids handed over to the model by the trust; without, only the covers seen from the place stand. */
+function observedAt(map: SkyMap, atMs: number, model: SkyCoversTotal, base: ModelsBase | null | undefined, drawn: boolean): SkyAt | null {
   const ageMin = (atMs - map.slot) / 60_000
   const sun = map.sunAt(atMs)
   const moved = map.motion ? movingWeight(sun) : 0
@@ -236,24 +260,29 @@ export function skyAt(map: SkyMap, atMs: number, model: SkyCoversTotal, base?: M
   const shiftKm: [number, number] = map.motion
     ? [SPEED_FACTOR * map.motion.vx * hours * moved, SPEED_FACTOR * map.motion.vy * hours * moved] : [0, 0]
   const split = unknownSplit(model)
-  const raw = { low: new Float32Array(n * n), mid: new Float32Array(n * n), high: new Float32Array(n * n),
-    total: new Float32Array(n * n) }
-  const layers = ['low', 'mid', 'high'] as const
+  if (!drawn && scratch?.low.length !== n * n) scratch = grids(n * n)
+  const raw = drawn ? grids(n * n) : scratch!
+  // The node, east and north of the place; where its cloud was at the slot, in the box's cells: a column has one `u`, a
+  // row one `w`, so each is worked out once (a day's schedule reads the map some hundred times).
+  const cols = reads(n, (i) => ((i + 0.5 - n / 2) * step + map.offsetKm.east - shiftKm[0]) / step + n / 2 - 0.5)
+  const rows = reads(n, (j) => n / 2 - 0.5 - ((n / 2 - j - 0.5) * step + map.offsetKm.north - shiftKm[1]) / step)
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const k = j * n + i
-    // The node, east and north of the place; where its cloud was at the slot, in the box's cells.
-    const x = (i + 0.5 - n / 2) * step, y = (n / 2 - j - 0.5) * step
-    const u = (x + map.offsetKm.east - shiftKm[0]) / step + n / 2 - 0.5
-    const w = n / 2 - 0.5 - (y + map.offsetKm.north - shiftKm[1]) / step
+    const u = cols.pos[i], w = rows.pos[j], fu = cols.share[i], fw = rows.share[j]
+    const above = rows.before[j] * n, below = rows.after[j] * n
+    const a = above + cols.before[i], b = above + cols.after[i], c = below + cols.before[i], d = below + cols.after[i]
     const edge = Math.min(u + 0.5, n - 0.5 - u, w + 0.5, n - 0.5 - w)
-    const weight = edge <= 0 ? 0 : clamp01(edge / EDGE_CELLS) * clamp01(bilinear(blurred.known, n, u, w))
-    const unknown = weight ? bilinear(blurred.unknown, n, u, w) : 0
-    for (const layer of layers) {
-      const seen = weight ? Math.min(1, bilinear(blurred[layer], n, u, w) + unknown * split[layer]) : 0
-      const m = base ? base[layer][k] : model[layer]
-      raw[layer][k] = m + (seen - m) * weight
-    }
-    const seenTotal = weight ? bilinear(blurred.total, n, u, w) : 0
+    const weight = edge <= 0 ? 0 : clamp01(edge / EDGE_CELLS) * clamp01(bilinear(blurred.known, a, b, c, d, fu, fw))
+    const unknown = weight ? bilinear(blurred.unknown, a, b, c, d, fu, fw) : 0
+    // Layer by layer in full: a loop over their names cost as much as the reads.
+    const low = weight ? Math.min(1, bilinear(blurred.low, a, b, c, d, fu, fw) + unknown * split.low) : 0
+    const mid = weight ? Math.min(1, bilinear(blurred.mid, a, b, c, d, fu, fw) + unknown * split.mid) : 0
+    const high = weight ? Math.min(1, bilinear(blurred.high, a, b, c, d, fu, fw) + unknown * split.high) : 0
+    const mLow = base ? base.low[k] : model.low, mMid = base ? base.mid[k] : model.mid, mHigh = base ? base.high[k] : model.high
+    raw.low[k] = mLow + (low - mLow) * weight
+    raw.mid[k] = mMid + (mid - mMid) * weight
+    raw.high[k] = mHigh + (high - mHigh) * weight
+    const seenTotal = weight ? bilinear(blurred.total, a, b, c, d, fu, fw) : 0
     const m = base ? base.total[k] : model.total
     raw.total[k] = m + (seenTotal - m) * weight
   }
@@ -272,7 +301,7 @@ export function skyAt(map: SkyMap, atMs: number, model: SkyCoversTotal, base?: M
   const trust = baseTrust + (Math.min(baseTrust, NIGHT_CAP / Math.max(error, 1e-9)) - baseTrust) * doubt
   // The hand-over: w · observed + (1 − w) · models' map, node by node (the one model cover without that map).
   const blend = (v: Float32Array, layer: keyof SkyCoversTotal) => {
-    if (trust < 1) {
+    if (drawn && trust < 1) {
       if (base) { const b = base[layer]; for (let k = 0; k < v.length; k++) v[k] = b[k] + (v[k] - b[k]) * trust }
       else { const m = model[layer]; for (let k = 0; k < v.length; k++) v[k] = m + (v[k] - m) * trust }
     }

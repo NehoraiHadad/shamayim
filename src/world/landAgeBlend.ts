@@ -37,8 +37,20 @@ export type DateBasis = 'utc' | 'local'
 export interface ObservationWindow { start: string; end: string; basis: DateBasis; weightDate?: string }
 export type LivingLandSource = LandSource | `${LandSource}+climatology`
 
+/** The few dates a world's land is weighed by, read once: each of its ~1000 samples asks for several of them. */
+const parsedDates = new Map<string, number | null>()
+
 /** Parses strict `YYYY-MM-DD` to UTC midnight ms without calendar rollover, or null if invalid. */
 export function parseIsoDateMs(isoDate: string): number | null {
+  let ms = parsedDates.get(isoDate)
+  if (ms === undefined) {
+    if (parsedDates.size > 200) parsedDates.clear()
+    parsedDates.set(isoDate, ms = parseDate(isoDate))
+  }
+  return ms
+}
+
+function parseDate(isoDate: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate)
   if (!m) return null
   const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3])

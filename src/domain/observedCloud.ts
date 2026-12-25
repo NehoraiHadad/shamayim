@@ -6,7 +6,7 @@ import { smoothstep } from './smoothstep'
 import type { CloudSighting } from './cloudSightings'
 import { modelsBaseAt, modelsSky } from './modelsMap'
 import { radarDeck } from './observedRain'
-import { SKY_GRID, skyAt, type SkyCoversTotal, type SkyMap } from './observedSky'
+import { SKY_GRID, skyDomeAt, type SkyCoversTotal, type SkyMap } from './observedSky'
 import type { Forecast, HourPoint, LocalTime } from './types'
 
 /** What the satellite saw around the place: the cloudy share of pixels (0–100) at a wall-clock time. */
@@ -61,6 +61,10 @@ export function blendObservations<T>(obs: CloudObservation, nowMs: number | unde
   const before = obs.previous ? blendObservations(obs.previous, nowMs, empty, sample, mix) : empty
   return weight === 0 ? before : mix(before, sample(obs), weight)
 }
+
+/** Whether the observation has fully taken over from the one before it (or there is none): what it says no longer changes with the clock. */
+export const observationSettled = (obs: CloudObservation | null | undefined, nowMs: number): boolean =>
+  !obs || obs.receivedAt === undefined || arrivalWeight(obs.receivedAt, nowMs) === 1
 
 /** 0–1 trust in what an observation says of the cover at a minute: from its own time on, till the documented horizon. */
 function coverTrust(age: number): number {
@@ -146,17 +150,17 @@ function withObservedMap(forecast: Forecast, obs: (CloudObservation & { map: Sky
   const skyOf = (at: LocalTime, model: SkyCoversTotal) => {
     // The models' map (B2) the observed one fades into, and stands alone without it.
     const base = ahead ? modelsBaseAt(ahead, at, model, size, step) : null
-    if (!obs) return base ? modelsSky(base) : null
-    return skyAt(obs.map, obs.map.slot + minutesBetweenLocal(obs.at, at) * 60_000, model, base)
+    if (!obs) return base ? modelsSky(base).dome : null
+    return skyDomeAt(obs.map, obs.map.slot + minutesBetweenLocal(obs.at, at) * 60_000, model, base)
   }
   const nowHour = bracketAt(forecast.hours, now).before
   const sky = skyOf(now, hourCovers(nowHour ?? forecast.current, modelCover(forecast, now)))
-  const coverNow = Math.max(sky ? clamp(100 * sky.dome.total, 0, 100) : forecast.current.cloudCover, radarDeck(forecast, now))
+  const coverNow = Math.max(sky ? clamp(100 * sky.total, 0, 100) : forecast.current.cloudCover, radarDeck(forecast, now))
   let changed = coverNow !== forecast.current.cloudCover
   const hours = forecast.hours.map((h) => {
     const seen = skyOf(h.time, hourCovers(h))
     if (!seen) return h
-    const cover = Math.max(clamp(100 * seen.dome.total, 0, 100), radarDeck(forecast, h.time, true))
+    const cover = Math.max(clamp(100 * seen.total, 0, 100), radarDeck(forecast, h.time, true))
     if (cover === h.cloudCover) return h
     changed = true
     return { ...h, cloudCover: cover, weatherCode: skyCodeForCover(h.weatherCode, cover) }
