@@ -2,8 +2,7 @@
    scrubber and the readout are HTML over it. */
 .scene {
   position: relative;
-  /* SCENE_H (world/sceneBox.ts): the modelled land (128) and its foreground strip (40). */
-  height: 168px;
+  height: var(--scene-h);
   margin-block: 0;
   margin-inline: var(--bleed);
   /* Clipped at the sides and bottom only: the sun's halo may spread up into the sky above (behind the strip's text). */

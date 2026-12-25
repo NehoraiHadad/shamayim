@@ -33,6 +33,8 @@ interface Props {
   wear?: WearLine | null
   /** The hand the valley is painted with; it may change while mounted. */
   sceneStyle?: SceneStyle
+  /** Pixels per CSS px, when not the screen's (`SceneCanvas`). */
+  dpr?: number
   /** Told the waters drawn in a place's picture, for the page's line about it. */
   onWaters?: (placeId: string, names: string[]) => void
 }

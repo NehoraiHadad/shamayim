@@ -18,7 +18,7 @@ function mountPwa(initialController: object | null = {}, reload = vi.fn()) {
 
   Object.defineProperty(doc, 'visibilityState', { get: () => (hidden ? 'hidden' : 'visible') })
   Object.assign(doc, {
-    querySelector: (sel: string) => (sel === 'dialog[open]' ? dialogOpen : sel === '.app[data-scrubbing]' ? scrubbing : false) ? {} : null,
+    querySelector: (sel: string) => (sel === 'dialog[open]' ? dialogOpen : sel === ':is(.app, [data-display])[data-scrubbing]' ? scrubbing : false) ? {} : null,
   })
   vi.stubGlobal('BroadcastChannel', undefined)
   vi.stubGlobal('window', win)
@@ -53,6 +53,7 @@ describe('shouldReloadNow', () => {
     expect(shouldReloadNow({ hidden: false, idleMs: IDLE_MS - 1, dialogOpen: false, scrubbing: false })).toBe(false)
     expect(shouldReloadNow({ hidden: false, idleMs: IDLE_MS * 2, dialogOpen: true, scrubbing: false })).toBe(false)
     expect(shouldReloadNow({ hidden: false, idleMs: IDLE_MS * 2, dialogOpen: false, scrubbing: true })).toBe(false)
+    expect(shouldReloadNow({ hidden: false, idleMs: IDLE_MS * 2, dialogOpen: false, scrubbing: false, fullScreen: true })).toBe(false)
   })
 })
 

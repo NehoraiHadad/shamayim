@@ -63,9 +63,9 @@ bdi {
   padding-block-start: calc(env(safe-area-inset-top) + 8px);
   padding-inline: var(--gutter); /* The sky has its own 20 px content gutter. */
   /* The place fills the opening: on a tall screen the sky takes the room, and only the rain card shows at the foot.
-     168px: the valley's box (SCENE_H), the corners' depth of it under the paper. */
+     --scene-h: the valley's box, the corners' depth of it under the paper. */
   --paper-peek: calc(138px + env(safe-area-inset-bottom));
-  min-height: calc(min(100svh, 920px) - 168px + var(--radius-sheet) - var(--paper-peek));
+  min-height: calc(min(100svh, 920px) - var(--scene-h) + var(--radius-sheet) - var(--paper-peek));
 }
 
 /* Keep a continuous sky across the page. Fade the reading shade before the horizon. */

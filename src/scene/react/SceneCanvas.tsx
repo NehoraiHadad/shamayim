@@ -41,6 +41,8 @@ interface Props {
   onNow: () => void
   /** The wear card's line (its garments and paper), drawn from this world into the card's box; null: no card. */
   wear?: WearLine | null
+  /** Pixels per CSS px, when not the screen's (a scaled stage, `display/`). */
+  dpr?: number
 }
 
 /**
@@ -51,9 +53,9 @@ interface Props {
  * timed by `useLandClock`. The wear card's clothesline is drawn from the same world, into the card (`WearCanvas`).
  */
 export function SceneCanvas({ world, life, prefetch, forecast, now, selected, temperature, readout = null, first, last, onScrub, onRelease, onNow, wear = null,
-  style = DEFAULT_STYLE }: Props) {
+  style = DEFAULT_STYLE, dpr: stageDpr }: Props) {
   const [sceneRef, width] = useWidth<HTMLElement>(375)
-  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
+  const dpr = stageDpr ?? (typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1)
   const host = useSkyHost(sceneRef)
   const box = useMemo(() => ({ width, skyHeight: host?.height ?? 0, landTop: host?.landTop ?? 0, landHeight: SCENE_H, dpr,
     skyWidth: host?.width ?? width, landLeft: host?.landLeft ?? 0 }), [width, dpr, host])

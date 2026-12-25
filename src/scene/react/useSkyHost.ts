@@ -19,8 +19,11 @@ export function useSkyHost(figure: RefObject<HTMLElement | null>): SkyHost | nul
     if (!element || !node) return
     const measure = () => {
       const sky = element.getBoundingClientRect(), box = node.getBoundingClientRect()
-      const next = { element, width: Math.round(sky.width), height: Math.round(sky.height), landTop: Math.round(box.top - sky.top),
-        landLeft: Math.round(box.left - sky.left) }
+      // On the display page the scene stands on a scaled stage: the rects are the screen's px, the scene's are its own.
+      const scale = element.offsetWidth ? sky.width / element.offsetWidth : 1
+      const own = (px: number) => Math.round(px / scale)
+      const next = { element, width: own(sky.width), height: own(sky.height), landTop: own(box.top - sky.top),
+        landLeft: own(box.left - sky.left) }
       setHost((prev) => (same(prev, next) ? prev : next))
     }
     measure()

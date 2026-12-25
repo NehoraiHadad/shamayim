@@ -1,0 +1,142 @@
+.display {
+  /* One measure for every word: grows with the frame's smaller side, readable from across a room on a wall. */
+  --u: clamp(5px, min(1.9vh, 2.5vw), 40px);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sky-mid);
+  color: var(--ink);
+  user-select: none;
+}
+
+/* The picture, whole: the credits stand under it, never over the town. */
+.picture { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  isolation: isolate; /* the scene's sky canvas stands at z-index -1 in it, over this first gradient */
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-mid) 45%, var(--sky-horizon) 75%);
+}
+
+.land { position: absolute; inset-inline: 0; bottom: 0; }
+
+/* The land crosses the whole frame: no page column to bleed out of or fade beside. */
+.land [data-scene] { margin-inline: 0; animation: none; }
+.land [data-scene] > canvas { mask-image: none; }
+.sky { animation: none; }
+
+.words {
+  position: absolute;
+  inset-block-start: calc(3 * var(--u) + env(safe-area-inset-top));
+  inset-inline: calc(3.4 * var(--u));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  pointer-events: none;
+  text-shadow: var(--sky-text-shadow);
+}
+
+.words p, .words h1 { margin: 0; }
+
+.place { font: 500 calc(2.7 * var(--u)) / 1.15 var(--font-serif); }
+.date { font-size: calc(1.5 * var(--u)); line-height: 1.4; }
+
+.clock {
+  direction: ltr;
+  font: 700 calc(5.2 * var(--u)) / .85 var(--font-digits);
+  font-variant-numeric: tabular-nums;
+}
+
+.temp, .sentence, .old { grid-column: 1 / -1; }
+
+.words .temp { display: flex; align-items: flex-end; gap: calc(1.4 * var(--u)); margin-block-start: calc(1.8 * var(--u)); }
+
+.digits {
+  display: flex;
+  direction: ltr;
+  align-items: flex-start;
+  font: 700 calc(11 * var(--u)) / .82 var(--font-digits);
+  letter-spacing: -.02em;
+}
+
+.degree { margin-top: .17em; font: 600 .45em / 1 var(--font-sans); color: var(--accent); }
+
+.condition { display: flex; align-items: center; gap: .4em; padding-block-end: .2em; font-size: calc(2 * var(--u)); font-weight: 600; line-height: 1.2; }
+.condition svg { width: 1.4em; height: 1.4em; filter: var(--sky-svg-shadow); }
+
+.words .temp + .sentence { margin-block-start: calc(1.1 * var(--u)); }
+.sentence { max-width: 24em; font: 500 calc(1.9 * var(--u)) / 1.4 var(--font-serif); }
+
+.words .old {
+  justify-self: start;
+  margin-block-start: var(--u);
+  padding: .25em .8em;
+  border-radius: 999px;
+  background: rgb(10 20 40 / 62%);
+  color: #fff;
+  font-size: calc(1.4 * var(--u));
+}
+
+.tools {
+  position: absolute;
+  inset-block-end: 14px;
+  inset-inline: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--d4) linear, visibility 0s var(--d4);
+}
+
+.display[data-awake] .tools, .tools:has(:focus-visible) { opacity: 1; visibility: visible; transition-delay: 0s; }
+.display:not([data-awake]) { cursor: none; }
+
+.tools > * {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(10 20 40 / 66%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 28%);
+  color: #fff;
+  font: 600 var(--text-md) / 1 var(--font-sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tools > :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.credit {
+  padding: 5px 12px calc(5px + env(safe-area-inset-bottom));
+  background: #0A1428;
+  color: #fff;
+  font-size: max(11px, calc(.95 * var(--u)));
+  line-height: 1.4;
+  text-align: center;
+}
+
+.credit a { color: inherit; }
+
+/* A small frame in another page: the hour is the page's own, the place and the weather are what it came for. */
+@media (max-height: 300px) {
+  .date, .sentence, .clock { display: none; }
+  .display { --u: clamp(5px, 3.4vh, 12px); }
+  .tools { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) { .tools { transition: none; } }
+@media (forced-colors: active) { .tools > * { border: 1px solid ButtonText; } }

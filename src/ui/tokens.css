@@ -23,6 +23,7 @@
   --text-sm: 0.8125rem;
   --text-caption: 0.75rem; /* 12 px: the smallest text the app sets */
 
+  --scene-h: 148px; /* SCENE_H (world/sceneBox.ts): the canvas is painted at it, any other height stretches the land */
   --radius-sheet: 22px;
   --radius-card: 20px;
   --radius-well: 16px;

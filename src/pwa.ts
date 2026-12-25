@@ -10,11 +10,13 @@ export interface ReloadContext {
   idleMs: number
   dialogOpen: boolean
   scrubbing: boolean
+  /** The display page on a wall: a reload would drop it out of full screen, with nobody there to put it back. */
+  fullScreen?: boolean
 }
 
 /** True when activating a waiting service worker and reloading will not interrupt the user. */
-export function shouldReloadNow({ hidden, idleMs, dialogOpen, scrubbing }: ReloadContext): boolean {
-  return hidden || (idleMs >= IDLE_MS && !dialogOpen && !scrubbing)
+export function shouldReloadNow({ hidden, idleMs, dialogOpen, scrubbing, fullScreen = false }: ReloadContext): boolean {
+  return hidden || (idleMs >= IDLE_MS && !dialogOpen && !scrubbing && !fullScreen)
 }
 
 /** Hold a waiting service worker until every tab is safe to reload, then activate and reload at most once. */
@@ -41,7 +43,8 @@ export function setupServiceWorker(): () => void {
     hidden: document.visibilityState === 'hidden',
     idleMs: Date.now() - lastInput,
     dialogOpen: Boolean(document.querySelector('dialog[open]')),
-    scrubbing: Boolean(document.querySelector('.app[data-scrubbing]')),
+    scrubbing: Boolean(document.querySelector(':is(.app, [data-display])[data-scrubbing]')),
+    fullScreen: Boolean(document.fullscreenElement),
   })
   const retryDelay = () => document.visibilityState === 'hidden'
     ? RECHECK_MS
