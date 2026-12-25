@@ -83,7 +83,8 @@ describe('rain verdict', () => {
     expect(say(far)).toEqual({ headline: NONE_COMING, detail: 'הגשם הקרוב כ־60 ק״מ צפונית לך, נע מזרחה.', basis: BASIS })
     expect(say(far, ok, '18:00').detail).toContain('לפי התחזית: גשם בסביבות 18:00.')
     expect(rainIsNear(far, { kind: 'dry' })).toBe(false)
-    expect(rainIsNear({ ...far, motion: null }, { kind: 'dry' })).toBe(true)
+    // Its motion unknown: the map says where it is, the main row still does not lead with it.
+    expect(rainIsNear({ ...far, motion: null }, { kind: 'dry' })).toBe(false)
   })
 
   it('an echo near in dry air is not called rain nearby', () => {

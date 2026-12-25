@@ -152,7 +152,7 @@ export function rainIsNear(o: RainOutlook | null, now: RainNow): boolean {
   if (!o) return false
   if (o.arrivesIn !== null) return true
   if (now.kind === 'dry' && now.dryNear !== undefined) return false
-  return (o.nearest?.km ?? Infinity) <= (o.motion ? CLOSE_KM : NEAR_KM)
+  return (o.nearest?.km ?? Infinity) <= CLOSE_KM
 }
 
 /** The main sheet's rain row: the page's headline, or the model's time while the radar outlook is unknown. */
