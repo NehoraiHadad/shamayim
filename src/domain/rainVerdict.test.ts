@@ -139,8 +139,8 @@ describe('rain verdict', () => {
     const none: RainNow = { kind: 'dry' }
     expect(rainIsNear(null, none)).toBe(false)
     expect(rainIsNear(dry, none)).toBe(false)
-    expect(rainIsNear({ ...dry, nearest: { km: 80, bearing: 0, band: 1 } }, none)).toBe(true)
-    expect(rainIsNear({ ...dry, nearest: { km: 81, bearing: 0, band: 1 } }, none)).toBe(false)
+    expect(rainIsNear({ ...dry, nearest: { km: 25, bearing: 0, band: 1 } }, none)).toBe(true)
+    expect(rainIsNear({ ...dry, nearest: { km: 26, bearing: 0, band: 1 } }, none)).toBe(false)
     expect(rainIsNear({ ...dry, arrivesIn: 60 }, none)).toBe(true)
     expect(rainIsNear(dry, { kind: 'aloft', band: 1, rh: 50 })).toBe(true)
   })
