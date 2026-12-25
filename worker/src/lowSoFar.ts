@@ -24,6 +24,8 @@ const ZONE = 'Asia/Jerusalem'
 const MAX_GAP_MS = 60 * 60_000
 /** A sensor that repeats one value for longer than this many records (6 hours) is stuck (ims_hourly.py STUCK_STEPS). */
 const STUCK_RECORDS = 36
+/** How long a low is kept for when the station is slow to answer (s). */
+const KEPT_TTL_S = 6 * 3600
 
 export interface DayLow {
   /** The local date it belongs to. */
@@ -71,18 +73,41 @@ export function lowOfDay(rows: readonly unknown[], midnight: number, now: number
   return until === midnight ? null : { date: localStamp(midnight, ZONE).slice(0, 10), temperature, until }
 }
 
+const keptKey = (id: number, deps: GroundDeps) => `${deps.origin}/v1/live/low/${id}`
+
+/** The stations that may speak for the place, nearest first. */
+const near = (lat: number, lon: number) => STATIONS.filter((s) => !HARBOUR.has(s.id)).map((s) => ({ s, km: kmBetween(lat, lon, s.lat, s.lon) }))
+    .filter(({ km }) => km <= LOW_KM).sort((a, b) => a.km - b.km)
+
+/** A copy cached before midnight holds yesterday's low. */
+const isToday = (low: DayLow | null | undefined, deps: GroundDeps): low is DayLow =>
+  low?.date === localStamp(deps.now(), ZONE).slice(0, 10)
+
 /** The low so far at the nearest station within LOW_KM that has one for today; null where there is none. */
 export async function lowFor(lat: number, lon: number, deps: GroundDeps): Promise<PlaceLow | null> {
-  const near = STATIONS.filter((s) => !HARBOUR.has(s.id)).map((s) => ({ s, km: kmBetween(lat, lon, s.lat, s.lon) }))
-    .filter(({ km }) => km <= LOW_KM).sort((a, b) => a.km - b.km)
-  const today = localStamp(deps.now(), ZONE).slice(0, 10)
-  for (const { s, km } of near) {
+  for (const { s, km } of near(lat, lon)) {
     const day = await stationDay(s.id, deps).catch((err: unknown) => {
       console.warn(`[low] station ${s.id} failed: ${err instanceof Error ? err.message : String(err)}`)
       return null
     })
-    // A copy cached before midnight holds yesterday's low.
-    if (day?.low?.date === today) return { ...day.low, station: s.id, km: Math.round(km * 10) / 10, height: s.z, town: TOWN.has(s.id) }
+    if (!isToday(day?.low, deps)) continue
+    const low = { ...day!.low!, station: s.id, km: Math.round(km * 10) / 10, height: s.z, town: TOWN.has(s.id) }
+    deps.waitUntil(deps.cache.put(keptKey(s.id, deps), new Response(JSON.stringify(low), {
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${KEPT_TTL_S}` },
+    })))
+    return low
+  }
+  return null
+}
+
+/**
+ * The last low answered here today, for when IMS is slow: its `until` says how far it was measured, and the app gives
+ * the hours after that to the forecast.
+ */
+export async function keptLow(lat: number, lon: number, deps: GroundDeps): Promise<PlaceLow | null> {
+  for (const { s, km } of near(lat, lon)) {
+    const low = await deps.cache.match(keptKey(s.id, deps)).then((hit) => hit?.json() as Promise<PlaceLow> | undefined)
+    if (isToday(low, deps)) return { ...(low as PlaceLow), km: Math.round(km * 10) / 10 }
   }
   return null
 }

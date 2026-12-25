@@ -123,7 +123,7 @@ describe('the low at a place', () => {
 describe('/v1/live with the low', () => {
   const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as unknown as ExecutionContext
   const cache = { match: async () => undefined, put: async () => undefined } as unknown as Cache
-  const ask = () => handle(new Request('https://w.test/v1/live?latitude=30.8702&longitude=34.795'), { IMS_TOKEN: 't' }, ctx, cache)
+  const ask = (kept: Cache = cache) => handle(new Request('https://w.test/v1/live?latitude=30.8702&longitude=34.795'), { IMS_TOKEN: 't' }, ctx, kept)
   beforeEach(() => {
     clearMemory()
     clearLiveMemo()
@@ -139,7 +139,24 @@ describe('/v1/live with the low', () => {
   it('does not keep the app waiting for a slow station', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)))
     const pending = ask()
-    await vi.advanceTimersByTimeAsync(2_500)
+    await vi.advanceTimersByTimeAsync(300)
     expect(await (await pending).json()).toMatchObject({ anomaly: null, low: null })
+  })
+
+  it('gives the last low answered today while the station is slow, and says until when it was measured', async () => {
+    const kept = new Map<string, Response>()
+    const shared = { match: async (k: string) => kept.get(k)?.clone(),
+      put: async (k: string, r: Response) => { if (k.includes('/live/low/')) kept.set(k, r) } } as unknown as Cache
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: series(midnight, midnight + 10 * HOUR, night) })))
+    await ask(shared)
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)))
+    vi.setSystemTime(midnight + 11 * HOUR)
+    const later = ask(shared)
+    await vi.advanceTimersByTimeAsync(300)
+    expect((await (await later).json() as { low: unknown }).low).toMatchObject({ temperature: 6, until: midnight + 10 * HOUR })
+    vi.setSystemTime(midnight + 25 * HOUR)
+    const tomorrow = ask(shared)
+    await vi.advanceTimersByTimeAsync(300)
+    expect((await (await tomorrow).json() as { low: unknown }).low).toBeNull()
   })
 })

@@ -9,7 +9,7 @@ import { GROUND_PATH, groundFor, type GroundDeps } from './ground'
 import { IMS_KEY, imsFor, refreshImsForecast, type ImsRun } from './imsForecast'
 import { LAND_NEAR_PATH, landNear } from './landNear'
 import { liveFor, refreshLive, type LiveRun } from './live'
-import { lowFor } from './lowSoFar'
+import { keptLow, lowFor } from './lowSoFar'
 import { metnoForecast } from './metno'
 import { publicPaths, publicRead } from './publicApi'
 import { plain } from './plain'
@@ -77,17 +77,20 @@ async function live(url: URL, env: Env, ctx: ExecutionContext, cache: Cache): Pr
     return plain(400, 'elevation must be metres between -500 and 9000')
   }
   const now = Date.now()
-  const measured = env.IMS_TOKEN ? lowFor(place.lat, place.lon, groundDeps(url, env.IMS_TOKEN, ctx, cache)).catch(() => null) : null
-  // The app waits 5 s for this answer: a slow station must not cost it the anomaly. Its request goes on, for the next.
+  const deps = env.IMS_TOKEN ? groundDeps(url, env.IMS_TOKEN, ctx, cache) : null
+  const measured = deps && lowFor(place.lat, place.lon, deps).catch(() => null)
+  // The app shows no number before this answer (openMeteo/provider.ts), so IMS (1–3 s) gets a moment and no more; its
+  // request goes on for the next asker, and the last low answered here today stands in.
   if (measured) ctx.waitUntil(measured)
   const [run, low] = await Promise.all([liveRun(env, now), measured && Promise.race([measured, after(LOW_WAIT_MS)])])
-  const answer = { ...liveFor(run, place.lat, place.lon, now, elevation), low: low ?? null }
+  const kept = deps && !low ? await keptLow(place.lat, place.lon, deps).catch(() => null) : null
+  const answer = { ...liveFor(run, place.lat, place.lon, now, elevation), low: low ?? kept }
   return new Response(JSON.stringify(answer), {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' },
   })
 }
 
-const LOW_WAIT_MS = 2_500
+const LOW_WAIT_MS = 300
 const after = (ms: number) => new Promise<null>((done) => setTimeout(() => done(null), ms))
 
 /** The latest IMS forecast run, kept per isolate like the live run. */
