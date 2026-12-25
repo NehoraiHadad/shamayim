@@ -12,6 +12,11 @@ All are things the national tables cannot do, because the error changes sign wit
     standard time < CALM_WIND km/h and cloud < CALM_CLOUD %), pulled towards the national rural mean by SHRINK days.
     A region gets it only if its rural stations improved on the validation year (fitted on 2024, scored on
     2025-01..10, leave-one-station-out) by at least MIN_GAIN, with the bootstrap interval below zero.
+  Dry nights. Within that table's calm nights the low is further below the blend the drier the air (dry air lets the
+    ground's heat out). So on a calm night, today to two days ahead, the region gets a slope on the blend's mean humidity
+    over the same hours (as the app shows it, with its table), around the region's usual humidity for the season: fitted
+    within station x season, so a station's own offset does not enter, and pulled to zero by RH_SHRINK nights of average
+    spread. Same rule for a region to get it: a validation interval below zero. Dew-point depression did no better.
   Mountain towns. In towns above 450 m (Jerusalem, Zefat, Ariel, Maale Adummim, the Carmel) the national correction leaves
     the nights ~1 °C cold and the afternoons ~0.4 °C warm: they stand on hilltops, over the cold air, and the models' cell
     is lower and rougher. Their mean remaining error by season and hour (pooled over today..2 days, mean of three hours),
@@ -58,6 +63,9 @@ MIN_GAIN = 0.05
 MOUNTAINS = "Mountains (Jerusalem, Samaria, Galilee)"
 TOWN_SHRINK = 1
 TOWN_POOL = ["l0", "l1", "l2"]
+RH_LEADS = ["l0", "l1", "l2"]  # the archive keeps no humidity further ahead
+RH_SHRINK = 300
+DRY_NIGHT = 50  # %, for the report only
 
 
 def boot(day, a, b, n=1000, seed=0):
@@ -93,6 +101,8 @@ def pass4():
         h = json.loads(gzip.open(f).read())["hourly"]
         col = lambda k: pd.array(h.get(k, [None] * len(h["time"])), dtype="Float64").astype("float32")  # noqa: E731
         frames.append(pd.DataFrame({"time": pd.to_datetime(h["time"]), "station_id": int(f.name.split("_")[0]),
+                                    "rh_icon_l2": col("relative_humidity_2m_previous_day2_icon_seamless"),
+                                    "rh_ecmwf_l2": col("relative_humidity_2m_previous_day2_ecmwf_ifs025"),
                                     "cc_icon": col("cloud_cover_icon_seamless"), "cc_ecmwf": col("cloud_cover_ecmwf_ifs025"),
                                     "wind_icon_l4": col("wind_speed_10m_previous_day4_icon_seamless"),
                                     "wind_ecmwf_l4": col("wind_speed_10m_previous_day4_ecmwf_ifs025")}))
@@ -104,6 +114,8 @@ def daily_min_frame(df):
     df["cc"] = sc.blend_number(df.cc_icon.astype(float), df.cc_ecmwf.astype(float), 0.4)  # CLOUD_ICON_WEIGHT
     rows = []
     night = df.hour <= NIGHT_HOURS
+    rh_add = sc.read_ts_tables()["HUMIDITY_ADD"]
+    sw, hour = sc.season_weights(df.doy[night].to_numpy()), df.hour[night].to_numpy()
     for lead, day in zip(MIN_LEADS, MIN_LEAD_DAYS):
         wl = lead if lead in ("l0", "l1", "l2", "l4") else "l4"  # no 6-day wind kept: the 4-day one stands in
         w = sc.temperature_icon_weight(day)
@@ -115,7 +127,12 @@ def daily_min_frame(df):
                                                  fmax=("ft", "max"), omax=("x", "max"), nx=("x", "count"),
                                                  test=("test", "first"), region=("region", "first"), season=("season", "first"))
         n = pd.DataFrame({"station_id": df.station_id[night], "day": df.day[night], "w": fw[night], "c": df.cc[night]})
-        a = a.join(n.groupby(["station_id", "day"]).agg(wind=("w", "mean"), cloud=("c", "mean")))
+        n["rh"] = np.nan
+        if lead in RH_LEADS:  # as the app shows it (correction/windHumidity.ts)
+            rh = sc.blend_number(df[f"rh_icon_{lead}"][night].astype(float), df[f"rh_ecmwf_{lead}"][night].astype(float),
+                                 sc.humidity_icon_weight(day))
+            n["rh"] = (rh + sc.smooth_read(rh_add[min(day, len(rh_add) - 1)], sw, hour)).clip(0, 100)
+        a = a.join(n.groupby(["station_id", "day"]).agg(wind=("w", "mean"), cloud=("c", "mean"), rh=("rh", "mean")))
         a = a[(a.nf == 24) & (a.no >= 20)].dropna(subset=["wind", "cloud"]).reset_index()
         a["omax"] = a.omax.where(a.nx >= 20)
         a["lead"] = lead
@@ -140,6 +157,58 @@ def score_min(D, fit_mask, test_mask):
         out.setdefault(r, {})["town" if town else "rural"] = {**boot(g.day.to_numpy(), g.a.to_numpy(), g.b.to_numpy()),
                                                              "stations": int(g.station_id.nunique())}
     return te, out
+
+
+def rh_moments(tr):
+    """Per region x station: the sums a slope of the error on humidity needs, within station x season."""
+    g = tr.groupby(["station_id", "season"])
+    x, e = tr.rh - g.rh.transform("mean"), tr.e - g.e.transform("mean")
+    d = pd.DataFrame({"region": tr.region, "station_id": tr.station_id, "xe": x * e, "xx": x * x})
+    return d.groupby(["region", "station_id"])[["xe", "xx"]].sum(), RH_SHRINK * float((x * x).mean())
+
+
+def dry_nights(D, chosen):
+    """Slope of the calm-night low's error on the night's humidity, on top of the region x season x calm table."""
+    R = D[~D.town & D.region.isin(chosen) & D.lead.isin(RH_LEADS)]
+    spans = {"validation": (R.day < "2025-01-01", (R.day >= "2025-01-01") & ~R.test), "test": (~R.test, R.test)}
+    res, frames = {}, {}
+    for lead in RH_LEADS:
+        L = R.lead == lead
+        for name, (fit, tst) in spans.items():
+            tr, te = R[L & fit], R[L & tst].copy()
+            base = loso_mean(tr, ["region", "season", "calm"], tr.e, te, loso_mean(tr, ["one"], tr.e, te, 0.0, 0), SHRINK)
+            c = tr[(tr.calm == 1) & tr.rh.notna()]
+            own, k = rh_moments(c)
+            tot = own.groupby(level=0).sum()
+            t = te[["region", "station_id"]].join(tot, on="region").join(own, on=["region", "station_id"], rsuffix="_own").fillna(0)
+            slope = (t.xe - t.xe_own) / (t.xx - t.xx_own + k)
+            centre = te[["region", "season"]].join(c.groupby(["region", "season"]).rh.mean().rename("m"), on=["region", "season"]).m
+            step = (slope * (te.rh - centre)).where(te.calm == 1, 0).fillna(0).to_numpy()
+            te["ea"], te["eb"] = te.e - base, te.e - base - step
+            frames[lead, name] = te
+    v = frames["l1", "validation"]
+    get = [r for r in chosen if (lambda g: boot(g.day.to_numpy(), g.ea.abs().to_numpy(), g.eb.abs().to_numpy())["ci"][1] < 0)(
+        v[(v.region == r) & (v.calm == 1)])]  # regions chosen on the validation year only
+    for (lead, name), te in frames.items():
+        te["eb"] = te.eb.where(te.region.isin(get), te.ea)
+        calm = te[te.calm == 1]
+        for kind, k in (("calm nights", calm), (f"calm nights under {DRY_NIGHT} %", calm[calm.rh < DRY_NIGHT])):
+            for r in ["all"] + (get if lead == "l1" else []):
+                g = k[k.region.isin(get)] if r == "all" else k[k.region == r]
+                x = boot(g.day.to_numpy(), g.ea.abs().to_numpy(), g.eb.abs().to_numpy())
+                x["bias"] = [round(float(g.ea.mean()), 2), round(float(g.eb.mean()), 2)]
+                x["stations"] = int(g.station_id.nunique())
+                res.setdefault(kind, {}).setdefault(r, {}).setdefault(lead, {})[name] = x
+    C = R[(R.calm == 1) & R.rh.notna()]
+    centre = C[C.lead == "l1"].groupby(["region", "season"]).rh.mean()
+    slopes = []
+    for lead in RH_LEADS:
+        own, k = rh_moments(C[C.lead == lead])
+        tot = own.groupby(level=0).sum()
+        slopes.append([round(-10 * float(tot.xe[r] / (tot.xx[r] + k)), 2) if r in get else 0.0 for r in REGIONS])
+    centres = [[round(float(centre[r, s])) if r in get else 0 for s in range(4)] for r in REGIONS]
+    print("dry nights", get, res["calm nights"]["all"]["l1"])
+    return res, get, slopes, centres
 
 
 def daily_min(D):
@@ -312,7 +381,7 @@ def other_wind(df):
     return out
 
 
-def ts(chosen, min_tables, wind_tables, town_tables, n_rural):
+def ts(chosen, min_tables, wind_tables, town_tables, n_rural, dry, rh_slopes, rh_centres):
     def arr(x, ind=""):
         if isinstance(x[0], list):
             return "[\n" + "".join(f"{ind}  {arr(y, ind + '  ')},\n" for y in x) + f"{ind}]"
@@ -341,6 +410,16 @@ export const CALM_LAST_HOUR = {NIGHT_HOURS}
  * stations; zero in the regions where it did not help ({", ".join(r for r in REGIONS if r not in chosen)}).
  */
 export const DAILY_MIN_ADD: readonly (readonly (readonly (readonly number[])[])[])[] = {arr(min_tables)}
+
+/**
+ * On a calm night, today to two days ahead, also this many degrees per 10 points the night's humidity (mean over the
+ * same hours) stands above CALM_RH_CENTRE: drier air than usual gives a lower low. [day ahead 0, 1, 2][region]; zero
+ * where it did not help ({", ".join(r for r in REGIONS if r not in dry)}).
+ */
+export const CALM_RH_SLOPE: readonly (readonly number[])[] = {arr(rh_slopes)}
+
+/** The usual humidity (%) of a calm night in the blend, [region][season]. */
+export const CALM_RH_CENTRE: readonly (readonly number[])[] = {arr(rh_centres)}
 
 /**
  * Towns in the mountains region (above 450 m): degrees to ADD to the hourly temperature on top of the national table,
@@ -380,6 +459,16 @@ def md(res):
                 continue
             f = lambda x: f"{x['before']:.2f} → {x['after']:.2f} ({x['ci'][0]:+.2f} … {x['ci'][1]:+.2f})" if x else "–"  # noqa: E731
             L.append(f"| {r} | {kind} | {t['stations']} | {f(v)} | {f(t)} |")
+    L += ["", "## Dry calm nights outside towns", "", f"On top of the table above, by the night's humidity. Regions chosen on the "
+          f"validation year: {', '.join(res['dry_regions'])}.", "",
+          "| nights | region | stations | lead | validation | test: n | before | after | interval | bias before → after |",
+          "|---|---|---:|---|---|---:|---:|---:|---|---|"]
+    for kind, regs in res["dry_nights"].items():
+        for r, leads in regs.items():
+            for lead, x in leads.items():
+                v, t = x["validation"], x["test"]
+                L.append(f"| {kind} | {r} | {t['stations']} | {lead} | {v['before']:.2f} → {v['after']:.2f} ({v['ci'][0]:+.2f} … {v['ci'][1]:+.2f}) | "
+                         f"{t['n']:,} | {t['before']:.2f} | {t['after']:.2f} | {t['ci'][0]:+.2f} … {t['ci'][1]:+.2f} | {t['bias'][0]:+.2f} → {t['bias'][1]:+.2f} |")
     L += ["", "## Mountain towns (°C)", "", f"The {len(res['mountain_towns']['hourly']['l1']['test']['stations'])} stations inside towns above 450 m, "
           "each scored with tables fitted on the others. The daily high is scored here but not shipped: "
           "on the forecast log of December 2026, with the IMS blend on top, it made these towns' high worse (docs/audits/forecast-2026-12-25.md).", "",
@@ -424,6 +513,7 @@ def main():
     res = {}
     D = daily_min_frame(df)
     res["daily_min"], chosen, min_tables = daily_min(D)
+    res["dry_nights"], res["dry_regions"], rh_slopes, rh_centres = dry_nights(D, chosen)
     res["mountain_towns"], town_tables = mountain_towns(df, D)
     res["chosen"] = chosen
     res["dead_sea_wind"], wind_tables = dead_sea_wind(df)
@@ -431,7 +521,8 @@ def main():
     json.dump(res, open(sc.OUT / "region_correction.json", "w"), indent=1, ensure_ascii=False)
     (sc.OUT / "region_correction.md").write_text(md(res))
     n_rural = len(set(df.station_id) - TOWN)
-    OUT_TS.write_text(ts(chosen, min_tables, wind_tables, town_tables, n_rural))
+    OUT_TS.write_text(ts(chosen, min_tables, wind_tables, town_tables, n_rural,
+                         res["dry_regions"], rh_slopes, rh_centres))
     print(md(res))
     print("wrote", OUT_TS)
 

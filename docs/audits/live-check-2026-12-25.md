@@ -89,6 +89,6 @@ days (it holds on each half of them); real rain has yet to test it.
 - Moderate and heavy arrivals in very dry air (under 40 %): 34 in the dry week, on two days, none true. Over 7–19 Dec a
   gate on them did not help, so they keep their time.
 - "גשם קרוב" on a clear day, from specks up to 80 km away: needs a second source (the IMS radar is in the archive).
-- Today's low once the night is over: show the measured one. The Worker would have to serve the station's low so far.
+- Today's low once the night is over: done the same day, at places on a station ([lows-2026-12-25.md](lows-2026-12-25.md)).
 - Score the high of 25 Dec, and repeat the live check on a cloudy or wet afternoon.
 - `build_live_tables.py` was changed for 512 but not re-run; station 512 needs its own data first.

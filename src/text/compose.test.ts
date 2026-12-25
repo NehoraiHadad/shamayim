@@ -73,4 +73,18 @@ describe('composeSummary — night', () => {
     expect(s[0]).toMatch(/^הלילה קר, סביב\u00A0\u2066\d°\u2069\.$/)
     expect(s[1]).toBe('היום בהיר וקריר, עד\u00A0\u206616°\u2069.')
   })
+
+  it('names the low of the day row, where a correction or a station moved it off the hours', () => {
+    const f = makeForecast([{ max: 15, min: 9 }, { max: 24, min: 9 }, { max: 24, min: 9 }])
+    f.days[2].tempMin = 4
+    expect(composeSummary(f, at('21:00'))[0]).toContain('סביב\u00A0\u20664°\u2069')
+    f.days[1].tempMin = 5
+    expect(composeSummary(f, at('02:00'))[0]).toContain('סביב\u00A0\u20665°\u2069')
+  })
+
+  it('keeps to the night\'s hours when the day is coldest only in the next evening', () => {
+    const cooling = (h: number) => (h >= 20 ? { temperature: 3 } : { temperature: 14 })
+    const f = makeForecast([{ max: 15, min: 9 }, { max: 24, min: 14, hour: () => ({ temperature: 14 }) }, { max: 16, min: 3, hour: cooling }])
+    expect(composeSummary(f, at('22:00'))[0]).toContain('סביב\u00A0\u206614°\u2069')
+  })
 })

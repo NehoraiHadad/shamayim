@@ -34,6 +34,27 @@ A day ahead, by region (the correction fitted on every region, to show why some 
 | Negev | rural | 8 | 1.77 → 1.17 (-0.69 … -0.52) | 1.73 → 1.13 (-0.68 … -0.54) |
 | Negev | town | 3 | 0.80 → 1.47 (+0.60 … +0.74) | 0.79 → 1.63 (+0.79 … +0.90) |
 
+## Dry calm nights outside towns
+
+On top of the table above, by the night's humidity. Regions chosen on the validation year: Arava and Eilat, Coastal plain, Golan and Hermon, Negev.
+
+| nights | region | stations | lead | validation | test: n | before | after | interval | bias before → after |
+|---|---|---:|---|---|---:|---:|---:|---|---|
+| calm nights | all | 22 | l0 | 1.38 → 1.28 (-0.11 … -0.08) | 3,453 | 1.30 | 1.22 | -0.10 … -0.07 | +0.25 → +0.28 |
+| calm nights | all | 22 | l1 | 1.43 → 1.37 (-0.08 … -0.05) | 3,541 | 1.35 | 1.28 | -0.09 … -0.06 | +0.19 → +0.22 |
+| calm nights | all | 22 | l2 | 1.46 → 1.39 (-0.08 … -0.05) | 3,564 | 1.38 | 1.32 | -0.08 … -0.05 | +0.20 → +0.23 |
+| calm nights | Arava and Eilat | 3 | l1 | 1.12 → 1.09 (-0.05 … -0.02) | 705 | 1.04 | 0.99 | -0.07 … -0.04 | -0.12 → -0.11 |
+| calm nights | Coastal plain | 8 | l1 | 1.70 → 1.65 (-0.06 … -0.03) | 976 | 1.70 | 1.65 | -0.06 … -0.02 | +0.37 → +0.36 |
+| calm nights | Golan and Hermon | 3 | l1 | 1.87 → 1.83 (-0.07 … -0.01) | 471 | 1.72 | 1.66 | -0.10 … -0.04 | +0.51 → +0.63 |
+| calm nights | Negev | 8 | l1 | 1.17 → 1.06 (-0.13 … -0.08) | 1,389 | 1.13 | 1.04 | -0.12 … -0.07 | +0.11 → +0.16 |
+| calm nights under 50 % | all | 19 | l0 | 1.81 → 1.54 (-0.30 … -0.22) | 454 | 1.48 | 1.23 | -0.32 … -0.19 | +1.11 → +0.54 |
+| calm nights under 50 % | all | 22 | l1 | 1.68 → 1.51 (-0.21 … -0.12) | 504 | 1.50 | 1.27 | -0.28 … -0.17 | +1.01 → +0.50 |
+| calm nights under 50 % | all | 20 | l2 | 1.69 → 1.51 (-0.21 … -0.13) | 510 | 1.50 | 1.27 | -0.29 … -0.18 | +1.02 → +0.53 |
+| calm nights under 50 % | Arava and Eilat | 3 | l1 | 1.12 → 1.10 (-0.05 … +0.00) | 268 | 1.03 | 0.97 | -0.09 … -0.02 | +0.36 → +0.14 |
+| calm nights under 50 % | Coastal plain | 8 | l1 | 3.19 → 2.67 (-0.73 … -0.31) | 22 | 3.27 | 2.65 | -1.09 … -0.16 | +2.68 → +1.48 |
+| calm nights under 50 % | Golan and Hermon | 3 | l1 | 3.46 → 3.41 (-0.22 … +0.11) | 40 | 3.39 | 3.18 | -0.37 … -0.07 | +3.14 → +2.59 |
+| calm nights under 50 % | Negev | 8 | l1 | 1.58 → 1.26 (-0.42 … -0.22) | 174 | 1.55 | 1.11 | -0.54 … -0.34 | +1.30 → +0.45 |
+
 ## Mountain towns (°C)
 
 The 6 stations inside towns above 450 m, each scored with tables fitted on the others. The daily high is scored here but not shipped: on the forecast log of December 2026, with the IMS blend on top, it made these towns' high worse (docs/audits/forecast-2026-12-25.md).

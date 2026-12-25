@@ -281,6 +281,29 @@ export const DAILY_MIN_ADD: readonly (readonly (readonly (readonly number[])[])[
 ]
 
 /**
+ * On a calm night, today to two days ahead, also this many degrees per 10 points the night's humidity (mean over the
+ * same hours) stands above CALM_RH_CENTRE: drier air than usual gives a lower low. [day ahead 0, 1, 2][region]; zero
+ * where it did not help (Dead Sea and Judean Desert, Jordan Valley, Lowlands, valleys and inland, Mountains (Jerusalem, Samaria, Galilee)).
+ */
+export const CALM_RH_SLOPE: readonly (readonly number[])[] = [
+  [0.34, 0.52, 0, 0.42, 0, 0, 0, 0.33],
+  [0.3, 0.39, 0, 0.33, 0, 0, 0, 0.33],
+  [0.3, 0.4, 0, 0.34, 0, 0, 0, 0.31],
+]
+
+/** The usual humidity (%) of a calm night in the blend, [region][season]. */
+export const CALM_RH_CENTRE: readonly (readonly number[])[] = [
+  [70, 52, 44, 61],
+  [81, 79, 84, 77],
+  [0, 0, 0, 0],
+  [79, 73, 76, 74],
+  [0, 0, 0, 0],
+  [0, 0, 0, 0],
+  [0, 0, 0, 0],
+  [77, 69, 69, 77],
+]
+
+/**
  * Towns in the mountains region (above 450 m): degrees to ADD to the hourly temperature on top of the national table,
  * [season][hour of standard time]; and to the blended daily low, per lead (DAILY_MIN_LEAD_DAYS) and
  * calm night, [lead][0/1]. Fitted on the six stations inside such towns.

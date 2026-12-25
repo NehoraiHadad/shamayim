@@ -1,6 +1,6 @@
 import { THRESHOLDS as T } from '../config/thresholds'
 import { conditionOf } from '../domain/conditions'
-import { clockOf, hourOf } from '../domain/time'
+import { addMinutes, clockOf, hourOf } from '../domain/time'
 import { heatLoadCategory, peakHeatLoad } from '../domain/heatLoad'
 import type { DayPoint, Forecast, HourPoint, LocalTime } from '../domain/types'
 import { dustHazard, dustLevel } from './airQuality'
@@ -118,12 +118,26 @@ function composeDay(f: Forecast, today: DayPoint, now: LocalTime, rain: RainCont
   return tail.length ? [temp, `${joinClauses(tail)}.`] : [temp]
 }
 
+/**
+ * The night's low, in step with the day row's. The row's low carries corrections the hours do not have (villages on calm
+ * nights, a station's own measurement), so it speaks for the part of the night in its date when that date is coldest then.
+ */
+function nightLow(f: Forecast, w: WindowFacts, morning: DayPoint): number {
+  const coldest = (hours: HourPoint[]) => Math.min(...hours.map((h) => h.temperature))
+  const inDate = f.hours.filter((h) => h.time.slice(0, 10) === morning.date)
+  const byDawn = inDate.filter((h) => h.time < addMinutes(morning.sunrise, 60))
+  const atNight = byDawn.length > 0 && coldest(byDawn) <= coldest(inDate)
+  if (!atNight) return Math.min(coldest(w.hours), f.current.temperature)
+  const evening = coldest(w.hours.filter((h) => h.time.slice(0, 10) < morning.date))
+  return Math.min(morning.tempMin, evening, f.current.temperature)
+}
+
 function composeNight(f: Forecast, now: LocalTime, context: RainContext): string[] {
   const nightDate = hourOf(now) < 5 ? now.slice(0, 10) : nextDate(f, now.slice(0, 10))
   const morning = nightDate ? findDay(f, nightDate) : undefined
   if (!morning) return []
   const w = windowFacts(f, now, morning.sunrise)
-  const low = Math.min(...w.hours.map((h) => h.temperature), f.current.temperature)
+  const low = nightLow(f, w, morning)
   const t = context.afterStop(windowFacts(f, morning.sunrise, `${morning.date}T23:59`))
   const label = hourOf(now) < 5 ? 'היום' : 'מחר'
   const dayRisk = context.change?.kind === 'stop' ? context.hazard(t, label) : null

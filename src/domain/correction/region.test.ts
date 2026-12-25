@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DayPoint, HourPoint } from '../types'
-import { applyRegionDailyMin, calmNight, dailyMinAdd, forecastRegion, isRural, regionContext, regionTemperatureAdd,
+import { applyRegionDailyMin, dailyMinAdd, forecastRegion, isRural, nightBefore, regionContext, regionTemperatureAdd,
   regionWind } from './region'
 import { DAILY_MIN_ADD, DEAD_SEA_WIND, MOUNTAIN_TOWN_HOURLY_ADD, MOUNTAIN_TOWN_MIN_ADD, REGIONS } from './regionTables'
 
@@ -60,16 +60,32 @@ describe('daily low outside towns', () => {
   const jv = REGIONS.indexOf('Jordan Valley')
 
   it('reads a calm clear night from the hours before dawn', () => {
-    expect(calmNight(night('2026-01-15', 4, 10), '2026-01-15', () => WINTER)).toBe(true)
-    expect(calmNight(night('2026-01-15', 15, 10), '2026-01-15', () => WINTER)).toBe(false)
-    expect(calmNight(night('2026-01-15', 4, 80), '2026-01-15', () => WINTER)).toBe(false)
-    expect(calmNight(night('2026-01-15', 4, 10), '2026-01-16', () => WINTER)).toBeNull()
+    expect(nightBefore(night('2026-01-15', 4, 10), '2026-01-15', () => WINTER)).toEqual({ calm: true, humidity: null })
+    expect(nightBefore(night('2026-01-15', 15, 10), '2026-01-15', () => WINTER)?.calm).toBe(false)
+    expect(nightBefore(night('2026-01-15', 4, 80), '2026-01-15', () => WINTER)?.calm).toBe(false)
+    expect(nightBefore(night('2026-01-15', 4, 10), '2026-01-16', () => WINTER)).toBeNull()
   })
 
   it('cools a village low by the table: winter, a day ahead, calm or not', () => {
     expect(dailyMinAdd('2026-01-15', 1, true, village)).toBeCloseTo(DAILY_MIN_ADD[1][jv][0][1], 1)
     expect(dailyMinAdd('2026-01-15', 1, false, village)).toBeCloseTo(DAILY_MIN_ADD[1][jv][0][0], 1)
     expect(dailyMinAdd('2026-01-15', 1, true, village)).toBeLessThan(-0.5)
+  })
+
+  it('takes a dry calm night lower, and only there: 3 °C under the blend in the Negev at 40 %', () => {
+    const negev = regionContext({ lat: 30.87, lon: 34.79, settlementType: 'village' }, 475) // Sede Boqer
+    // 15 January, a day ahead: usual calm night -2.2 at 77 %; 0.33 °C for each 10 points drier.
+    const usual = dailyMinAdd('2026-01-15', 1, true, negev)
+    expect(dailyMinAdd('2026-01-15', 1, true, negev, 77)).toBeCloseTo(usual, 5)
+    expect(dailyMinAdd('2026-01-15', 1, true, negev, 40) - usual).toBeCloseTo(-1.22, 2)
+    expect(dailyMinAdd('2026-01-15', 1, false, negev, 40)).toBe(dailyMinAdd('2026-01-15', 1, false, negev))
+    expect(dailyMinAdd('2026-01-15', 4, true, negev, 40)).toBe(dailyMinAdd('2026-01-15', 4, true, negev))
+    // No gain in the Jordan Valley, and none known for towns.
+    expect(dailyMinAdd('2026-01-15', 1, true, village, 40)).toBe(dailyMinAdd('2026-01-15', 1, true, village))
+    expect(dailyMinAdd('2026-01-15', 1, true, town, 40)).toBe(0)
+    const dry = night('2026-01-16', 3, 5).map((h) => ({ ...h, humidity: 40 }))
+    const [out] = applyRegionDailyMin([day('2026-01-16', 8)], dry, '2026-01-15', () => WINTER, negev)
+    expect(out.tempMin).toBeCloseTo(8 + usual - 1.22, 1)
   })
 
   it('leaves towns, places of unknown kind and regions where it did not help as they were', () => {

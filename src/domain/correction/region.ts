@@ -4,6 +4,8 @@
  *  - The daily low outside towns, in the regions where it helped: the blend's low is 1–2 °C warm in open country
  *    (most on calm clear nights), while in towns it is right. Where applied: 1.92 → 1.41 °C a day ahead.
  *    Towns keep the low as it was (it would have made them worse), and so does a place whose kind is not known.
+ *    On a calm clear night in four of those regions it also follows the air's humidity, today to two days ahead: dry air
+ *    lets the ground's heat out. Calm nights under 50 %: 1.50 → 1.27 °C a day ahead.
  *  - Towns in the mountains (above 450 m: Jerusalem, Zefat, Ariel): the blend is ~1 °C cold there at night and ~0.4 °C
  *    warm in the afternoon. Hours 1.12 → 0.96 °C a day ahead, the low 1.19 → 0.90. The high is left alone: a table for
  *    it gained 0.06 on the archive and lost 0.1 on December 2026's log, under the IMS blend.
@@ -14,7 +16,7 @@ import type { Place } from '../../config/place'
 import type { OffsetOf } from '../time'
 import type { DayPoint, HourPoint, LocalDate, LocalTime } from '../types'
 import { atLead, daysAhead, seasonWeightsAt } from './table'
-import { CALM_CLOUD, CALM_LAST_HOUR, CALM_WIND_KMH, DAILY_MIN_ADD, DAILY_MIN_LEAD_DAYS, DEAD_SEA_MAX_ELEVATION,
+import { CALM_CLOUD, CALM_LAST_HOUR, CALM_RH_CENTRE, CALM_RH_SLOPE, CALM_WIND_KMH, DAILY_MIN_ADD, DAILY_MIN_LEAD_DAYS, DEAD_SEA_MAX_ELEVATION,
   DEAD_SEA_WIND, MOUNTAIN_TOWN_HOURLY_ADD, MOUNTAIN_TOWN_MIN_ADD, REGIONS } from './regionTables'
 
 export type ForecastRegion = typeof REGIONS[number]
@@ -100,21 +102,26 @@ export function regionWind(speed: number, stamp: LocalTime, now: LocalTime, offs
   return Math.round(Math.max(0, shown) * 10) / 10
 }
 
-/** Whether the night before a date's dawn (00–06 standard time) is forecast calm and clear. */
-export function calmNight(hours: readonly HourPoint[], date: LocalDate, offsetOf: OffsetOf): boolean | null {
-  let wind = 0, cloud = 0, n = 0
+/** The night before a date's dawn (00–06 standard time): whether it is forecast calm and clear, and its mean humidity (%). */
+export function nightBefore(hours: readonly HourPoint[], date: LocalDate, offsetOf: OffsetOf): { calm: boolean; humidity: number | null } | null {
+  let wind = 0, cloud = 0, n = 0, humidity = 0, humid = 0
   for (const h of hours) {
     if (h.time.slice(0, 10) !== date || standardHour(h.time, offsetOf(h.time)) > CALM_LAST_HOUR) continue
     wind += h.windSpeed
     cloud += h.cloudCover
     n++
+    if (h.humidity != null) { humidity += h.humidity; humid++ }
   }
   if (n === 0) return null
-  return wind / n < CALM_WIND_KMH && cloud / n < CALM_CLOUD
+  return { calm: wind / n < CALM_WIND_KMH && cloud / n < CALM_CLOUD, humidity: humid === n ? humidity / n : null }
 }
 
-/** Degrees to add to the blended daily low `dayOffset` days ahead; 0 where the correction does not apply. */
-export function dailyMinAdd(date: LocalDate, dayOffset: number, calm: boolean, ctx: RegionContext | null): number {
+/**
+ * Degrees to add to the blended daily low `dayOffset` days ahead; 0 where the correction does not apply. `humidity` is
+ * the night's mean (%); without it a calm night gets its usual correction.
+ */
+export function dailyMinAdd(date: LocalDate, dayOffset: number, calm: boolean, ctx: RegionContext | null,
+  humidity: number | null = null): number {
   if (isMountainTown(ctx)) {
     return atLead(MOUNTAIN_TOWN_MIN_ADD.map((lead) => lead[calm ? 1 : 0]), Math.max(0, dayOffset), DAILY_MIN_LEAD_DAYS)
   }
@@ -122,7 +129,11 @@ export function dailyMinAdd(date: LocalDate, dayOffset: number, calm: boolean, c
   const r = REGIONS.indexOf(ctx.region)
   const sw = seasonWeightsAt(`${date}T12:00`)
   const perLead = DAILY_MIN_ADD.map((lead) => sw.reduce((sum, w, s) => sum + w * lead[r][s][calm ? 1 : 0], 0))
-  return atLead(perLead, Math.max(0, dayOffset), DAILY_MIN_LEAD_DAYS)
+  const usual = atLead(perLead, Math.max(0, dayOffset), DAILY_MIN_LEAD_DAYS)
+  const slope = calm && humidity !== null ? CALM_RH_SLOPE[Math.max(0, dayOffset)]?.[r] ?? 0 : 0
+  if (slope === 0) return usual
+  const centre = sw.reduce((sum, w, s) => sum + w * CALM_RH_CENTRE[r][s], 0)
+  return usual + slope * (humidity! - centre) / 10
 }
 
 /** Days with the daily low corrected (the input is not changed); `today` is the forecast's local date. */
@@ -131,8 +142,8 @@ export function applyRegionDailyMin(days: DayPoint[], hours: readonly HourPoint[
   if (!ctx || (ctx.rural !== true && !isMountainTown(ctx))) return days
   return days.map((d) => {
     const ahead = daysAhead(`${d.date}T00:00`, `${today}T00:00`)
-    const calm = calmNight(hours, d.date, offsetOf)
-    const add = calm === null ? 0 : dailyMinAdd(d.date, ahead, calm, ctx)
+    const night = nightBefore(hours, d.date, offsetOf)
+    const add = night === null ? 0 : dailyMinAdd(d.date, ahead, night.calm, ctx, night.humidity)
     return add === 0 ? d : { ...d, tempMin: round1(d.tempMin + add) }
   })
 }

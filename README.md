@@ -55,7 +55,7 @@ Open-Meteo's free tier limits requests per IP address, so many users behind one 
 | `GET /v1/forecast` | `api.open-meteo.com/v1/forecast` | 15 min | up to 12 h, then a durable copy (R2) up to 24 h, then MET Norway, then the R2 copy up to 48 h |
 | `GET /v1/air-quality` | `air-quality-api.open-meteo.com/v1/air-quality` | 60 min | up to 12 h |
 | `GET /v1/elevation` | `api.open-meteo.com/v1/elevation` (the app asks it once per GPS fix, for the place's height; the horizon panorama no longer uses it) | 30 days | any age |
-| `GET /v1/live` | IMS stations (hourly cron, KV), see below | 5 min | 3 h |
+| `GET /v1/live` | IMS stations (hourly cron, KV), see below; at a place on a station also its low since midnight (on request, `worker/src/lowSoFar.ts`) | 5 min; the low 10 min per station | 3 h; the low none |
 | `GET /v1/normals` | `archive-api.open-meteo.com/v1/archive`: 1991–2020 every third year (10 one-year requests), reduced to a 366-day table for the place's 0.1° cell, its temperatures moved to the place's height (`elevation`, else Open-Meteo's height of the point); `worker/src/normals.ts` | 1 year, and a durable copy (R2) | any age; a refusal is remembered 10 min |
 | `GET /v1/rainfall` | IMS and Cabri observations, independently selected within 15 km | 10 min / 30 min per network | — |
 | `GET /v1/weather` | Rainfall plus IMS forecast steps and local temperature anomaly | same rain snapshots and hourly KV runs | — |
@@ -118,7 +118,9 @@ than 100–300 m above or below it down to a tenth — and the app removes it fr
 (`src/domain/correction/live.ts`). Held-out test (`research/verification/live_weighting.py`): at a place without a
 station −12.5 % error now, −9.8 % an hour ahead (Gaussian alone: −10.3 / −8.0 %); at a place on a station −30 / −19 %
 (Gaussian alone: −17 / −12 %, when lowland neighbours outvoted the mountain station on the spot). Without the KV namespace or the token the route answers `{"anomaly":null}` and
-the app is unchanged. One-time setup:
+the app is unchanged. At a place within 2 km of a station the answer also has `low`, the lowest temperature it measured
+since midnight; after sunrise the app shows it as today's low, with the hours still ahead
+(`src/domain/correction/measuredLow.ts`, [lows-2026-12-25](docs/audits/lows-2026-12-25.md)). One-time setup:
 
 ```bash
 cd worker
