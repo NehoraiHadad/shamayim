@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { makeForecast } from '../test/makeForecast'
-import { readCache, writeCache } from './cache'
+import { FRESH_MS, nextPollMs, readCache, writeCache } from './cache'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -17,4 +17,12 @@ it('round-trips the new forecast shape using v4 and ignores v3', () => {
   writeCache(f)
   expect(storage.has('shamayim:v4:test')).toBe(true)
   expect(readCache('test')).toEqual(f)
+})
+
+it('asks again soon for an old forecast, then slower, and waits out a fresh one', () => {
+  const now = 1_800_000_000_000
+  expect(nextPollMs(now - 60_000, 0, now)).toBe(FRESH_MS - 60_000)
+  const old = now - 22 * 3_600_000
+  expect([0, 1, 2, 3, 4].map((n) => nextPollMs(old, n, now))).toEqual([20_000, 60_000, 180_000, FRESH_MS, FRESH_MS])
+  expect(nextPollMs(undefined, 0, now)).toBe(FRESH_MS)
 })

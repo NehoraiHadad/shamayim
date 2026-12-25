@@ -32,6 +32,8 @@ export interface Route {
   staleMs: number
   /** Upstream timeout for this route, ms (default: the Worker's). */
   timeoutMs?: number
+  /** After a timeout, ask once more in the background with a longer one, so the next request finds a fresh copy. */
+  retrySlow?: boolean
   /** Asks upstream itself (several requests merged into one answer) instead of one fetch of `upstream?query`. */
   upstreamFetch?: (url: string, get: (url: string) => Promise<Response>) => Promise<Response>
   /**
@@ -141,6 +143,7 @@ export const ROUTES: Record<string, Route> = {
     // The app waits 8 s in all: 4 s here leaves time for the R2 copy and MET Norway (3 s) after a timeout. Open-Meteo
     // answers this query in well under a second when it answers at all (1 Dec 2026).
     timeoutMs: 4_000,
+    retrySlow: true,
     // Open-Meteo answered mostly 503 for over a day (2026-11-30 to 12-01); the app says how old the data is.
     backupMs: 48 * HOUR,
     preferCopyMs: 24 * HOUR,

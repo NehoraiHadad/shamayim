@@ -198,6 +198,26 @@ describe('durable backup', () => {
     expect(res.headers.get('X-Stale-Reason')).toBe('upstream unreachable')
   })
 
+  it('after a timeout asks once more in the background, so the next request is fresh', async () => {
+    const t = withBackup(ok)
+    await t.call(); await t.settle()
+    t.advance(22 * HOUR)
+    t.elsewhere()
+    t.fetchMock.mockImplementationOnce(() => Promise.reject(new DOMException('timed out', 'TimeoutError')))
+    expect((await t.call()).headers.get('X-Cache')).toBe('STALE')
+    await t.settle(); await t.settle() // the second try, then its writes
+    const calls = t.fetchMock.mock.calls.length
+    const next = await t.call()
+    expect(next.headers.get('X-Cache')).toBe('HIT')
+    expect(t.fetchMock).toHaveBeenCalledTimes(calls)
+  })
+
+  it('does not ask again by itself after a refusal', async () => {
+    const t = withBackup(limit)
+    await t.call(); await t.settle()
+    expect(t.fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('passes the refusal through once the backup is older than the route allows', async () => {
     const t = withBackup(ok)
     await t.call(); await t.settle()

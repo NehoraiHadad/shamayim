@@ -40,11 +40,14 @@ export function isErrorBody(body: string): boolean {
   return /"error"\s*:\s*true/.test(body.slice(0, 200))
 }
 
-async function fetchUpstream(route: Route, query: string, deps: ProxyDeps): Promise<Stored> {
+/** How long the second, unwatched try after a timeout may take: nobody waits for it, only the next request gains. */
+const SLOW_RETRY_MS = 20_000
+
+async function fetchUpstream(route: Route, query: string, deps: ProxyDeps, timeoutMs = route.timeoutMs ?? deps.timeoutMs): Promise<Stored> {
   const url = `${route.upstream}?${route.upstreamQuery?.(query) ?? query}`
   const init = {
     headers: { Accept: 'application/json', 'User-Agent': 'shamayim-weather-worker' },
-    signal: AbortSignal.timeout(route.timeoutMs ?? deps.timeoutMs),
+    signal: AbortSignal.timeout(timeoutMs),
   }
   const res = route.upstreamFetch ? await route.upstreamFetch(url, (u) => deps.fetch(u, init)) : await deps.fetch(url, init)
   let body = await res.text()
@@ -177,7 +180,7 @@ export async function proxy(route: Route, query: string, key: string, deps: Prox
   let result: { stored: Stored; leader: boolean }
   // The fetch and its writes run as one piece under waitUntil, so a slow upstream (normals) is kept even when the
   // client has given up and gone.
-  const work = coalesced(key, () => fetchUpstream(route, query, deps)).then((r) => {
+  const ask = (k: string, timeoutMs?: number) => coalesced(k, () => fetchUpstream(route, query, deps, timeoutMs)).then((r) => {
     if (r.stored.status === 200 && r.leader) {
       deps.waitUntil(writeStored(deps.cache, key, r.stored, route.staleMs).catch(() => undefined))
       const backup = deps.backup
@@ -188,12 +191,16 @@ export async function proxy(route: Route, query: string, key: string, deps: Prox
     }
     return r
   })
+  const work = ask(key)
   deps.waitUntil(work.catch(() => undefined))
   try {
     result = await work
   } catch (err) {
     if (err instanceof InvalidUpstream) return onFailure('upstream data invalid', () => errorJson(502, 'Upstream data invalid'))
     const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')
+    // A stall is usually over in seconds: one patient try behind this answer, so the app's next ask (`nextPollMs`, 20 s
+    // later) finds a fresh copy instead of the same old one (production, 25 Dec 2026: a 22 h old forecast on one 4 s stall).
+    if (timedOut && route.retrySlow) deps.waitUntil(ask(`${key}&slow=1`, SLOW_RETRY_MS).catch(() => undefined))
     return timedOut
       ? onFailure('upstream timeout', () => errorJson(504, 'Upstream timeout'))
       : onFailure('upstream unreachable', () => errorJson(502, 'Upstream unreachable'))

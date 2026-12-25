@@ -34,3 +34,16 @@ export function freshnessOf(forecast: Forecast, now = Date.now()): Freshness {
   if (age < STALE_MS) return 'aging'
   return 'stale'
 }
+
+/** Old data is asked for again soon, then slower: Open-Meteo's stalls pass within a minute, its outages do not. */
+const RETRY_OLD_MS = [20_000, 60_000, 3 * 60_000]
+
+/**
+ * How long until the forecast on screen is asked for again. Fresh: when it stops being fresh. Old (the server answered
+ * with its last good copy, or did not answer): after `attempt` tries, 20 s, 1 min, 3 min, then every 15 min.
+ */
+export function nextPollMs(fetchedAt: number | undefined, attempt: number, now = Date.now()): number {
+  if (fetchedAt === undefined) return FRESH_MS
+  const left = fetchedAt + FRESH_MS - now
+  return left > 0 ? left : RETRY_OLD_MS[attempt] ?? FRESH_MS
+}
