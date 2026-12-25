@@ -36,7 +36,7 @@
 
 .today .day { font-weight: 600; }
 
-/* Day name over one muted line: date · rain chance · (on uncertain days) the tag; it wraps rather than spills. */
+/* Day name over one muted line: the date and the chance of rain. It wraps rather than spills. */
 .name {
   display: grid;
   justify-items: start;
@@ -51,6 +51,10 @@
 }
 
 .date {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
   font-size: var(--text-sm);
   color: var(--sheet-muted);
 }
@@ -62,18 +66,33 @@
 
 /* Rain chance rides on the date line, in the rain colour. */
 .prob {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
   font-weight: 600;
   color: var(--sheet-rain);
   font-variant-numeric: tabular-nums;
 }
 
 .range {
+  position: relative;
   display: grid;
   grid-template-columns: 2.1rem 1fr 2.1rem;
   align-items: center;
   gap: 6px;
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
+}
+
+.tag {
+  position: absolute; /* hangs under the bar, so the bar stays on the row's middle line */
+  inset-block-start: calc(50% + .5rem);
+  inset-inline: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: var(--text-caption);
+  line-height: 1.25;
+  color: var(--sheet-muted);
 }
 
 .min {
@@ -137,6 +156,7 @@
   .cond { grid-area: cond; }
   .range { grid-area: range; }
   .chevron { grid-area: expand; }
+  .tag { position: static; grid-area: 2 / 1 / auto / span 3; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -214,13 +214,14 @@ export default function App() {
               </Suspense>
             )}
             <div className="paper" data-intro="sheet">
+              {worldInput && <StyleVoteToggle state={styleVote} />}
               <Sheet overlapsScene={Boolean(worldInput)}>
                 {readout && <SceneTimeReadout readout={readout} onNow={sceneTime.toNow} returnFocus={focusNowButton} />}
-                <div className="forecast-tools">
+                {/* Rain in one place: what is coming (the map) and what has fallen (the gauges). */}
+                <div className="rain-card">
                   <OverheadEntry headline={rainHeadline} onOpen={overhead.show} />
-                  <StyleVoteToggle state={styleVote} />
+                  {rainfall.enabled && <Rainfall key={place.id} report={rainfall.report} retry={rainfall.retry} />}
                 </div>
-                {rainfall.enabled && <Rainfall key={place.id} report={rainfall.report} retry={rainfall.retry} />}
                 <WearCard tip={wear} restOfDay={restOfDayWear} />
                 <SpecialLine text={special} />
                 <WeekList forecast={forecast} now={now} />

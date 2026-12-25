@@ -1,23 +1,38 @@
-/* Temporary. Painted in the paper's own colours, so it follows the sheet in every light. */
+/* Temporary. On the scene's foot, just above the paper; dark glass so it reads over any land and light. */
 .toggle {
-  min-height: 44px;
+  position: absolute;
+  z-index: 2;
+  inset-block-start: -64px;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--sheet-muted);
-  font: 600 var(--text-caption) / 1.4 var(--font-sans);
+  color: #fff;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
-  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgb(10 20 40 / 48%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 28%);
+  transition: background-color var(--d1) linear, transform var(--d1) var(--ease-out);
 }
 
-.toggle[aria-expanded='true'] {
-  color: var(--sheet-ink);
+.toggle:hover .chip,
+.toggle[aria-expanded='true'] .chip { background: rgb(10 20 40 / 72%); }
+.toggle:active .chip { transform: scale(.94); }
+.toggle:focus-visible { outline: none; }
+.toggle:focus-visible .chip { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (forced-colors: active) {
+  .chip { border: 1px solid ButtonText; }
 }

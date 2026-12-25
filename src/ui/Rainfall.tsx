@@ -62,7 +62,7 @@ export function Rainfall({ report, retry }: { report: RainReport | null; retry: 
   return (
     <details className={styles.rain}>
       <summary>
-        <WeatherIcon kind="rain" size={21} decorative />
+        <WeatherIcon kind="rain" size={22} decorative />
         <span className={styles.label}>כמה גשם ירד?
           {(ims || cabri) && <span className={styles.station}>{ims?.station ?? cabri?.station}</span>}
         </span>

@@ -4,7 +4,7 @@ import styles from './Attribution.module.css'
 import { SceneFacts } from './SceneFacts'
 import { chipsFor, creditsFor, type CreditUse, type Piece } from './credits'
 
-/** The footer's closing note: how the forecast is made, and in fallback why it is from one model. */
+/** The footer's opening note: how the forecast is made, and in fallback why it is from one model. */
 function noteText(withIms: boolean, fallback: ForecastFallback | null): string {
   const tail = 'מהיום השישי והלאה זו הערכה כללית בלבד.'
   if (!fallback) {
@@ -27,20 +27,22 @@ function PieceView({ piece }: { piece: Piece }) {
  * and how the forecast is made.
  */
 export function Attribution({ facts, use, withIms = false, fallback = null, feedback }: {
-  /** The feedback button, first in the footer. */
+  /** The feedback button, under the note. */
   feedback?: ReactNode
   /** The line about the scene (`text/sceneFacts`). */
   facts: string | null
   /** Which sources the screen shows something from. */
   use: CreditUse
-  /** The IMS city forecasts and INCA were blended in (domain/correction/imsBlend), for the closing note. */
+  /** The IMS city forecasts and INCA were blended in (domain/correction/imsBlend), for the note. */
   withIms?: boolean
-  /** The forecast is from the Worker's backup source (MET Norway), for the closing note. */
+  /** The forecast is from the Worker's backup source (MET Norway), for the note. */
   fallback?: ForecastFallback | null }) {
   const credits = creditsFor(use)
   const chips = chipsFor(use)
   return (
     <footer className={styles.attribution}>
+      {/* First, under the week whose tags it explains. */}
+      <p className={styles.note}>{noteText(withIms, fallback)}</p>
       {feedback}
       <SceneFacts text={facts} />
       <h2 className={styles.heading}>מקורות המידע</h2>
@@ -69,7 +71,6 @@ export function Attribution({ facts, use, withIms = false, fallback = null, feed
           ))}
         </ul>
       </details>
-      <p className={styles.note}>{noteText(withIms, fallback)}</p>
     </footer>
   )
 }

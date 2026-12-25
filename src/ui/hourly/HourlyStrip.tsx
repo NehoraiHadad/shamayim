@@ -116,7 +116,7 @@ export function HourlyStrip({ slots, label, tone = 'sky', selected = null, onSel
                 const picked = h.time.slice(0, 13) === selectedHour
                 const cls = `${styles.slot} ${h.isNow ? styles.now : ''} ${picked ? styles.selected : ''}`
                 return (
-                  <li key={h.time} style={{ '--i': i } as CSSProperties} data-intro="label">
+                  <li key={h.time} data-morning={hourOf(h.time) === 6 || undefined} style={{ '--i': i } as CSSProperties} data-intro="label">
                     {onSelect ? (
                       <button
                         type="button"

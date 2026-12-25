@@ -2,7 +2,7 @@ import { THRESHOLDS as T } from '../../config/thresholds'
 import { shownConfidence } from '../../domain/confidence'
 import { clockOf } from '../../domain/time'
 import type { DayPoint, Forecast, LocalTime } from '../../domain/types'
-import { airLabel, dayPm10Mean } from '../../text/airQuality'
+import { airLabel, dayPm10Mean, dustLevel } from '../../text/airQuality'
 import { formatProb, uvLabel } from '../../text/format'
 import { clockRange } from '../../text/isolate'
 import { mm } from '../../text/phrases'
@@ -10,6 +10,7 @@ import { dailyPrecipitationLabel, type PrecipitationLabel } from '../../text/pre
 import { HourlyStrip } from '../hourly/HourlyStrip'
 import { buildTimeline } from '../hourly/timeline'
 import styles from './DayDetail.module.css'
+import { middayPm10 } from './middaySky'
 
 interface Props {
   day: DayPoint
@@ -46,27 +47,32 @@ export function DayDetail({ day, forecast, now, nextDate, precipitation = dailyP
   // The day's 24-hour PM10 mean, as Israel's air-quality values are set (text/airQuality.ts), not its worst hour.
   const pm10 = dayPm10Mean(air, day.date)
   if (uv.length) facts.push({ label: 'קרינת UV', value: uvLabel(Math.max(...uv)) })
-  if (pm10 !== null) facts.push({ label: 'אוויר', value: airLabel(pm10) })
+  // A short plume at noon draws the day's window hazy while the 24-hour mean stays fair: say both.
+  const passingHaze = pm10 !== null && ['clean', 'moderate'].includes(dustLevel(pm10)) && middayPm10(forecast.air, day.date) >= T.dust.light
+  if (pm10 !== null) facts.push({ label: 'אוויר', value: `${airLabel(pm10)}${passingHaze ? ', אובך קל בצהריים' : ''}` })
 
   return (
     <div className={styles.detail}>
       {day.date !== now.slice(0, 10) && slots.length > 1 && <HourlyStrip slots={slots} label="לפי שעות" tone="sheet" />}
       <dl className={styles.facts}>
         {facts.map((t) => (
-          <div key={t.label} className={styles.fact}>
+          <div key={t.label}>
             <dt>{t.label}</dt>
             <dd>{t.value}</dd>
           </div>
         ))}
+        {confidence && (
+          <div>
+            <dt>ודאות</dt>
+            <dd className={styles[confidence]}>
+              <span className={styles.meter} aria-hidden="true">
+                <i /><i /><i />
+              </span>
+              {CONFIDENCE_TEXT[confidence]}
+            </dd>
+          </div>
+        )}
       </dl>
-      {confidence && (
-        <p className={`${styles.confidence} ${styles[confidence]}`}>
-          <span className={styles.meter} aria-hidden="true">
-            <i /><i /><i />
-          </span>
-          {CONFIDENCE_TEXT[confidence]}
-        </p>
-      )}
     </div>
   )
 }

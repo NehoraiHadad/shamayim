@@ -3,10 +3,10 @@ import { PANEL_ID } from './StyleVotePanel'
 import { TITLE } from './styleVoteText'
 import type { StyleVoteState } from './useStyleVote'
 
-/** Opens the style switch; sits on the paper just under the valley. */
+/** Opens the style switch: a round button on the valley's own corner, beside what it changes. */
 export function StyleVoteToggle({ state: { open, setOpen, close, toggle } }: { state: StyleVoteState }) {
   return (
-    <button ref={toggle} type="button" className={styles.toggle} data-style-vote aria-expanded={open}
+    <button ref={toggle} type="button" className={styles.toggle} data-style-vote aria-label={TITLE} title={TITLE} aria-expanded={open}
       aria-controls={open ? PANEL_ID : undefined} onClick={() => (open ? close() : setOpen(true))}>
       <span className={styles.chip}>
         {/* One hill, half shaded and half outlined. */}
@@ -14,7 +14,6 @@ export function StyleVoteToggle({ state: { open, setOpen, close, toggle } }: { s
           <path d="M12 7.5c-3.5 0-5 6-9.5 10.5H12z" fill="currentColor" />
           <path d="M12 7.5c3.5 0 5 6 9.5 10.5H12z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
-        {TITLE}
       </span>
     </button>
   )

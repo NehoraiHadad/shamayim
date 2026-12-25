@@ -3,39 +3,29 @@
 }
 
 .facts {
-  margin: 6px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-2) 0 0;
 }
 
-.fact {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 32px;
-}
-
-.fact dt {
+.facts dt {
   font-size: 0.8125rem;
   color: var(--sheet-muted);
 }
 
-.fact dd {
+.facts dd {
   margin: 0;
   font-size: 0.9375rem;
+  line-height: 1.35;
+  text-wrap: pretty;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.confidence {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 2px 0;
-  font-size: 0.8125rem;
-  color: var(--sheet-muted);
-}
-
 .meter {
   display: inline-flex;
+  margin-inline-end: 6px;
   gap: 2px;
   align-items: flex-end;
 }

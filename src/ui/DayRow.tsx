@@ -5,7 +5,7 @@ import type { DayPoint } from '../domain/types'
 import { formatProb, formatTemp, shortDate } from '../text/format'
 import { tempText } from '../text/isolate'
 import { precipitationChance, type PrecipitationLabel } from '../text/precipitation'
-import { ChevronIcon } from './icons'
+import { ChevronIcon, DropIcon } from './icons'
 import styles from './DayRow.module.css'
 import { RangeBar } from './RangeBar'
 import type { DaySky } from './week/middaySky'
@@ -80,9 +80,10 @@ export function DayRow({ day, sky, precipitation, name, index, scaleMin, scaleMa
           <span className={styles.day}>{name}</span>
           <span className={styles.date}>
             <bdi>{shortDate(day.date)}</bdi>
-            {showProb && <span className={styles.prob}> · {precipitation} <bdi>{formatProb(prob)}</bdi></span>}
-            {unknownProb && <span className={styles.prob}> · {precipitation}</span>}
-            {tag && <> · {tag}</>}
+            {showProb && <span className={styles.prob}>
+              {precipitation === 'גשם' ? <DropIcon /> : `${precipitation} `}<bdi>{formatProb(prob)}</bdi>
+            </span>}
+            {unknownProb && <span className={styles.prob}>{precipitation}</span>}
           </span>
         </span>
         <span className={styles.cond}>
@@ -93,6 +94,8 @@ export function DayRow({ day, sky, precipitation, name, index, scaleMin, scaleMa
           <RangeBar min={day.tempMin} max={day.tempMax} scaleMin={scaleMin} scaleMax={scaleMax}
             now={nowTemp} spreadMin={day.spread.tempMin} spreadMax={day.spread.tempMax} />
           <span className={styles.max}>{formatTemp(day.tempMax)}</span>
+          {/* Under the bar, whose pale ends show the same doubt. */}
+          {tag && <span className={styles.tag} dir="rtl">{tag}</span>}
         </span>
         <ChevronIcon className={styles.chevron} />
       </button>

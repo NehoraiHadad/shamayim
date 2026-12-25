@@ -5,12 +5,12 @@ import { SKY_THEMES } from '../../theme/skyThemes'
 import { makeForecast } from '../../test/makeForecast'
 import { middaySky } from './middaySky'
 
-const sky = (hour: Partial<HourPoint>, opts: { max?: number; code?: number; pm10?: number } = {}) => {
+const sky = (hour: Partial<HourPoint>, opts: { max?: number; code?: number; pm10?: number; prob?: number | null } = {}) => {
   const f = makeForecast(
     [{ max: 20, min: 10 }, { max: opts.max ?? 26, min: 15, code: opts.code, hour: () => hour }],
     opts.pm10 === undefined ? undefined : () => opts.pm10!,
   )
-  return middaySky(f.days[1], f)
+  return middaySky({ ...f.days[1], precipProbMax: opts.prob === undefined ? f.days[1].precipProbMax : opts.prob }, f)
 }
 
 describe('middaySky', () => {
@@ -60,7 +60,24 @@ describe('middaySky', () => {
     expect(sky({ cloudCover: 10 }, { code: 3 }).kind).toBe('clear')
     expect(sky({ cloudCover: 50 }, { code: 3 }).kind).toBe('partly')
     expect(sky({ cloudCover: 90 }, { code: 0 }).kind).toBe('cloudy')
-    expect(sky({ cloudCover: 10 }, { code: 61 }).kind).toBe('rain')
+    expect(sky({ cloudCover: 10 }, { code: 61, prob: 60 }).kind).toBe('rain')
+  })
+
+  it('rain too unlikely for the row to give its chance does not name the day; an unknown chance does', () => {
+    expect(sky({ cloudCover: 50 }, { code: 53, prob: 12 })).toMatchObject({ kind: 'partly' })
+    expect(sky({ cloudCover: 50 }, { code: 53, prob: 20 }).kind).toBe('drizzle')
+    expect(sky({ cloudCover: 50 }, { code: 53, prob: null }).kind).toBe('drizzle')
+    expect(sky({ cloudCover: 50, precipitation: 0.3 }, { code: 53, prob: 12 }).low).toBe(sky({ cloudCover: 50 }).low)
+  })
+
+  it('fog names the day only when it holds in daylight', () => {
+    const foggy = (from: number, to: number) => {
+      const f = makeForecast([{ max: 20, min: 10 }, { max: 20, min: 10, code: 45,
+        hour: (h) => ({ cloudCover: 10, weatherCode: h >= from && h <= to ? 45 : 0 }) }])
+      return middaySky(f.days[1], f).kind
+    }
+    expect(foggy(1, 6)).toBe('clear')
+    expect(foggy(5, 10)).toBe('fog')
   })
 
   it('falls back to the daily code without hours', () => {

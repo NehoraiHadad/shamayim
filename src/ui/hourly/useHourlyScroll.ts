@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { TimelineSlot } from './timeline'
 
 export type AwaySide = 'left' | 'right'
@@ -36,6 +36,16 @@ export function useHourlyScroll(enabled: boolean, slots: TimelineSlot[]) {
       scroller.removeEventListener('scroll', schedule)
     }
   }, [enabled, slots])
+
+  // A day's own strip runs from midnight: it opens at the morning, with the night a swipe back.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    if (enabled || !scroller) return
+    const morning = scroller.querySelector<HTMLElement>('[data-morning]')
+    if (!morning) return
+    const box = scroller.getBoundingClientRect()
+    scroller.scrollLeft += morning.getBoundingClientRect().right - box.right
+  }, [enabled])
 
   const bringNextSun = (fromKeyboard: boolean) => {
     const scroller = scrollerRef.current

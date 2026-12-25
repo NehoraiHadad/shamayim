@@ -3,7 +3,6 @@
   margin-inline: var(--bleed);
   padding-block: 18px calc(env(safe-area-inset-bottom) + var(--space-5));
   padding-inline: var(--gutter);
-  border-top: 1px solid color-mix(in srgb, var(--sheet-ink) 8%, transparent);
   background: var(--sheet);
   color: var(--sheet-muted);
   text-align: center;
@@ -16,7 +15,7 @@
 
 /* "מקורות המידע": a quiet label over the list. */
 .heading {
-  margin: var(--space-2) 0 var(--space-1);
+  margin: var(--space-4) 0 var(--space-1);
   font-size: inherit;
   font-weight: 600;
   color: var(--sheet-ink);
@@ -28,27 +27,26 @@
   color: var(--sheet-ink);
 }
 
-/* One row of source names, wrapping; each a quiet pill. */
+/* The source names as one quiet line of text, a dot between them. */
 .chips {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
-  margin: 0 0 var(--space-2);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.chips li:not(:last-child)::after { content: '·'; margin-inline: 6px; }
+
 .chips a {
   display: inline-block;
-  padding: 2px 10px;
-  border: 1px solid color-mix(in srgb, var(--sheet-ink) 14%, transparent);
-  border-radius: 999px;
+  padding-block: 3px;
   text-decoration: none;
   white-space: nowrap;
 }
 
-.chips a:hover, .chips a:focus-visible { border-color: color-mix(in srgb, var(--sheet-ink) 40%, transparent); }
+.chips a:hover, .chips a:focus-visible { color: var(--sheet-ink); text-decoration: underline; }
 
 /* The full wording each source's terms ask for, one tap away. */
 .details { margin: 0 0 var(--space-2); }
@@ -73,4 +71,4 @@
   list-style: none;
 }
 
-.note { margin: 0; }
+.note { max-width: 44ch; margin: 0 auto var(--space-4); text-wrap: pretty; }

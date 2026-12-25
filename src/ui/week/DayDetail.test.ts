@@ -52,5 +52,5 @@ it('words the air by the day\'s 24-hour PM10 mean, not its worst hour', () => {
   const forecast = makeForecast([{ max: 25, min: 15 }], (_, h) => (h >= 12 && h < 15 ? 400 : 40))
   const day = forecast.days[0]
   const markup = renderToStaticMarkup(createElement(DayDetail, { day, forecast, now: `${day.date}T09:00`, nextDate: undefined }))
-  expect(markup).toContain('<dt>אוויר</dt><dd>סביר</dd>')
+  expect(markup).toContain('<dt>אוויר</dt><dd>סביר, אובך קל בצהריים</dd>')
 })

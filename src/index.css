@@ -90,6 +90,7 @@ bdi {
 /* The sheet and attribution rise together as one paper surface. */
 .paper {
   --focus: var(--sheet-ink);
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -98,7 +99,6 @@ bdi {
 /* Continue the paper colour beneath the fold on wide screens, including
    below the sky canvas on long forecasts. */
 @media (min-width: 521px) {
-  .paper { position: relative; }
   .paper::before {
     content: '';
     position: absolute;
@@ -112,15 +112,14 @@ bdi {
   }
 }
 
-.forecast-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1) var(--space-2);
-  padding-block-end: var(--space-1);
-  border-bottom: 1px solid color-mix(in srgb, var(--sheet-ink) 8%, transparent);
+.rain-card {
+  margin-block: var(--space-2) var(--space-5);
+  overflow: clip;
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--sheet-rain) 7%, var(--sheet));
 }
+
+.rain-card > * + * { border-top: 1px solid color-mix(in srgb, var(--sheet-rain) 14%, transparent); }
 
 .visually-hidden {
   position: absolute;
