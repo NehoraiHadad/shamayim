@@ -101,6 +101,54 @@ describe('refreshLive', () => {
   })
 })
 
+describe('refreshLive when IMS does not answer', () => {
+  const now = Date.UTC(2026, 11, 24, 2, 25)
+  const label = (ms: number) => new Date(ms + 2 * HOUR).toISOString().slice(0, 16) + ':00+02:00'
+  /** `down`: the regions that fail; `quiet`: a station missing from its region's answer. */
+  const deps = (kv: KV, at: number, down: (region: number) => boolean, quiet = -1) => ({
+    kv, now: () => at, token: 't',
+    fetch: (async (input: RequestInfo | URL) => {
+      const url = String(input)
+      if (url.startsWith('https://api.open-meteo.com')) {
+        const hours = Array.from({ length: 72 }, (_, i) => new Date(Date.UTC(2026, 11, 23) + i * HOUR).toISOString().slice(0, 16))
+        return Response.json(STATIONS.map(() => ({ hourly: { time: hours,
+          temperature_2m_icon_seamless: hours.map(() => 12), temperature_2m_ecmwf_ifs025: hours.map(() => 12) } })))
+      }
+      const region = Number(/regions\/(\d+)/.exec(url)?.[1])
+      if (down(region)) throw new Error('timed out')
+      return Response.json(STATIONS.filter((s) => s.region === region && s.id !== quiet).map((s) => ({ stationId: s.id,
+        regionData: { datetime: label(at - 35 * 60_000), channels: [{ name: 'TD', value: 10, valid: true }] } })))
+    }) as unknown as typeof globalThis.fetch,
+  })
+
+  it('keeps the last run’s anomalies of the regions that failed (24 Dec 2026: all nine, and the run was emptied)', async () => {
+    const kv = memoryKv()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const before = await refreshLive(deps(kv, now - HOUR, () => false))
+    const outage = await refreshLive(deps(kv, now, () => true))
+    expect(outage.stations).toEqual(before.stations)
+    // The readings keep their own time, so the app fades them as what they are.
+    expect(liveFor(outage, STATIONS[0].lat, STATIONS[0].lon, now).observedAt).toBe(now - HOUR - 35 * 60_000)
+    expect(warn).toHaveBeenCalledWith(`[live] region ${STATIONS[0].region} failed: timed out`)
+
+    const partly = await refreshLive(deps(kv, now, (r) => r === STATIONS[0].region))
+    expect(partly.stations).toHaveLength(STATIONS.length)
+    expect(new Set(partly.stations.map(([id]) => id)).size).toBe(STATIONS.length)
+    expect(partly.stations.find(([id]) => id === STATIONS[0].id)![4]).toBe(now - HOUR - 35 * 60_000)
+
+    // Three hours after they were measured they are no longer passed on.
+    expect((await refreshLive(deps(kv, now + 3 * HOUR, () => true))).stations).toHaveLength(0)
+    warn.mockRestore()
+  })
+
+  it('names the stations that answer nothing in the log, so a renumbered one is noticed', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    await refreshLive(deps(memoryKv(), now, () => false, 512))
+    expect(log).toHaveBeenCalledWith('[live] silent: 512 JERUSALEM GIVAT RAM')
+    log.mockRestore()
+  })
+})
+
 describe('liveFor', () => {
   const run: LiveRun = { at: 1000, stations: [[1, 32.0, 35.0, 1.0, 900], [2, 32.0, 36.0, -1.0, 900]] }
 

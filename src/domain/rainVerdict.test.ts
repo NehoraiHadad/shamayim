@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RainNow } from './rainNow'
 import type { RainOutlook } from './rainNowcast'
-import { about, ALOFT, BASIS, ENDING, entryHeadline, mapSentence, mapTiming, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
+import { about, ALOFT, BASIS, DRY_AIR, ENDING, entryHeadline, mapSentence, mapTiming, rainIsNear, rainVerdict, type RadarState } from './rainVerdict'
 
 const clock = (m: number) => `+${m}`
 const ok: RadarState = { kind: 'ok' }
@@ -56,6 +56,15 @@ describe('rain verdict', () => {
     expect(say({ ...coming, band: 3 }).headline).toBe('גשם חזק בעוד כ־25 דקות')
     expect(say({ ...coming, band: 1 }).headline).toBe('ייתכן גשם קל בעוד כ־25 דקות')
     expect(say({ ...coming, arrivesIn: 5 }).headline).toBe('גשם בעוד כמה דקות')
+  })
+
+  it('light rain on its way into dry air: no time, and it says why', () => {
+    const coming = { ...dry, arrivesIn: 25, band: 1 as const, lastsFor: 40, motion: east }
+    expect(say(coming, ok, null, { kind: 'dry', dryAir: 42 })).toEqual({ headline: DRY_AIR,
+      detail: 'מגיע ממערב, אבל האוויר ליד הקרקע יבש (לחות 42%) והטיפות מתאדות בדרך.', basis: null })
+    expect(say({ ...coming, motion: null }, ok, null, { kind: 'dry', dryAir: 42 }).detail)
+      .toBe('האוויר ליד הקרקע יבש (לחות 42%) והטיפות מתאדות בדרך.')
+    expect(rainIsNear(coming, { kind: 'dry', dryAir: 42 })).toBe(true)
   })
 
   it('near and moving away', () => {
@@ -137,7 +146,7 @@ describe('rain verdict', () => {
 })
 
 describe('mapTiming: the map\'s times in numbers, for the summary', () => {
-  const nows: RainNow[] = [{ kind: 'dry' }, { kind: 'unknown' }, { kind: 'rain', band: 2, by: 'radar' },
+  const nows: RainNow[] = [{ kind: 'dry' }, { kind: 'dry', dryAir: 42 }, { kind: 'unknown' }, { kind: 'rain', band: 2, by: 'radar' },
     { kind: 'aloft', band: 1, rh: 50 }, { kind: 'ending', band: 1 }]
   const outlooks: RainOutlook[] = [dry, { ...dry, arrivesIn: 25, lastsFor: 40, band: 3, motion: east },
     { ...dry, now: 2, band: 2, lastsFor: 35, motion: east }, { ...dry, now: 2, band: 2, lastsFor: 'longer', motion: east },

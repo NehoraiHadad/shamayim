@@ -21,9 +21,10 @@ SHRINK = 30  # hours
 # A station IMS moved to a new id at the same site: the old id's history gives the usual error, emitted under the new
 # id, name and position. Eilat: 64 (ELAT_20261208, last record 13 Dec 2026) became 508 (ELAT, 0.3 km away, 24 m
 # higher) on 8 Dec 2026; the new id has no history yet. Re-check once 508 has a season of its own.
-SUCCESSOR = {64: 508}
+# Jerusalem Givat Ram: 22 (JERUSALEM GIVAT RAM_20261221, last record 21 Dec 2026) became 512, 0.3 km away.
+SUCCESSOR = {64: 508, 22: 512}
 # Ground height of stations missing from terrain_features.csv (same terrain tiles, zoom 10, read by hand).
-EXTRA_Z = {508: 41.0}
+EXTRA_Z = {508: 41.0, 512: 779.0}
 
 
 def main():
@@ -60,7 +61,8 @@ def main():
 // IMS stations for the live correction, with each station's usual forecast error (forecast − observed, °C) for the
 // app's day-0 temperature blend (ICON 0.8 / ECMWF 0.2), by season (winter, spring, summer, autumn) and hour of Israel
 // standard time. From Open-Meteo's past forecasts against the station, {df.time.min():%Y-%m} to {df.time.max():%Y-%m}.
-// Eilat 508 carries the table of 64, the same site before IMS renumbered it (SUCCESSOR in the script).
+// Eilat 508 and Jerusalem Givat Ram 512 carry the tables of 64 and 22, the same sites before IMS renumbered them
+// (SUCCESSOR in the script).
 
 export interface Station {{
   id: number
