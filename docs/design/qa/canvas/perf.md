@@ -807,3 +807,7 @@ ceiling changes.
 
 Open: the outside view (`outsideOf`, cached per world) and the planes' light could be run ahead the same way; the model
 in the worker.
+
+**25 Dec.** The painters are a chunk of their own, loaded by the page only where there is no paint worker
+(`compose/pagePainters.ts`). Frame times against the code before, alternating runs: the same within noise, except that
+Shadmot's `scrub.land` p95 may be a few ms higher (`docs/audits/optimization-2026-12-25.md`).
