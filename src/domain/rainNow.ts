@@ -61,7 +61,7 @@ export const RH_WET = 75
  * Light rain on its way is timed only when the air near the ground is at least this humid. Replayed on 7–19 Dec 2026
  * (90 gauges): light arrivals into drier air reached the gauge in 11 % of cases (12 % and 11 % on each half of the days,
  * against 46 % at 85 % and more); leaving them out cut all false arrivals by 10 % for 2 % of the true
- * ones. In the dry week after (19–25 Dec, no rain at any gauge) it removes 176 of 329 false arrivals. Moderate
+ * ones. In the dry week after (19–25 Dec, no rain at any gauge) it removes 173 of 329 false arrivals. Moderate
  * and heavy arrivals came true in dry air too (60 %), so they keep their time. shamayim-data rain_timing/RESULTS.md.
  */
 export const RH_ARRIVE = 60

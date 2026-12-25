@@ -55,6 +55,10 @@ Three reviews ran in parallel, then the fixes:
 
 Checked and not shipped (held out, no gain or a loss): a calibrated daily rain chance (Brier change crosses zero; the raw daily chance is already reliable), a wet-regime hourly table, mean-wind tables outside the Dead Sea (Jerusalem stations worse), terrain-scaled wind, humidity tables (−0.02 %), ensemble-spread confidence (no archive to score it on).
 
+## Week of 19–25 Dec 2026
+
+[live-check-2026-12-25.md](live-check-2026-12-25.md): "now" held; the "raining now" thresholds held out of sample; light rain coming into dry air (under 60 %) no longer gets a time; an IMS outage no longer clears the live correction; Givat Ram 22 → 512. No rain fell, so `STOP_SCALE` and `ARRIVAL_MARGIN_MIN` are still unconfirmed on new rain.
+
 ## Open
 
 - Scene: the cold model, scrub model and animated frame are still above the plan's targets (ceilings are set at today's cost). Done 20 Dec (owner chose this over coarser clouds): the next scrub positions' worlds are built and their cloud sheets run while the page is idle (`scene/react/worldPrefetch.ts`), pixel-identical; with 150 ms idle between frames a frame's world 8–20 → ~0 ms and its model p50 −35 to −50 % (`docs/design/qa/canvas/perf.md`, "Idle prefetch"). A back-to-back drag (no idle), the rewind to now and the live minute tick are not helped. Open: the outside view and the planes' light could be run ahead the same way; moving the model into the worker; the main-thread painter split (~140 kB gz).

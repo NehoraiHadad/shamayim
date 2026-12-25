@@ -80,7 +80,7 @@ describe('rainNow', () => {
     expect(rainNow(over(20), [gauge({ observedAt: min(-80), rh: 40 })], 80, T).kind).toBe('rain')
   })
 
-  it('light rain on its way into dry air is not timed (22–24 Dec 2026: 176 such arrivals, none reached a gauge)', () => {
+  it('light rain on its way into dry air is not timed (19–25 Dec 2026: 173 such arrivals, none reached a gauge)', () => {
     const coming = (band: 1 | 2 | 3) => ({ ...base, arrivesIn: 25, band })
     expect(rainNow(coming(1), [gauge({ rh: 42 })], 90, min(0))).toEqual({ kind: 'dry', dryAir: 42 })
     expect(rainNow(coming(1), null, 59, min(0))).toEqual({ kind: 'dry', dryAir: 59 })
