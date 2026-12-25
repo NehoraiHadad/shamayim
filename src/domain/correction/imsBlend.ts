@@ -10,7 +10,7 @@
  * Where a city point and an INCA point are both near, their mean is used (better than either alone on the log).
  * Applied after the live correction, which then touches only the Open-Meteo share.
  */
-import { epochOfLocal, type OffsetOf } from '../time'
+import { epochOfLocal, hourOf, type OffsetOf } from '../time'
 import type { DayPoint, HourPoint, LocalTime } from '../types'
 import { followDays } from './follow'
 
@@ -54,6 +54,19 @@ const LAST_DAY = 2
 const HOUR = 3600_000
 /** Longest gap between two steps read across (the city file is 6-hourly). */
 const MAX_GAP = 6 * HOUR
+/**
+ * Between two city steps the day's temperature is a hump, not a line (a line from 08:00 to 14:00 reads the
+ * late morning too cold). In these local hours the forecast's own curve is kept and the city's difference from it is what runs straight.
+ * On the log, hours 08–17 of 9–25 Dec 2026: the whole day's error 1.30 → 1.26 °C a day ahead, no region worse. At night
+ * the line is better in the mountains, so it stays. (docs/audits/forecast-2026-12-25.md)
+ */
+const CURVE_FROM = 8
+const CURVE_TO = 17
+/**
+ * How much of the wind's shift the gust takes. On the same log the gust's error falls 5 % (5.82 → 5.54 km/h a day
+ * ahead) with no region measurably worse; the whole shift gains more overall but hurts the Golan and the Negev.
+ */
+const GUST_FOLLOW = 0.5
 
 const ramp = (x: number, full: number, end: number) => (x <= full ? 1 : x >= end ? 0 : (end - x) / (end - full))
 
@@ -65,8 +78,14 @@ export function placeFactor(variable: Variable, point: Pick<ImsPoint, 'km' | 'he
   return near * ramp(Math.abs(point.height - elevation), DZ_FULL, DZ_END)
 }
 
-/** A point's value at an instant, linear between steps up to MAX_GAP apart; null outside them. */
-export function valueAt(steps: readonly ImsStep[], column: 1 | 2 | 3, t: number): number | null {
+/** The forecast's own value at an instant; undefined where it has no hour. */
+type OwnAt = (t: number) => number | undefined
+
+/**
+ * A point's value at an instant, between steps up to MAX_GAP apart; null outside them. Linear, or with `own` along that
+ * curve: the point's difference from it is linear (where the curve has all three instants).
+ */
+export function valueAt(steps: readonly ImsStep[], column: 1 | 2 | 3, t: number, own?: OwnAt): number | null {
   for (let i = 0; i < steps.length; i++) {
     const [ti, ...vi] = steps[i]
     const v = vi[column - 1]
@@ -76,7 +95,11 @@ export function valueAt(steps: readonly ImsStep[], column: 1 | 2 | 3, t: number)
       const [tp, ...vp] = steps[i - 1]
       const p = vp[column - 1]
       if (p === null || v === null || ti - tp > MAX_GAP) return null
-      return p + (v - p) * (t - tp) / (ti - tp)
+      const f = (t - tp) / (ti - tp)
+      const line = p + (v - p) * f
+      const at = own?.(t), from = own?.(tp), to = own?.(ti)
+      if (at === undefined || from === undefined || to === undefined) return line
+      return line + at - (from + (to - from) * f)
     }
   }
   return null
@@ -88,7 +111,8 @@ function daysBetween(from: string, to: string): number {
 }
 
 /** The IMS value and the share it gets at an instant: the nearest usable point of each source, their mean if both. */
-function imsAt(points: readonly ImsPoint[], variable: Variable, t: number, elevation: number | null): { value: number; share: number } | null {
+function imsAt(points: readonly ImsPoint[], variable: Variable, t: number, elevation: number | null,
+  own?: OwnAt): { value: number; share: number } | null {
   let sum = 0, weight = 0, share = 0
   for (const source of ['inca', 'city'] as const) {
     const base = IMS_SHARE[variable][source]
@@ -97,7 +121,7 @@ function imsAt(points: readonly ImsPoint[], variable: Variable, t: number, eleva
       if (p.source !== source) continue
       const f = placeFactor(variable, p, elevation)
       if (f === 0) continue
-      const v = valueAt(p.steps, COLUMN[variable], t)
+      const v = valueAt(p.steps, COLUMN[variable], t, own)
       if (v === null) continue
       sum += v * f; weight += f; share = Math.max(share, base * f)
       break
@@ -126,11 +150,15 @@ export function applyImsBlend(
   if (!points || points.length === 0) return { hours, days, used: false }
   const today = opts.now.slice(0, 10)
   let used = false
-  const out = hours.map((h) => {
+  const instants = hours.map((h) => epochOfLocal(h.time, opts.utcOffsetSeconds))
+  const ownTemperature = new Map(hours.map((h, i) => [instants[i], h.temperature]))
+  const curve: OwnAt = (t) => ownTemperature.get(t)
+  const out = hours.map((h, i) => {
     const day = daysBetween(today, h.time.slice(0, 10))
     if (day < 0 || day > LAST_DAY) return h
-    const t = epochOfLocal(h.time, opts.utcOffsetSeconds)
-    const temp = imsAt(points, 'temperature', t, opts.elevation)
+    const t = instants[i]
+    const clock = hourOf(h.time)
+    const temp = imsAt(points, 'temperature', t, opts.elevation, clock >= CURVE_FROM && clock <= CURVE_TO ? curve : undefined)
     const rh = h.humidity === null ? null : imsAt(points, 'humidity', t, opts.elevation)
     const wind = imsAt(points, 'wind', t, opts.elevation)
     if (!temp && !rh && !wind) return h
@@ -142,7 +170,7 @@ export function applyImsBlend(
     }
     if (wind) {
       next.windSpeed = round1(Math.max(0, (1 - wind.share) * h.windSpeed + wind.share * wind.value))
-      next.windGusts = Math.max(h.windGusts, next.windSpeed)
+      next.windGusts = round1(Math.max(h.windGusts + GUST_FOLLOW * (next.windSpeed - h.windSpeed), next.windSpeed))
     }
     return next
   })

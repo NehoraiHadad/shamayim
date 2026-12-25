@@ -44,6 +44,14 @@ describe('IMS steps in time', () => {
     expect(valueAt(six, 1, at('2026-11-29T11:00'))).toBeCloseTo(15)
     expect(valueAt(six, 3, at('2026-11-29T14:00'))).toBe(16)
   })
+  it('keeps the shape of the own curve between steps, and the line where the curve lacks an hour', () => {
+    // Own forecast 10° / 17° / 16° at 08, 11 and 14: 4° above its own line at 11.
+    const own = new Map([[at('2026-11-29T08:00'), 10], [at('2026-11-29T11:00'), 17], [at('2026-11-29T14:00'), 16]])
+    expect(valueAt(six, 1, at('2026-11-29T11:00'), (t) => own.get(t))).toBeCloseTo(15 + 4)
+    expect(valueAt(six, 1, at('2026-11-29T14:00'), (t) => own.get(t))).toBe(18)
+    own.delete(at('2026-11-29T08:00'))
+    expect(valueAt(six, 1, at('2026-11-29T11:00'), (t) => own.get(t))).toBeCloseTo(15)
+  })
   it('reads nothing outside the steps or across a long gap', () => {
     expect(valueAt(six, 1, at('2026-11-29T07:00'))).toBeNull()
     expect(valueAt(six, 1, at('2026-11-29T15:00'))).toBeNull()
@@ -87,6 +95,26 @@ describe('applyImsBlend', () => {
     const far = applyImsBlend(hours, days, [{ ...inca, km: 20 }], opts)
     expect(far.used).toBe(false)
     expect(far.hours).toBe(hours)
+  })
+
+  it('follows the own curve between city steps by day, and the line at night', () => {
+    const w = IMS_SHARE.temperature.city
+    const row = (from: string, temps: number[]) =>
+      temps.map((t, i) => hour(new Date(Date.parse(`${from}:00Z`) + i * H).toISOString().slice(0, 16), t))
+    const steps = (a: string, b: string): ImsPoint =>
+      ({ source: 'city', km: 1, height: 50, steps: [[at(a), 12, 60, 10], [at(b), 18, 40, 10]] })
+    const curve = [10, 14, 16, 17, 17, 17, 16]
+    const byDay = applyImsBlend(row('2026-11-29T08:00', curve), [], [steps('2026-11-29T08:00', '2026-11-29T14:00')], opts)
+    expect(byDay.hours[3].temperature).toBeCloseTo((1 - w) * 17 + w * (15 + 4), 1)
+    const byNight = applyImsBlend(row('2026-11-29T20:00', curve), [], [steps('2026-11-29T20:00', '2026-11-30T02:00')], opts)
+    expect(byNight.hours[3].temperature).toBeCloseTo((1 - w) * 17 + w * 15, 1)
+  })
+
+  it('moves the gust by half the wind\'s shift', () => {
+    const calm: ImsPoint = { source: 'city', km: 1, height: 50, steps: steady('2026-11-29T08:00', 6, [20, 60, 2]) }
+    const out = applyImsBlend(hours, days, [calm], opts)
+    expect(out.hours[0].windGusts).toBeCloseTo(20 + (out.hours[0].windSpeed - 10) / 2, 1)
+    expect(out.hours[0].windGusts).toBeLessThan(20)
   })
 
   it('keeps the gust at least the blended wind', () => {

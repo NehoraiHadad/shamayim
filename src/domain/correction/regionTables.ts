@@ -280,6 +280,25 @@ export const DAILY_MIN_ADD: readonly (readonly (readonly (readonly number[])[])[
   ],
 ]
 
+/**
+ * Towns in the mountains region (above 450 m): degrees to ADD to the hourly temperature on top of the national table,
+ * [season][hour of standard time]; and to the blended daily low, per lead (DAILY_MIN_LEAD_DAYS) and
+ * calm night, [lead][0/1]. Fitted on the six stations inside such towns.
+ */
+export const MOUNTAIN_TOWN_HOURLY_ADD: readonly (readonly number[])[] = [
+  [0.79, 0.83, 0.85, 0.86, 0.87, 0.88, 0.9, 0.77, 0.48, 0.12, -0.12, -0.23, -0.27, -0.31, -0.34, -0.34, -0.23, -0.01, 0.23, 0.43, 0.54, 0.62, 0.68, 0.74],
+  [0.92, 1, 1.05, 1.1, 1.14, 1.11, 0.86, 0.43, 0.01, -0.24, -0.35, -0.41, -0.44, -0.46, -0.48, -0.47, -0.4, -0.24, -0.03, 0.19, 0.37, 0.52, 0.66, 0.8],
+  [0.85, 0.95, 1.03, 1.1, 1.17, 1.08, 0.67, 0.18, -0.2, -0.34, -0.44, -0.52, -0.56, -0.59, -0.59, -0.56, -0.46, -0.3, -0.14, 0, 0.16, 0.34, 0.54, 0.72],
+  [0.81, 0.89, 0.96, 1.02, 1.08, 1.14, 1.02, 0.64, 0.15, -0.2, -0.31, -0.34, -0.36, -0.41, -0.46, -0.46, -0.34, -0.16, 0.02, 0.17, 0.3, 0.44, 0.57, 0.7],
+]
+export const MOUNTAIN_TOWN_MIN_ADD: readonly (readonly number[])[] = [
+  [0.32, 0.99],
+  [0.44, 1.04],
+  [0.5, 1.08],
+  [0.66, 1.17],
+  [0.83, 1.07],
+]
+
 /** Dead Sea shore (below 100 m): shown wind = a + b × blended wind, km/h; [lead 0, 1, 2][hour of standard time] = [a, b]. */
 export const DEAD_SEA_WIND: readonly (readonly (readonly number[])[])[] = [
   [
