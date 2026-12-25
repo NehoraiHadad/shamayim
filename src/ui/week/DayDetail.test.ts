@@ -47,7 +47,7 @@ it('claims no agreement and no gusts it does not have with the backup source’s
     now: `${day.date}T09:00`, nextDate: undefined }))).toContain('תחזית לא יציבה')
 })
 
-it('words the air by the day\'s 24-hour PM10 mean, not its worst hour', () => {
+it('words the air by the day\'s 24-hour PM10 mean, and names a short plume at noon beside it', () => {
   // Three plume hours of 400 on a 40 µg/m³ day: a mean of 85, "סביר" (it read "אובך כבד" from the peak).
   const forecast = makeForecast([{ max: 25, min: 15 }], (_, h) => (h >= 12 && h < 15 ? 400 : 40))
   const day = forecast.days[0]
