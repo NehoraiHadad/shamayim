@@ -30,6 +30,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from build_correction_region import MOUNTAINS, TOWN
+
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
 LOG = HERE / "data" / "forecast_log"
@@ -94,7 +96,8 @@ def read_log(files):
 
 
 def model_rows(entry, matched):
-    """One row per logged point and forecast hour after the issue time: both models' values."""
+    """One row per logged point and hour of the scored days, both models' values. Today's hours before the issue are kept:
+    the IMS blend reads the app's own curve between two city steps (load() drops them after it)."""
     at = pd.Timestamp(entry["at"]).tz_convert("UTC")
     local_at = at.tz_convert(TZ)
     off = int(local_at.utcoffset().total_seconds())
@@ -110,8 +113,6 @@ def model_rows(entry, matched):
                 {"t": "temperature_2m", "rh": "relative_humidity_2m", "ws": "wind_speed_10m", "gust": "wind_gusts_10m",
                  "pop": "precipitation_probability", "rain": "precipitation"}.items()}
         for j, t in enumerate(times):
-            if t <= at:
-                continue
             lt = t.tz_convert(TZ)
             day = (lt.date() - local_at.date()).days
             if day not in LEADS:
@@ -195,6 +196,7 @@ def app_values(df):
     pair = lambda r, k: [None if pd.isna(r[f"{k}_icon"]) else float(r[f"{k}_icon"]),  # noqa: E731
                          None if pd.isna(r[f"{k}_ecmwf"]) else float(r[f"{k}_ecmwf"])]
     rows = [{"time": r["local"], "now": r["now"], "off": int(r["off"]), "day": int(r["day"]),
+             "mountainTown": bool(r["station_id"] in TOWN and r["region"] == MOUNTAINS),
              **{k: pair(r, k) for k in ("t", "rh", "ws", "gust", "pop", "rain")}} for _, r in df.iterrows()]
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(rows, f)
@@ -252,7 +254,7 @@ def ims_heights(entry):
 
 
 def ims_blend_values(df, near):
-    """The app's temperature, humidity and wind with the IMS blend as shipped (scorecard_log_ims.ts).
+    """The app's temperature, humidity, wind and gust with the IMS blend as shipped (scorecard_log_ims.ts).
     near: {(issued, point id): [ImsPoint]}."""
     groups = []
     for (issued, pid), g in df.groupby(["issued", "point"]):
@@ -261,17 +263,19 @@ def ims_blend_values(df, near):
             continue
         num = lambda v: None if pd.isna(v) else float(v)  # noqa: E731
         groups.append({"now": g.now.iat[0], "off": int(g.off.iat[0]), "elevation": IMS_HEIGHT.get(pid), "points": pts,
-                       "hours": [[int(i), r.local, num(r.app_t), num(r.app_rh), num(r.app_ws)] for i, r in zip(g.index, g.itertuples())]})
-    for k in ("ims_t", "ims_rh", "ims_ws"):
-        df[k] = df[{"ims_t": "app_t", "ims_rh": "app_rh", "ims_ws": "app_ws"}[k]]
+                       "hours": [[int(i), r.local, num(r.app_t), num(r.app_rh), num(r.app_ws), num(r.app_gust)]
+                                 for i, r in zip(g.index, g.itertuples())]})
+    cols = ["ims_t", "ims_rh", "ims_ws", "ims_gust"]
+    for k in cols:
+        df[k] = df[k.replace("ims_", "app_")]
     if not groups:
         return df
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(groups, f)
     out = json.loads(subprocess.check_output([str(ROOT / "node_modules" / ".bin" / "tsx"), str(HERE / "scorecard_log_ims.ts"),
                                               f.name], cwd=ROOT))
-    v = pd.DataFrame(out, columns=["row", "ims_t", "ims_rh", "ims_ws"]).set_index("row").astype(float)
-    df.loc[v.index, ["ims_t", "ims_rh", "ims_ws"]] = v.to_numpy()
+    v = pd.DataFrame(out, columns=["row", *cols]).set_index("row").astype(float)
+    df.loc[v.index, cols] = v.to_numpy()
     return df
 
 
@@ -436,10 +440,10 @@ def load(files, st, obs_path, max_km=3.0):
     parts = sorted(obs_path.glob("*.parquet")) if obs_path.is_dir() else [obs_path]
     obs = pd.concat([pd.read_parquet(f, columns=cols) for f in parts], ignore_index=True)
     obs["time"] = pd.to_datetime(obs.time, utc=True)
-    df = df.merge(obs, on=["time", "station_id"], how="inner")
+    df = ims_blend_values(app_values(df.reset_index(drop=True)), near)
+    df = df[df.time > df.issued].merge(obs, on=["time", "station_id"], how="inner")
     if df.empty:
         raise SystemExit("no logged hour has an IMS observation yet: fetch the month's station data first")
-    df = ims_blend_values(app_values(df).reset_index(drop=True), near)
     lt = df.time.dt.tz_convert(TZ)
     df["month"] = lt.dt.strftime("%Y-%m")
     df["season"] = lt.dt.month.map(SEASON_OF_MONTH)

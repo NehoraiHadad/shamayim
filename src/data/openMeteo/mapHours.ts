@@ -4,7 +4,7 @@ import { bracketAt } from '../../domain/bracket'
 import { skyCodeForCover } from '../../domain/conditions'
 import { applyCloudAdjustment, cloudAdjustment, cloudCalibrationWeight } from '../../domain/correction/cloud'
 import { hourlyRainChance } from '../../domain/correction/rain'
-import { regionWind, type RegionContext } from '../../domain/correction/region'
+import { regionTemperatureAdd, regionWind, type RegionContext } from '../../domain/correction/region'
 import { hourlyTemperatureAdd, temperatureIconWeight } from '../../domain/correction/temperature'
 import { correctGust, correctHumidity, humidityIconWeight } from '../../domain/correction/windHumidity'
 import { minutesBetweenLocal } from '../../domain/minutes'
@@ -36,7 +36,8 @@ function fillNeighbours(stamps: readonly LocalTime[], values: readonly (number |
  * `now` (the response's current time) and `utcOffset` place each hour's lead and standard-time hour for the
  * national temperature correction (domain/correction/temperature). `utcOffset` is each stamp's own offset (a
  * function), so the hours after a daylight-saving change read the tables at the right hour; a number is one offset
- * for every hour. `region` (domain/correction/region) corrects the Dead Sea shore's mean wind.
+ * for every hour. `region` (domain/correction/region) corrects the Dead Sea shore's mean wind and the
+ * temperature of mountain towns.
  */
 export function mapHours(raw: Json, today: string, now: string, utcOffset: number | OffsetOf, calibrateClouds: boolean,
   calibrateRain = true, region: RegionContext | null = null) {
@@ -116,7 +117,8 @@ export function mapHours(raw: Json, today: string, now: string, utcOffset: numbe
 
     return [{
       time: stamp,
-      temperature: roundTemperature(blendedTemp + hourlyTemperatureAdd(stamp, now, offsetOf(stamp))),
+      temperature: roundTemperature(blendedTemp + hourlyTemperatureAdd(stamp, now, offsetOf(stamp))
+        + regionTemperatureAdd(stamp, offsetOf(stamp), region)),
       modelTemperature: roundTemperature(modelTemperatures[index] ?? blendedTemp),
       precipProb: probabilities[index],
       // Calibrated against IMS gauges, so only inside Israel (the same region as the cloud calibration).

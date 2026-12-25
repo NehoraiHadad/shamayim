@@ -70,9 +70,11 @@ city 0.5 / INCA 0.7.
 - **INCA and a city together** (measured, 7 stations near both): average the two, then blend the average at the
   same weight. The mean of both beats either alone for temperature (0.85 against 1.01 and 1.09 °C), humidity and
   wind; blended into the app it is best or near-best for each. Where only one is near, use it.
-- **City forecast times:** the 6-hourly steps are interpolated linearly to hours. The steps are local time; check the
+- **City forecast times:** the 6-hourly steps are interpolated linearly to hours; since 25 Dec 2026 the temperature
+  at local hours 08–17 follows the app's own curve between steps (the difference is what is interpolated). The steps are local time; check the
   file. INCA is UTC.
-- **Not blended for now:** gusts, rain and sky. The city file's rain is a 6-hour amount, and nothing in it is a chance
+- **Gusts** (since 25 Dec 2026): moved by half the wind's shift (`GUST_FOLLOW`; docs/audits/forecast-2026-12-25.md).
+- **Not blended for now:** rain and sky. The city file's rain is a 6-hour amount, and nothing in it is a chance
   of rain by hour. Revisit once a rainy month is logged.
 
 **Data path.** It follows the live correction (`/v1/live`, `src/data/live.ts`, `applyLive` in

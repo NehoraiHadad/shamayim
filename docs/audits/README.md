@@ -3,6 +3,7 @@
 Three reviews ran in parallel, then the fixes:
 - [live-check-2026-12-18.md](live-check-2026-12-18.md): the production app's own pipeline, against IMS observations and the IMS city forecast at 18 places (a dry day, ~13:00).
 - [code-audit-2026-12-18.md](code-audit-2026-12-18.md): the forecast, correction and wording code, each bug reproduced.
+- [forecast-2026-12-25.md](forecast-2026-12-25.md): a week later, the changes below scored on days they had not seen, and the next round (mountain towns, the city forecast's daytime curve, gusts).
 - [optimization-2026-12-18.md](optimization-2026-12-18.md): load, network, quota, battery and the Worker's budgets, measured.
 - The monthly scorecard on the whole forecast log (23 Nov–18 Dec, 100 issues, 169k forecast hours, 32 stations): `shamayim-data/scorecard_log/2026-12.md`.
 
@@ -57,6 +58,7 @@ Checked and not shipped (held out, no gain or a loss): a calibrated daily rain c
 
 ## Open
 
+- From 25 Dec ([forecast-2026-12-25.md](forecast-2026-12-25.md)): the IMS temperature and humidity shares did not help in the dry week of 18–25 Dec; re-check them after the winter. Lows on dry clear nights in the Negev and on the coastal plain are the largest error left.
 - Scene: the cold model, scrub model and animated frame are still above the plan's targets (ceilings are set at today's cost). Done 20 Dec (owner chose this over coarser clouds): the next scrub positions' worlds are built and their cloud sheets run while the page is idle (`scene/react/worldPrefetch.ts`), pixel-identical; with 150 ms idle between frames a frame's world 8–20 → ~0 ms and its model p50 −35 to −50 % (`docs/design/qa/canvas/perf.md`, "Idle prefetch"). A back-to-back drag (no idle), the rewind to now and the live minute tick are not helped. Open: the outside view and the planes' light could be run ahead the same way; moving the model into the worker; the main-thread painter split (~140 kB gz).
 - Radar timing scored (19 Dec, `shamayim-data` `rain_timing/RESULTS.md`, 7–19 Dec, 90 gauges, ~7 rain events): "starts in about N" came true at the gauge 39 % of the time (light rain 34 %, moderate 60 %, heavy 69 %; 3 % without it), timing MAE ~23 min; "stops in N" ran about twice too long, so it is now halved (`STOP_SCALE`, held-out MAE 34 → 26 and 32 → 21 min) and "longer than an hour and a half" (true 33 %) reads "עוד זמן מה"; the dry window now ends 20 min before the radar's arrival (`ARRIVAL_MARGIN_MIN`, held 70 % → 81–86 %); the 60-minute no-rain-near window held 98 %. Light rain on its way now reads "ייתכן גשם קל בעוד…" (owner, 19 Dec). Open: re-score after more wet weeks (`scripts/rain_timing/run.sh`). `minutely_15` is no longer read by the text; dropping it from the request would trim each answer.
 - Hourly rain chance in a wet month: re-check at the end of winter (`rain_regime_check.py` on the forecast log).

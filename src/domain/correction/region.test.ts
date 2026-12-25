@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { DayPoint, HourPoint } from '../types'
-import { applyRegionDailyMin, calmNight, dailyMinAdd, forecastRegion, isRural, regionContext, regionWind } from './region'
-import { DAILY_MIN_ADD, DEAD_SEA_WIND, REGIONS } from './regionTables'
+import { applyRegionDailyMin, calmNight, dailyMinAdd, forecastRegion, isRural, regionContext, regionTemperatureAdd,
+  regionWind } from './region'
+import { DAILY_MIN_ADD, DEAD_SEA_WIND, MOUNTAIN_TOWN_HOURLY_ADD, MOUNTAIN_TOWN_MIN_ADD, REGIONS } from './regionTables'
 
 const WINTER = 7200
 
@@ -85,5 +86,41 @@ describe('daily low outside towns', () => {
     expect(out[0]).toBe(days[0])
     expect(out[1].tempMin).toBeCloseTo(8 + dailyMinAdd('2026-01-16', 1, true, village), 1)
     expect(applyRegionDailyMin(days, hours, '2026-01-15', () => WINTER, town)).toBe(days)
+  })
+})
+
+describe('mountain towns', () => {
+  const jerusalem = regionContext({ lat: 31.78, lon: 35.21, settlementType: 'city' }, 780)
+  const others = [
+    regionContext({ lat: 31.72, lon: 35.1, settlementType: 'village' }, 780), // a village on the same hills
+    regionContext({ lat: 31.78, lon: 35.21 }, 780), // kind not known
+    regionContext({ lat: 32.08, lon: 34.78, settlementType: 'city' }, 20), // Tel Aviv
+    regionContext({ lat: 31.25, lon: 34.79, settlementType: 'city' }, 280), // Beer Sheva
+    null,
+  ]
+
+  it('warms the winter night and cools the afternoon, by standard time', () => {
+    expect(regionTemperatureAdd('2026-01-15T04:00', WINTER, jerusalem)).toBeCloseTo(MOUNTAIN_TOWN_HOURLY_ADD[0][4], 5)
+    expect(regionTemperatureAdd('2026-01-15T04:00', WINTER, jerusalem)).toBeGreaterThan(0.5)
+    expect(regionTemperatureAdd('2026-01-15T14:00', WINTER, jerusalem)).toBeLessThan(0)
+    // Summer time: 05:00 on the clock is 04:00 standard.
+    expect(regionTemperatureAdd('2026-07-15T05:00', 10800, jerusalem)).toBeCloseTo(MOUNTAIN_TOWN_HOURLY_ADD[2][4], 1)
+  })
+
+  it('moves the low by the kind of night and leaves the high', () => {
+    const days = [day('2026-01-16', 8)]
+    const [calm] = applyRegionDailyMin(days, night('2026-01-16', 3, 5), '2026-01-15', () => WINTER, jerusalem)
+    const [windy] = applyRegionDailyMin(days, night('2026-01-16', 20, 90), '2026-01-15', () => WINTER, jerusalem)
+    expect(calm.tempMin).toBeCloseTo(8 + MOUNTAIN_TOWN_MIN_ADD[1][1], 1)
+    expect(windy.tempMin).toBeCloseTo(8 + MOUNTAIN_TOWN_MIN_ADD[1][0], 1)
+    expect(calm.tempMax).toBe(18)
+  })
+
+  it('leaves villages, other regions and places of unknown kind alone', () => {
+    const days = [day('2026-01-16', 8)]
+    for (const place of others) {
+      expect(regionTemperatureAdd('2026-01-15T04:00', WINTER, place)).toBe(0)
+      expect(applyRegionDailyMin(days, night('2026-01-16', 3, 5), '2026-01-15', () => WINTER, place)[0]).toEqual(days[0])
+    }
   })
 })

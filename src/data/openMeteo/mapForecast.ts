@@ -25,7 +25,7 @@ export type RegionPlace = Pick<Place, 'lat' | 'lon' | 'settlementType' | 'popula
 /**
  * `calibrateRain: false` shows the hourly chance as given: for the MET Norway fallback, whose chance is the IMS city
  * forecast's own, not Open-Meteo's overconfident blend that the calibration table was fitted on (domain/correction/rain).
- * `place` turns on the region corrections (the daily low outside towns, the Dead Sea's wind); they were fitted in
+ * `place` turns on the region corrections (the daily low outside towns, mountain towns' temperature, the Dead Sea's wind); they were fitted in
  * Israel, so the caller gives it only there.
  */
 export function mapForecast(input: unknown, { calibrateClouds = true, calibrateRain = true, place = null as RegionPlace | null } = {}): MappedForecast {

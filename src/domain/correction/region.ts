@@ -4,6 +4,9 @@
  *  - The daily low outside towns, in the regions where it helped: the blend's low is 1–2 °C warm in open country
  *    (most on calm clear nights), while in towns it is right. Where applied: 1.92 → 1.41 °C a day ahead.
  *    Towns keep the low as it was (it would have made them worse), and so does a place whose kind is not known.
+ *  - Towns in the mountains (above 450 m: Jerusalem, Zefat, Ariel): the blend is ~1 °C cold there at night and ~0.4 °C
+ *    warm in the afternoon. Hours 1.12 → 0.96 °C a day ahead, the low 1.19 → 0.90. The high is left alone: a table for
+ *    it gained 0.06 on the archive and lost 0.1 on December 2026's log, under the IMS blend.
  *  - The Dead Sea shore's mean wind: the models give it ~5.5 km/h too little; 6.5 → 4.9 km/h a day ahead.
  * Elsewhere the mean wind is left alone: a region table helped exposed masts and hurt the towns.
  */
@@ -12,7 +15,7 @@ import type { OffsetOf } from '../time'
 import type { DayPoint, HourPoint, LocalDate, LocalTime } from '../types'
 import { atLead, daysAhead, seasonWeightsAt } from './table'
 import { CALM_CLOUD, CALM_LAST_HOUR, CALM_WIND_KMH, DAILY_MIN_ADD, DAILY_MIN_LEAD_DAYS, DEAD_SEA_MAX_ELEVATION,
-  DEAD_SEA_WIND, REGIONS } from './regionTables'
+  DEAD_SEA_WIND, MOUNTAIN_TOWN_HOURLY_ADD, MOUNTAIN_TOWN_MIN_ADD, REGIONS } from './regionTables'
 
 export type ForecastRegion = typeof REGIONS[number]
 
@@ -21,7 +24,7 @@ export interface RegionContext {
   region: ForecastRegion
   /** Ground height, m (Open-Meteo's answer for the place). */
   elevation: number
-  /** true: a village or open country; false: a town; null: not known (no daily-low correction then). */
+  /** true: a village or open country; false: a town; null: not known (no temperature correction then). */
   rural: boolean | null
 }
 
@@ -47,6 +50,8 @@ export function forecastRegion(lat: number, lon: number, elevation: number): For
   if (elevation >= 450) return 'Mountains (Jerusalem, Samaria, Galilee)'
   return 'Lowlands, valleys and inland'
 }
+
+const round1 = (v: number) => Math.round(v * 10) / 10
 
 const TOWN_TYPES = new Set(['city', 'town', 'suburb', 'neighbourhood', 'quarter', 'borough'])
 const RURAL_TYPES = new Set(['village', 'hamlet', 'isolated_dwelling', 'farm'])
@@ -75,6 +80,16 @@ function standardHour(stamp: LocalTime, offsetSeconds: number): number {
   return (((Number(stamp.slice(11, 13)) - (offsetSeconds / 3600 - 2)) % 24) + 24) % 24
 }
 
+const isMountainTown = (ctx: RegionContext | null): boolean =>
+  ctx !== null && ctx.rural === false && ctx.region === 'Mountains (Jerusalem, Samaria, Galilee)'
+
+/** Degrees to add to a corrected hourly temperature valid at `stamp`, on top of the national table; 0 outside mountain towns. */
+export function regionTemperatureAdd(stamp: LocalTime, offsetSeconds: number, ctx: RegionContext | null): number {
+  if (!isMountainTown(ctx)) return 0
+  const hour = standardHour(stamp, offsetSeconds)
+  return seasonWeightsAt(stamp).reduce((sum, w, s) => sum + w * MOUNTAIN_TOWN_HOURLY_ADD[s][hour], 0)
+}
+
 /** The blended hourly mean wind (km/h), corrected on the Dead Sea shore; unchanged anywhere else. */
 export function regionWind(speed: number, stamp: LocalTime, now: LocalTime, offsetSeconds: number,
   ctx: RegionContext | null): number {
@@ -100,6 +115,9 @@ export function calmNight(hours: readonly HourPoint[], date: LocalDate, offsetOf
 
 /** Degrees to add to the blended daily low `dayOffset` days ahead; 0 where the correction does not apply. */
 export function dailyMinAdd(date: LocalDate, dayOffset: number, calm: boolean, ctx: RegionContext | null): number {
+  if (isMountainTown(ctx)) {
+    return atLead(MOUNTAIN_TOWN_MIN_ADD.map((lead) => lead[calm ? 1 : 0]), Math.max(0, dayOffset), DAILY_MIN_LEAD_DAYS)
+  }
   if (!ctx || ctx.rural !== true) return 0
   const r = REGIONS.indexOf(ctx.region)
   const sw = seasonWeightsAt(`${date}T12:00`)
@@ -110,11 +128,11 @@ export function dailyMinAdd(date: LocalDate, dayOffset: number, calm: boolean, c
 /** Days with the daily low corrected (the input is not changed); `today` is the forecast's local date. */
 export function applyRegionDailyMin(days: DayPoint[], hours: readonly HourPoint[], today: LocalDate, offsetOf: OffsetOf,
   ctx: RegionContext | null): DayPoint[] {
-  if (!ctx || ctx.rural !== true) return days
+  if (!ctx || (ctx.rural !== true && !isMountainTown(ctx))) return days
   return days.map((d) => {
+    const ahead = daysAhead(`${d.date}T00:00`, `${today}T00:00`)
     const calm = calmNight(hours, d.date, offsetOf)
-    if (calm === null) return d
-    const add = dailyMinAdd(d.date, daysAhead(`${d.date}T00:00`, `${today}T00:00`), calm, ctx)
-    return add === 0 ? d : { ...d, tempMin: Math.round((d.tempMin + add) * 10) / 10 }
+    const add = calm === null ? 0 : dailyMinAdd(d.date, ahead, calm, ctx)
+    return add === 0 ? d : { ...d, tempMin: round1(d.tempMin + add) }
   })
 }

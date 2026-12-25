@@ -120,6 +120,8 @@ tables in `results/region_correction.md`). Held-out year, leave-one-station-out,
 |---|---|---|---|
 | Daily low, region × season × calm clear night | villages and open country in the Arava, coastal plain, Golan, Jordan Valley and Negev | 1.92 → 1.41 °C a day ahead | −0.55 … −0.47 |
 | Same, December 2026 forecast log (after the archive ends; no cloud in the log, so the non-calm cell) | 10 rural stations | 1.82 → 1.22 °C | −0.77 … −0.41 |
+| Hourly temperature, season × hour | towns above 450 m (Jerusalem, Zefat, Ariel, Maale Adummim, the Carmel; 6 stations) | 1.12 → 0.96 °C a day ahead | −0.17 … −0.15 |
+| Daily low, lead × calm clear night | the same towns | 1.19 → 0.90 °C a day ahead | −0.32 … −0.25 |
 | Mean wind, `a + b × blend` per lead and hour | Dead Sea shore below 100 m | 6.54 → 4.87 km/h a day ahead (bias −5.4 → +0.1) | −1.76 … −1.59 |
 
 The low is fitted on, and applied to, places that are not towns: inside towns
@@ -128,6 +130,13 @@ ports), and the correction made them 0.3–1.4 °C worse. A place whose kind is
 not known (no settlement type or population) keeps the low as it was. Regions
 were chosen on a validation year (2025-01..10, fitted on 2024); the
 Lowlands, mountains and Dead Sea did not improve.
+
+Mountain towns stand on hilltops above the cold air: the national table leaves
+their nights ~1 °C cold and their afternoons ~0.4 °C warm. A table for their
+daily high also gained on the archive (1.03 → 0.97) but lost on the December
+2026 log under the IMS blend (1.13 → 1.22), so it is not shipped. The same
+fit for other towns, and a station's own table given to its neighbours, made
+places worse (docs/audits/forecast-2026-12-25.md).
 
 Mean wind elsewhere is left alone. A region × hour-band table cut the error on
 average (4.34 → 4.13 km/h) but made 16 stations worse by more than 0.3 km/h,
