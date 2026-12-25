@@ -212,6 +212,10 @@ Accept:
 
 ### R9: head-to-head, IMS radar against RainViewer (data repo)
 
+**Scored 25 Dec** on 8–19 Dec (7 events, 10,411 wet station-clocks): the IMS radar at 16 dBZ within 3 km beats RainViewer, also after
+RainViewer's label lag was corrected (CSI 0.49 → 0.54, FAR 0.32 → 0.25), in coast, hills, valley and north. The bar is met on
+the main measure. R10 waits for the owner. The composite was not scored. Details: `docs/audits/rain-now-2026-12-25.md`.
+
 **When.** After at least 7 rainy days in the archive, or 5,000 wet station-frames over 3 separate systems, whichever
 comes later.
 

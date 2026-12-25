@@ -4,8 +4,8 @@
  *
  * The radar sees rain aloft, 10–25 minutes ago. Three things stand between that and "it is raining on you":
  *  1. Strength: a weak echo (under RAIN_DBZ) is not rain at the ground.
- *  2. Time: the frame is minutes old and the rain moves, so the place is looked up where the rain now over it was then
- *     (upwind by the motion × the frame's age).
+ *  2. Time: the frame is minutes old, shows rain older still than its label (FRAME_LAG_MIN), and the rain moves, so the
+ *     place is looked up where the rain now over it was then (upwind by the motion × that age).
  *  3. The air below the cloud: over the Jordan Valley and the desert edge light rain often evaporates on the way down.
  *     A rain gauge that caught rain settles it; otherwise humid air near the ground (RH_WET) is needed, whatever the
  *     echo's strength.
@@ -51,6 +51,15 @@ export type RainNow =
 
 /** RainViewer publishes a frame every 10 minutes, ~10 behind: a newer picture than 20 minutes is always there. */
 export const FRESH_MIN = 20
+/**
+ * RainViewer's frame labelled T shows the rain the gauges caught about this many minutes before T: it is labelled when
+ * it is published, after the radar's scan. So the picture is moved on by its age and this much more. Replayed at 90 gauges
+ * on 8–19 Dec 2026, against each 10-minute gauge record from 20 minutes before the clock to 10 after, the picture fitted
+ * best 10–15 minutes further on than its label says, and only where the rain moved (over 15 km/h). With it, false "raining
+ * now" fell from 37 % to 32 % of the calls and detection rose from 59 % to 63 % (moderate and heavier rain 78 % to 83 %).
+ * docs/audits/rain-now-2026-12-25.md.
+ */
+export const FRAME_LAG_MIN = 10
 /** Echo this close to the place (after moving it to now) counts as over it. 5 km caught more of the gauges' rain than
  * 3 km for few more false calls, over the week and on the unsmoothed 7 Dec frames alike (the frame's age and the motion
  * leave a few km of doubt about where the rain is now). */
@@ -94,10 +103,10 @@ export function speaksForNow(o: RadarOutlook | null, nowMs: number): o is RadarO
   return age <= FRESH_MIN && age >= -5
 }
 
-/** Where (km east, km north of the place) the rain over the place now was at the frame's time. */
+/** Where (km east, km north of the place) the rain over the place now stands in the frame, by its age and FRAME_LAG_MIN. */
 export function upwindNow(o: RadarOutlook, nowMs: number): { east: number; north: number } {
-  const age = Math.max(0, (nowMs - o.at) / 60_000)
-  if (!o.motion || o.motion.kmh < STILL_KMH || age === 0) return { east: 0, north: 0 }
+  const age = Math.max(0, (nowMs - o.at) / 60_000) + FRAME_LAG_MIN
+  if (!o.motion || o.motion.kmh < STILL_KMH) return { east: 0, north: 0 }
   const km = (o.motion.kmh * age) / 60
   const h = (o.motion.heading * Math.PI) / 180
   return { east: -km * Math.sin(h), north: -km * Math.cos(h) }

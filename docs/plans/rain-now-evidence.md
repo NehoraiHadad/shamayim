@@ -80,7 +80,8 @@ sentence) and the scene all read it:
 ```
 unknown  no picture fresh (≤ 20 min) and covering all round the place
 dry      no echo of RAIN_DBZ (15) or more within HERE_KM (5 km) of the place, after moving the picture
-         on by the rain's motion × the frame's age
+         on by the rain's motion × (the frame's age + FRAME_LAG_MIN, 10 min: its label runs ahead of its rain;
+         docs/audits/rain-now-2026-12-25.md)
 rain     a gauge within 15 km caught ≥ 0.1 mm in its last two 10-minute records, or the echo
          (of any strength) is in air of humidity ≥ RH_WET (75 %)
 aloft    an echo over the place in drier air: "גשם בגובה, כנראה לא מגיע לקרקע"; the reading is dry,
