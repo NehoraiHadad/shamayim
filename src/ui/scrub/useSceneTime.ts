@@ -9,6 +9,8 @@ export interface SceneTime extends SceneTimeState {
   scrub: (time: LocalTime) => void
   /** The finger lifted: start the hold if a preview is selected. */
   release: () => void
+  /** Play the coming hours up to `last` by themselves; any pick, drag or `toNow` ends it. */
+  play: (last: LocalTime) => void
   /** The "עכשיו" chip / Escape: back to now at once. */
   toNow: () => void
 }
@@ -27,6 +29,6 @@ export function useSceneTime(now: LocalTime): SceneTime {
   // Input after this commit must land against this minute, even before passive effects run.
   useLayoutEffect(() => { controller.setNow(now) }, [controller, now])
   useLayoutEffect(() => controller.stop, [controller])
-  const { pick, scrub, release, toNow } = controller
-  return { ...state, pick, scrub, release, toNow }
+  const { pick, scrub, release, toNow, play } = controller
+  return { ...state, pick, scrub, release, toNow, play }
 }

@@ -23,11 +23,9 @@ export function formatProb(p: number): string {
 }
 
 /** UV index → Hebrew band (WHO scale). */
-export function uvLabel(uv: number): string {
+export function uvWord(uv: number): string {
   const n = Math.round(uv)
-  if (n <= 2) return `נמוכה (${n})`
-  if (n <= 5) return `בינונית (${n})`
-  if (n <= 7) return `גבוהה (${n})`
-  if (n <= 10) return `גבוהה מאוד (${n})`
-  return `קיצונית (${n})`
+  return n <= 2 ? 'נמוכה' : n <= 5 ? 'בינונית' : n <= 7 ? 'גבוהה' : n <= 10 ? 'גבוהה מאוד' : 'קיצונית'
 }
+
+export const uvLabel = (uv: number): string => `${uvWord(uv)} (${Math.round(uv)})`

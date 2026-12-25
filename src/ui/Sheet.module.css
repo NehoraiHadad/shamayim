@@ -15,7 +15,8 @@
 }
 
 .sheet[data-overlaps-scene] {
-  margin-block-start: -14px;
+  /* As deep as its corners are round: ground, not sky, shows beside them. */
+  margin-block-start: calc(-1 * var(--radius-sheet));
 }
 
 

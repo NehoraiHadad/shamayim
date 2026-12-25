@@ -16,6 +16,8 @@
   text-shadow: var(--sky-text-shadow);
 }
 
+.clock { font-variant-numeric: tabular-nums; }
+
 .now svg { filter: var(--sky-svg-shadow); }
 
 .temp {

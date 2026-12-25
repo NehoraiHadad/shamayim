@@ -11,7 +11,7 @@
 }
 
 .intro [data-intro='sheet'] {
-  animation: intro-rise var(--d4) 300ms var(--ease-out) both;
+  animation: intro-rise var(--d5) 200ms var(--ease-out) both;
 }
 
 .intro [data-intro='sentence'] {
@@ -48,7 +48,7 @@
 }
 
 @keyframes intro-rise {
-  from { transform: translateY(24px); }
+  from { transform: translateY(96px); }
 }
 
 @keyframes intro-draw {

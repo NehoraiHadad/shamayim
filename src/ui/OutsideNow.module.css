@@ -1,0 +1,39 @@
+.outside { margin-block-end: var(--space-5); }
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-md);
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--sheet-muted);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.6rem), 1fr));
+  gap: var(--space-3) 0;
+  margin: 0;
+}
+
+/* Columns parted by a hairline, as a ruled page. */
+.facts > div { padding-inline: var(--space-3) var(--space-1); border-inline-start: 1px solid color-mix(in srgb, var(--sheet-ink) 12%, transparent); }
+.facts > div:first-child { padding-inline-start: 0; border: 0; }
+
+.facts dt, .note { font-size: var(--text-sm); line-height: 1.4; color: var(--sheet-muted); }
+
+.facts dd { margin: 0; }
+
+.value {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font: 500 var(--text-lg) / 1.35 var(--font-serif);
+  white-space: nowrap;
+}
+
+.vane { flex: none; fill: var(--sheet-accent); }
+
+@container paper (max-width: 18rem) {
+  .facts { grid-template-columns: 1fr 1fr; }
+  .facts > div:nth-child(odd) { padding-inline-start: 0; border: 0; }
+}

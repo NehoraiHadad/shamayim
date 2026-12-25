@@ -26,6 +26,17 @@ export function useStripScrub({ scrollerRef, slots, shownHour, scrubbing, first,
   // Pressed but not yet moved: a click stays a click (it picks the hour); 4 px of travel turns it into a scrub.
   const press = useRef<{ id: number; x: number } | null>(null)
 
+  // Back at now (the playing ended, the chip was pressed): the strip returns to its start with it.
+  const wasShown = useRef(false)
+  useEffect(() => {
+    if (!shownHour && wasShown.current && drag.current === null) {
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+      scrollerRef.current?.querySelector<HTMLElement>('[data-index="0"]')?.scrollIntoView?.({ inline: 'center', block: 'nearest',
+        behavior: reduced ? 'auto' : 'smooth' })
+    }
+    wasShown.current = Boolean(shownHour)
+  }, [shownHour, scrollerRef])
+
   useEffect(() => {
     const scroller = scrollerRef.current
     // A drag that started here must not scroll the track under its own pointer (it would feed back into the time).

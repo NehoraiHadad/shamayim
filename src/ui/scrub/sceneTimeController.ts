@@ -5,6 +5,9 @@ import type { LocalTime } from '../../domain/types'
 const HOLD_MS = 6000
 /** Return through the intervening minutes in less than a second. */
 const REWIND_MS = 900
+/** The whole strip played forward, and the step it moves by (whole minutes: a finer one draws the same sky twice). */
+const PLAY_MS = 16_000
+const PLAY_STEP_MIN = 4
 
 export interface SceneTimeState {
   /** The shown moment at minute resolution; null = now. */
@@ -13,6 +16,8 @@ export interface SceneTimeState {
   scrubbing: boolean
   /** Time is playing back to now. */
   rewinding: boolean
+  /** The coming hours are playing by themselves. */
+  playing?: boolean
 }
 
 export const initialSceneTime: SceneTimeState = { at: null, scrubbing: false, rewinding: false }
@@ -33,7 +38,8 @@ export function createSceneTimeController(now: LocalTime, publish: (state: Scene
   let frame = 0
 
   const update = (next: SceneTimeState) => {
-    if (next.at === state.at && next.scrubbing === state.scrubbing && next.rewinding === state.rewinding) return
+    if (next.at === state.at && next.scrubbing === state.scrubbing && next.rewinding === state.rewinding
+      && Boolean(next.playing) === Boolean(state.playing)) return
     state = next
     publish(state)
   }
@@ -69,7 +75,23 @@ export function createSceneTimeController(now: LocalTime, publish: (state: Scene
     clock.clearTimeout(timer)
     timer = clock.setTimeout(rewind, HOLD_MS)
   }
+  /** From now to `last` at an even pace, then live again: a day later the sky is back near where it began. */
+  const play = (last: LocalTime) => {
+    stop()
+    const start = now
+    const steps = Math.floor(minutesBetweenLocal(start, last) / PLAY_STEP_MIN)
+    if (steps < 1) return
+    const began = clock.frameTime()
+    const tick = (time: number) => {
+      const step = Math.floor(Math.max(0, time - began) / PLAY_MS * steps)
+      if (step >= steps) return toNow()
+      update({ at: step === 0 ? null : addMinutes(start, step * PLAY_STEP_MIN), scrubbing: false, rewinding: false, playing: true })
+      frame = clock.requestFrame(tick)
+    }
+    tick(began)
+  }
   return {
+    play,
     setNow(time: LocalTime) { now = time },
     pick(time: LocalTime | null) {
       const at = landing(time)
@@ -83,7 +105,7 @@ export function createSceneTimeController(now: LocalTime, publish: (state: Scene
       update({ at: landing(time), scrubbing: true, rewinding: false })
     },
     release() {
-      update({ ...state, scrubbing: false })
+      update({ ...state, scrubbing: false, playing: undefined })
       if (state.at) hold()
     },
     toNow,

@@ -23,6 +23,7 @@ import { withObservedRain } from './domain/observedRain'
 import { rainNow } from './domain/rainNow'
 import { entryHeadline, rainIsNear } from './domain/rainVerdict'
 import { composeSummary } from './text/compose'
+import { outsideNow } from './text/outside'
 import { sceneFacts } from './text/sceneFacts'
 import { restOfDayWearTip, wearTip } from './text/wear'
 import { pickTheme } from './theme/pickTheme'
@@ -31,7 +32,9 @@ import { skyLight, skyLightVars } from './theme/skyLight'
 import { DARK_SHEET, SKY_THEMES, themeVars } from './theme/skyThemes'
 import { Attribution } from './ui/Attribution'
 import { forcedTheme, forcedWeather } from './ui/devParams'
-import { Hero } from './ui/Hero'
+import { Hero, type ShownHour } from './ui/Hero'
+import { OutsideNow } from './ui/OutsideNow'
+import { PlayDay } from './ui/PlayDay'
 import { HourlyStrip } from './ui/hourly/HourlyStrip'
 import { describeHour } from './ui/hourly/stripLayout'
 import { next24h } from './ui/hourly/timeline'
@@ -130,6 +133,10 @@ export default function App() {
   const readout = selectedSlot?.type === 'hour' && weather
     ? describeHour({ ...selectedSlot, kind: conditionOf(weather.weatherCode, weather.cloudCover) }, selected ?? undefined)
     : null
+  const lastHour = [...hourly].reverse().find((slot) => slot.type === 'hour')?.time ?? now
+  const shownHour: ShownHour | null = selected && selectedSlot?.type === 'hour' && weather ? { time: selected, temperature: selectedSlot.temp,
+    kind: conditionOf(weather.weatherCode, weather.cloudCover), isDay: selectedSlot.isDay } : null
+  const outside = useMemo(() => (forecast ? outsideNow(forecast, now) : []), [forecast, now])
   const { seenClouds, cloudsSeen } = useSceneSightings(weather, observedCloud, now, arrivalMs)
   const shown = useMemo(() => weather ? { ...weather, cloudsSeen } : null, [weather, cloudsSeen])
   const air = useMemo(() => (shown ? mapAir(shown) : null), [shown])
@@ -183,7 +190,7 @@ export default function App() {
   )
 
   return (
-    <div className={classes} data-scrubbing={sceneTime.scrubbing || undefined} style={{ ...themeVars(themeId), ...(forced ? {} : { ...skyLightVars(light), ...sheetVars(paper) }) }}>
+    <div className={classes} data-scrubbing={sceneTime.scrubbing || sceneTime.playing || undefined} style={{ ...themeVars(themeId), ...(forced ? {} : { ...skyLightVars(light), ...sheetVars(paper) }) }}>
       <main>
         {/* The scene paints into this host after the CSS gradient's first paint. */}
         <Sky />
@@ -193,7 +200,7 @@ export default function App() {
           {!forecast && status !== 'error' && <LoadingState />}
           {forecast && (
             <>
-              <Hero current={forecast.current} now={now} />
+              <Hero current={forecast.current} now={now} shown={shownHour} />
               <Sentence sentences={sentences} />
               <HourlyStrip slots={hourly} label="24 השעות הקרובות" selected={selected} onSelect={sceneTime.pick}
                 onScrub={sceneTime.scrub} onRelease={sceneTime.release} scrubbing={sceneTime.scrubbing} nowButton={nowButton} />
@@ -208,20 +215,22 @@ export default function App() {
                   temperature={selectedSlot?.type === 'hour' ? selectedSlot.temp : forecast.current.temperature}
                   readout={readout}
                   first={hourly.find((slot) => slot.type === 'hour')?.time ?? now}
-                  last={[...hourly].reverse().find((slot) => slot.type === 'hour')?.time ?? now}
+                  last={lastHour}
                   onScrub={sceneTime.scrub} onRelease={sceneTime.release} onNow={sceneTime.toNow} wear={wearLine} onWaters={onWaters}
                   sceneStyle={styleVote.style} />
               </Suspense>
             )}
             <div className="paper" data-intro="sheet">
+              {worldInput && <PlayDay playing={Boolean(sceneTime.playing)} onPlay={() => sceneTime.play(lastHour)} onStop={sceneTime.toNow} />}
               {worldInput && <StyleVoteToggle state={styleVote} />}
               <Sheet overlapsScene={Boolean(worldInput)}>
-                {readout && <SceneTimeReadout readout={readout} onNow={sceneTime.toNow} returnFocus={focusNowButton} />}
+                {readout && !sceneTime.playing && <SceneTimeReadout readout={readout} onNow={sceneTime.toNow} returnFocus={focusNowButton} />}
                 {/* Rain in one place: what is coming (the map) and what has fallen (the gauges). */}
                 <div className="rain-card">
                   <OverheadEntry headline={rainHeadline} onOpen={overhead.show} />
                   {rainfall.enabled && <Rainfall key={place.id} report={rainfall.report} retry={rainfall.retry} />}
                 </div>
+                <OutsideNow facts={outside} />
                 <WearCard tip={wear} restOfDay={restOfDayWear} />
                 <SpecialLine text={special} />
                 <WeekList forecast={forecast} now={now} />

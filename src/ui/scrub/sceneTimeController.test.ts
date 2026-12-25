@@ -37,6 +37,30 @@ describe('scene time', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('plays the coming hours forward by itself, then is live again', () => {
+    const time = sceneTime()
+    const last = addMinutes(NOW, 23 * 60)
+    time.play(last)
+    vi.advanceTimersByTime(8000)
+    expect(time.state.playing).toBe(true)
+    const half = time.state.at!
+    expect(half > addMinutes(NOW, 11 * 60) && half < addMinutes(NOW, 12 * 60)).toBe(true)
+    vi.advanceTimersByTime(9000)
+    expect(time.state).toEqual(initialSceneTime)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('a pick or a drag takes over from the playing', () => {
+    const time = sceneTime()
+    time.play(addMinutes(NOW, 23 * 60))
+    vi.advanceTimersByTime(2000)
+    time.scrub(LATER)
+    vi.advanceTimersByTime(2000)
+    expect(time.state).toEqual({ at: LATER, scrubbing: true, rewinding: false })
+    time.toNow()
+    expect(time.state).toEqual(initialSceneTime)
+  })
+
   it('keeps a held preview through a clock tick and lets a pick land on the newly committed now', () => {
     const time = sceneTime()
     const nextMinute = addMinutes(NOW, 1)

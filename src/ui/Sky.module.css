@@ -19,8 +19,8 @@
     180deg,
     var(--sky-top) 0,
     var(--sky-mid) 12rem,
-    var(--sky-mid) 27rem,
-    var(--sky-horizon) 33rem
+    var(--sky-mid) max(27rem, min(100svh, 920px) - 19rem),
+    var(--sky-horizon) max(33rem, min(100svh, 920px) - 13rem)
   );
   transition:
     --sky-top var(--d6) var(--ease-in-out),

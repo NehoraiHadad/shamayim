@@ -46,6 +46,8 @@ export function about(minutes: number): string {
 export const distance = (km: number) => `כ־${round(km, km < 20 ? 5 : 10)} ק״מ`
 /** "צפונית לך" — where a point lies from the place. */
 export const side = (bearing: number) => `${SIDE[octant(bearing)]} לך`
+/** "מערבית" — a wind by the side it blows from. */
+export const windSide = (fromDeg: number) => SIDE[octant(fromDeg)]
 /** "ממערב" — where rain moving along `heading` comes from. */
 export const comingFrom = (heading: number) => FROM[octant(heading + 180)]
 /** "מזרחה" — where rain moving along `heading` goes. */
