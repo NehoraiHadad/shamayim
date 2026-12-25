@@ -3,7 +3,7 @@ import type { Place } from '../../config/place'
 import { mappedCropAreas, type CropArea } from './cropAreas'
 import { withIcons } from './curated'
 import { loadIsrael } from './israelData'
-import { fetchOverpass } from './overpass'
+import type { fetchOverpass } from './overpass'
 import { withPlaceHomes } from './placeMarks'
 import { panoramaShortlist, seatCandidates, shortlist } from './shortlist'
 import type { Landmark } from './types'
@@ -51,7 +51,9 @@ export async function loadLandmarkSource(place: Place, signal: AbortSignal, load
   } catch (error) {
     if (signal.aborted) throw error
   }
-  const overpass = await (loaders.overpass ?? fetchOverpass)(place, signal)
+  // Outside the bundled country, or when its files cannot be had.
+  const fetchMarks = loaders.overpass ?? (await import('./overpass')).fetchOverpass
+  const overpass = await fetchMarks(place, signal)
   return rank(overpass)
 }
 

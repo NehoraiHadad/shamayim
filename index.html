@@ -35,6 +35,34 @@
         }
       } catch (e) {}
     </script>
+    <script>
+      // Ask for the forecast before the app's script has loaded (src/data/earlyRequests.ts): on the first visit the
+      // default place's, later what the chosen place's last forecast asked once it is no longer fresh.
+      try {
+        var place = JSON.parse(localStorage.getItem('shamayim:place:v1') || 'null')
+        var plan = JSON.parse(localStorage.getItem('shamayim:early:v1') || 'null')
+        if (!plan && !place && localStorage.getItem('shamayim:boot-bg') === null && '%VITE_WEATHER_API_BASE%' === '/') {
+          plan = { place: 'shadmot-mehola', after: 0, urls: [
+            '/v1/forecast?latitude=32.3465&longitude=35.5325&timezone=Asia%2FJerusalem&models=icon_seamless%2Cecmwf_ifs025&forecast_days=7&past_days=1&wind_speed_unit=kmh&current=temperature_2m%2Capparent_temperature%2Cis_day%2Cweather_code%2Ccloud_cover%2Cwind_speed_10m%2Cwind_gusts_10m%2Cwind_direction_10m%2Cprecipitation%2Csnowfall%2Cvisibility%2Crelative_humidity_2m%2Ccloud_cover_low%2Ccloud_cover_mid%2Ccloud_cover_high&hourly=temperature_2m%2Cprecipitation_probability%2Cprecipitation%2Cweather_code%2Ccloud_cover%2Cwind_speed_10m%2Cwind_gusts_10m%2Crelative_humidity_2m%2Csnow_depth%2Ccloud_cover_low%2Ccloud_cover_mid%2Ccloud_cover_high%2Cwind_direction_10m%2Cvisibility%2Cwind_speed_850hPa%2Cwind_direction_850hPa%2Cwind_speed_700hPa%2Cwind_direction_700hPa%2Cwind_speed_300hPa%2Cwind_direction_300hPa%2Ctemperature_250hPa%2Crelative_humidity_250hPa%2Ccape%2Cfreezing_level_height&daily=weather_code%2Ctemperature_2m_max%2Ctemperature_2m_min%2Cprecipitation_probability_max%2Cprecipitation_sum%2Cwind_gusts_10m_max%2Csunrise%2Csunset&minutely_15=precipitation&forecast_minutely_15=12',
+            '/v1/air-quality?latitude=32.3465&longitude=35.5325&timezone=Asia%2FJerusalem&forecast_days=2&hourly=pm10%2Cdust%2Cuv_index',
+            '/v1/normals?latitude=32.3465&longitude=35.5325&elevation=-175',
+            '/v1/live?latitude=32.3465&longitude=35.5325&elevation=-175',
+            '/v1/ims?latitude=32.3465&longitude=35.5325',
+          ] }
+        }
+        // A display link names its own place (src/display/placeLink.ts).
+        if (/\/display\/?$/.test(location.pathname) && /[?&]lat=/.test(location.search)) plan = null
+        if (plan && plan.place === (place ? place.id : 'shadmot-mehola') && Date.now() >= plan.after && navigator.onLine !== false) {
+          window.__early = {}
+          plan.urls.forEach(function (url) {
+            var abort = new AbortController()
+            var reply = fetch(url, { signal: abort.signal })
+            reply.catch(function () {})
+            window.__early[url] = { reply: reply, abort: abort }
+          })
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"><p class="boot" role="status">טוען…</p></div>

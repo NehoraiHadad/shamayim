@@ -5,6 +5,7 @@ export async function buildingShadowChecks() {
   const { shadowedPlane, shadowRadii, SHADOW_CARRY_SECONDS } = await import('/src/scene/model/planeCloudShadow.ts')
   const { sceneModel } = await import('/src/scene/model/index.ts')
   const { Surface } = await import('/src/scene/compose/surface.ts')
+  await (await import('/src/scene/compose/pagePainters.ts')).loadPagePainters()
   const { prepareShadowStamp } = await import('/src/scene/compose/cloudShadowStamp.ts')
   const world = window.__world
   const box = { width: innerWidth, landHeight: 168, landTop: 300, skyHeight: 468, dpr: 1 }

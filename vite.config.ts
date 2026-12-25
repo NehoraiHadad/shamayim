@@ -46,6 +46,32 @@ const preloadFonts = (): Plugin => {
   }
 }
 
+/**
+ * The canvas scene's chunk (and what it imports beside the entry), asked for with the page at low priority: it fills the
+ * link's idle time while the app's script is parsed and run, instead of being asked for once that is done.
+ */
+const preloadScene = (): Plugin => {
+  let base = '/'
+  return {
+    name: 'preload-scene',
+    apply: 'build',
+    configResolved(config) { base = config.base },
+    transformIndexHtml: {
+      order: 'post',
+      handler(_, ctx) {
+        const chunks = Object.values(ctx.bundle ?? {}).filter((c) => c.type === 'chunk')
+        const scene = chunks.find((c) => c.name === 'CanvasScene'), entry = chunks.find((c) => c.isEntry)
+        if (!scene || !entry) return []
+        const loaded = new Set([entry.fileName, ...entry.imports])
+        return [scene.fileName, ...scene.imports].filter((file) => !loaded.has(file)).map((file) => ({
+          tag: 'link', injectTo: 'head' as const,
+          attrs: { rel: 'modulepreload', href: `${base}${file}`, crossorigin: '', fetchpriority: 'low' },
+        }))
+      },
+    },
+  }
+}
+
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   // The build a feedback report came from (src/data/feedbackContext.ts): the commit Workers Builds deploys, else "dev".
@@ -56,6 +82,7 @@ export default defineConfig({
   plugins: [
     compileHint(),
     preloadFonts(),
+    preloadScene(),
     react(),
     VitePWA({
       registerType: 'prompt',
@@ -87,10 +114,16 @@ export default defineConfig({
         // Nor the fonts' latin-ext subsets: no text the app sets falls in their unicode-range (the Hebrew, Latin and
         // digit subsets cover it), so the browser never asks for them; a stray glyph still loads them from the network.
         globIgnores: ['**/maplibre-gl-*.{js,css}', '**/{geotiff,pako.esm,lerc,basedecoder,deflate,jpeg,lzw,packbits,raw,webimage}-*.js',
-          '**/*-latin-ext-*.woff2'],
+          '**/*-latin-ext-*.woff2',
+          // Nor the page's own painters: the paint worker carries its own, and only a page without one loads these (kept below).
+          '**/painters-*.js'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/v1\//],
         runtimeCaching: [{
+          urlPattern: /\/assets\/painters-/,
+          handler: 'CacheFirst',
+          options: { cacheName: 'page-painters', expiration: { maxEntries: 1 } },
+        }, {
           urlPattern: /\/data\/landmarks\//,
           handler: 'StaleWhileRevalidate',
           options: { cacheName: 'landmark-data' },

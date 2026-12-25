@@ -6,6 +6,7 @@ import { sameLocalHour } from '../domain/now'
 import { clockOf } from '../domain/time'
 import { formatTemp } from '../text/format'
 import { freshnessText } from '../text/status'
+import { loadSceneData } from '../scene/react/sceneData'
 import { skyLightVars } from '../theme/skyLight'
 import { themeVars } from '../theme/skyThemes'
 import { deriveProblem } from '../ui/statusLive'
@@ -17,7 +18,8 @@ import { displayPath, placeFromLink } from './placeLink'
 import { stageFor } from './stage'
 import { useWakeLock } from './useWakeLock'
 
-const CanvasScene = lazy(() => import('../scene/react/CanvasScene'))
+const loadScene = () => import('../scene/react/CanvasScene')
+const CanvasScene = lazy(loadScene)
 
 /** The buttons leave the picture alone after this long without a touch. */
 const QUIET_MS = 4000
@@ -79,6 +81,10 @@ export default function Display() {
   const [full, setFull] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   useWakeLock()
+  useEffect(() => {
+    loadScene().catch(() => {})
+    loadSceneData()
+  }, [])
   useThemeChrome(light.top)
   useEffect(() => {
     const onChange = () => setFull(Boolean(document.fullscreenElement))

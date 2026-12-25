@@ -26,7 +26,7 @@ export interface FarFetchDeps {
 }
 
 /**
- * Dates a layer does not have yet (every tile 404: the composite is not published), so later places and refreshes skip
+ * Dates a layer does not have yet (the place's own tile 404: the composite is not published), so later places and refreshes skip
  * them instead of asking for each tile again (~24 404s per first open, measured 18 Dec 2026). Remembered for 6 hours:
  * GIBS publishes a composite days after its period, and a date missing now may be there later.
  */
@@ -101,7 +101,7 @@ function buildFootprintIndex(place: Coordinate, size: number): FootprintIndex[] 
 }
 
 async function fetchLayer<T, G>(
-  layer: string, keys: string[], dates: string[], urlOf: (date: string, row: number, col: number) => string,
+  layer: string, home: string, keys: string[], dates: string[], urlOf: (date: string, row: number, col: number) => string,
   decode: (bytes: Uint8Array) => Promise<T | null>,
   sample: (tiles: Map<string, T>) => { grid: G; validCount: number },
   fetchImpl: typeof fetch, missing: MissingDates, signal?: AbortSignal,
@@ -110,7 +110,7 @@ async function fetchLayer<T, G>(
     if (missing.has(layer, date)) continue
     const tiles = new Map<string, T>()
     let notFound = 0
-    await Promise.all(keys.map(async (key) => {
+    const load = async (key: string) => {
       const [col, row] = key.split('/').map(Number)
       try {
         const res = await fetchImpl(urlOf(date, row, col), { signal })
@@ -119,8 +119,11 @@ async function fetchLayer<T, G>(
         const decoded = await decode(new Uint8Array(await res.arrayBuffer()))
         if (decoded) tiles.set(key, decoded)
       } catch (err) { if (signal?.aborted) throw err }
-    }))
-    if (keys.length > 0 && notFound === keys.length) missing.add(layer, date)
+    }
+    // The place's own tile first: a composite not published yet has none, and the others need not be asked for.
+    await load(home)
+    if (notFound) { missing.add(layer, date); continue }
+    await Promise.all(keys.map((key) => key === home ? undefined : load(key)))
     if (tiles.size === 0) continue
     const sampled = sample(tiles)
     if (sampled.validCount > 0) return { date, grid: sampled.grid }
@@ -135,6 +138,7 @@ export async function fetchFarLand(
   const fetchImpl = deps.fetchImpl ?? fetch, decodeJpeg = deps.decodeJpeg ?? defaultDecodeJpeg
   const missing = deps.missing ?? (deps.fetchImpl ? createMissingDates() : pageMissingDates())
   const keys = tilesAround(place.lat, place.lon, FAR_REACH_KM, GIBS_ZOOM)
+  const own = tileXY(place.lat, place.lon, GIBS_ZOOM), home = `${Math.floor(own.x)}/${Math.floor(own.y)}`
   const size = Math.round((2 * FAR_REACH_KM) / FAR_STEP_KM)
   const index = buildFootprintIndex(place, size)
   // The rolling 8-day NDVI is published 1–3 weeks late (18 Dec 2026: newest day 1 Dec, 17 days back), so 2–7 days
@@ -164,8 +168,8 @@ export async function fetchFarLand(
   const decodeRgb256 = async (b: Uint8Array) => { const t = await decodeJpeg(b, { width: TILE, height: TILE }); return t && t.width === TILE && t.height === TILE && t.data.length === TILE * TILE * 3 ? t.data : null }
   const safe = <R>(p: Promise<R | null>) => p.catch((err) => { if (signal?.aborted) throw err; return null })
   const [ndviLayer, srLayer] = await Promise.all([
-    safe(fetchLayer(MODIS_NDVI_LAYER, keys, ndviDates, (d, r, c) => gibsNdviUrl(d, GIBS_ZOOM, r, c), decodeNdvi256, sampleNdvi, fetchImpl, missing, signal)),
-    safe(fetchLayer(MODIS_SR_LAYER, keys, srCompositeDates(now), (d, r, c) => gibsSrUrl(d, GIBS_ZOOM, r, c), decodeRgb256, sampleRgb, fetchImpl, missing, signal)),
+    safe(fetchLayer(MODIS_NDVI_LAYER, home, keys, ndviDates, (d, r, c) => gibsNdviUrl(d, GIBS_ZOOM, r, c), decodeNdvi256, sampleNdvi, fetchImpl, missing, signal)),
+    safe(fetchLayer(MODIS_SR_LAYER, home, keys, srCompositeDates(now), (d, r, c) => gibsSrUrl(d, GIBS_ZOOM, r, c), decodeRgb256, sampleRgb, fetchImpl, missing, signal)),
   ])
   if (!ndviLayer && !srLayer) return null
   return {

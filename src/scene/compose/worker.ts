@@ -22,9 +22,19 @@ function spawn(): WorkerLike | null {
 /** Workers started ahead of their surfaces (`warmPaintWorkers`), so their script loads while the world is built. */
 const spares: WorkerLike[] = []
 
-/** Starts `count` paint workers now, for the surfaces about to be made (the sky's, the land's, the wear card's). */
-export function warmPaintWorkers(count: number) {
-  while (spares.length < count) {
+/** `?paint=main` keeps the painting on the main thread (to compare; the perf runner's `--paint=main`). */
+export const offThread = () => typeof location === 'undefined' || new URLSearchParams(location.search).get('paint') !== 'main'
+
+let warmed = false
+/**
+ * Starts the paint workers of the sky, the land and the wear card, once: as the scene's code is asked for, so their script
+ * is in by the time the first world is built (a worker started with its surface took ~100 ms more to show the first layer,
+ * CPU ×4).
+ */
+export function warmPaintWorkers() {
+  if (warmed || !offThread()) return
+  warmed = true
+  while (spares.length < 3) {
     const worker = spawn()
     if (!worker) return
     spares.push(worker)

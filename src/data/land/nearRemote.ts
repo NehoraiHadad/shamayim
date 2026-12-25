@@ -3,7 +3,6 @@ import { sharedPoint } from '../requestPoint'
 import { landNearUrl } from '../weatherApi'
 import { decodeNearGrid } from './nearWire'
 import type { NearLandGrid } from './nearTypes'
-import { fetchNearLand } from './satellite'
 
 /**
  * The near land grid, from the Worker's `/v1/land-near` (~100 kB, made once per point every 5 days for everyone) rather
@@ -44,7 +43,7 @@ async function fromWorker(place: Place, signal: AbortSignal, deps: NearSharedDep
     : landNearUrl(new URLSearchParams({ latitude: String(point.lat), longitude: String(point.lon) }))
   if (!url || typeof DecompressionStream === 'undefined') return undefined
   try {
-    const res = await (deps.fetchImpl ?? fetch)(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) })
+    const res = await (deps.fetchImpl ?? fetch)(url, { priority: 'low', signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]) })
     if (res.status === 204) return null
     if (!res.ok) return undefined
     return decodeNearGrid(await gunzip(await res.arrayBuffer())) ?? undefined
@@ -58,7 +57,8 @@ export async function fetchNearLandShared(place: Place, signal: AbortSignal, dep
   const shared = await fromWorker(place, signal, deps)
   if (shared !== undefined) return shared
   if (deps.saveData ?? savesData()) return null
-  return (deps.direct ?? ((p, s) => fetchNearLand(p, s)))({ lat: place.lat, lon: place.lon }, signal)
+  const direct = deps.direct ?? (await import('./satellite')).fetchNearLand
+  return direct({ lat: place.lat, lon: place.lon }, signal)
 }
 
 /**

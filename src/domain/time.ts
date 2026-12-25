@@ -48,10 +48,12 @@ export function minutesBetween(a: LocalTime, b: LocalTime): number {
   return minutesOfDay(b) - minutesOfDay(a)
 }
 
+// One formatter: making it costs far more than formatting with it (the week's names, at every render of the page).
+let weekday: Intl.DateTimeFormat | undefined
 /** Weekday name in Hebrew for a local date. Uses noon UTC to stay date-stable. */
 export function weekdayHe(date: LocalDate): string {
   const d = new Date(`${date}T12:00:00Z`)
-  return new Intl.DateTimeFormat('he-IL', { weekday: 'long', timeZone: 'UTC' }).format(d)
+  return (weekday ??= new Intl.DateTimeFormat('he-IL', { weekday: 'long', timeZone: 'UTC' })).format(d)
 }
 
 /** "16.11" short date label. */

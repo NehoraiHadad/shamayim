@@ -1,5 +1,6 @@
 import type { Place } from '../config/place'
 import type { LiveAnomaly } from '../domain/correction/live'
+import { earlyFetch } from './earlyRequests'
 import { liveUrl } from './weatherApi'
 
 const MAX_AGE_MS = 3 * 3600_000
@@ -18,7 +19,7 @@ export async function fetchLive(
   if (!url) return null
   try {
     const timeout = AbortSignal.timeout(5000)
-    const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+    const res = await earlyFetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
     if (!res.ok) return null
     const body = await res.json() as { anomaly?: unknown; observedAt?: unknown }
     const { anomaly, observedAt } = body

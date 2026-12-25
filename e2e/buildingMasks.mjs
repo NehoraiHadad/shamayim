@@ -2,6 +2,7 @@
 export async function buildingMasks(png) {
   const { sceneModel, layersOn } = await import('/src/scene/model/index.ts')
   const { Surface } = await import('/src/scene/compose/surface.ts')
+  await (await import('/src/scene/compose/pagePainters.ts')).loadPagePainters()
   const { buildingRasterMasks } = await import('/e2e/buildingRasterMasks.mjs')
   const w = innerWidth, h = 128
   const box = { width: w, landHeight: h, landTop: 300, skyHeight: 468, dpr: 1 }

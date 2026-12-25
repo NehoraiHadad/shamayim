@@ -1,5 +1,6 @@
 import type { Place } from '../config/place'
 import type { DayNormal, LocalDate } from '../domain/types'
+import { earlyFetch } from './earlyRequests'
 import { column, num, obj } from './openMeteo/guards'
 import { normalsUrl } from './weatherApi'
 
@@ -44,7 +45,7 @@ export async function fetchNormals(place: Place, signal?: AbortSignal): Promise<
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
   let table: NormalsTable
   try {
-    const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+    const res = await earlyFetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout }, { once: true })
     if (!res.ok) throw new Error(`Normals HTTP ${res.status}`)
     table = validateNormals(await res.json())
   } catch (e) {

@@ -1,5 +1,6 @@
 import type { Place } from '../../config/place'
 import type { Forecast } from '../../domain/types'
+import { beginEarly, earlyFetch } from '../earlyRequests'
 import { HttpError } from '../fetchFailure'
 import { applyImsBlend } from '../../domain/correction/imsBlend'
 import { clampTodayToNow, followNow } from '../../domain/correction/follow'
@@ -31,7 +32,7 @@ const hostOf = (url: string) => new URL(url, globalThis.location?.href ?? 'http:
 async function getJson(url: string, signal?: AbortSignal): Promise<Fetched> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
   const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
-  const res = await fetch(url, { signal: combined })
+  const res = await earlyFetch(url, { signal: combined })
   if (!res.ok) throw new HttpError(res.status, hostOf(url), await reasonOf(res))
   return { body: await res.json(), fetchedAt: fetchedAtOf(res.headers) }
 }
@@ -61,6 +62,7 @@ async function getJsonRetry(url: string, signal?: AbortSignal): Promise<Fetched>
 export const openMeteoIcon: WeatherProvider = {
   id: 'open-meteo-icon',
   async getForecast(place: Place, signal?: AbortSignal): Promise<Forecast> {
+    beginEarly()
     const inIsrael = isInIsrael(place.lat, place.lon)
     const snapped = forecastSnapped(place)
     const [forecastRes, airRes, normalsRes, liveRes, imsRes, aheadRes] = await Promise.allSettled([

@@ -3,9 +3,9 @@ import type { Surface } from '../compose/surface'
 import { glideAt } from '../model/anim'
 import type { LayerDesc, LayerOf } from '../model/types'
 import { css } from '../paint/shared/base/hand'
-import { DEFAULT_STYLE } from '../paint/painters'
+import { DEFAULT_STYLE } from '../paint/hands'
 import { onSkyCanvas, skyBackground } from '../paint/shared/sky/skyBackground'
-import { STYLES } from '../paint/styles'
+import { LOOKS } from '../paint/looks'
 import { useSurface, type SurfaceSize } from './useSurface'
 
 interface Props {
@@ -30,7 +30,7 @@ interface Props {
 export function SkyCanvas({ layers, size, onReady, surfaceRef }: Props) {
   const base = layers.find((layer): layer is LayerOf<'sky'> => layer.kind === 'sky') ?? null
   const rest = useMemo(() => onSkyCanvas(layers), [layers])
-  const { skyBase = skyBackground } = STYLES[size.style ?? DEFAULT_STYLE]
+  const { skyBase = skyBackground } = LOOKS[size.style ?? DEFAULT_STYLE]
   // Keep the CSS base behind the canvas as a fallback while the opaque dusty raster arrives.
   const background = useMemo(() => (base ? skyBase(base) : undefined), [base, skyBase])
   const glide = base?.animated?.glide

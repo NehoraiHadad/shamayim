@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import type { LayerOf } from '../model/types'
 import type { Ctx2D, PaintEnv } from './shared/base/hand'
-import { DEFAULT_STYLE, PAINTERS, SCENE_STYLES } from './painters'
+import { DEFAULT_STYLE, SCENE_STYLES } from './hands'
+import { PAINTERS } from './painters'
 
 const ALPHA = 0.58, LEAN = 50
 const SEEDS = [1, 77, 4021, 245934642, 98765]

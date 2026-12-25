@@ -4,6 +4,7 @@ import { withForecastRefresh } from '../domain/forecastRefresh'
 import { nowIn } from '../domain/now'
 import type { Forecast } from '../domain/types'
 import { freshnessOf, nextPollMs, readCache, writeCache, type Freshness } from './cache'
+import { keepEarly } from './earlyRequests'
 import { toFetchFailure, type FetchFailure } from './fetchFailure'
 import type { WeatherProvider } from './WeatherProvider'
 
@@ -53,6 +54,7 @@ export function useForecast(place: Place, provider: WeatherProvider, receiptTime
           if (!cached || cached.fetchedAt <= fetched.fetchedAt) {
             const next = withForecastRefresh(fetched, cached, receiptTime())
             writeCache(fetched)
+            keepEarly(place.id, fetched.fetchedAt)
             latest.current = next
             setForecast(next)
           }

@@ -1,7 +1,6 @@
 import type { LayerDesc } from '../model/types'
-import type { Painter } from '../paint/contract'
 import { HAND, type Hand } from '../paint/shared/base/hand'
-import { DEFAULT_STYLE, painterOf, type SceneStyle } from '../paint/painters'
+import { DEFAULT_STYLE, traitsOf, type PainterTraits, type SceneStyle } from '../paint/hands'
 import type { Painted } from './layerCache'
 import { deviceRect, formKeyOf, lightKeyOf, resultBitmaps, type PaintJob, type PaintReply } from './paintJob'
 import { receiverJob, shadeKeyOf } from './paintReceiver'
@@ -16,7 +15,8 @@ export interface Arrival { latency: number; workerMs: number; settled: boolean; 
 
 export interface RemoteOptions {
   worker: WorkerLike
-  painters?: (desc: LayerDesc, style: SceneStyle) => Painter | undefined
+  /** What the worker's painter of a layer is (`paint/hands.ts`): the painter itself never runs here. */
+  painters?: (desc: LayerDesc, style: SceneStyle) => PainterTraits | undefined
   hand?: Hand
   now?: () => number
   /** A batch arrived and was taken in: the surface lays the layers again. */
@@ -39,7 +39,7 @@ export class RemoteCache {
 
   constructor(options: RemoteOptions) {
     this.options = options
-    this.painters = options.painters ?? painterOf
+    this.painters = options.painters ?? traitsOf
     this.queue = new PaintQueue(options.worker, options.now ?? (() => performance.now()), (reason) => this.fail(reason))
     options.worker.onmessage = (event) => this.receive(event.data)
     options.worker.onerror = () => this.fail('paint worker error')
@@ -52,7 +52,7 @@ export class RemoteCache {
   }
 
   formless(desc: LayerDesc): boolean {
-    return Boolean(desc.light && this.painters(desc, this.style)?.formless?.(desc))
+    return Boolean(desc.light && this.painters(desc, this.style)?.formless?.(desc as never))
   }
 
   /** Asks for stale parts and reports what was newly queued. */

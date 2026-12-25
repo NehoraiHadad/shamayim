@@ -7,9 +7,11 @@ import { loadWaterMask, type WaterMask } from '../../data/water/waterMask'
 import type { Forecast, LocalTime } from '../../domain/types'
 import { pinnedTime } from '../../ui/devParams'
 import type { WorldInput } from '../../world/types'
-import { DEFAULT_STYLE, type SceneStyle } from '../paint/painters'
+import { DEFAULT_STYLE, type SceneStyle } from '../paint/hands'
 import { forcedStyle } from './forcedStyle'
 import { SceneCanvas } from './SceneCanvas'
+import { SceneFallback } from './SceneFallback'
+import { useSettled } from './useSettled'
 import { useLifeClock } from './useLifeClock'
 import type { WearLine } from './WearCanvas'
 import { useWorld } from './useWorld'
@@ -82,9 +84,11 @@ export default function CanvasScene({ input, sceneStyle = DEFAULT_STYLE, onWater
   }, [placeId])
   const ready = waited === placeId
     || (far !== undefined && bounds !== undefined && waterMask !== undefined && coverReady)
-  const full = useMemo(() => (ready ? { ...input, far: far ?? null, bounds: bounds ?? null, waterMask: waterMask ?? null,
+  const laid = useMemo(() => (ready ? { ...input, far: far ?? null, bounds: bounds ?? null, waterMask: waterMask ?? null,
     cover: placeCover, village, lifeOffsetMinutes: offsetMinutes } : null),
   [ready, input, far, bounds, waterMask, placeCover, village, offsetMinutes])
+  // The data still arriving after a place's first drawing comes together; what the reader does is drawn at once.
+  const full = useSettled(laid, laid && `${placeId} ${input.selected} ${input.now} ${offsetMinutes}`)
   const { world: built, prefetch } = useWorld(full, { now: scene.now, first: scene.first, last: scene.last })
   // While a new place's data loads, the last place stays drawn rather than the scene going blank.
   const last = useRef<typeof built>(null)
@@ -97,5 +101,7 @@ export default function CanvasScene({ input, sceneStyle = DEFAULT_STYLE, onWater
   useEffect(() => {
     if (waters) onWaters?.(placeId, waters)
   }, [waters, placeId, onWaters])
-  return world ? <SceneCanvas world={world} life={life} prefetch={prefetch} style={forcedStyle() ?? sceneStyle} {...scene} /> : null
+  return world ? <SceneCanvas world={world} life={life} prefetch={prefetch} style={forcedStyle() ?? sceneStyle} {...scene} />
+    // The figure's place is held until the first world is built, as it is while this chunk loads: nothing below it moves.
+    : <SceneFallback />
 }

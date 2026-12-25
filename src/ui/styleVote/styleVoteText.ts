@@ -1,6 +1,6 @@
 import { VOTE_NAMES, type VoteStyle } from '../../data/styleVoteRound'
 import type { LocalTime } from '../../domain/types'
-import type { SceneStyle } from '../../scene/paint/painters'
+import type { SceneStyle } from '../../scene/paint/hands'
 
 /** Keyed by the scene's styles: a style added there without a vote fails the type check here. */
 export const STYLE_NAMES: Record<SceneStyle, string> = VOTE_NAMES

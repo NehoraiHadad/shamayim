@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { breaches, PAINT } from '../../test/architecture'
 import { isCode } from '../../test/sourceFacts'
-import { DEFAULT_STYLE, SCENE_STYLES } from './painters'
+import { DEFAULT_STYLE, SCENE_STYLES } from './hands'
 import { STYLES } from './styles'
 
 const root = path.resolve(__dirname, '../../..')

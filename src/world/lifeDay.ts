@@ -3,7 +3,9 @@ import { moonIllumination, moonPosition } from '../astro/moon'
 import { sunPosition } from '../astro/sun'
 import { utcOf } from '../astro/utc'
 import type { Camera } from '../domain/camera'
+import { forecastArrivalProgress } from '../domain/forecastRefresh'
 import { addMinutes } from '../domain/minutes'
+import { observationSettled } from '../domain/observedCloud'
 import type { LocalTime } from '../domain/types'
 import { airOf } from './air'
 import { cloudTransmit } from './light'
@@ -25,15 +27,20 @@ import { windOf } from './wind'
 
 const KMH = 3.6
 
+/** The weather of a minute inside the forecast's hours, as the schedule reads it (the covers alone of the observed map). */
+const heldAir = (input: WorldInput, held: LocalTime) => airInput(input.forecast, input.now, input.place, held, input.forced ?? {},
+  { arrivalMs: input.arrivalMs, observedCloud: input.observedCloud, coversOnly: true })
+
 /** The life input at a moment of the day, as the world builder makes it for the shown minute, from the hour's data. */
-export function lifeInputAt(input: WorldInput, at: LocalTime, base: { camera: Camera; env: PlaceEnv }): LifeInput {
+export function lifeInputAt(input: WorldInput, at: LocalTime, base: { camera: Camera; env: PlaceEnv },
+  airAt: (held: LocalTime) => ReturnType<typeof airInput> = (held) => heldAir(input, held)): LifeInput {
   const { forecast, place } = input
   const hours = forecast.hours
   // Held inside the forecast's hours, so nothing here depends on the clock.
   const first = hours[0]?.time, last = hours.at(-1)?.time
   const held = first && at < first ? first : last && at > `${last.slice(0, 13)}:59` ? last : at
   const forced = input.forced ?? {}
-  const shown = airInput(forecast, input.now, place, held, forced, input)
+  const shown = airAt(held)
   const instant = utcOf(at, place.timezone)
   const sun = sunPosition(instant, place.lat, place.lon)
   const { air } = airOf({ shown, visibilitySource: shown.visibilitySource, forcedVisibility: 'visibilityKm' in forced })
@@ -65,6 +72,10 @@ export function lifeInputAt(input: WorldInput, at: LocalTime, base: { camera: Ca
  */
 export function makeLifeDays() {
   let parts: unknown[] = []
+  // The day's weather, minute by minute: kept while the forecast and the observation stand, as a place's land, marks and
+  // boundaries come in one after another and each draws the day anew over the same weather.
+  let airParts: unknown[] = []
+  const airs = new Map<LocalTime, ReturnType<typeof airInput>>()
   const days = new Map<string, LifeSchedule>()
   return function lifeOf(input: WorldInput, at: LocalTime, shown: LifeInput, base: { camera: Camera; env: PlaceEnv },
     flight: FlightContext | undefined, keyParts: unknown[]): SkyLife {
@@ -72,11 +83,24 @@ export function makeLifeDays() {
       parts = keyParts
       days.clear()
     }
+    const { forecast, observedCloud, place, forced, arrivalMs } = input
+    const steady = arrivalMs !== undefined && forecastArrivalProgress(forecast, arrivalMs) === 1 && observationSettled(observedCloud, arrivalMs)
+    const nextAir = [forecast, observedCloud, place, forced, steady || arrivalMs, steady || input.now]
+    if (nextAir.some((p, i) => !Object.is(p, airParts[i]))) {
+      airParts = nextAir
+      airs.clear()
+    }
+    const airAt = (held: LocalTime) => {
+      let air = airs.get(held)
+      if (!air) airs.set(held, air = heldAir(input, held))
+      return air
+    }
     const schedule = (date: string) => {
       let s = days.get(date)
       if (!s) {
         s = lifeSchedule({ placeId: input.place.id, date, camera: base.camera, lat: input.place.lat, lon: input.place.lon, flight },
-          (moment) => lifeInputAt(input, moment, base))
+          (moment) => lifeInputAt(input, moment, base, airAt))
+        if (airs.size > 800) airs.clear()
         if (days.size > 4) days.delete(days.keys().next().value!)
         days.set(date, s)
       }

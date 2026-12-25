@@ -3,7 +3,6 @@ import type { OpenTiffFn } from './cogReader'
 import type { CoverSource, LandCover } from './coverCodec'
 import { LAND_ROOT, loadLandCover, loadNearCoverResult, loadShared, LOCAL_ASSET_TIMEOUT_MS, resetFineCoverCache } from './fineCover'
 import { COVER_PARTIAL_TTL_MS, COVER_TTL_MS, readCachedCover, writeCachedCover, type LandCacheStore } from './landCache'
-import { fetchCoarseWorldCoverCog } from './worldCoverCog'
 import {
   bboxCoveredBy, bboxIntersects, coarseCoverFromJson, combineLandCovers, footprintBbox,
   isValidCoarseCoverJson, type Bbox,
@@ -82,10 +81,11 @@ export async function loadFootprintLandCoverResult(
   }
 
   const retryOnly = Boolean(hit && coversFootprint && !hit.complete && hit.value.missingTiles?.length && clock() - hit.savedAt <= COVER_TTL_MS)
-  const fresh = await fetchCoarseWorldCoverCog(
+  // Only places whose footprint leaves the regional cover read it from the imagery: their code loads with the need.
+  const fresh = await import('./worldCoverCog').then(({ fetchCoarseWorldCoverCog }) => fetchCoarseWorldCoverCog(
     place, signal, { fetchImpl, openTiff: opts.openTiff, now: clock, timeoutMs: opts.timeoutMs },
     { base: coversFootprint ? hit?.value : undefined, onlyTiles: retryOnly ? new Set(hit!.value.missingTiles!) : undefined },
-  ).catch(() => null)
+  )).catch(() => null)
   if (signal?.aborted) return empty
   if (fresh) {
     const coarseComplete = fresh.complete === true && !fresh.missingTiles?.length

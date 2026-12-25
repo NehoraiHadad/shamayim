@@ -25,10 +25,8 @@ type OwnKind = 'cloudSheet' | 'cloudCells' | 'shafts' | 'edge' | 'outside'
 /** The kinds every style paints with the same painter, and none of the kinds each paints its own way. */
 export type SharedPainters = Omit<Painters, OwnKind> & { readonly [K in OwnKind]?: never }
 
-/** One hand of the scene: its id in the registry (`painters.ts`, `styles.ts`), its painters and its light. Same world, same facts: only the hand differs. */
-export interface Style {
-  readonly id: string
-  readonly painters: Painters
+/** What the page's own thread needs of a hand: how it lights the model and lays the sky's base. */
+export interface Look {
   /** The model's own light (`PLAIN_LIGHT`), or where the hand lights things its own way. */
   readonly light: StyleLight
   /**
@@ -37,6 +35,12 @@ export interface Style {
    * the default's (`src/test/skyBaseRows.ts`). A hand that has one paints the canvas form too (`painters.sky`).
    */
   readonly skyBase?: (desc: LayerOf<'sky'>) => string
+}
+
+/** One hand of the scene: its id in the registry (`hands.ts`, `painters.ts`, `styles.ts`), its painters and its look. Same world, same facts: only the hand differs. */
+export interface Style extends Look {
+  readonly id: string
+  readonly painters: Painters
 }
 
 /** The form of a layer that is all light (water, far towns): only its place, nothing drawn. */

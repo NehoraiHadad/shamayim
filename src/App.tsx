@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from 'react'
 import { sunElevation } from './atmo/airInput'
 import { Rainfall } from './ui/Rainfall'
 import { usePlace } from './data/usePlace'
+import type { LocalTime } from './domain/types'
 import { entryHeadline, rainIsNear } from './domain/rainVerdict'
 import { outsideNow } from './text/outside'
 import { sceneFacts } from './text/sceneFacts'
@@ -19,6 +20,7 @@ import { OverheadEntry } from './ui/overhead/OverheadEntry'
 import { OverheadPage } from './ui/overhead/OverheadPage'
 import { clockIn, firstRainHour, rainClock } from './ui/overhead/timing'
 import { useOverheadDialog } from './ui/overhead/useOverheadDialog'
+import { loadSceneData } from './scene/react/sceneData'
 import { SceneFallback } from './scene/react/SceneFallback'
 import { SceneTimeReadout } from './ui/SceneTimeReadout'
 import { Sentence } from './ui/Sentence'
@@ -53,7 +55,10 @@ const CanvasScene = lazy(loadScene)
 
 export default function App() {
   // A failed load is the scene's own to show (its Suspense); here it is only started.
-  useEffect(() => { loadScene().catch(() => {}) }, [])
+  useEffect(() => {
+    loadScene().catch(() => {})
+    loadSceneData()
+  }, [])
   const { place, recent, selectPlace } = usePlace()
   const { now, arrivalMs, status, freshness, error, refresh, terrain, landmarks, cover, land, footprints, observedCloud,
     outlook, raining, forecast, forced, themeId, sentences, hourly, sceneTime, selected, selectedSlot, readout, lastHour, shownHour, worldInput, light } = useSkyNow(place)
@@ -63,6 +68,11 @@ export default function App() {
   const nowButton = useRef<HTMLButtonElement>(null)
   const focusNowButton = useCallback(() => nowButton.current?.focus(), [])
   const outside = useMemo(() => (forecast ? outsideNow(forecast, now) : []), [forecast, now])
+  // A picked hour is marked on the strip at once; the page's light, the scene and its world follow in the next task, so the
+  // tap is answered before that work. A drag stays in step with the finger.
+  const [marked, mark] = useOptimistic(selected)
+  const { pick } = sceneTime
+  const pickHour = useCallback((time: LocalTime | null) => startTransition(() => { mark(time); pick(time) }), [mark, pick])
   const intro = useIntro(Boolean(forecast))
   const paper = useSheetPaper(useMemo(() => sunElevation(now, place), [now, place]), themeId)
   const darkSheet = forced ? DARK_SHEET.has(themeId) : paper.dark
@@ -115,7 +125,7 @@ export default function App() {
             <>
               <Hero current={forecast.current} now={now} shown={shownHour} />
               <Sentence sentences={sentences} />
-              <HourlyStrip slots={hourly} label="24 השעות הקרובות" selected={selected} onSelect={sceneTime.pick}
+              <HourlyStrip slots={hourly} label="24 השעות הקרובות" selected={marked} onSelect={pickHour}
                 onScrub={sceneTime.scrub} onRelease={sceneTime.release} scrubbing={sceneTime.scrubbing} nowButton={nowButton} />
             </>
           )}

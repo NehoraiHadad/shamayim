@@ -7,6 +7,7 @@ export async function installNearPalmFixture(page, phase = 0) {
     const [{ sceneModel, layersOn }, { canopyOf }, { plantWindOf }, { Surface }, { TONE }] = await Promise.all([
       import('/src/scene/model/index.ts'), import('/src/scene/model/canopy.ts'), import('/src/scene/model/landWind.ts'),
       import('/src/scene/compose/surface.ts'), import('/src/scene/model/vegSample.ts'),
+      import('/src/scene/compose/pagePainters.ts').then((m) => m.loadPagePainters()),
     ])
     const world = window.__world
     const canvas = [...document.querySelectorAll('canvas')].at(-1)

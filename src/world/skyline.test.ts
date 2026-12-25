@@ -36,3 +36,25 @@ describe('skyline', () => {
     }
   })
 })
+
+describe('a ridge searched, not walked', () => {
+  /** The line read by walking every segment, as it was first written. */
+  const walked = (ridges: [number, number][][], x: number) => {
+    let top = Number.POSITIVE_INFINITY
+    for (const points of ridges) for (let i = 0; i < points.length - 1; i++) {
+      const [x0, y0] = points[i], [x1, y1] = points[i + 1]
+      if (x < Math.min(x0, x1) || x > Math.max(x0, x1)) continue
+      top = Math.min(top, x1 === x0 ? Math.min(y0, y1) : y0 + ((y1 - y0) * (x - x0)) / (x1 - x0))
+    }
+    return top
+  }
+  it('reads the same line, on its points, at a cliff and where a ridge turns back', () => {
+    const east = Array.from({ length: 76 }, (_, i): [number, number] => [i * 5, 40 + 20 * Math.sin(i * 1.7)])
+    const cliff: [number, number][] = [[0, 90], [100, 80], [100, 30], [100, 50], [375, 70]]
+    const back: [number, number][] = [[0, 60], [200, 35], [120, 75], [375, 50]]
+    for (const ridges of [[east, cliff], [cliff, back], [back, east]]) {
+      const line = skylineOf(...ridges)
+      for (let x = 0; x <= 375; x += 2.5) expect(line(x / 375)).toBe(walked(ridges, (x / 375) * 375))
+    }
+  })
+})
