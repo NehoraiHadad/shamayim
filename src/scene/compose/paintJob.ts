@@ -2,8 +2,9 @@ import { frameCount, framePhase } from '../model/anim'
 import { cacheRatio } from '../model/keys'
 import type { LayerDesc } from '../model/types'
 import type { Painter } from '../paint/contract'
+import type { PainterTraits } from '../paint/hands'
 import type { Ctx2D, Hand, PaintEnv, Scratch } from '../paint/shared/base/hand'
-import { DEFAULT_STYLE, styleKey, type SceneStyle } from '../paint/painters'
+import { DEFAULT_STYLE, styleKey, type SceneStyle } from '../paint/hands'
 import { shadeKeyOf } from './paintReceiver'
 
 /** A layer's canvas in device px: whole pixels, so it is laid into the surface 1:1. */
@@ -28,7 +29,7 @@ const stripKey = (desc: LayerDesc) => (desc.animated?.frames ? `#${desc.animated
 export const beamKeyOf = (desc: LayerDesc) => desc.light ? desc.light.key + stripKey(desc) : null
 
 /** The key a layer's light canvas holds, or null when there is no light painter. */
-export function lightKeyOf(desc: LayerDesc, painter: Painter | undefined, style = DEFAULT_STYLE) {
+export function lightKeyOf(desc: LayerDesc, painter: PainterTraits | undefined, style = DEFAULT_STYLE) {
   if (!painter?.light || !desc.light) return null
   const shade = shadeKeyOf(desc)
   return beamKeyOf(desc) + styleKey(desc, style) + (shade ? `:${shade}` : '')

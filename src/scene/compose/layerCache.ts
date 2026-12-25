@@ -2,9 +2,10 @@ import { frameAt, frameCount } from '../model/anim'
 import type { LayerDesc } from '../model/types'
 import type { Painter } from '../paint/contract'
 import { HAND, type Ctx2D, type Hand } from '../paint/shared/base/hand'
-import { DEFAULT_STYLE, painterOf, type SceneStyle } from '../paint/painters'
+import { DEFAULT_STYLE, type SceneStyle } from '../paint/hands'
 import { canvasSize, deviceRect, formKeyOf, lightKeyOf, paintPart, type DeviceRect } from './paintJob'
 import { shadeKeyOf } from './paintReceiver'
+import { pagePainters } from './pagePainters'
 import type { SceneStats } from './stats'
 
 export { deviceRect, type DeviceRect } from './paintJob'
@@ -38,6 +39,7 @@ interface Entry {
 
 export interface CacheOptions {
   factory?: CanvasFactory
+  /** The painters (default: the page's own, once loaded: `pagePainters.ts`). */
   painters?: (desc: LayerDesc, style: SceneStyle) => Painter | undefined
   hand?: Hand
   stats?: SceneStats
@@ -65,7 +67,7 @@ export class LayerCache {
 
   constructor(options: CacheOptions = {}) {
     this.factory = options.factory ?? defaultFactory()
-    this.painters = options.painters ?? painterOf
+    this.painters = options.painters ?? ((desc, style) => pagePainters()?.(desc, style))
     this.hand = options.hand ?? HAND
     this.stats = options.stats
     this.now = options.now ?? (() => performance.now())

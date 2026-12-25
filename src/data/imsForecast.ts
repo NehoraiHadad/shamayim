@@ -1,5 +1,6 @@
 import type { Place } from '../config/place'
 import type { ImsPoint, ImsStep } from '../domain/correction/imsBlend'
+import { earlyFetch } from './earlyRequests'
 import { imsUrl } from './weatherApi'
 
 const MAX_AGE_MS = 12 * 3600_000
@@ -22,7 +23,7 @@ export async function fetchIms(place: Place, signal?: AbortSignal, now = Date.no
   if (!url) return null
   try {
     const timeout = AbortSignal.timeout(5000)
-    const res = await fetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+    const res = await earlyFetch(url, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
     if (!res.ok) return null
     const body = await res.json() as { at?: unknown; points?: unknown }
     if (typeof body.at !== 'number' || now - body.at > MAX_AGE_MS || !Array.isArray(body.points)) return null

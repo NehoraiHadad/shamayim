@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 export async function receiverPixels(page, dpr = 1) {
   const result = await page.evaluate(async (dpr) => {
     const { Surface } = await import('/src/scene/compose/surface.ts')
+    await (await import('/src/scene/compose/pagePainters.ts')).loadPagePainters()
     const { paintWorker } = await import('/src/scene/compose/worker.ts')
     const { shadowedPlane } = await import('/src/scene/model/planeCloudShadow.ts')
     const { canopyOf } = await import('/src/scene/model/canopy.ts')

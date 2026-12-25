@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { receiverScene } from '../../test/receiverScene'
 import { buildingFaces } from '../model/buildingLight'
 import * as materials from '../model/buildingMaterial'
-import { SCENE_STYLES } from './painters'
+import { SCENE_STYLES } from './hands'
 import { STYLES } from './styles'
 
 it.each(SCENE_STYLES)('reuses the %s surface across three distance tiers', style => {

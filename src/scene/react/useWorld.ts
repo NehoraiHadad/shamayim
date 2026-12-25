@@ -17,7 +17,15 @@ export interface ScrubSpan { now: LocalTime; first: LocalTime; last: LocalTime }
  */
 export function useWorld(input: WorldInput | null, span: ScrubSpan): { world: WorldState | null; prefetch: WorldPrefetch } {
   const [prefetch] = useState(() => new WorldPrefetch(makeWorldBuilder()))
-  const world = useMemo(() => (input ? prefetch.world(input) : null), [prefetch, input])
+  // The first world is built in a task of its own (the prefetch keeps it), and drawn in the next: with its model in one
+  // task they held the page for over a second on a slow phone (CPU ×4).
+  const [begun, setBegun] = useState(false)
+  useEffect(() => {
+    if (begun || !input) return
+    const timer = setTimeout(() => { prefetch.world(input); setBegun(true) })
+    return () => clearTimeout(timer)
+  }, [prefetch, input, begun])
+  const world = useMemo(() => (input && begun ? prefetch.world(input) : null), [prefetch, input, begun])
   // The position shown and the one before it (a step is between two different positions).
   const shown = useRef<{ at: LocalTime | null; from: LocalTime | null }>({ at: null, from: null })
   const { now, first, last } = span

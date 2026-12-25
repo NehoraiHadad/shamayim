@@ -12,11 +12,11 @@ export interface Styles {
 }
 
 export const PAINT = 'src/scene/paint'
-const PAINTERS = `${PAINT}/painters.ts`, STYLES = `${PAINT}/styles.ts`, CONTRACT = `${PAINT}/contract.ts`, SHARED = `${PAINT}/shared`
+const HANDS = `${PAINT}/hands.ts`, LOOKS = `${PAINT}/looks.ts`, PAINTERS = `${PAINT}/painters.ts`, STYLES = `${PAINT}/styles.ts`, CONTRACT = `${PAINT}/contract.ts`, SHARED = `${PAINT}/shared`
 const WORKER = 'src/scene/compose/paintWorker.ts'
 const under = (file: string, dir: string) => file.startsWith(`${dir}/`)
 const isTest = (file: string) => /\.test\.tsx?$/.test(file)
-const isRegistry = (file: string) => file === PAINTERS || file === STYLES
+const isRegistry = (file: string) => [HANDS, LOOKS, PAINTERS, STYLES].includes(file)
 
 interface Edge { target: string; runtime: boolean }
 interface Tree { facts: ReadonlyMap<string, Facts>; edges: ReadonlyMap<string, readonly Edge[]>; missing: string[] }
@@ -88,7 +88,7 @@ export function breaches(sources: Sources, styles: Styles): string[] {
       if (facts.strings.has(id) || facts.members.has(id)) found.push(`${file}: names the style "${id}"`)
     }
   }
-  const lights = (target: string) => (target === STYLES || styles.ids.some((id) => under(target, `${PAINT}/${id}/light`))
+  const lights = (target: string) => (target === STYLES || target === LOOKS || styles.ids.some((id) => under(target, `${PAINT}/${id}/light`))
     ? 'the paint worker loads no style\'s light' : null)
   return [...found, ...waysTo(tree, WORKER, lights, () => false, ({ runtime }) => runtime)]
 }

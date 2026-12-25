@@ -12,6 +12,18 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 
+# The scene's own data: changes only with a deploy, and the service worker serves its kept copy first anyway
+# (vite.config.ts). An hour without asking again, then the kept copy while a newer one is fetched. The village tiles'
+# addresses carry their version, so they never change.
+/data/city/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/data/land/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/data/landmarks/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/data/village/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin

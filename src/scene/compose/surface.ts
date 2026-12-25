@@ -4,10 +4,11 @@ import { coarsePhase, trailState } from '../model/contrailMotion'
 import { shadowStep } from '../model/planeCloudShadow'
 import type { LayerDesc } from '../model/types'
 import { paintContrail } from '../paint/shared/life/contrail'
-import type { SceneStyle } from '../paint/painters'
+import type { SceneStyle } from '../paint/hands'
 import { layCarried } from './advect'
 import { ctxOf, defaultFactory, LayerCache, type CacheOptions, type LayerCanvas, type Painted } from './layerCache'
 import { formKeyOf } from './paintJob'
+import { loadPagePainters, pagePainters } from './pagePainters'
 import { RemoteCache, type Arrival, type WorkerLike } from './remoteCache'
 import { ReceiverComposite } from './receiverComposite'
 import type { SceneStats } from './stats'
@@ -55,6 +56,9 @@ export class Surface {
   /** What the visible canvas last showed: the layers and their animation state (an unchanged frame is not recomposited). */
   private shown: { layers: readonly LayerDesc[]; anim: string; exact: boolean } | null = null
   private readonly receivers: ReceiverComposite
+  /** Painting here waits for the painters' chunk (`pagePainters.ts`): set while it does, done once the last render is painted. */
+  private awaited?: Promise<void>
+  private readonly ownPainters: boolean
   private paintedLayers?: { layers: readonly LayerDesc[]; dpr: number; cache: LayerCache | RemoteCache }
   private order: { layers: readonly LayerDesc[]; passes: ReturnType<typeof compositeOrder> } | null = null
 
@@ -63,6 +67,7 @@ export class Surface {
   constructor(canvas: LayerCanvas, options: SurfaceOptions = {}) {
     this.canvas = canvas
     this.cache = new LayerCache(options)
+    this.ownPainters = Boolean(options.painters)
     this.receivers = new ReceiverComposite(options.factory ?? defaultFactory())
     this.now = options.now ?? (() => performance.now())
     this.onArrive = options.onArrive
@@ -89,9 +94,22 @@ export class Surface {
         onFail: () => {
           // Back to painting here: what the worker had not delivered is painted now.
           this.remote = null
-          this.render(this.last, this.phase, this.still)
+          const paint = () => { this.render(this.last, this.phase, this.still) }
+          if (this.paints) paint()
+          else this.canPaint().then(paint, () => {})
         } })
     }
+  }
+
+  /** Whether a layer can be painted now: in the worker, or here with the painters in. */
+  get paints() {
+    return Boolean(this.remote) || this.ownPainters || Boolean(pagePainters())
+  }
+
+  /** Resolves once it can (never without a worker while the painters' chunk fails to load: the canvas stays clear over the CSS sky). */
+  canPaint(): Promise<void> {
+    if (this.paints) return Promise.resolve()
+    return (this.awaited ??= loadPagePainters().finally(() => { this.awaited = undefined }))
   }
 
   private drawArrival(arrival: Arrival) {
@@ -156,6 +174,7 @@ export class Surface {
   /** Resolves once the worker has delivered everything asked of it (at once without a worker). */
   async settled(): Promise<void> {
     await this.remote?.whenSettled()
+    await this.awaited
     await this.arrivalDraw
   }
 
@@ -445,6 +464,8 @@ export class Surface {
     this.last = layers
     this.phase = phase
     this.still = still
+    // No painters yet: what is on the canvas stays (painting now would leave the layers' canvases empty under their keys).
+    if (!this.paints) return layers.map((): Painted => 'none')
     const active = this.active
     const unchanged = this.paintedLayers?.layers === layers && this.paintedLayers.dpr === this.dpr && this.paintedLayers.cache === active
     if (!unchanged) this.prune(new Set(layers.map(({ id }) => id)))

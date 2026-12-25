@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useOptimistic, useRef, useState } from 'react'
 import { airInput, sunElevation } from './atmo/airInput'
 import { dustShare } from './world/airParts'
 import { mapAir } from './world/mapAir'
@@ -16,6 +16,7 @@ import { openMeteoIcon } from './data/openMeteo/provider'
 import { usePlace } from './data/usePlace'
 import { useForecast } from './data/useForecast'
 import { useTerrain } from './data/terrain/terrain'
+import type { LocalTime } from './domain/types'
 import { conditionOf } from './domain/conditions'
 import { rollForward, sameLocalHour } from './domain/now'
 import { withObservedCloud } from './domain/observedCloud'
@@ -40,6 +41,7 @@ import { OverheadEntry } from './ui/overhead/OverheadEntry'
 import { OverheadPage } from './ui/overhead/OverheadPage'
 import { clockIn, firstRainHour, rainClock } from './ui/overhead/timing'
 import { useOverheadDialog } from './ui/overhead/useOverheadDialog'
+import { loadSceneData } from './scene/react/sceneData'
 import { SceneFallback } from './scene/react/SceneFallback'
 import { SceneTimeReadout } from './ui/SceneTimeReadout'
 import { Sentence } from './ui/Sentence'
@@ -75,7 +77,10 @@ const CanvasScene = lazy(loadScene)
 
 export default function App() {
   // A failed load is the scene's own to show (its Suspense); here it is only started.
-  useEffect(() => { loadScene().catch(() => {}) }, [])
+  useEffect(() => {
+    loadScene().catch(() => {})
+    loadSceneData()
+  }, [])
   const { place, recent, selectPlace } = usePlace()
   const { now, arrivalMs, receiptTime } = useNow(place.timezone)
   const { forecast: raw, status, freshness, error, refresh } = useForecast(place, openMeteoIcon, receiptTime)
@@ -119,6 +124,11 @@ export default function App() {
   const nowButton = useRef<HTMLButtonElement>(null)
   const focusNowButton = useCallback(() => nowButton.current?.focus(), [])
   const selected = sceneTime.at
+  // A picked hour is marked on the strip at once; the page's light, the scene and its world follow in the next task, so the
+  // tap is answered before that work. A drag stays in step with the finger.
+  const [marked, mark] = useOptimistic(selected)
+  const { pick } = sceneTime
+  const pickHour = useCallback((time: LocalTime | null) => startTransition(() => { mark(time); pick(time) }), [mark, pick])
   const selectedSlot = hourly.find((s) => s.type === 'hour' && s.time.slice(0, 13) === selected?.slice(0, 13))
   const sceneHasForecast = hasCurrent || Boolean(selectedSlot)
   const weather = useMemo(() => {
@@ -195,7 +205,7 @@ export default function App() {
             <>
               <Hero current={forecast.current} now={now} />
               <Sentence sentences={sentences} />
-              <HourlyStrip slots={hourly} label="24 השעות הקרובות" selected={selected} onSelect={sceneTime.pick}
+              <HourlyStrip slots={hourly} label="24 השעות הקרובות" selected={marked} onSelect={pickHour}
                 onScrub={sceneTime.scrub} onRelease={sceneTime.release} scrubbing={sceneTime.scrubbing} nowButton={nowButton} />
             </>
           )}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import type { Place } from '../../config/place'
-import { fetchFarLand } from './gibs'
 import { createCoverWatcher, createGridWatcher } from './gridWatch'
 import {
   FAR_TTL_MS, MAX_STALE_MS, NEAR_TTL_MS,
@@ -46,7 +45,7 @@ export function useLand(place: Place, enabled: boolean, store?: LandCacheStore):
       ttlMs: FAR_TTL_MS, maxStaleMs: MAX_STALE_MS,
       readCached: (id, t) => readCachedFar(id, store, t),
       writeCached: (id, g, t) => writeCachedFar(id, g, store, t),
-      fetchGrid: (p, s) => fetchFarLand(p, s),
+      fetchGrid: async (p, s) => (await import('./gibs')).fetchFarLand(p, s),
     })
 
     const weatherWatcher = createWeatherWatcher(place, signal, (weather) => merge({ weather }), {

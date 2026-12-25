@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { AHEAD_S } from '../../world/lifeAhead'
 import { TRAIL_DRIFT_STEP_S } from '../model/contrailMotion'
 import { EMPTY_VEGETATION } from '../model/vegDescriptor'
@@ -9,8 +9,12 @@ import { makeLoop } from './loop'
 import { paintSliced, PRIORITY } from './schedule'
 import { canvasSize, deviceRect, formKeyOf, type PaintReply, type PaintRequest } from './paintJob'
 import { RemoteCache, type WorkerLike } from './remoteCache'
+import { loadPagePainters } from './pagePainters'
 import { makeStats } from './stats'
 import { Surface } from './surface'
+
+// A surface with neither a worker nor painters of its own paints with the page's, once they are in.
+beforeAll(loadPagePainters)
 
 /** A canvas that records what is done to it (node has no canvas). */
 function fakeCanvas(width: number, height: number) {

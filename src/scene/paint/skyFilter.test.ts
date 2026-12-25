@@ -2,7 +2,8 @@ import { expect, it } from 'vitest'
 import type { LayerCanvas } from '../compose/layerCache'
 import { Surface } from '../compose/surface'
 import type { LayerOf } from '../model/types'
-import { SCENE_STYLES, painterOf } from './painters'
+import { SCENE_STYLES } from './hands'
+import { painterOf } from './painters'
 import { onSkyCanvas } from './shared/sky/skyBackground'
 
 it('lays one multiply in each hand, after the opaque backdrop, and restores source-over', () => {

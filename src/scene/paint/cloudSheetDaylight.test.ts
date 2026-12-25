@@ -12,7 +12,8 @@ import { cloudSheetOf } from '../model/cloudSheet'
 import { sunlitTone } from '../model/cloudSunlit'
 import { skyGeom } from '../model/sky'
 import type { LayerOf, RGB } from '../model/types'
-import { painterOf, SCENE_STYLES } from './painters'
+import { SCENE_STYLES } from './hands'
+import { painterOf } from './painters'
 import type { Ctx2D, PaintEnv } from './shared/base/hand'
 
 const box = { width: 375, skyHeight: 428, landTop: 300, landHeight: 128, dpr: 1 }

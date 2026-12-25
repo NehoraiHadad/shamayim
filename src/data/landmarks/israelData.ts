@@ -106,7 +106,7 @@ async function loadCell(cell: string, signal: AbortSignal): Promise<Landmark[]> 
 function cropCell(sector: string) {
   let pending = cropPromises.get(sector)
   if (!pending) {
-    pending = fetch(`${ROOT}/crops/${sector}.json`).then(async (response) =>
+    pending = fetch(`${ROOT}/crops/${sector}.json`, { priority: 'low' }).then(async (response) =>
       response.ok ? await response.json() as CropRow[] : []).catch(() => {
       cropPromises.delete(sector)
       return []

@@ -8,7 +8,7 @@ import { sceneModel } from '../model'
 import { cloudLayersForSky } from '../model/cloudLayers'
 import { gradedWorld } from '../model/skyTone'
 import type { LayerDesc, LayerOf, SceneBox } from '../model/types'
-import { SCENE_STYLES } from '../paint/painters'
+import { SCENE_STYLES } from '../paint/hands'
 import { STYLES } from '../paint/styles'
 import { WorldPrefetch, type IdleDeadline } from './worldPrefetch'
 

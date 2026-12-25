@@ -1,12 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { animates, makeLoop } from '../compose/loop'
 import { settleEnd } from '../model/anim'
 import { paintSliced } from '../compose/schedule'
 import { makeStats, type SceneStats } from '../compose/stats'
 import { Surface } from '../compose/surface'
-import { paintWorker, warmPaintWorkers } from '../compose/worker'
+import { offThread, paintWorker, warmPaintWorkers } from '../compose/worker'
 import type { LayerDesc } from '../model/types'
-import { DEFAULT_STYLE, type SceneStyle } from '../paint/painters'
+import { DEFAULT_STYLE, type SceneStyle } from '../paint/hands'
 
 /** The page's scene timings (`compose/stats.ts`), left on `window.__sceneStats` for the perf runner and the HUD. */
 const trackShown = typeof window !== 'undefined' && Boolean((window as Window & { __trackSceneShown?: boolean }).__trackSceneShown)
@@ -32,12 +32,8 @@ export const scenePhase = () => (performance.now() - SCENE_EPOCH) / 1000
  */
 const harnessStill = () => typeof window !== 'undefined' && (window as Window & { __sceneStill?: boolean }).__sceneStill === true
 
-/** `?paint=main` keeps the painting on the main thread (to compare; the perf runner's `--paint=main`). */
-const offThread = () => typeof location === 'undefined' || new URLSearchParams(location.search).get('paint') !== 'main'
-
-// The sky's, the land's and the wear card's workers start as the scene's code loads, so their script is in by the time the
-// first world is built (a worker started with its surface took ~100 ms more to show the first layer, CPU ×4).
-if (typeof window !== 'undefined' && offThread()) warmPaintWorkers(3)
+// Started already with the scene's data in the app (`sceneData.ts`); the harness and the pages without it start them here.
+if (typeof window !== 'undefined') warmPaintWorkers()
 
 /** What a surface is painted for: its CSS box, its pixel ratio and the scene's hand (`real` when not given). */
 export interface SurfaceSize { width: number; height: number; dpr: number; style?: SceneStyle }
@@ -64,6 +60,8 @@ export function useSurface(name: string, layers: readonly LayerDesc[], size: Sur
   useEffect(() => { ready.current = onReady }, [onReady])
   useEffect(() => { laid.current = onLaid }, [onLaid])
   const { width, height, dpr, style = DEFAULT_STYLE } = size
+  // Without a worker the painters' chunk comes first (`compose/pagePainters.ts`): the effect runs again once it is in.
+  const [painters, setPainters] = useState(false)
 
   useEffect(() => {
     const canvas = ref.current
@@ -77,6 +75,11 @@ export function useSurface(name: string, layers: readonly LayerDesc[], size: Sur
         SCENE_STATS.record(`latency.${name}`, latency)
         SCENE_STATS.memory[name] = surface.bytes()
       } }))
+    if (!surface.paints) {
+      let live = true
+      surface.canPaint().then(() => { if (live) setPainters(true) }, () => {})
+      return () => { live = false }
+    }
     surface.resize(width, height, dpr)
     surface.style = style
     surface.still = reducedMotion()
@@ -144,7 +147,7 @@ export function useSurface(name: string, layers: readonly LayerDesc[], size: Sur
       observer?.disconnect()
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [name, layers, width, height, dpr, style])
+  }, [name, layers, width, height, dpr, style, painters])
 
   return { ref, surface: surfaceRef }
 }

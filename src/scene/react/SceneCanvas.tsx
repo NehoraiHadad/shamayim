@@ -7,8 +7,8 @@ import { useWidth } from './useWidth'
 import styles from './Scene.module.css'
 import { SCENE_H } from '../../world/sceneBox'
 import type { WorldState } from '../../world/types'
-import { DEFAULT_STYLE, type SceneStyle } from '../paint/painters'
-import { STYLES } from '../paint/styles'
+import { DEFAULT_STYLE, type SceneStyle } from '../paint/hands'
+import { LOOKS } from '../paint/looks'
 import { layersOn, sceneModel, type LifeClock } from '../model'
 import { cloudLayersForSky } from '../model/cloudLayers'
 import { gradedWorld } from '../model/skyTone'
@@ -59,7 +59,7 @@ export function SceneCanvas({ world, life, prefetch, forecast, now, selected, te
     skyWidth: host?.width ?? width, landLeft: host?.landLeft ?? 0 }), [width, dpr, host])
   const { clock, ready } = useLandClock(world)
   const still = typeof window !== 'undefined' && reducedMotion()
-  const model = useMemo(() => sceneModel(world, box, clock, { ...life, still }, STYLES[style].light), [world, box, clock, life, still, style])
+  const model = useMemo(() => sceneModel(world, box, clock, { ...life, still }, LOOKS[style].light), [world, box, clock, life, still, style])
   const land = useMemo(() => layersOn(model, 'land'), [model])
   usePrefetchClouds(prefetch, sceneRef, box, style)
   const sky = useMemo(() => layersOn(model, 'sky'), [model])
@@ -97,7 +97,7 @@ function usePrefetchClouds(prefetch: WorldPrefetch | undefined, scene: { current
   box: Parameters<typeof cloudLayersForSky>[1], style: SceneStyle) {
   useEffect(() => {
     if (!prefetch) return
-    const grade = STYLES[style].light.sky?.grade
+    const grade = LOOKS[style].light.sky?.grade
     prefetch.warm = box.skyHeight > 0 ? (world) => { cloudLayersForSky(gradedWorld(world, grade), box) } : null
   }, [prefetch, box, style])
   useEffect(() => {
