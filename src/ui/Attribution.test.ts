@@ -15,6 +15,11 @@ const render = (use: Partial<CreditUse> = {}, props: Partial<Parameters<typeof A
   markup(use, props).replace(/<[^>]+>/g, '')
 
 describe('the footer', () => {
+  it('ends with who made the app, linked to their site', () => {
+    expect(render()).toMatch(/פותח ע״י נהוראי$/)
+    expect(markup()).toContain('<a href="https://nehoraihadad.com/" target="_blank" rel="noreferrer">')
+  })
+
   it('heads the sources and credits Open-Meteo, DWD and ECMWF as their terms ask', () => {
     const html = render()
     expect(html).toContain('מקורות המידע')

@@ -1,0 +1,13 @@
+.maker { margin: var(--space-2) 0 0; }
+
+.maker a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
+.maker a:hover, .maker a:focus-visible { color: var(--sheet-ink); }
+
+.maker svg { height: 17px; width: auto; color: var(--sheet-ink); }

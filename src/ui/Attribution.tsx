@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { ForecastFallback } from '../domain/types'
 import styles from './Attribution.module.css'
+import { MakerCredit } from './MakerCredit'
 import { SceneFacts } from './SceneFacts'
 import { chipsFor, creditsFor, type CreditUse, type Piece } from './credits'
 
@@ -24,7 +25,7 @@ function PieceView({ piece }: { piece: Piece }) {
 
 /**
  * The footer: the scene's line, the credit of every source in use (`credits.ts`: each provider's required wording),
- * and how the forecast is made.
+ * how the forecast is made, and who made the app.
  */
 export function Attribution({ facts, use, withIms = false, fallback = null, feedback }: {
   /** The feedback button, under the note. */
@@ -71,6 +72,7 @@ export function Attribution({ facts, use, withIms = false, fallback = null, feed
           ))}
         </ul>
       </details>
+      <MakerCredit />
     </footer>
   )
 }
